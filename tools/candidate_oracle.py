@@ -123,9 +123,11 @@ def main(argv=None):
         baseline = json.loads(a.baseline_report.read_text(encoding="utf-8"))
         candidate_full = json.loads(full_report.read_text(encoding="utf-8"))
         try:
-            compare_full_sweep(baseline, candidate_full, a.symbol)
+            regression = compare_full_sweep(baseline, candidate_full, a.symbol)
         except ValueError as exc:
             p.exit(1, str(exc))
+        data["full_sweep_regression"] = regression
+        a.report.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
     return 0
 
 
