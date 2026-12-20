@@ -175,7 +175,7 @@ The compiler and exact instruction oracle—not your confidence—decide accepta
 
 
 def context_for_version(version):
-    if not re.fullmatch(r"2\\.\\d{2}", version):
+    if not re.fullmatch(r"2\.\d{2}", version):
         raise ValueError("version must be an AGS 2.xx release label")
     return CONTEXT if version == "2.06" else GENERIC_CONTEXT.format(version=version)
 
