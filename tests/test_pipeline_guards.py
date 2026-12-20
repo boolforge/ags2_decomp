@@ -100,6 +100,38 @@ class DraftTaskFreshnessTests(unittest.TestCase):
             selected, _ = select_draft_task.select(queue, reports, 1)
             self.assertIsNone(selected)
 
+    def test_report_freshness_rejects_source_changes_after_sweep(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "CI Test"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "ci@example.invalid"], cwd=root, check=True)
+            paths = [
+                "ags206/src/ac.cpp", "ags206/orig/ac.coff",
+                "ags206/orig/ac_symbols.txt", "tools/judge.py",
+                "tools/sweep.py", "tools/ci_tree.py",
+                "tools/resolve_externals.py", "tools/symtransfer.py",
+            ]
+            for name in paths:
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("input\\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "inputs"], cwd=root, check=True)
+            report = root / "work" / "sweep_final_verify.json"
+            report.parent.mkdir(parents=True)
+            report.write_text(json.dumps({"results": []}), encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "sweep report"], cwd=root, check=True)
+            self.assertTrue(select_draft_task.report_is_fresh(root, "2.06", report))
+            (root / "ags206" / "src" / "ac.cpp").write_text(
+                "changed after sweep\\n", encoding="utf-8"
+            )
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "source changed"], cwd=root, check=True)
+            self.assertFalse(select_draft_task.report_is_fresh(root, "2.06", report))
+
     def test_current_mismatches_are_selected_across_versions(self):
         with tempfile.TemporaryDirectory() as temp:
             root = pathlib.Path(temp)
