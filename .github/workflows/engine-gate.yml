@@ -6,6 +6,16 @@ on:
         description: AGS version label, for example 2.06
         required: true
         type: string
+      agent_drafts:
+        description: Generate bounded LLM candidate drafts from current measured mismatches
+        required: false
+        default: false
+        type: boolean
+      agent_limit:
+        description: Maximum mismatch tasks to draft (1-8)
+        required: false
+        default: 4
+        type: number
 permissions:
   contents: read
 jobs:
@@ -63,6 +73,48 @@ jobs:
               --expected-matches 299 --require-zero-mismatches
           fi
 
+      - name: Build deterministic mismatch-only agent queue
+        if: inputs.agent_drafts
+        run: |
+          set -euo pipefail
+          VERSION_TAG="${AGS_VERSION//./}"
+          python3 tools/agent_queue.py \
+            --report "work/sweep_gate_${VERSION_TAG}.json" \
+            --output "work/agent_manifest_${VERSION_TAG}.json" \
+            --limit "${{ inputs.agent_limit }}"
+          python3 -m unittest tests.test_agent_queue -v
+
+      - name: Generate untrusted LLM candidate drafts
+        if: inputs.agent_drafts
+        env:
+          MEGADAEMON_LLM_GROQ: ${{ secrets.MEGADAEMON_LLM_GROQ }}
+          MEGADAEMON_LLM_COHERE: ${{ secrets.MEGADAEMON_LLM_COHERE }}
+          MEGADAEMON_LLM_GEMINI: ${{ secrets.MEGADAEMON_LLM_GEMINI }}
+          MEGADAEMON_LLM_NVIDIA: ${{ secrets.MEGADAEMON_LLM_NVIDIA }}
+          MEGADAEMON_LLM_SAMBANOVA: ${{ secrets.MEGADAEMON_LLM_SAMBANOVA }}
+          MEGADAEMON_LLM_MISTRAL: ${{ secrets.MEGADAEMON_LLM_MISTRAL }}
+          MEGADAEMON_LLM_ZAI: ${{ secrets.MEGADAEMON_LLM_ZAI }}
+          MEGADAEMON_LLM_CHUTES: ${{ secrets.MEGADAEMON_LLM_CHUTES }}
+          MEGADAEMON_LLM_DEEPINFRA: ${{ secrets.MEGADAEMON_LLM_DEEPINFRA }}
+          MEGADAEMON_LLM_NOVITA: ${{ secrets.MEGADAEMON_LLM_NOVITA }}
+          MEGADAEMON_LLM_MODELSCOPE: ${{ secrets.MEGADAEMON_LLM_MODELSCOPE }}
+          MEGADAEMON_LLM_HUGGINGFACE: ${{ secrets.MEGADAEMON_LLM_HUGGINGFACE }}
+          MEGADAEMON_LLM_SILICONFLOW: ${{ secrets.MEGADAEMON_LLM_SILICONFLOW }}
+          MEGADAEMON_LLM_HYPERBOLIC: ${{ secrets.MEGADAEMON_LLM_HYPERBOLIC }}
+          MEGADAEMON_LLM_QWENCLOUD: ${{ secrets.MEGADAEMON_LLM_QWENCLOUD }}
+          MEGADAEMON_LLM_STEPFUN: ${{ secrets.MEGADAEMON_LLM_STEPFUN }}
+          MEGADAEMON_LLM_PERPLEXITY: ${{ secrets.MEGADAEMON_LLM_PERPLEXITY }}
+          MEGADAEMON_LLM_CEREBRAS: ${{ secrets.MEGADAEMON_LLM_CEREBRAS }}
+          MEGADAEMON_LLM_MINIMAX: ${{ secrets.MEGADAEMON_LLM_MINIMAX }}
+        run: |
+          set -euo pipefail
+          VERSION_TAG="${AGS_VERSION//./}"
+          python3 tools/parasite_ci.py \
+            --coff "ags${VERSION_TAG}/orig/ac.coff" \
+            --manifest "work/agent_manifest_${VERSION_TAG}.json" \
+            --out "work/agent_candidates_${VERSION_TAG}" \
+            --budget 900 --workers 2 --limit "${{ inputs.agent_limit }}"
+
       - name: Preserve build and match evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -71,6 +123,8 @@ jobs:
           path: |
             work/sweep_gate_*.json
             work/sweep_gate_*.tsv
+            work/agent_manifest_*.json
+            work/agent_candidates_*/
             /tmp/doswork/JBUILD.LOG
             /tmp/doswork/jbuild.log
           if-no-files-found: warn
