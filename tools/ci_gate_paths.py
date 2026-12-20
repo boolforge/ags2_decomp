@@ -20,12 +20,12 @@ SHARED = {
 }
 RESEARCH_SHARED = {
     "research/export_chain.json", "research/version_deltas.json",
-    "research/build_numbers.json", "work/sweep_final_verify.json",
+    "work/sweep_final_verify.json",
 }
 VERSION_EVIDENCE = re.compile(
-    r"^(?:research/targets(?:_gate)?_?(\\d+)\\.json|"
-    r"work/sweep_(?:gate_)?(\\d+)\\.(?:json|tsv)|"
-    r"tools/judge_symbols_(\\d+)\\.json)$"
+    r"^(?:research/targets(?:_gate)?_?(\d+)\.json|"
+    r"work/sweep_(?:gate_)?(\d+)\.(?:json|tsv)|"
+    r"tools/judge_symbols_(\d+)\.json)$"
 )
 
 def eligible_versions(root="."):
@@ -49,7 +49,7 @@ def affected_versions(paths, root="."):
     selected = set()
     shared = False
     for raw in paths:
-        path = os.fsdecode(raw).replace("\\\\", "/").lstrip("./")
+        path = os.fsdecode(raw).replace("\\", "/").lstrip("./")
         match = re.match(r"^ags([0-9]+)/", path)
         if match and match.group(1) in eligible:
             selected.add(match.group(1))
@@ -65,6 +65,10 @@ def affected_versions(paths, root="."):
     if shared:
         selected.update(eligible)
     return sorted(selected, key=lambda x: (int(x), x))
+
+def requires_engine_gate(paths):
+    """Compatibility predicate retained for existing callers and tests."""
+    return bool(affected_versions(paths))
 
 def main():
     paths = [p for p in sys.stdin.buffer.read().split(b"\\0") if p]
