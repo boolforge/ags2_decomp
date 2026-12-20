@@ -175,6 +175,8 @@ The compiler and exact instruction oracle—not your confidence—decide accepta
 
 
 def context_for_version(version):
+    if not re.fullmatch(r"2\\.\\d{2}", version):
+        raise ValueError("version must be an AGS 2.xx release label")
     return CONTEXT if version == "2.06" else GENERIC_CONTEXT.format(version=version)
 
 
@@ -273,6 +275,7 @@ class Breaker:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--coff', required=True)
+    ap.add_argument('--version', default='2.06')
     ap.add_argument('--manifest', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--budget', type=float, default=1500)
@@ -293,7 +296,7 @@ def main():
         if keyenv and not key:
             continue
         live.append((pid, kind, base, model, key))
-    print('providers with a key: %s' % ', '.join(p[0] for p in live))
+    print('available providers: %s' % ', '.join(p[0] for p in live))
     if not live:
         raise SystemExit('no provider key present - nothing to do')
 
@@ -311,7 +314,7 @@ def main():
                 name, s, e = jobs[state['i']]
                 state['i'] += 1
             s, e = int(s, 16), int(e, 16)
-            prompt = build_prompt(a.coff, name, s, e, data, secs)
+            prompt = build_prompt(a.coff, name, s, e, data, secs, version=a.version)
             got = None
             used = None
             for pid, kind, base, model, key in live:
