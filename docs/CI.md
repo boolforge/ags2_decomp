@@ -5,8 +5,8 @@
 `.github/workflows/repo-ci.yml` runs for pull requests and pushes to `main`.
 The stable aggregate check is **`repo-ci / required`**. It requires the static
 checks, actionlint workflow validation, focused pipeline tests, measured-data
-consistency validation, and—when the 2.06 sources, dependencies, symbols, or
-matching-oracle inputs change—the exact DOSBox instruction gate. The affected-path policy lives in `tools/ci_gate_paths.py` and is unit-tested.
+consistency validation, and—when any eligible version's source, dependencies, symbols, or shared
+matching-oracle inputs change—the applicable DOSBox instruction gates. The affected-path policy lives in `tools/ci_gate_paths.py` and is unit-tested.
 It selects every version with all three required ground-truth inputs
 (`src/`, `orig/ac.coff`, and `orig/ac_symbols.txt`) when shared oracle or
 tooling changes, and selects only the affected version for version-local source
@@ -74,15 +74,17 @@ Provider errors and low-quality or nonmatching output do not change source
 files or the task queue. The scheduled job does not claim that a draft is
 correct.
 
-## Auto-merge boundary
+## Autonomous PR merge
 
-Auto-merge is not safe or enabled yet. The session reports repository
-`allow_auto_merge: false`, no rulesets, and cannot read or change branch
-protection through its GitHub integration. More importantly, the existing
-candidate-acceptance tooling still needs portable paths and a source-diff check
-that proves a candidate changes exactly one function. Until those prerequisites
-are implemented and verified, drafts remain artifacts for human review and
-all source changes must use ordinary pull requests.
+Repository metadata reports `allow_auto_merge=true`. The current
+`.github/workflows/automerge.yml` implementation listens only for successful
+`repo-ci` workflow runs triggered by `pull_request`. It rejects failed,
+cancelled, non-PR, fork-originated, stale-head, draft, non-main-target, and
+ambiguous PR runs. It re-fetches the PR immediately before merging and submits
+the exact tested head SHA to GitHub. It deletes only the merged same-repository
+head branch. It does not execute PR code. This workflow must be validated by a
+real same-repository PR run; skipped push-triggered workflow runs do not prove
+the PR path.
 
 ## Agentic reconstruction
 
@@ -93,18 +95,28 @@ symbols. Each version is built and swept by the same pinned DOSBox/DJGPP gate.
 model to select its own work. `tools/agent_loop.py` uses a bounded multi-provider feedback loop, including keyless/free endpoints when available. Model output remains
 untrusted.
 
-`tools/validate_agent_candidates.py` locates one unique source definition,
-stages a replacement in a disposable version tree, and runs the pinned
-compiler plus canonical instruction oracle twice in independent temporary
-DOSBox workspaces. Only a repeatable exact match is applied to the workflow
-checkout. Rejected/inconclusive candidates remain evidence, not source changes.
-A passing candidate is submitted as a PR only when the optional
-`AGS_AUTOMATION_TOKEN` repository secret is configured; this token is never
-exposed to the model/provider step. The PR then enters the normal required CI
-and exact-head auto-merge path. Without that secret, validated patches and
-reports remain downloadable workflow artifacts.
+`tools/agent_loop.py` supplies release-specific prompt context (the 2.06
+global map is never reused for other versions), tries independent free/keyed
+providers, and feeds compiler/oracle failures to the next provider.
+`tools/validate_agent_candidates.py` stages a single function replacement in
+a disposable version tree. `tools/candidate_oracle.py` performs the target
+instruction comparison and a full-tree sweep; previously matched functions
+must remain byte-count/instruction-count stable, and no other mismatch may
+regress. The process is repeated in a second clean DOSBox workspace. Only a
+repeatable exact match with no full-tree regressions is applied to the
+workflow checkout.
 
-The 2.06 legacy accept loop is still hard-coded to its original workspace
-layout; the new isolated candidate validator is the cross-version path. Full
-source harvesting for newly discovered releases remains a separate provenance
-workflow and is not implied by the 15-version matching matrix.
+The acceptance record binds the parent commit, source/candidate hashes,
+original COFF and symbol-table hashes, compiler/DOSBox binary fingerprints,
+oracle-script hashes, and the repeated verdict. A passing candidate is
+submitted as a PR only when the optional `AGS_AUTOMATION_TOKEN` repository
+secret is configured with Contents (read/write) and Pull requests (read/write)
+permissions. The token is used only by the post-validation promotion step and
+is never exposed to model/provider calls. The PR then enters the normal
+required CI and exact-head auto-merge path. Without that secret, validated
+patches and reports remain workflow artifacts.
+
+The 2.06 legacy accept loop remains hard-coded to its original workspace.
+Weekly release harvesting now downloads originals and extracts validated COFF
+artifacts, but chained symbol transfer, source recovery, and immutable
+baselines for newly discovered versions remain future work.
