@@ -20,8 +20,13 @@ SHARED = {
 }
 RESEARCH_SHARED = {
     "research/export_chain.json", "research/version_deltas.json",
-    "research/build_numbers.json",
+    "research/build_numbers.json", "work/sweep_final_verify.json",
 }
+VERSION_EVIDENCE = re.compile(
+    r"^(?:research/targets(?:_gate)?_?(\\d+)\\.json|"
+    r"work/sweep_(?:gate_)?(\\d+)\\.(?:json|tsv)|"
+    r"tools/judge_symbols_(\\d+)\\.json)$"
+)
 
 def eligible_versions(root="."):
     versions = []
@@ -48,6 +53,11 @@ def affected_versions(paths, root="."):
         match = re.match(r"^ags([0-9]+)/", path)
         if match and match.group(1) in eligible:
             selected.add(match.group(1))
+        evidence = VERSION_EVIDENCE.match(path)
+        if evidence:
+            number = next(group for group in evidence.groups() if group is not None)
+            if number in eligible:
+                selected.add(number)
         if path in SHARED or path in RESEARCH_SHARED:
             shared = True
         if path.startswith("tools/") and path.endswith(".py") and path not in {"tools/status_report.py"}:
