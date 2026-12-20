@@ -116,7 +116,7 @@ jobs:
             --budget 900 --workers 2 --limit "${{ inputs.agent_limit }}"
 
       - name: Independently compile and instruction-match generated candidates
-        if: inputs.agent_drafts && hashFiles('work/agent_candidates_*/\n            work/agent_validation_*/*.c') != ''
+        if: inputs.agent_drafts && hashFiles('work/agent_candidates_*/*.c') != ''
         run: |
           set -euo pipefail
           VERSION_TAG="${AGS_VERSION//./}"
