@@ -19,7 +19,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: agentic-decompiler-${{ github.ref }}-${{ inputs.version || 'matrix' }}
+  group: agentic-decompiler-${{ github.ref }}-${{ github.event.inputs.version || 'matrix' }}
   cancel-in-progress: false
 jobs:
   prepare:
@@ -44,7 +44,7 @@ jobs:
       - id: matrix
         name: Build dynamic matrix from every unique validated COFF input
         env:
-          REQUESTED_VERSION: ${{ inputs.version }}
+          REQUESTED_VERSION: ${{ github.event.inputs.version }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
@@ -129,7 +129,7 @@ jobs:
           INPUT_PATH: ${{ matrix.input.path }}
           INPUT_VERSION: ${{ matrix.input.version }}
           INPUT_KEY: ${{ matrix.input.key }}
-          ANALYSIS_TIMEOUT: ${{ inputs.timeout || '1800' }}
+          ANALYSIS_TIMEOUT: ${{ github.event.inputs.timeout || '1800' }}
         run: |
           set -euo pipefail
           python3 tools/agentic_decompile.py \
