@@ -2,13 +2,13 @@ name: agentic-decompiler
 on:
   push:
     branches: [main]
-    paths: ["ags*/orig/**", "recovered/**", "tools/agentic_decompile.py", "tools/ghidra_scripts/**", ".github/workflows/agentic-decompiler.yml"]
+    paths: ["ags*/orig/**", "recovered/**", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", ".github/workflows/agentic-decompiler.yml"]
   schedule:
     - cron: "41 2 * * 1"
   workflow_dispatch:
     inputs:
       version:
-        description: Optional version directory (for example ags206); empty means all eligible versions
+        description: Optional version/build directory (for example ags206 or 2.14.118); empty means all integrated inputs
         required: false
         type: string
       timeout:
@@ -22,44 +22,69 @@ concurrency:
   group: agentic-decompiler-\${{ github.ref }}-\${{ inputs.version || 'matrix' }}
   cancel-in-progress: false
 jobs:
-  discover:
+  prepare:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
-      versions: \${{ steps.matrix.outputs.versions }}
+      inputs: \${{ steps.matrix.outputs.inputs }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Install UPX decompressor
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends upx-ucl
+      - name: Stage and unpack every integrated AGS executable and original COFF
+        run: |
+          set -euo pipefail
+          UPX_BIN="$(command -v upx || command -v upx-ucl)"
+          python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs --upx "$UPX_BIN"
       - id: matrix
-        name: Discover every version with immutable COFF evidence
+        name: Build dynamic matrix from every unique validated COFF input
         env:
           REQUESTED_VERSION: \${{ inputs.version }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
           from pathlib import Path
+          data=json.loads(Path("work/decompiler-inputs/inputs.json").read_text())
+          rows=data["inputs"]
           requested=os.environ.get("REQUESTED_VERSION","").strip()
-          versions=sorted(p.parent.parent.name for p in Path(".").glob("ags*/orig/ac.coff") if p.is_file())
           if requested:
-              if requested not in versions: raise SystemExit(f"no orig/ac.coff for {requested}")
-              versions=[requested]
-          if not versions: raise SystemExit("no AGS COFF inputs")
-          print("versions="+json.dumps(versions))
+              rows=[r for r in rows if r["version"]==requested]
+              if not rows: raise SystemExit(f"no validated COFF inputs for {requested}")
+          if not rows: raise SystemExit("no validated COFF inputs")
+          print("inputs="+json.dumps(rows,separators=(",",":")))
           PY
+      - name: Preserve source binaries, unpacking evidence and input manifest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-coff-inputs-\${{ github.run_id }}
+          path: work/decompiler-inputs/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 9
+
   analyze:
-    needs: discover
+    needs: prepare
     strategy:
       fail-fast: false
       max-parallel: 4
       matrix:
-        version: \${{ fromJSON(needs.discover.outputs.versions) }}
+        input: \${{ fromJSON(needs.prepare.outputs.inputs) }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Retrieve immutable COFF inputs and provenance
+        uses: d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ags-coff-inputs-\${{ github.run_id }}
+          path: work/decompiler-inputs
       - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
         with:
           distribution: temurin
@@ -82,6 +107,12 @@ jobs:
           find "$RUNNER_TEMP/rizin" -type f -name rz-bin -executable -printf '%h\n' | head -n1 >> "$GITHUB_PATH"
           java -version
           "$RIZIN_BIN" -v
+      - name: Install independent angr analysis engine
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/angr-venv"
+          "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147"
+          echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
       - name: Install pinned Ghidra 12.2
         env:
           GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
@@ -93,39 +124,40 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ghidra"
           unzip -q /tmp/ghidra.zip -d "$RUNNER_TEMP/ghidra"
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
-      - name: Install independent angr analysis engine
-        run: |
-          set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/angr-venv"
-          "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147"
-          echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
       - name: Analyze immutable COFF with all engines
         env:
-          VERSION: \${{ matrix.version }}
+          INPUT_PATH: \${{ matrix.input.path }}
+          INPUT_VERSION: \${{ matrix.input.version }}
+          INPUT_KEY: \${{ matrix.input.key }}
           ANALYSIS_TIMEOUT: \${{ inputs.timeout || '1800' }}
         run: |
           set -euo pipefail
-          python3 tools/agentic_decompile.py --version "$VERSION" --binary "$VERSION/orig/ac.coff" \
-            --ghidra "$GHIDRA_HOME" --out "work/decompiler/$VERSION" --timeout "$ANALYSIS_TIMEOUT"
-      - name: Preserve generated files, logs, manifests and hashes
+          python3 tools/agentic_decompile.py \
+            --version "$INPUT_VERSION" \
+            --binary "work/decompiler-inputs/$INPUT_PATH" \
+            --ghidra "$GHIDRA_HOME" \
+            --out "work/decompiler/$INPUT_KEY" \
+            --timeout "$ANALYSIS_TIMEOUT"
+      - name: Preserve all decompiler outputs, logs, manifests and hashes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ags-decompiler-\${{ matrix.version }}-\${{ github.run_id }}
-          path: work/decompiler/\${{ matrix.version }}/
+          name: ags-decompiler-\${{ matrix.input.key }}-\${{ github.run_id }}
+          path: work/decompiler/\${{ matrix.input.key }}/
           if-no-files-found: warn
           retention-days: 30
           compression-level: 9
+
   required:
     if: always()
-    needs: [discover, analyze]
+    needs: [prepare, analyze]
     runs-on: ubuntu-latest
     steps:
-      - name: Fail closed if discovery or any matrix job failed
+      - name: Fail closed if input preparation or any engine matrix job failed
         env:
-          DISCOVER: \${{ needs.discover.result }}
+          PREPARE: \${{ needs.prepare.result }}
           ANALYZE: \${{ needs.analyze.result }}
         run: |
           set -euo pipefail
-          test "$DISCOVER" = success
+          test "$PREPARE" = success
           test "$ANALYZE" = success
