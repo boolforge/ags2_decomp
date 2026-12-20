@@ -56,8 +56,9 @@ def main():
         parser.error("--run-number must be positive")
     selected, queued = select(args.queue, args.report_dir, args.run_number)
     if selected is None:
+        args.output.write_text("null\\n", encoding="utf-8")
         print(f"No currently measured mismatches remain ({queued} queued entries checked).")
-        return 3
+        return 0
     args.output.write_text(json.dumps(selected, sort_keys=True) + "\n", encoding="utf-8")
     print(f"Selected {selected['version']}:{selected['name']} from current measured mismatches.")
     return 0
