@@ -32,10 +32,11 @@ jobs:
           import json
           import sys
           task = json.load(open(sys.argv[1], encoding="utf-8"))
-          with open(sys.argv[2], "w", encoding="utf-8") as out:
-              out.write(task["version"] + "\n")
-          with open(sys.argv[3], "w", encoding="utf-8") as out:
-              out.write(f'{task["name"]};{task["start"]};{task["end"]}\n')
+          if task is not None:
+              with open(sys.argv[2], "w", encoding="utf-8") as out:
+                  out.write(task["version"] + "\n")
+              with open(sys.argv[3], "w", encoding="utf-8") as out:
+                  out.write(f'{task["name"]};{task["start"]};{task["end"]}\n')
           PY
           if [[ "$(cat "$RUNNER_TEMP/selected-task.json")" == "null" ]]; then
             echo "has_task=false" >> "$GITHUB_OUTPUT"
