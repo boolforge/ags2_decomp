@@ -84,7 +84,7 @@ jobs:
             --limit "${{ inputs.agent_limit }}"
           python3 -m unittest discover -s tests -p 'test_agent_queue.py' -v
 
-      - name: Generate untrusted LLM candidate drafts
+      - name: Run closed-loop agent with deterministic verifier feedback
         if: inputs.agent_drafts
         env:
           MEGADAEMON_LLM_GROQ: ${{ secrets.MEGADAEMON_LLM_GROQ }}
@@ -109,31 +109,22 @@ jobs:
         run: |
           set -euo pipefail
           VERSION_TAG="${AGS_VERSION//./}"
-          python3 tools/agent_draft.py \
-            --coff "ags${VERSION_TAG}/orig/ac.coff" \
-            --manifest "work/agent_manifest_${VERSION_TAG}.json" \
-            --out "work/agent_candidates_${VERSION_TAG}" \
-            --budget 900 --workers 2 --max-candidates 2
-
-      - name: Independently compile and instruction-match generated candidates
-        if: inputs.agent_drafts && hashFiles('work/agent_candidates_*/*.c') != ''
-        run: |
-          set -euo pipefail
-          VERSION_TAG="${AGS_VERSION//./}"
-          python3 tools/validate_agent_candidates.py \
+          python3 tools/agent_loop.py \
             --repo-root "$GITHUB_WORKSPACE" \
             --version "$AGS_VERSION" \
-            --candidates "work/agent_candidates_${VERSION_TAG}" \
+            --coff "ags${VERSION_TAG}/orig/ac.coff" \
+            --manifest "work/agent_manifest_${VERSION_TAG}.json" \
+            --out "work/agent_run_${VERSION_TAG}" \
             --toolchain "$AGS_TOOLCHAIN" --dosbox "$AGS_DOSBOX" \
-            --output "work/agent_validation_${VERSION_TAG}" --limit 4
+            --budget 3600 --max-attempts 2
 
       - name: Save accepted source patch evidence
         if: inputs.agent_drafts
         run: |
           set -euo pipefail
           VERSION_TAG="${AGS_VERSION//./}"
-          mkdir -p "work/agent_validation_${VERSION_TAG}"
-          git diff --binary -- "ags${VERSION_TAG}/src" > "work/agent_validation_${VERSION_TAG}/accepted.patch"
+          mkdir -p "work/agent_run_${VERSION_TAG}"
+          git diff --binary -- "ags${VERSION_TAG}/src" > "work/agent_run_${VERSION_TAG}/accepted.patch"
 
       - name: Open a PR for oracle-accepted source changes
         if: inputs.agent_drafts
@@ -178,8 +169,7 @@ jobs:
             work/sweep_gate_*.json
             work/sweep_gate_*.tsv
             work/agent_manifest_*.json
-            work/agent_candidates_*/
-            work/agent_validation_*/
+            work/agent_run_*/
             /tmp/doswork/JBUILD.LOG
             /tmp/doswork/jbuild.log
           if-no-files-found: warn
