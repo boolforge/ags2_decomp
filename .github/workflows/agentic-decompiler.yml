@@ -149,7 +149,7 @@ jobs:
           compression-level: 9
 
   required:
-    if: always() && github.ref == 'refs/heads/main'
+    if: always()
     needs: [prepare, analyze]
     runs-on: ubuntu-latest
     steps:
@@ -159,5 +159,9 @@ jobs:
           ANALYZE: \${{ needs.analyze.result }}
         run: |
           set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "Feature-branch push: main-only decompiler watchdog is intentionally a no-op."
+            exit 0
+          fi
           test "$PREPARE" = success
           test "$ANALYZE" = success
