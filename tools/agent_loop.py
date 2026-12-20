@@ -54,14 +54,14 @@ def live_providers():
             if keyenv and not key:
                 continue
         found.append((pid, kind, base, model, key))
-    # Prefer the official OpenAI endpoint immediately after local free workers.
+    # Prefer the official OpenAI endpoint as the primary hosted provider.
     # This provider is independent of OpenAI-compatible third-party gateways.
     openai_key = os.environ.get("OPENAI_API_KEY") or os.environ.get("MEGADAEMON_LLM_OPENAI", "")
     if openai_key:
         found.insert(0, (
             "openai-official", "openai-responses",
             os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
-            openai_provider.configured_model(), "OPENAI_API_KEY", None
+            openai_provider.configured_model(), openai_key, None
         ))
     return found
 
