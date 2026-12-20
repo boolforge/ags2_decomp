@@ -134,7 +134,7 @@ jobs:
       - name: Verify official OpenAI API access (when configured)
         if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY || secrets.MEGADAEMON_LLM_OPENAI }}
           AGS_OPENAI_MODEL: ${{ vars.AGS_OPENAI_MODEL }}
         run: |
           set -euo pipefail
