@@ -185,10 +185,13 @@ def relevant_symbol_lines(asm, symbol_table):
                   re.findall(r"0x([0-9a-fA-F]+)", asm)}
     selected = []
     for line in symbol_table.splitlines():
-        match = re.search(r"0x([0-9a-fA-F]{1,8})\s+(\S+)\s*$", line)
-        if not match:
+        values = re.findall(r"0x([0-9a-fA-F]{1,8})", line)
+        fields = line.split()
+        if not values or not fields:
             continue
-        address = int(match.group(1), 16)
+        # GNU objdump's COFF table includes flags before the symbol value;
+        # the final hexadecimal field is the symbol's address.
+        address = int(values[-1], 16)
         if address in references or any(abs(address - ref) <= 8 for ref in references):
             selected.append((address, line.strip()))
     return [line for _address, line in sorted(set(selected))[:80]]
