@@ -83,45 +83,34 @@ def find_definitions(text: str, name: str) -> list[tuple[int, int]]:
     pattern = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(name) + r"\s*\(")
     found = []
     for match in pattern.finditer(text):
-        # Ignore occurrences inside comments and strings by lexing the prefix.
+        # Ignore occurrences inside comments and strings.
         i = 0
-        state = "code"
+        in_literal = False
         while i < match.start():
-            if state == "code":
-                if text.startswith("//", i):
-                    state = "line"
-                    i += 2
-                    continue
-                if text.startswith("/*", i):
-                    state = "block"
-                    i += 2
-                    continue
-                if text[i] in ("'", '"'):
-                    q = text[i]
-                    i += 1
-                    while i < match.start():
-                        if text[i] == "\\":
-                            i += 2
-                        elif text[i] == q:
-                            i += 1
-                            break
-                        else:
-                            i += 1
-                    continue
-            elif state == "line":
-                if text[i] == "\n":
-                    state = "code"
+            if text[i] in ("'", '"'):
+                end = _skip_quoted(text, i)
+                if end > match.start():
+                    in_literal = True
+                    break
+                i = end
+            elif text.startswith("//", i):
+                end = text.find("\\n", i + 2)
+                end = len(text) if end < 0 else end
+                if end > match.start():
+                    in_literal = True
+                    break
+                i = end + 1
+            elif text.startswith("/*", i):
+                end = text.find("*/", i + 2)
+                if end < 0:
+                    raise ValueError("unterminated block comment")
+                if end + 2 > match.start():
+                    in_literal = True
+                    break
+                i = end + 2
+            else:
                 i += 1
-                continue
-            elif state == "block":
-                if text.startswith("*/", i):
-                    state = "code"
-                    i += 2
-                else:
-                    i += 1
-                continue
-            i += 1
-        if state != "code":
+        if in_literal:
             continue
         open_paren = text.find("(", match.start(), match.end())
         close_paren = _matching(text, open_paren, "(", ")")
