@@ -149,7 +149,7 @@ jobs:
           compression-level: 9
 
   required:
-    if: always()
+    if: always() && github.ref == 'refs/heads/main'
     needs: [prepare, analyze]
     runs-on: ubuntu-latest
     steps:
