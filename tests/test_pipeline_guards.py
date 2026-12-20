@@ -30,6 +30,14 @@ select_draft_task = load_module(
 )
 
 
+minimize_regression = load_module(
+    "minimize_regression", ROOT / "tools" / "minimize_regression.py"
+)
+source_patch_guard = load_module(
+    "source_patch_guard", ROOT / "tools" / "validate_source_patch.py"
+)
+
+
 class GatePathTests(unittest.TestCase):
     def test_matching_inputs_trigger_the_expensive_gate(self):
         paths = [
@@ -177,6 +185,45 @@ class GateReportTests(unittest.TestCase):
         report["results"][0]["end"] = "11"
         problems, _ = gate_report.validate(report, None, False)
         self.assertEqual(problems, [])
+
+
+class RegressionMinimizerTests(unittest.TestCase):
+    def test_ddmin_finds_interacting_minimal_pair(self):
+        def fails(items):
+            return "left" in items and "right" in items
+
+        result = minimize_regression.ddmin(
+            ["noise-a", "left", "noise-b", "right", "noise-c"], fails
+        )
+        self.assertEqual(set(result), {"left", "right"})
+
+    def test_ddmin_rejects_non_reproducing_input(self):
+        with self.assertRaises(ValueError):
+            minimize_regression.ddmin(["a", "b"], lambda _items: False)
+
+    def test_ddmin_rejects_duplicate_identifiers(self):
+        with self.assertRaises(ValueError):
+            minimize_regression.ddmin(["a", "a"], lambda _items: True)
+
+
+class SourcePatchGuardTests(unittest.TestCase):
+    def test_function_finder_ignores_comments_and_string_braces(self):
+        source = """
+/* void target() { fake } */
+const char *s = "target() { not a definition }";
+int target(int x)
+{
+    if (x) { return x; }
+    return 0;
+}
+"""
+        spans = source_patch_guard.find_definitions(source, "target")
+        self.assertEqual(len(spans), 1)
+        self.assertIn("int target", source[spans[0][0]:spans[0][1]])
+
+    def test_function_finder_rejects_unbalanced_body(self):
+        with self.assertRaises(ValueError):
+            source_patch_guard.find_definitions("int target() {", "target")
 
 
 class SecretTransportTests(unittest.TestCase):
