@@ -82,7 +82,7 @@ jobs:
             --report "work/sweep_gate_${VERSION_TAG}.json" \
             --output "work/agent_manifest_${VERSION_TAG}.json" \
             --limit "${{ inputs.agent_limit }}"
-          python3 -m unittest tests.test_agent_queue -v
+          python3 -m unittest discover -s tests -p 'test_agent_queue.py' -v
 
       - name: Generate untrusted LLM candidate drafts
         if: inputs.agent_drafts
