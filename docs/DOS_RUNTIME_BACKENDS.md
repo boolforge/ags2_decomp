@@ -6,7 +6,7 @@ Status: research and experiment design; no alternate backend is claimed as passi
 
 Do not replace DOSBox-Staging with an 8086-only NTVDM implementation for the AGS2 DJGPP 2.x gate. The existing `boolforge/rebrew-toolchains` repository already contains the lightweight runtime the user had in mind: `dos_base/` builds `davidly/ntvdm` and uses it for the old, genuinely 16-bit DOS compiler corpus. That is an excellent additional backend for those compiler tests, but it does not establish support for DJGPP v2.
 
-DJGPP v2 is a 32-bit protected-mode toolchain. It requires a DOS environment plus DPMI services; its startup stub enters protected mode and the runtime uses DPMI for memory, descriptors, and real-mode DOS/BIOS services. An 8086 + MS-DOS 3.30 emulator cannot be assumed to provide the required 386 protected-mode CPU and DPMI host. Treating it as a drop-in replacement would produce a false green gate.
+DJGPP v2 is a 32-bit protected-mode toolchain. It requires a DOS environment plus DPMI services; its startup stub enters protected mode and the runtime uses DPMI for memory, descriptors, and real-mode DOS/BIOS services. An 8086 emulator cannot be assumed to provide the required 386 protected-mode CPU and DPMI host. Treating it as a drop-in replacement would produce a false green gate.
 
 The most promising Linux-native experiment for the DJGPP lane is **DOSEMU2 with a known DOS kernel and an explicitly verified DPMI host**. Keep DOSBox-Staging as the reference until DOSEMU2 demonstrates reproducible parity. DOSBox-X is a useful independent compatibility lane. QEMU + FreeDOS is a heavier fallback/reference when a more explicit virtual-machine boundary is required.
 
@@ -15,7 +15,8 @@ The most promising Linux-native experiment for the DJGPP lane is **DOSEMU2 with 
 - Repository: https://github.com/boolforge/rebrew-toolchains
 - Runtime design: `dos/README.md` and `dos_base/Dockerfile`
 - Upstream runtime: https://github.com/davidly/ntvdm
-- The repo describes this as a small 8086 + MS-DOS 3.30 emulator, built as a static Linux executable and used for script-driven DOS compiler invocations.
+- Your repository describes this as an 8086 + MS-DOS 3.30 emulator. The upstream NTVDM README instead describes its emulated API surface as MS-DOS 3.00. This version-label discrepancy should be resolved against the pinned source and its tests rather than copied into new documentation as fact.
+- Upstream describes the implementation as an 8086 emulator with enough DOS API behavior for command-line and text-mode applications. It explicitly does not provide graphics, sound, or mouse support.
 - The separate `dos_base/` deliberately omits Wine and DOSBox, making it a substantially leaner runtime for the 16-bit DOS compiler family.
 
 Recommended use: run selected 16-bit compiler/assembler/interpreter corpus tests under this runtime as a separate validation lane. It must not be used to claim that AGS2's DJGPP v2 compiler or 32-bit protected-mode executables have been exercised.
@@ -40,13 +41,14 @@ Primary references:
 | DOSBox-Staging | Existing reference gate | Retain until another backend is proven; not the only future test lane. |
 | DOSEMU2 + FreeDOS/fdpp + DPMI | First Linux-native DJGPP experiment | Must verify DPMI provider/version, protected-mode CPU semantics, DOS/BIOS transitions, filesystem and exit-code behavior. |
 | DOSBox-X | Independent DOS/DPMI compatibility lane | Different emulator and configuration; compare reports rather than assuming equivalence. |
-| `rebrew/dos-base` / davidly/ntvdm | Lightweight tests for 16-bit DOS compilers | 8086 + MS-DOS 3.30 target; not a DJGPP v2 DPMI replacement. |
+| `rebrew/dos-base` / davidly/ntvdm | Lightweight tests for 16-bit DOS compilers | 8086 target; upstream DOS API version label conflicts with the repo's 3.30 label; not a DJGPP v2 DPMI replacement. |
 | QEMU + FreeDOS | Heavier fallback/reference | Full guest boot and image lifecycle add cost; useful when host-integrated DOS emulation is unavailable. |
 
 DOSEMU2's configuration exposes DPMI memory sizing and DJGPP-specific compatibility behavior, including a NULL-dereference compatibility switch. That is a strong reason to test it, not evidence that the default configuration is already equivalent to the current gate.
 
 - DOSEMU2 configuration reference: https://github.com/dosemu2/dosemu2/blob/devel/etc/dosemu.conf
 - DJGPP compatibility FAQ: https://delorie.delorie.com/djgpp/v2faq/faq3_1.html
+- DOSEMU2 describes itself as a Linux DOS emulator that can run DOS programs or boot DOS guests: https://dosemu2.github.io/dosemu2/
 
 Wine and wibo are Windows compatibility runtimes, not general DOS/DPMI hosts. An NTVDM-like 16-bit DOS subsystem, a 16-bit Windows thunking layer, and a DPMI-capable DOS execution environment are different compatibility targets and must be kept separate in the matrix.
 
