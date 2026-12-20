@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Bounded multi-engine analysis over immutable AGS COFF evidence."""
+import argparse, hashlib, json, os, shutil, subprocess, sys, time
+from pathlib import Path
+
+def sha(path):
+ h=hashlib.sha256()
+ with path.open("rb") as f:
+  for b in iter(lambda:f.read(1<<20),b""): h.update(b)
+ return h.hexdigest()
+
+def run(argv, timeout):
+ t=time.monotonic()
+ try:
+  p=subprocess.run(argv,capture_output=True,text=True,errors="replace",timeout=timeout,check=False,
+                   env={**os.environ,"NO_COLOR":"1","TERM":"dumb"})
+  return {"argv":argv,"returncode":p.returncode,"stdout":p.stdout,"stderr":p.stderr,
+          "elapsed_seconds":round(time.monotonic()-t,3),"status":"ok" if p.returncode==0 else "failed"}
+ except subprocess.TimeoutExpired as e:
+  def s(x): return x.decode(errors="replace") if isinstance(x,bytes) else (x or "")
+  return {"argv":argv,"returncode":124,"stdout":s(e.stdout),"stderr":s(e.stderr),
+          "elapsed_seconds":round(time.monotonic()-t,3),"status":"timeout"}
+ except OSError as e:
+  return {"argv":argv,"returncode":127,"stdout":"","stderr":str(e),
+          "elapsed_seconds":round(time.monotonic()-t,3),"status":"unavailable"}
+
+def dump(path,obj): path.write_text(json.dumps(obj,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+
+def rizin(binary,out,timeout):
+ rz,rb=shutil.which("rizin"),shutil.which("rz-bin")
+ if not rz or not rb: return {"status":"unavailable","reason":"rizin/rz-bin missing"}
+ d=out/"rizin"; d.mkdir(parents=True,exist_ok=True); steps=[]
+ for label,args in [("info",[rb,"-Ij",str(binary)]),("sections",[rb,"-Sj",str(binary)]),
+                    ("symbols",[rb,"-sj",str(binary)]),("strings",[rb,"-zj",str(binary)]),
+                    ("relocations",[rb,"-Rj",str(binary)])]:
+  r=run(args,timeout); dump(d/(label+".json"),r)
+  steps.append({"name":label,"status":r["status"],"returncode":r["returncode"]})
+ a=run([rz,"-q","-c","aaa","-c","aflj","-c","q",str(binary)],timeout)
+ dump(d/"functions-run.json",a); funcs=[]
+ if a["status"]=="ok":
+  try:
+   funcs=json.loads(a["stdout"])
+   if not isinstance(funcs,list): raise ValueError("aflj output is not an array")
+  except Exception as e: steps.append({"name":"parse_functions","status":"failed","reason":str(e)})
+ good=bad=0; pd=d/"pseudocode"; pd.mkdir(exist_ok=True)
+ for i,fn in enumerate(funcs):
+  off=fn.get("offset") if isinstance(fn,dict) else None
+  if not isinstance(off,int): bad+=1; continue
+  r=run([rz,"-q","-c","aaa","-c",f"pdc @ {off:#x}","-c","q",str(binary)],timeout)
+  name=str(fn.get("name") or f"sub_{off:x}")
+  safe="".join(c if c.isalnum() or c in "_-." else "_" for c in name)[:80]
+  (pd/f"{i:05d}_{off:x}_{safe}.c").write_text(r["stdout"],encoding="utf-8")
+  if r["status"]=="ok" and r["stdout"].strip(): good+=1
+  else: bad+=1
+ return {"status":a["status"],"function_count":len(funcs),"pseudocode_nonempty":good,
+         "pseudocode_failed_or_empty":bad,"steps":steps}
+
+def angr(binary,out,timeout):
+ d=out/"angr"; d.mkdir(parents=True,exist_ok=True)
+ code=r'''
+import json,sys,traceback
+binary,output=sys.argv[1:3]; result={"status":"started","functions":[],"errors":[]}
+try:
+ import angr
+ p=angr.Project(binary,auto_load_libs=False)
+ cfg=p.analyses.CFGFast(normalize=True,data_references=True)
+ result["loader"]={"arch":p.arch.name,"bits":p.arch.bits,"entry":int(p.entry),
+                   "main_object":str(p.loader.main_object)}
+ for f in sorted(p.kb.functions.values(),key=lambda x:x.addr):
+  row={"address":int(f.addr),"name":f.name,"size":int(f.size or 0),"blocks":len(list(f.blocks))}
+  try:
+   dec=p.analyses.Decompiler(f,cfg=cfg.model,fail_fast=False)
+   row["pseudocode"]=dec.codegen.text if dec.codegen else ""
+   row["decompiler_errors"]=[str(x) for x in (dec.errors or [])]
+  except Exception as e: row["pseudocode"]=""; row["decompiler_errors"]=[repr(e)]
+  result["functions"].append(row)
+ result["status"]="ok"
+except Exception as e:
+ result["status"]="unsupported_or_failed"; result["errors"].append(repr(e)); result["traceback"]=traceback.format_exc()
+open(output,"w",encoding="utf-8").write(json.dumps(result,indent=2)+"\\n")
+'''
+ runner=d/"run_angr.py"; runner.write_text(code,encoding="utf-8")
+ r=run([sys.executable,str(runner),str(binary),str(d/"analysis.json")],timeout); dump(d/"runner.json",r)
+ if r["status"]!="ok" or not (d/"analysis.json").exists(): return {"status":r["status"],"reason":r["stderr"][-3000:]}
+ try:
+  data=json.loads((d/"analysis.json").read_text(encoding="utf-8")); rows=data.pop("functions",[])
+  with (d/"functions.jsonl").open("w",encoding="utf-8") as f:
+   for row in rows: f.write(json.dumps(row,sort_keys=True)+"\n")
+  data["function_count"]=len(rows); data["pseudocode_nonempty"]=sum(bool(x.get("pseudocode","").strip()) for x in rows)
+  data["pseudocode_failed_or_empty"]=len(rows)-data["pseudocode_nonempty"]; dump(d/"analysis.json",data); return data
+ except Exception as e: return {"status":"failed","reason":str(e)}
+
+def main():
+ p=argparse.ArgumentParser()
+ p.add_argument("--binary",type=Path,required=True); p.add_argument("--version",required=True)
+ p.add_argument("--out",type=Path,required=True); p.add_argument("--ghidra",type=Path,required=True)
+ p.add_argument("--timeout",type=int,default=1800); a=p.parse_args()
+ binary=a.binary.resolve(); out=a.out.resolve()
+ if not binary.is_file(): p.error("binary does not exist")
+ if not (a.ghidra/"support"/"analyzeHeadless").is_file(): p.error("Ghidra analyzeHeadless missing")
+ if not 60<=a.timeout<=7200: p.error("timeout must be 60..7200 seconds")
+ out.mkdir(parents=True,exist_ok=True)
+ manifest={"schema":1,"version":a.version,"input":binary.name,"input_sha256":sha(binary),
+  "input_size":binary.stat().st_size,"generated_utc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"engines":{}}
+ gd=out/"ghidra"; gd.mkdir(exist_ok=True)
+ cmd=[str(a.ghidra/"support"/"analyzeHeadless"),str(gd),f"ags_{a.version.replace('.','_')}",
+  "-import",str(binary),"-scriptPath",str(Path("tools/ghidra_scripts").resolve()),
+  "-postScript","AGSExport.java",str(gd),"-analysisTimeoutPerFile",str(a.timeout),
+  "-max-cpu","2","-overwrite","-deleteProject"]
+ g=run(cmd,a.timeout+300); dump(gd/"runner.json",g)
+ manifest["engines"]["ghidra"]={"status":g["status"],"returncode":g["returncode"],
+  "elapsed_seconds":g["elapsed_seconds"],"stderr_tail":g["stderr"][-3000:],
+  "exports_present":sorted(x.name for x in gd.iterdir())}
+ manifest["engines"]["rizin"]=rizin(binary,out,a.timeout)
+ manifest["engines"]["angr"]=angr(binary,out,a.timeout)
+ manifest["tools"]={}
+ for tool in ("java","rizin","rz-bin","llvm-objdump","objdump"):
+  path=shutil.which(tool)
+  if path:
+   v=run([path,"-version" if tool=="java" else "-v"],20)
+   manifest["tools"][tool]={"path":path,"version_output":(v["stdout"]+v["stderr"])[:1000]}
+ dump(out/"manifest.json",manifest)
+ print(json.dumps({k:v.get("status") for k,v in manifest["engines"].items()},sort_keys=True))
+ return 0 if g["status"]=="ok" else 2
+if __name__=="__main__": raise SystemExit(main())
