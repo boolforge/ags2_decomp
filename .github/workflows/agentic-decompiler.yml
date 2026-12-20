@@ -60,12 +60,28 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Install runtime and Rizin
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Install Rizin pinned static release
+        env:
+          RIZIN_URL: https://github.com/rizinorg/rizin/releases/download/v0.9.1/rizin-v0.9.1-static-x86_64.tar.xz
+          RIZIN_SHA256: 9102249a9f0b6319c5334a2e5cf8d9cc3f2035e1d3def027c41f6a90f647e8cf
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends openjdk-25-jdk rizin python3-pip python3-venv unzip
-          java -version; rizin -v; rz-bin -v
+          sudo apt-get install -y --no-install-recommends python3-pip python3-venv unzip xz-utils
+          curl --fail --location --retry 5 --retry-all-errors "$RIZIN_URL" -o /tmp/rizin.tar.xz
+          echo "$RIZIN_SHA256  /tmp/rizin.tar.xz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/rizin"
+          tar -xJf /tmp/rizin.tar.xz -C "$RUNNER_TEMP/rizin"
+          RIZIN_BIN="$(find "$RUNNER_TEMP/rizin" -type f -name rizin -executable | head -n1)"
+          test -n "$RIZIN_BIN"
+          echo "$(dirname "$RIZIN_BIN")" >> "$GITHUB_PATH"
+          find "$RUNNER_TEMP/rizin" -type f -name rz-bin -executable -printf '%h\n' | head -n1 >> "$GITHUB_PATH"
+          java -version
+          "$RIZIN_BIN" -v
       - name: Install pinned Ghidra 12.2
         env:
           GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
