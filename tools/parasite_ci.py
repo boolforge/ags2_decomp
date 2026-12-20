@@ -25,13 +25,11 @@ import urllib.request
 # ---------------------------------------------------------------- providers
 # (id, kind, base_url, model, key_env, extra)
 PROVIDERS = [
+    ('ollama-local', 'openai', 'http://127.0.0.1:11434/v1',
+     'qwen2.5-coder:3b', None, None),
     ('gemini', 'gemini',
      'https://generativelanguage.googleapis.com/v1beta/models',
      'gemini-3.5-flash-lite', 'MEGADAEMON_LLM_GEMINI', None),
-    ('pollinations-fast', 'openai', 'https://text.pollinations.ai/openai',
-     'openai', None, None),  # TRAPS 57: openai-fast returns HTTP 400
-    ('pollinations-gen', 'openai', 'https://gen.pollinations.ai/v1',
-     'community/scriptsnsenses-sys/gpt-6-luna:free', None, None),
     ('openrouter', 'openai', 'https://openrouter.ai/api/v1',
      'z-ai/glm-5.3:free', 'OPENROUTER_API_KEY', None),
     ('groq', 'openai', 'https://api.groq.com/openai/v1',
@@ -254,7 +252,7 @@ def call_openai(base, model, key, prompt):
         headers['Authorization'] = 'Bearer ' + key
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
                                  headers=headers)
-    with urllib.request.urlopen(req, timeout=120) as r:
+    with urllib.request.urlopen(req, timeout=600 if '127.0.0.1:11434' in url else 120) as r:
         body = json.loads(r.read().decode('utf-8', 'replace'))
     choices = body.get('choices') or []
     if not choices:
