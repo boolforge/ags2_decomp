@@ -23,7 +23,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   prepare:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       inputs: ${{ steps.matrix.outputs.inputs }}
@@ -32,11 +31,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Install UPX decompressor
+        if: github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends upx-ucl
       - name: Stage and unpack every integrated AGS executable and original COFF
+        if: github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
           UPX_BIN="$(command -v upx || command -v upx-ucl)"
@@ -46,6 +47,10 @@ jobs:
         env:
           REQUESTED_VERSION: ${{ github.event.inputs.version }}
         run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo 'inputs=[]' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
           from pathlib import Path
@@ -59,6 +64,7 @@ jobs:
           print("inputs="+json.dumps(rows,separators=(",",":")))
           PY
       - name: Preserve source binaries, unpacking evidence and input manifest
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ags-coff-inputs-${{ github.run_id }}
@@ -68,6 +74,7 @@ jobs:
           compression-level: 9
 
   analyze:
+    if: github.ref == 'refs/heads/main' && needs.prepare.outputs.inputs != '[]'
     needs: prepare
     strategy:
       fail-fast: false
