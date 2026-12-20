@@ -14,9 +14,14 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from unpack_all import find_coff, sections
-from lzo1x import lzo1x_decompress
-from fix_coff import fix, prune_sections
+try:
+    from .unpack_all import find_coff, sections
+    from .lzo1x import lzo1x_decompress
+    from .fix_coff import fix, prune_sections
+except ImportError:  # direct script execution from tools/
+    from unpack_all import find_coff, sections
+    from lzo1x import lzo1x_decompress
+    from fix_coff import fix, prune_sections
 
 
 def unpack_one(source: Path, destination: Path, upx: str):
