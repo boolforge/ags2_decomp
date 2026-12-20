@@ -20,8 +20,9 @@ Its COFF support is attractive, but a pinned CLI and AGS compatibility test
 must precede mandatory adoption.
 
 ## Trigger and coverage
-- Push to main integrating ags*/orig/** or recovered/** starts analysis.
-- Weekly watchdog discovers every version containing orig/ac.coff.
+- Push to main integrating any ags*/orig/** or recovered/** executable starts analysis.
+- Input preparation unpacks every integrated recovered EXE and stages every repository orig/ac.coff.
+- Weekly watchdog discovers all unique validated COFF images across all recovered builds, not merely the 15 current source-tree versions.
 - Manual dispatch can target one version or all eligible versions.
 - Matrix is filesystem-discovered, never hard-coded to 15 versions.
 - Four concurrent jobs protect free-tier concurrency.
