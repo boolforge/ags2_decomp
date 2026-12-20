@@ -49,6 +49,11 @@ class OpenAIProviderTests(unittest.TestCase):
         self.assertNotIn("secret-value", request.full_url)
         self.assertEqual(timeout, 120)
 
+    def test_empty_model_override_uses_documented_default(self):
+        with patch.dict("os.environ", {"AGS_OPENAI_MODEL": ""}):
+            self.assertEqual(openai_provider.configured_model(),
+                             openai_provider.DEFAULT_MODEL)
+
     def test_missing_key_fails_closed(self):
         with self.assertRaisesRegex(RuntimeError, "OPENAI_API_KEY"):
             openai_provider.list_models("")
