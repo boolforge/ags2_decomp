@@ -319,6 +319,27 @@ int target(int x)
             self.assertEqual(original.read_text(encoding="latin-1"),
                              "int target() { return 0; }\\n")
 
+    def test_validator_rejects_code_outside_target_function(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp) / "repo"
+            source_dir = root / "ags206" / "src"
+            source_dir.mkdir(parents=True)
+            (source_dir / "unit.cpp").write_text(
+                "int target() { return 0; }\\n", encoding="latin-1"
+            )
+            candidate = pathlib.Path(temp) / "candidate.cpp"
+            candidate.write_text(
+                "#define SIDE_EFFECT 1\\nint target() { return 1; }\\n",
+                encoding="latin-1"
+            )
+            oracle = ["fake", "--root", "{repo_root}", "--version",
+                      "{version}", "--symbol", "{symbol}", "--report", "{report}"]
+            with self.assertRaises(ValueError):
+                source_patch_guard.validate(
+                    root, "2.06", "target", "src/unit.cpp", candidate,
+                    oracle, 30
+                )
+
     def test_validator_rejects_nonmatching_oracle_report(self):
         import subprocess
         from unittest.mock import patch
