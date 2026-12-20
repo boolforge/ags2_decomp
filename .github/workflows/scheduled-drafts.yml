@@ -18,8 +18,9 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Select a currently mismatching task across eligible versions
+        id: select
         env:
-          RUN_NUMBER: \${{ github.run_number }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
           python3 tools/select_draft_task.py \
@@ -36,9 +37,15 @@ jobs:
           with open(sys.argv[3], "w", encoding="utf-8") as out:
               out.write(f'{task["name"]};{task["start"]};{task["end"]}\n')
           PY
-          echo "Selected $(cat "$RUNNER_TEMP/selected-version.txt") task $(cat "$RUNNER_TEMP/eligible-symbol.txt")"
+          if [[ "$(cat "$RUNNER_TEMP/selected-task.json")" == "null" ]]; then
+            echo "has_task=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_task=true" >> "$GITHUB_OUTPUT"
+            echo "Selected $(cat "$RUNNER_TEMP/selected-version.txt") task $(cat "$RUNNER_TEMP/eligible-symbol.txt")"
+          fi
 
       - name: Draft one candidate using only configured providers
+        if: steps.select.outputs.has_task == 'true'
         id: drafting
         env:
           MEGADAEMON_LLM_GROQ: ${{ secrets.MEGADAEMON_LLM_GROQ }}
