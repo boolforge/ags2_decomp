@@ -82,9 +82,12 @@ Repository metadata reports `allow_auto_merge=true`. The current
 cancelled, non-PR, fork-originated, stale-head, draft, non-main-target, and
 ambiguous PR runs. It re-fetches the PR immediately before merging and submits
 the exact tested head SHA to GitHub. It deletes only the merged same-repository
-head branch. It does not execute PR code. This workflow must be validated by a
-real same-repository PR run; skipped push-triggered workflow runs do not prove
-the PR path.
+head branch. It does not execute PR code. Because pushes made with
+`GITHUB_TOKEN` do not trigger ordinary downstream workflows, the merge job
+explicitly dispatches post-merge `repo-ci` and conditionally dispatches the
+agentic reconstruction and release-harvest workflows when their files change.
+These dispatches are separate from PR eligibility: only a successful
+`pull_request` run can merge.
 
 ## Agentic reconstruction
 
