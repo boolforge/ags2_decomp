@@ -50,6 +50,9 @@ class AgentLoopPromptTests(unittest.TestCase):
             providers = live_providers()
         self.assertTrue(providers)
         self.assertEqual(providers[0][0], "ollama-local")
+        self.assertEqual(providers[0][3], "qwen2.5-coder:3b")
+        self.assertEqual(providers[1][0], "ollama-local-fallback")
+        self.assertEqual(providers[1][3], "qwen2.5-coder:1.5b")
         self.assertNotIn("pollinations-fast", [p[0] for p in providers])
         self.assertNotIn("pollinations-gen", [p[0] for p in providers])
 
