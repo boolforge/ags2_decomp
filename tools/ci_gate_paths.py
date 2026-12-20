@@ -1,60 +1,67 @@
 #!/usr/bin/env python3
-"""Decide whether a changed path invalidates the strict AGS 2.06 match gate.
+"""Select every AGS version whose matching evidence may be invalidated.
 
-Input is a NUL-delimited list of repository-relative paths from git diff.
-Keep this policy in executable, unit-tested code rather than an inline
-workflow regex that can silently drift away from the matching implementation.
+Reads NUL-delimited git paths. Only versions with source, original COFF and
+anchored symbols are eligible for executable matching. Shared oracle changes
+select every eligible version; version-local changes select that version.
 """
 from __future__ import annotations
-
+import json
 import os
+import re
 import sys
 
-EXACT_PATHS = frozenset(
-    {
-        "research/export_chain.json",
-        "research/targets_206.json",
-        "research/targets_gate_206.json",
-        "work/sweep_final_verify.json",
-        "tools/check_gate_report.py",
-        "tools/ci_tree.py",
-        "tools/ci_gate_paths.py",
-        "tools/djrun.py",
-        "tools/judge.py",
-        "tools/judge_symbols_206.json",
-        "tools/resolve_externals.py",
-        "tools/sweep.py",
-        "tools/sweep206.py",
-        "tools/symtransfer.py",
-        ".github/workflows/engine-gate.yml",
-        ".github/workflows/repo-ci.yml",
-        ".github/workflows/ags-gate.yml",
-    }
-)
-PREFIXES = ("ags206/",)
+SHARED = {
+    "tools/check_gate_report.py", "tools/ci_tree.py", "tools/ci_gate_paths.py",
+    "tools/djrun.py", "tools/judge.py", "tools/resolve_externals.py",
+    "tools/sweep.py", "tools/symtransfer.py",
+    ".github/workflows/engine-gate.yml", ".github/workflows/repo-ci.yml",
+    ".github/workflows/ags-gate.yml",
+}
+RESEARCH_SHARED = {
+    "research/export_chain.json", "research/version_deltas.json",
+    "research/build_numbers.json",
+}
 
-
-def requires_engine_gate(paths: object) -> bool:
-    """Return true when any path can affect the 2.06 matching result."""
-    if isinstance(paths, (str, bytes)):
-        paths = (paths,)
+def eligible_versions(root="."):
+    versions = []
     try:
-        for raw_path in paths:
-            if not isinstance(raw_path, (str, bytes, os.PathLike)):
-                continue
-            path = os.fsdecode(raw_path).replace("\\", "/")
-            if path in EXACT_PATHS or path.startswith(PREFIXES):
-                return True
-    except TypeError:
-        return False
-    return False
+        names = os.listdir(root)
+    except OSError:
+        return []
+    for name in sorted(names):
+        if not re.fullmatch(r"ags[0-9]+", name):
+            continue
+        base = os.path.join(root, name)
+        required = (os.path.join(base, "src"), os.path.join(base, "orig", "ac.coff"),
+                    os.path.join(base, "orig", "ac_symbols.txt"))
+        if os.path.isdir(required[0]) and os.path.isfile(required[1]) and os.path.isfile(required[2]):
+            versions.append(name[3:])
+    return versions
 
+def affected_versions(paths, root="."):
+    eligible = eligible_versions(root)
+    selected = set()
+    shared = False
+    for raw in paths:
+        path = os.fsdecode(raw).replace("\\\\", "/").lstrip("./")
+        match = re.match(r"^ags([0-9]+)/", path)
+        if match and match.group(1) in eligible:
+            selected.add(match.group(1))
+        if path in SHARED or path in RESEARCH_SHARED:
+            shared = True
+        if path.startswith("tools/") and path.endswith(".py") and path not in {"tools/status_report.py"}:
+            shared = True
+    if shared:
+        selected.update(eligible)
+    return sorted(selected, key=lambda x: (int(x), x))
 
-def main() -> int:
-    paths = (os.fsdecode(item) for item in sys.stdin.buffer.read().split(b"\0") if item)
-    print("engine_206_changed=" + ("true" if requires_engine_gate(paths) else "false"))
+def main():
+    paths = [p for p in sys.stdin.buffer.read().split(b"\\0") if p]
+    versions = affected_versions(paths)
+    print("engine_versions=" + json.dumps([".".join(v) for v in versions], separators=(",", ":")))
+    print("engine_206_changed=" + ("true" if "206" in versions else "false"))
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
