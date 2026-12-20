@@ -86,7 +86,7 @@ def apply_candidate(source: Path, symbol: str, candidate: Path):
 
 def validate_one(repo: Path, version: str, candidate: Path,
                  toolchain: Path, dosbox: Path, output: Path,
-                 timeout: float = 420.0):
+                 baseline_report: Path, timeout: float = 420.0):
     symbol = candidate.stem
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", symbol):
         raise ValueError("candidate filename is not a valid C identifier")
@@ -101,7 +101,7 @@ def validate_one(repo: Path, version: str, candidate: Path,
         sys.executable, "tools/candidate_oracle.py",
         "--repo-root", "{repo_root}", "--version", "{version}",
         "--symbol", "{symbol}", "--report", "{report}",
-        "--toolchain", str(toolchain), "--dosbox", str(dosbox),
+        "--baseline-report", str(baseline_report), "--toolchain", str(toolchain), "--dosbox", str(dosbox),
     ]
     first = guard.validate(repo, version, symbol, relative, candidate, oracle,
                            timeout, before)
@@ -163,6 +163,7 @@ def main(argv=None):
     p.add_argument("--toolchain", type=Path, required=True)
     p.add_argument("--dosbox", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--baseline-report", type=Path, required=True)
     p.add_argument("--limit", type=int, default=1)
     a = p.parse_args(argv)
     if a.limit < 1 or a.limit > 4:
@@ -179,7 +180,7 @@ def main(argv=None):
         try:
             rec = validate_one(a.repo_root.resolve(), a.version, candidate,
                                a.toolchain, a.dosbox,
-                               a.output / (candidate.stem + ".json"))
+                               a.output / (candidate.stem + ".json"), a.baseline_report)
             accepted.append(rec)
             accepted_symbols.add(candidate.stem)
         except Exception as exc:
