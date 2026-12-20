@@ -23,11 +23,12 @@ The autonomous loop is:
    measured `mismatch` rows with valid positive ranges. It excludes matches,
    `not_in_objects`, errors, malformed rows, and duplicates. Queue order is
    deterministic and bounded.
-4. **Generate independent proposals.** `parasite_ci.py` fans out to configured
-   free/keyed providers with bounded concurrency, deadline, and circuit
-   breaking. Provider identity and failures are recorded. Provider output is
-   untrusted data; code fences are parsed only as a convenience, never as
-   validation.
+4. **Generate and revise proposals.** `agent_loop.py` calls free/keyed
+   providers in a bounded sequence. After each draft, the harness runs the
+   isolated compiler/oracle twice. On rejection, the next independent provider
+   receives the concrete verifier failure and may revise the function. Provider
+   identity, prompt hash, candidate hash, and failures are recorded. Provider
+   output is untrusted data; code fences are parsed only as a convenience.
 5. **Validate in isolation.** A candidate must replace exactly one uniquely
    identified function in a disposable copy. The compiler must succeed, and
    the canonical oracle must report exactly one result for that symbol with
@@ -55,11 +56,12 @@ examples. It should not receive the whole repository or be asked to invent
 missing evidence. The harness performs navigation and retrieval just in time.
 
 Use a staged budget:
-- cheap model: first draft, bounded output;
-- independent cheap model: critique against explicit constraints, not approval;
-- second independent draft only when the first fails a deterministic check;
-- stronger/alternate provider only for persistent difficult cases;
-- stop immediately when deterministic oracle proves a match.
+- cheap/free model: first draft, bounded output;
+- deterministic compiler and instruction oracle: reject or accept;
+- independent provider: revise only after receiving concrete verifier feedback;
+- stop immediately when the deterministic oracle proves a repeatable exact match.
+The current workflow allows two provider attempts per function; adaptive
+difficulty-based escalation and independent critic roles remain future work.
 
 Do not spend long reasoning budgets on already solved or trivial tasks. Allocate
 extra inference only to functions with high instruction count, complex control
@@ -72,7 +74,8 @@ tokenizers as if they were equivalent.
 ### Context and prompt discipline
 
 Use a stable, versioned system prefix and put task-specific evidence after it.
-Cache only exact, immutable prefixes where the provider supports prompt caching;
+The current harness hashes prompts but does not yet implement provider prompt
+caching. When a provider supports caching, cache only exact, immutable prefixes;
 source, compiler, symbol, and disassembly changes must invalidate the task
 context hash. Store a manifest of every context component and SHA-256 digest.
 Do not place volatile timestamps or per-task values inside the cacheable prefix.
@@ -154,7 +157,8 @@ unexpected architectures, or suspicious hash changes are quarantined.
   queue, draft candidates, run isolated candidate validators, upload complete
   evidence bundles.
 - Harvest run: inventory upstream releases, fetch/unpack/validate originals,
-  propose symbol transfer, open a PR containing provenance and status reports.
+  and preserve binaries plus COFF/provenance reports as artifacts. Chained
+  symbol transfer and promotion of newly harvested versions remain future work.
 - Promotion: create a PR only for deterministic oracle-accepted candidates;
   auto-merge only after the full required CI suite succeeds on the exact head.
 - Recovery: retry transient network/provider/runner failures with bounded
@@ -168,16 +172,15 @@ SHA exactly equals the open PR head and the aggregate required job succeeded.
 
 ## Current implementation boundary
 
-The repository already contains the core ingredients: version acquisition and
-unpacking tools, symbol transfer, COFF disassembly, multi-provider drafting,
-the DOSBox build/sweep oracle, regression minimization, source-patch validation,
-and a 2.06 accept loop. The current accept loop is hard-coded to its original
-`/workspace` layout and AGS 2.06 paths; it is not yet a portable multi-version
-promotion engine. The generic source-patch validator requires a caller-supplied
-version-aware build/oracle command. The first CI integration should therefore
-produce bounded, provenance-rich drafts and verify the queue contract; it must
-not claim cross-version auto-acceptance until each version has an isolated
-build adapter and repeatable oracle.
+The repository contains version acquisition/unpacking, symbol transfer, COFF
+disassembly, the DOSBox build/sweep oracle, regression minimization, source-patch
+validation, and a legacy 2.06 accept loop. The new `agent_loop.py` uses the
+portable per-version candidate oracle and is wired into the weekly matrix, but
+its end-to-end live model/build path has not yet been exercised by the scheduled
+workflow. The 2.06 legacy accept loop remains hard-coded to `/workspace`.
+Harvesting currently produces validated binary/COFF artifacts; symbol transfer,
+source reconstruction for newly discovered releases, and per-version immutable
+baselines still need dedicated automation. Do not claim those stages complete.
 
 ## Research grounding
 
