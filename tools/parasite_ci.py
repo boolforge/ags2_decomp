@@ -185,7 +185,7 @@ def relevant_symbol_lines(asm, symbol_table):
                   re.findall(r"0x([0-9a-fA-F]+)", asm)}
     selected = []
     for line in symbol_table.splitlines():
-        match = re.search(r"0x([0-9a-fA-F]{1,8})\\s+(\\S+)\\s*$", line)
+        match = re.search(r"0x([0-9a-fA-F]{1,8})\s+(\S+)\s*$", line)
         if not match:
             continue
         address = int(match.group(1), 16)
