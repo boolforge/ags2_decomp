@@ -148,6 +148,13 @@ jobs:
             }
           done < <(git diff --name-only)
           git diff --check
+          tested_base="$(git rev-parse HEAD)"
+          git fetch origin main
+          current_main="$(git rev-parse origin/main)"
+          if [[ "$tested_base" != "$current_main" ]]; then
+            echo "::warning::main advanced after candidate validation; retaining evidence but refusing stale promotion."
+            exit 0
+          fi
           git config user.name "ags-decomp-agent"
           git config user.email "ags-decomp-agent@users.noreply.github.com"
           branch="agent/accepted-${VERSION_TAG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
