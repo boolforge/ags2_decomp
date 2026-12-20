@@ -109,11 +109,11 @@ jobs:
         run: |
           set -euo pipefail
           VERSION_TAG="${AGS_VERSION//./}"
-          python3 tools/parasite_ci.py \
+          python3 tools/agent_draft.py \
             --coff "ags${VERSION_TAG}/orig/ac.coff" \
             --manifest "work/agent_manifest_${VERSION_TAG}.json" \
             --out "work/agent_candidates_${VERSION_TAG}" \
-            --budget 900 --workers 2 --limit "${{ inputs.agent_limit }}"
+            --budget 900 --workers 2 --max-candidates 2
 
       - name: Independently compile and instruction-match generated candidates
         if: inputs.agent_drafts && hashFiles('work/agent_candidates_*/*.c') != ''
@@ -125,7 +125,7 @@ jobs:
             --version "$AGS_VERSION" \
             --candidates "work/agent_candidates_${VERSION_TAG}" \
             --toolchain "$AGS_TOOLCHAIN" --dosbox "$AGS_DOSBOX" \
-            --output "work/agent_validation_${VERSION_TAG}" --limit 1
+            --output "work/agent_validation_${VERSION_TAG}" --limit 4
 
       - name: Save accepted source patch evidence
         if: inputs.agent_drafts
@@ -179,6 +179,7 @@ jobs:
             work/sweep_gate_*.tsv
             work/agent_manifest_*.json
             work/agent_candidates_*/
+            work/agent_validation_*/
             /tmp/doswork/JBUILD.LOG
             /tmp/doswork/jbuild.log
           if-no-files-found: warn
