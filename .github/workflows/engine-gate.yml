@@ -99,6 +99,9 @@ jobs:
           OLLAMA_HOST: 127.0.0.1:11434
           OLLAMA_NUM_PARALLEL: "1"
           OLLAMA_MAX_LOADED_MODELS: "1"
+          # The harness prompt is ~20 KB; Ollama's 4K default truncates its
+          # contract/evidence. 8K leaves room for the prompt and 2K completion.
+          OLLAMA_CONTEXT_LENGTH: "8192"
         run: |
           set -euo pipefail
           if ! command -v ollama >/dev/null 2>&1; then
