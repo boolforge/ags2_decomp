@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       engine_206_changed: ${{ steps.changed.outputs.engine_206_changed }}
+      engine_versions: ${{ steps.changed.outputs.engine_versions }}
     steps:
       - name: Checkout with history for change detection
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -106,10 +107,17 @@ jobs:
             --expected-matches 299 --require-zero-mismatches
 
   engine-gate:
-    name: exact DOSBox instruction gate
+    name: exact DOSBox instruction gate (${{ matrix.version }})
     needs: detect
-    if: needs.detect.outputs.engine_206_changed == 'true'
+    if: needs.detect.outputs.engine_versions != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        version: ${{ fromJSON(needs.detect.outputs.engine_versions) }}
     uses: ./.github/workflows/engine-gate.yml
+    with:
+      version: ${{ matrix.version }}
 
   required:
     name: required
