@@ -29,18 +29,22 @@ def age_minutes(value: str, now: datetime) -> float:
     return max(0.0, (now - parse_time(value)).total_seconds() / 60.0)
 
 
-def analyze(prs, runs, now, stale_after=20, missing_grace=15):
+def analyze(
+    prs, runs, now, queued_stale_after=20, running_stale_after=110, missing_grace=15
+):
     """Return (errors, warnings, summary) from API-shaped testable data."""
     errors, warnings = [], []
     for run in runs:
-        if run.get("status") not in {"queued", "in_progress", "waiting", "pending"}:
+        status = run.get("status")
+        if status not in {"queued", "in_progress", "waiting", "pending"}:
             continue
         age = age_minutes(run["created_at"], now)
-        if age >= stale_after:
+        threshold = running_stale_after if status == "in_progress" else queued_stale_after
+        if age >= threshold:
             errors.append(
                 f"stuck workflow run #{run.get('run_number')} "
-                f"{run.get('name')} ({run.get('status')}, {age:.0f} min): "
-                f"{run.get('html_url', '')}"
+                f"{run.get('name')} ({status}, {age:.0f} min; "
+                f"threshold {threshold} min): {run.get('html_url', '')}"
             )
 
     checked_prs = 0
@@ -121,12 +125,17 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", required=True, help="owner/name")
     parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN", ""))
-    parser.add_argument("--stale-after-minutes", type=int, default=20)
+    parser.add_argument("--queued-stale-after-minutes", type=int, default=20)
+    parser.add_argument("--running-stale-after-minutes", type=int, default=110)
     parser.add_argument("--missing-check-grace-minutes", type=int, default=15)
     args = parser.parse_args(argv)
     if not args.token:
         parser.error("GITHUB_TOKEN is required")
-    if args.stale_after_minutes < 1 or args.missing_check_grace_minutes < 1:
+    if min(
+        args.queued_stale_after_minutes,
+        args.running_stale_after_minutes,
+        args.missing_check_grace_minutes,
+    ) < 1:
         parser.error("thresholds must be positive integers")
 
     base = f"https://api.github.com/repos/{args.repo}"
@@ -136,8 +145,11 @@ def main(argv=None):
         runs = run_data.get("workflow_runs", [])
         now = datetime.now(timezone.utc)
         errors, warnings, counts = analyze(
-            prs, runs, now,
-            stale_after=args.stale_after_minutes,
+            prs,
+            runs,
+            now,
+            queued_stale_after=args.queued_stale_after_minutes,
+            running_stale_after=args.running_stale_after_minutes,
             missing_grace=args.missing_check_grace_minutes,
         )
         write_summary(errors, warnings, counts)
