@@ -53,6 +53,7 @@ class AgentLoopPromptTests(unittest.TestCase):
         self.assertEqual(providers[0][3], "qwen2.5-coder:3b")
         self.assertEqual(providers[1][0], "ollama-local-fallback")
         self.assertEqual(providers[1][3], "qwen2.5-coder:1.5b")
+        self.assertEqual(providers[1][2], "http://127.0.0.1:11434/v1")
         self.assertNotIn("pollinations-fast", [p[0] for p in providers])
         self.assertNotIn("pollinations-gen", [p[0] for p in providers])
 
