@@ -139,7 +139,14 @@ to accepted reconstructions.
 
 ## Persistent recursive control plane (required next milestone)
 An unbounded Actions process is not persistence. Use a durable ledger and
-short-lived workers:
+short-lived workers. A first SQLite implementation now exists in
+`tools/task_ledger.py`, with focused tests in `tests/test_task_ledger.py`.
+It provides idempotent content-derived task IDs, WAL-backed claims, expiring
+leases, ownership tokens, checkpoints, bounded exponential retry/dead-letter
+transitions, and SHA-256-addressed immutable evidence files. It is a reusable
+coordination primitive, not yet wired into the decompiler workflow or a
+multi-worker service. It does not yet provide an append-only transition journal,
+provider circuit breakers, global budgets, or recursive discovery.
 - Content-addressed task key: input hash, toolchain fingerprint, engine,
   analysis profile and target range.
 - Append-only journal: discovered, queued, leased, running, checkpointed,
@@ -180,7 +187,7 @@ is not success. Unsupported, missing or unavailable inputs are not passes.
 | Rizin analysis/disassembly | Implemented; COFF loader/function yield still requires a real runner result |
 | angr CFG/decompilation | Implemented; COFF loader/function yield still requires a real runner result |
 | Evidence fusion into reconstruction tasks | Specified, not yet wired to the existing reconstruction workflow |
-| Recursive durable task ledger/checkpoint resume | Specified, not yet implemented |
+| SQLite task ledger primitive and content-addressed evidence files | Implemented in draft PR; focused tests queued, not yet observed passing |\n| Workflow-integrated recursive scheduling/checkpoint resume | Not implemented; ledger is not yet wired to workers |
 | Agentic Optimizer workflow | Contract and metrics specified, autonomous mutation workflow not yet implemented |
 | Agentic CTO workflow | Audit contract specified, independent CTO workflow not yet implemented |
 | Durable evidence archive | Not implemented; current artifact retention is 30 days |
