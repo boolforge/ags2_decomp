@@ -114,6 +114,7 @@ jobs:
             --version "$AGS_VERSION" \
             --coff "ags${VERSION_TAG}/orig/ac.coff" \
             --manifest "work/agent_manifest_${VERSION_TAG}.json" \
+            --baseline-report "work/sweep_gate_${VERSION_TAG}.json" \
             --out "work/agent_run_${VERSION_TAG}" \
             --toolchain "$AGS_TOOLCHAIN" --dosbox "$AGS_DOSBOX" \
             --budget 3600 --max-attempts 2
