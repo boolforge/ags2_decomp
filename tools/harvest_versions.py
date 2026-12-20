@@ -29,26 +29,44 @@ def flatten(items, parents=()):
             yield parents, item
 
 
-def download(file_id: str, dest: Path, retries: int = 3):
+def download(file_id: str, dest: Path, retries: int = 3,
+             max_bytes: int = 128 * 1024 * 1024):
     urls = [
         "https://drive.google.com/uc?export=download&id=" + file_id,
         "https://drive.usercontent.google.com/download?id=" + file_id + "&export=download&confirm=t",
     ]
     errors = []
+    dest.parent.mkdir(parents=True, exist_ok=True)
     for attempt in range(retries):
         for url in urls:
+            part = dest.with_suffix(dest.suffix + ".part")
             try:
                 req = urllib.request.Request(url, headers={"User-Agent": UA})
-                with urllib.request.urlopen(req, timeout=120) as response:
-                    data = response.read()
-                if len(data) < 10000 or data[:2] != b"MZ":
+                digest = hashlib.sha256()
+                total = 0
+                prefix = b""
+                with urllib.request.urlopen(req, timeout=120) as response, part.open("wb") as stream:
+                    while True:
+                        chunk = response.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        total += len(chunk)
+                        if total > max_bytes:
+                            raise ValueError("download exceeds configured maximum size")
+                        if len(prefix) < 2:
+                            prefix += chunk[:2 - len(prefix)]
+                        digest.update(chunk)
+                        stream.write(chunk)
+                if total < 10000 or prefix != b"MZ":
                     raise ValueError("not a plausible DOS/Windows executable")
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_bytes(data)
-                return {"size": len(data), "sha256": hashlib.sha256(data).hexdigest(),
-                        "url": url}
+                part.replace(dest)
+                return {"size": total, "sha256": digest.hexdigest(), "url": url}
             except Exception as exc:
                 errors.append(str(exc))
+                try:
+                    part.unlink()
+                except FileNotFoundError:
+                    pass
         time.sleep(min(2 ** attempt, 8))
     raise RuntimeError("; ".join(errors[-4:]))
 
