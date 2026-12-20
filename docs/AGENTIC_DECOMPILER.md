@@ -171,6 +171,27 @@ Green means required outputs exist, are non-empty where expected, carry the
 exact input hash and pass schema/integrity checks. A workflow merely running
 is not success. Unsupported, missing or unavailable inputs are not passes.
 
+## Delivery status (do not overstate)
+
+| Capability | Current state in this change |
+|---|---|
+| Input discovery and unpacking | Implemented in the draft workflow for tracked recovered EXEs and repository COFF originals; must be exercised by CI |
+| Ghidra export | Implemented; compatibility and script execution still require a real runner result |
+| Rizin analysis/disassembly | Implemented; COFF loader/function yield still requires a real runner result |
+| angr CFG/decompilation | Implemented; COFF loader/function yield still requires a real runner result |
+| Evidence fusion into reconstruction tasks | Specified, not yet wired to the existing reconstruction workflow |
+| Recursive durable task ledger/checkpoint resume | Specified, not yet implemented |
+| Agentic Optimizer workflow | Contract and metrics specified, autonomous mutation workflow not yet implemented |
+| Agentic CTO workflow | Audit contract specified, independent CTO workflow not yet implemented |
+| Durable evidence archive | Not implemented; current artifact retention is 30 days |
+| Independent cloud-provider failover | Not configured; GitHub-hosted runners are the only active execution plane |
+
+This table is an acceptance boundary. The PR must not be described as delivering
+all four autonomous agents until the missing rows have executable workflows,
+tests, and observed runs. In particular, a green repository CI run does not
+prove that Ghidra, Rizin or angr successfully analyzed a real recovered AGS
+binary.
+
 ## References
 - Ghidra headless analyzer: https://github.com/NationalSecurityAgency/ghidra/blob/master/Ghidra/RuntimeScripts/support/analyzeHeadlessREADME.md
 - Ghidra install/runtime: https://github.com/NationalSecurityAgency/ghidra/blob/master/GhidraDocs/GettingStarted.md
