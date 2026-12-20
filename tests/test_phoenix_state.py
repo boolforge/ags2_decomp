@@ -25,9 +25,9 @@ class PhoenixLedgerTests(unittest.TestCase):
     def test_dependency_blocks_until_parent_succeeds(self):
         self.add("parent")
         self.add("child", ["parent"])
-        self.assertIsNone(phoenix.claim(self.path, "worker", self.now))
         parent = phoenix.claim(self.path, "worker", self.now)
         self.assertEqual(parent["task"]["id"], "parent")
+        self.assertIsNone(phoenix.claim(self.path, "worker-2", self.now))
         phoenix.finish(self.path, "parent", parent["lease_token"], True, now=self.now)
         child = phoenix.claim(self.path, "worker-2", self.now)
         self.assertEqual(child["task"]["id"], "child")
