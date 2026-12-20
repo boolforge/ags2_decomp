@@ -1,6 +1,17 @@
 name: agentic-reconstruction
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/agentic-reconstruction.yml"
+      - ".github/workflows/engine-gate.yml"
+      - "tools/agent_loop.py"
+      - "tools/agent_queue.py"
+      - "tools/candidate_oracle.py"
+      - "tools/validate_agent_candidates.py"
+      - "tools/validate_source_patch.py"
+      - "tools/parasite_ci.py"
   schedule:
     - cron: "23 3 * * 0"
   workflow_dispatch:
@@ -31,5 +42,5 @@ jobs:
     with:
       version: ${{ matrix.version }}
       agent_drafts: true
-      agent_limit: ${{ fromJSON(inputs.max_tasks || '4') }}
+      agent_limit: ${{ fromJSON(inputs.max_tasks || '2') }}
     secrets: inherit
