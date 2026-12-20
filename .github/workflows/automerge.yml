@@ -105,6 +105,23 @@ jobs:
           dispatch_workflow repo-ci.yml "post-merge repo-ci" || true
 
           if grep -Eq '^\.github/workflows/(agentic-reconstruction|engine-gate)\.yml$|^tools/(agent_loop|agent_queue|candidate_oracle|validate_agent_candidates|validate_source_patch|parasite_ci)\.py
+            dispatch_workflow agentic-reconstruction.yml "agentic reconstruction" || true
+          fi
+
+          if grep -Eq '^\.github/workflows/harvest-versions\.yml$|^tools/(harvest_versions|harvest_unpack|unpack_all|fix_coff|lzo1x)\.py
+            dispatch_workflow harvest-versions.yml "release harvest" || true
+          fi
+ <<<"$CHANGED_FILES"; then
+            dispatch_workflow agentic-reconstruction.yml "agentic reconstruction" || true
+          fi
+
+          if grep -Eq '^\.github/workflows/harvest-versions\.yml$|^tools/(harvest_versions|harvest_unpack|unpack_all|fix_coff|lzo1x)\.py
+ <<<"$CHANGED_FILES"; then
+            dispatch_workflow harvest-versions.yml "release harvest" || true
+          fi
+ <<<"$CHANGED_FILES"; then
+            dispatch_workflow harvest-versions.yml "release harvest" || true
+          fi
  <<<"$CHANGED_FILES"; then
             dispatch_workflow agentic-reconstruction.yml "agentic reconstruction" || true
           fi
