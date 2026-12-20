@@ -46,14 +46,20 @@ class WatchdogTests(unittest.TestCase):
     def test_old_queued_run_is_reported_as_stuck(self):
         sha = "b" * 40
         old = run("repo-ci", sha, status="queued", conclusion=None, age=30)
-        errors, _, _ = analyze([], [old], NOW, stale_after=20)
+        errors, _, _ = analyze([], [old], NOW, queued_stale_after=20)
         self.assertEqual(len(errors), 1)
         self.assertIn("stuck workflow run", errors[0])
 
-    def test_missing_gate_is_warning_after_grace_period(self):
+    def test_long_running_engine_gate_is_not_a_false_positive(self):
         sha = "c" * 40
+        active = run("engine-gate", sha, status="in_progress", conclusion=None, age=90)
+        errors, _, _ = analyze([], [active], NOW, running_stale_after=110)
+        self.assertEqual(errors, [])
+
+    def test_missing_gate_is_warning_after_grace_period(self):
+        sha = "d" * 40
         errors, warnings, _ = analyze(
-            [pr(3, sha, age=30)],
+            [pr(4, sha, age=30)],
             [run("repo-ci", sha)],
             NOW,
             missing_grace=15,
@@ -63,16 +69,16 @@ class WatchdogTests(unittest.TestCase):
         self.assertIn("independent-security-review", warnings[0])
 
     def test_failed_current_head_gate_is_error(self):
-        sha = "d" * 40
+        sha = "e" * 40
         failed = run("repo-ci", sha, conclusion="failure")
-        errors, _, _ = analyze([pr(4, sha, age=30)], [failed], NOW)
+        errors, _, _ = analyze([pr(5, sha, age=30)], [failed], NOW)
         self.assertEqual(len(errors), 1)
         self.assertIn("concluded failure", errors[0])
 
     def test_stale_success_on_old_sha_does_not_satisfy_current_head(self):
-        current, old = "e" * 40, "f" * 40
+        current, old = "f" * 40, "0" * 40
         errors, warnings, _ = analyze(
-            [pr(5, current, age=30)],
+            [pr(6, current, age=30)],
             [
                 run("repo-ci", old),
                 run("independent-security-review", current),
