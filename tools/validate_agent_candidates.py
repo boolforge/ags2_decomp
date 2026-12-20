@@ -110,7 +110,11 @@ def validate_one(repo: Path, version: str, candidate: Path,
     v1 = normalized_verdict(first["oracle_report"], symbol)
     v2 = normalized_verdict(second["oracle_report"], symbol)
     if v1 != v2:
-        raise RuntimeError("independent clean builds produced nondeterministic oracle results")
+        raise RuntimeError("independent clean builds produced nondeterministic target results")
+    regression1 = first["oracle_report"].get("full_sweep_regression")
+    regression2 = second["oracle_report"].get("full_sweep_regression")
+    if not regression1 or regression1 != regression2 or regression1.get("regressions") != 0:
+        raise RuntimeError("independent full-tree regression evidence was missing or nondeterministic")
     after = apply_candidate(source, symbol, candidate)
     original_dir = version_root / "orig"
     coff_path = original_dir / "ac.coff"
@@ -145,6 +149,7 @@ def validate_one(repo: Path, version: str, candidate: Path,
         "oracle_tools_sha256": oracle_tools,
         "oracle_argv_template": oracle,
         "status": "accepted", "repeatable_verdict": v1,
+        "full_sweep_regression": regression1,
         "oracle_runs": 2,
     }
     record["acceptance_record_sha256"] = hashlib.sha256(
