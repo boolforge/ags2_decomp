@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout the default branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
 
       - name: Select a currently mismatching task across eligible versions
         id: select
@@ -27,6 +29,8 @@ jobs:
             --queue research/work_queue.json \
             --report-dir work \
             --run-number "$RUN_NUMBER" \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --require-freshness \
             --output "$RUNNER_TEMP/selected-task.json"
           python3 - "$RUNNER_TEMP/selected-task.json" "$RUNNER_TEMP/selected-version.txt" "$RUNNER_TEMP/eligible-symbol.txt" <<'PY'
           import json
