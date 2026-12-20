@@ -243,6 +243,7 @@ jobs:
             work/sweep_gate_*.tsv
             work/agent_manifest_*.json
             work/agent_run_*/
+            work/openai_preflight.json
             /tmp/doswork/JBUILD.LOG
             /tmp/doswork/jbuild.log
             /tmp/ollama.log
