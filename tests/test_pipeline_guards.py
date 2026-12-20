@@ -186,6 +186,19 @@ class GateReportTests(unittest.TestCase):
         problems, _ = gate_report.validate(report, None, False)
         self.assertEqual(problems, [])
 
+    def test_rejects_empty_object_sweep_for_eligible_version(self):
+        report = {
+            "total": 1,
+            "engine_functions": 0,
+            "counts": {"not_in_objects": 1},
+            "results": [{"name": "unbuilt", "start": 10, "end": 11,
+                         "status": "not_in_objects"}],
+        }
+        problems, _ = gate_report.validate(report, None, False,
+                                           min_engine_functions=1)
+        self.assertTrue(any("at least 1 engine functions" in item
+                            for item in problems))
+
 
 class RegressionMinimizerTests(unittest.TestCase):
     def test_ddmin_finds_interacting_minimal_pair(self):
