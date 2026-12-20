@@ -28,6 +28,12 @@ VERSION_EVIDENCE = re.compile(
     r"tools/judge_symbols_(?P<judge>\d+)\.json)$"
 )
 
+def version_label(digits: str) -> str:
+    """Convert directory suffixes such as 206/220/250 to AGS 2.x labels."""
+    if len(digits) < 2:
+        raise ValueError(f"unsupported AGS version suffix: {digits!r}")
+    return digits[0] + "." + digits[1:]
+
 def eligible_versions(root="."):
     versions = []
     try:
@@ -76,7 +82,8 @@ def requires_engine_gate(paths):
 def main():
     paths = [p for p in sys.stdin.buffer.read().split(b"\0") if p]
     versions = affected_versions(paths)
-    print("engine_versions=" + json.dumps([".".join(v) for v in versions], separators=(",", ":")))
+    labels = [version_label(v) for v in versions]
+    print("engine_versions=" + json.dumps(labels, separators=(",", ":")))
     print("engine_206_changed=" + ("true" if "206" in versions else "false"))
     return 0
 
