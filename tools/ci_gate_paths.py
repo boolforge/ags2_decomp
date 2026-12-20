@@ -71,7 +71,7 @@ def requires_engine_gate(paths):
     return bool(affected_versions(paths))
 
 def main():
-    paths = [p for p in sys.stdin.buffer.read().split(b"\\0") if p]
+    paths = [p for p in sys.stdin.buffer.read().split(b"\0") if p]
     versions = affected_versions(paths)
     print("engine_versions=" + json.dumps([".".join(v) for v in versions], separators=(",", ":")))
     print("engine_206_changed=" + ("true" if "206" in versions else "false"))
