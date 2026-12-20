@@ -69,6 +69,9 @@ try:
  cfg=p.analyses.CFGFast(normalize=True,data_references=True)
  result["loader"]={"arch":p.arch.name,"bits":p.arch.bits,"entry":int(p.entry),
                    "main_object":str(p.loader.main_object)}
+ result["cfg_edges"]=[{"src":int(src.addr),"dst":int(dst.addr),
+                       "jumpkind":str(getattr(src,"jumpkind","unknown"))}
+                      for src,dst in cfg.graph.edges()]
  for f in sorted(p.kb.functions.values(),key=lambda x:x.addr):
   row={"address":int(f.addr),"name":f.name,"size":int(f.size or 0),"blocks":len(list(f.blocks))}
   try:
@@ -87,6 +90,9 @@ open(output,"w",encoding="utf-8").write(json.dumps(result,indent=2)+"\n")
  if r["status"]!="ok" or not (d/"analysis.json").exists(): return {"status":r["status"],"reason":r["stderr"][-3000:]}
  try:
   data=json.loads((d/"analysis.json").read_text(encoding="utf-8")); rows=data.pop("functions",[])
+  edges=data.pop("cfg_edges",[])
+  with (d/"cfg_edges.jsonl").open("w",encoding="utf-8") as f:
+   for edge in edges: f.write(json.dumps(edge,sort_keys=True)+"\n")
   with (d/"functions.jsonl").open("w",encoding="utf-8") as f:
    for row in rows: f.write(json.dumps(row,sort_keys=True)+"\n")
   data["function_count"]=len(rows); data["pseudocode_nonempty"]=sum(bool(x.get("pseudocode","").strip()) for x in rows)
