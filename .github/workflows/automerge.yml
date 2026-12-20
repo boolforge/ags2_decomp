@@ -102,6 +102,7 @@ jobs:
           }
 
           dispatch_workflow repo-ci.yml "post-merge repo-ci" || true
+          dispatch_workflow independent-security-review.yml "post-merge independent security scan" || true
 
           if grep -Eq '^\.github/workflows/(agentic-reconstruction|engine-gate)\.yml$|^tools/(agent_loop|agent_queue|candidate_oracle|validate_agent_candidates|validate_source_patch|parasite_ci)\.py$' <<<"$CHANGED_FILES"; then
             dispatch_workflow agentic-reconstruction.yml "agentic reconstruction" || true
