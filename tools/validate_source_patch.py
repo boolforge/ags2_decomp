@@ -182,7 +182,7 @@ def validate(repo_root: Path, version: str, symbol: str, source_file: str,
     old_start, old_end = old_spans[0]
     # The candidate is a standalone function artifact. Preserve any leading
     # comments and multiline return-type/signature text exactly as supplied.
-    patched = original[:old_start] + replacement.strip() + "\\n" + original[old_end:]
+    patched = original[:old_start] + replacement.strip() + "\n" + original[old_end:]
 
     with tempfile.TemporaryDirectory(prefix="ags-source-validate-") as temp:
         temp_root = Path(temp) / "repo"
