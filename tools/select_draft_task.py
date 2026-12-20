@@ -54,7 +54,7 @@ def report_is_fresh(repo_root: Path, version: str, report: Path) -> bool:
     ]
     for path in inputs:
         input_commit = _last_commit(repo_root, path)
-        if not input_commit:
+        if not input_commit or input_commit == report_commit:
             return False
         ancestor = subprocess.run(
             ["git", "merge-base", "--is-ancestor", input_commit, report_commit],
