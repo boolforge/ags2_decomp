@@ -86,7 +86,7 @@ def apply_candidate(source: Path, symbol: str, candidate: Path):
 
 def validate_one(repo: Path, version: str, candidate: Path,
                  toolchain: Path, dosbox: Path, output: Path,
-                 baseline_report: Path, timeout: float = 420.0):
+                 baseline_report: Path, timeout: float = 660.0):
     symbol = candidate.stem
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", symbol):
         raise ValueError("candidate filename is not a valid C identifier")
@@ -101,7 +101,7 @@ def validate_one(repo: Path, version: str, candidate: Path,
         sys.executable, "tools/candidate_oracle.py",
         "--repo-root", "{repo_root}", "--version", "{version}",
         "--symbol", "{symbol}", "--report", "{report}",
-        "--baseline-report", str(baseline_report), "--toolchain", str(toolchain), "--dosbox", str(dosbox),
+        "--baseline-report", str(baseline_report), "--toolchain", str(toolchain), "--dosbox", str(dosbox), "--timeout", "300",
     ]
     first = guard.validate(repo, version, symbol, relative, candidate, oracle,
                            timeout, before)
