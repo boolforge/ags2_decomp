@@ -46,7 +46,7 @@ def rizin(binary,out,timeout):
  for i,fn in enumerate(funcs):
   off=fn.get("offset") if isinstance(fn,dict) else None
   if not isinstance(off,int): bad+=1; continue
-  r=run([rz,"-q","-c","aaa","-c",f"pdc @ {off:#x}","-c","q",str(binary)],timeout)
+  r=run([rz,"-q","-c",f"pdc @ {off:#x}","-c","q",str(binary)],timeout)
   name=str(fn.get("name") or f"sub_{off:x}")
   safe="".join(c if c.isalnum() or c in "_-." else "_" for c in name)[:80]
   (pd/f"{i:05d}_{off:x}_{safe}.c").write_text(r["stdout"],encoding="utf-8")
@@ -77,7 +77,7 @@ try:
  result["status"]="ok"
 except Exception as e:
  result["status"]="unsupported_or_failed"; result["errors"].append(repr(e)); result["traceback"]=traceback.format_exc()
-open(output,"w",encoding="utf-8").write(json.dumps(result,indent=2)+"\\n")
+open(output,"w",encoding="utf-8").write(json.dumps(result,indent=2)+"\n")
 '''
  runner=d/"run_angr.py"; runner.write_text(code,encoding="utf-8")
  r=run([sys.executable,str(runner),str(binary),str(d/"analysis.json")],timeout); dump(d/"runner.json",r)
@@ -121,5 +121,5 @@ def main():
    manifest["tools"][tool]={"path":path,"version_output":(v["stdout"]+v["stderr"])[:1000]}
  dump(out/"manifest.json",manifest)
  print(json.dumps({k:v.get("status") for k,v in manifest["engines"].items()},sort_keys=True))
- return 0 if g["status"]=="ok" else 2
+ return 0 if all(manifest["engines"][k].get("status")=="ok" for k in ("ghidra","rizin","angr")) else 2
 if __name__=="__main__": raise SystemExit(main())
