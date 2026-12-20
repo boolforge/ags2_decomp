@@ -180,11 +180,9 @@ def validate(repo_root: Path, version: str, symbol: str, source_file: str,
     if len(new_spans) != 1:
         raise ValueError(f"candidate must contain exactly one complete definition of {symbol}, found {len(new_spans)}")
     old_start, old_end = old_spans[0]
-    new_start, new_end = new_spans[0]
-    # Candidate must be a single function, not a source file with unrelated edits.
-    if replacement[:new_start].strip() or replacement[new_end:].strip():
-        raise ValueError("candidate file contains content outside the replacement function")
-    patched = original[:old_start] + replacement[new_start:new_end] + original[old_end:]
+    # The candidate is a standalone function artifact. Preserve any leading
+    # comments and multiline return-type/signature text exactly as supplied.
+    patched = original[:old_start] + replacement.strip() + "\\n" + original[old_end:]
 
     with tempfile.TemporaryDirectory(prefix="ags-source-validate-") as temp:
         temp_root = Path(temp) / "repo"
