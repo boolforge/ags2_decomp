@@ -124,8 +124,11 @@ The weekly `.github/workflows/harvest-versions.yml` workflow runs
 candidate executables, validates the MZ signature and minimum size, records
 Drive file IDs/source URLs/retrieval timestamps/sizes/SHA-256 hashes, detects
 byte-identical duplicates, and uploads binaries plus JSON/Markdown inventory
-as a 30-day artifact. It does not write into `agsNNN/orig`, unpack unknown
-formats, or commit new originals. Those are subsequent verified stages.
+as a 30-day artifact. The next stage detects UPX or DJP/LZO from the binary,
+unpacks to a separate COFF artifact, normalizes/prunes the COFF header, and
+validates i386 machine type, section-table bounds, and a non-empty .text
+section. Unknown/malformed files are quarantined in the report. It does not
+write into `agsNNN/orig` or commit new originals.
 
 Harvesting is a separate provenance-preserving pipeline, not a side effect of
 LLM drafting. Discover releases from the public AGS engine archive/Drive tree;
