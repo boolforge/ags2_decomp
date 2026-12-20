@@ -25,6 +25,9 @@ gate_paths = load_module(
 parasite_bulk = load_module(
     "parasite_bulk", ROOT / "tools" / "parasite_bulk.py"
 )
+select_draft_task = load_module(
+    "select_draft_task", ROOT / "tools" / "select_draft_task.py"
+)
 
 
 class GatePathTests(unittest.TestCase):
@@ -64,6 +67,49 @@ class GatePathTests(unittest.TestCase):
         output = result.stdout.decode()
         self.assertIn('"2.06"', output)
         self.assertIn("engine_206_changed=true", output)
+
+
+class DraftTaskFreshnessTests(unittest.TestCase):
+    def test_stale_matched_queue_item_is_not_selected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            queue = root / "queue.json"
+            reports = root / "work"
+            reports.mkdir()
+            queue.write_text(json.dumps({"queue": [
+                {"version": "2.06", "name": "already_fixed", "start": 10,
+                 "end": 20, "reason": "mismatch", "gate": "ok"}
+            ]}), encoding="utf-8")
+            (reports / "sweep_final_verify.json").write_text(json.dumps({
+                "results": [{"name": "already_fixed", "start": 10,
+                             "end": 20, "status": "match"}]
+            }), encoding="utf-8")
+            selected, _ = select_draft_task.select(queue, reports, 1)
+            self.assertIsNone(selected)
+
+    def test_current_mismatches_are_selected_across_versions(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            reports = root / "work"
+            reports.mkdir()
+            queue = root / "queue.json"
+            queue.write_text(json.dumps({"queue": [
+                {"version": "2.06", "name": "fixed", "start": 10,
+                 "end": 20, "reason": "mismatch", "gate": "ok"},
+                {"version": "2.20", "name": "still_bad", "start": 30,
+                 "end": 40, "reason": "mismatch", "gate": "ok"}
+            ]}), encoding="utf-8")
+            (reports / "sweep_final_verify.json").write_text(json.dumps({
+                "results": [{"name": "fixed", "start": 10,
+                             "end": 20, "status": "match"}]
+            }), encoding="utf-8")
+            (reports / "sweep_220.json").write_text(json.dumps({
+                "results": [{"name": "still_bad", "start": 30,
+                             "end": 40, "status": "mismatch"}]
+            }), encoding="utf-8")
+            selected, _ = select_draft_task.select(queue, reports, 1)
+            self.assertEqual(selected["version"], "2.20")
+            self.assertEqual(selected["name"], "still_bad")
 
 
 class GateReportTests(unittest.TestCase):
