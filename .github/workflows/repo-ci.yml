@@ -43,23 +43,13 @@ jobs:
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             BASE_SHA="$(git merge-base origin/main "$GITHUB_SHA")"
-            RANGE="$BASE_SHA...$GITHUB_SHA"
+            git diff --name-only -z "$BASE_SHA...$GITHUB_SHA" | python3 tools/ci_gate_paths.py >> "$GITHUB_OUTPUT"
           elif [[ -z "$BASE_SHA" ]]; then
             echo "engine_206_changed=false" >> "$GITHUB_OUTPUT"
-            exit 0
           elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            changed_files="$(git diff --name-only "$BASE_SHA...$GITHUB_SHA")"
+            git diff --name-only -z "$BASE_SHA...$GITHUB_SHA" | python3 tools/ci_gate_paths.py >> "$GITHUB_OUTPUT"
           else
-            changed_files="$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")"
-            RANGE=""
-          fi
-          if [[ -n "${RANGE:-}" ]]; then
-            changed_files="$(git diff --name-only "$RANGE")"
-          fi
-          if grep -Eq '^(ags206/|research/targets_206\.json$|research/targets_gate_206\.json$|work/sweep_final_verify\.json$|tools/(djrun|judge|sweep|sweep206|ci_tree|check_gate_report)\.py$|\.github/workflows/(engine-gate|repo-ci|ags-gate)\.yml$)' <<< "$changed_files"; then
-            echo "engine_206_changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "engine_206_changed=false" >> "$GITHUB_OUTPUT"
+            git diff --name-only -z "$BASE_SHA" "$GITHUB_SHA" | python3 tools/ci_gate_paths.py >> "$GITHUB_OUTPUT"
           fi
 
   syntax:
