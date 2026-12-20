@@ -183,6 +183,9 @@ def validate(repo_root: Path, version: str, symbol: str, source_file: str,
         raise ValueError(f"expected exactly one original definition of {symbol}, found {len(old_spans)}")
     if len(new_spans) != 1:
         raise ValueError(f"candidate must contain exactly one complete definition of {symbol}, found {len(new_spans)}")
+    candidate_start, candidate_end = new_spans[0]
+    if replacement[:candidate_start].strip() or replacement[candidate_end:].strip():
+        raise ValueError("candidate artifact must contain only the target function definition")
     old_start, old_end = old_spans[0]
     # The candidate is a standalone function artifact. Preserve any leading
     # comments and multiline return-type/signature text exactly as supplied.
