@@ -9,7 +9,7 @@ It never modifies originals, source trees, symbol baselines or accepted records.
 | Engine | Role | Outputs | Independence |
 |---|---|---|---|
 | Ghidra Headless | Disassembly, function discovery, decompiler, references | function JSONL, pseudocode C, instruction JSONL, xrefs, summary | Independent core engine |
-| Rizin | Binary metadata, sections, symbols, relocations, strings, recursive analysis, disassembly, pdc pseudo-C | JSON metadata, function list, per-function pseudo-C | Own Rizin analysis and pseudo-decompiler |
+| Rizin | Binary metadata, sections, symbols, relocations, strings, recursive analysis, disassembly, pdc pseudo-C | JSON metadata, function list, per-function disassembly JSON | Own Rizin analysis and pseudo-decompiler |
 | angr | CFGFast, loader/architecture metadata, function recovery and Decompiler | per-function JSONL, CFG-derived metadata, pseudocode | Independent Python analysis stack; COFF compatibility must be measured |
 
 rz-ghidra embeds Ghidra's decompiler library. It is a useful additional
