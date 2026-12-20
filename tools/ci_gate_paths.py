@@ -49,7 +49,9 @@ def affected_versions(paths, root="."):
     selected = set()
     shared = False
     for raw in paths:
-        path = os.fsdecode(raw).replace("\\", "/").lstrip("./")
+        path = os.fsdecode(raw).replace("\\", "/")
+        if path.startswith("./"):
+            path = path[2:]
         match = re.match(r"^ags([0-9]+)/", path)
         if match and match.group(1) in eligible:
             selected.add(match.group(1))
