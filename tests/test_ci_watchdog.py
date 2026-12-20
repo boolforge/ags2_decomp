@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 import unittest
 
-from tools.ci_watchdog import analyze
+from scripts.ci_watchdog import analyze
 
 
 NOW = datetime(2026, 12, 20, 18, 0, tzinfo=timezone.utc)
