@@ -21,80 +21,59 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Merge only the exact, fully tested same-repository PR head
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const run = context.payload.workflow_run;
-            const expectedSha = run.head_sha;
-            const repo = context.repo;
-            if (!expectedSha || !run.head_repository ||
-                run.head_repository.full_name !== `${repo.owner}/${repo.repo}`) {
-              core.info('Not a same-repository PR run; refusing to merge.');
-              return;
-            }
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
 
-            // workflow_run payloads normally include associated PRs. If absent,
-            // enumerate open PRs and match the exact tested head SHA.
-            let prs = run.pull_requests || [];
-            if (prs.length === 0) {
-              const listed = await github.paginate(github.rest.pulls.list, {
-                ...repo, state: 'open', base: 'main', per_page: 100
-              });
-              prs = listed.filter(pr => pr.head.sha === expectedSha);
-            }
+          # Do not execute or check out PR code in this privileged workflow.
+          # Only same-repository PRs targeting main are eligible.
+          RUN_REPO="${{ github.event.workflow_run.head_repository.full_name }}"
+          if [[ "$RUN_REPO" != "$REPOSITORY" || -z "$EXPECTED_SHA" ]]; then
+            echo "Not a same-repository PR run; refusing to merge."
+            exit 0
+          fi
 
-            const candidates = prs.filter(pr =>
-              pr.state === 'open' &&
-              !pr.draft &&
-              pr.base.ref === 'main' &&
-              pr.head.sha === expectedSha &&
-              pr.head.repo &&
-              pr.head.repo.full_name === `${repo.owner}/${repo.repo}`
-            );
+          PR_NUMBER="$(jq -r --arg sha "$EXPECTED_SHA" --arg repo "$REPOSITORY" '
+            [.workflow_run.pull_requests[]?
+              | select(.head.sha == $sha and .base.ref == "main"
+                and .head.repo.full_name == $repo)
+              | .number] | unique | if length == 1 then .[0] else empty end
+          ' "$GITHUB_EVENT_PATH")"
 
-            if (candidates.length !== 1) {
-              core.info(`Expected exactly one eligible PR for ${expectedSha}; found ${candidates.length}. No merge.`);
-              return;
-            }
+          # Some workflow_run payloads omit pull_requests; resolve by exact SHA.
+          if [[ -z "$PR_NUMBER" ]]; then
+            PR_NUMBER="$(gh api --paginate "repos/$REPOSITORY/pulls?state=open&base=main&per_page=100" |
+              jq -s --arg sha "$EXPECTED_SHA" --arg repo "$REPOSITORY" '
+                [.[].[] | select(.head.sha == $sha and .head.repo.full_name == $repo)
+                  | .number] | unique | if length == 1 then .[0] else empty end
+              ')"
+          fi
 
-            const pr = candidates[0];
-            // Re-fetch immediately before merge to close the stale-event race.
-            const fresh = await github.rest.pulls.get({ ...repo, pull_number: pr.number });
-            if (fresh.data.state !== 'open' || fresh.data.draft ||
-                fresh.data.head.sha !== expectedSha ||
-                fresh.data.base.ref !== 'main' ||
-                !fresh.data.head.repo ||
-                fresh.data.head.repo.full_name !== `${repo.owner}/${repo.repo}`) {
-              core.info('PR changed after CI; refusing to merge.');
-              return;
-            }
+          if [[ -z "$PR_NUMBER" ]]; then
+            echo "No unique eligible PR for tested SHA $EXPECTED_SHA; refusing to merge."
+            exit 0
+          fi
 
-            const result = await github.rest.pulls.merge({
-              ...repo,
-              pull_number: pr.number,
-              sha: expectedSha,
-              merge_method: 'merge'
-            });
-            if (!result.data.merged) {
-              throw new Error(`GitHub did not merge PR #${pr.number}: ${result.data.message}`);
-            }
-            core.notice(`Merged PR #${pr.number} at tested head ${expectedSha}; merge commit ${result.data.sha}`);
+          PR="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
+          if [[ "$(jq -r '.state' <<<"$PR")" != "open" ||
+                "$(jq -r '.draft' <<<"$PR")" != "false" ||
+                "$(jq -r '.base.ref' <<<"$PR")" != "main" ||
+                "$(jq -r '.head.sha' <<<"$PR")" != "$EXPECTED_SHA" ||
+                "$(jq -r '.head.repo.full_name // ""' <<<"$PR")" != "$REPOSITORY" ]]; then
+            echo "PR changed after CI or is not eligible; refusing to merge."
+            exit 0
+          fi
 
-            // Delete only the merged same-repository head branch. Never delete
-            // main, and treat an already-deleted branch as harmless.
-            const branch = fresh.data.head.ref;
-            if (branch && branch !== 'main') {
-              try {
-                await github.rest.git.deleteRef({
-                  ...repo,
-                  ref: `heads/${branch}`
-                });
-                core.notice(`Deleted merged head branch ${branch}`);
-              } catch (error) {
-                if (error.status === 404) {
-                  core.info('Head branch was already deleted.');
-                } else {
-                  core.warning(`PR merged, but branch cleanup failed: ${error.message}`);
-                }
-              }
-            }
+          gh api --method PUT "repos/$REPOSITORY/pulls/$PR_NUMBER/merge" \
+            -f sha="$EXPECTED_SHA" -f merge_method=merge
+
+          # Clean up only the exact same-repository branch after successful merge.
+          BRANCH="$(jq -r '.head.ref' <<<"$PR")"
+          if [[ -n "$BRANCH" && "$BRANCH" != "main" ]]; then
+            gh api --method DELETE "repos/$REPOSITORY/git/refs/heads/$BRANCH" || \
+              echo "::warning::PR merged, but head-branch cleanup failed."
+          fi
