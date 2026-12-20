@@ -52,11 +52,12 @@ The autonomous loop is:
 ### Small models are workers, not architects
 
 A low-cost model should receive one function task at a time, with an explicit
-output contract, exact ABI/compiler constraints, target disassembly, and
-version-specific strings/globals only where the binary evidence supports them.
-The current worker does not yet retrieve nearby declarations or canonical
-examples for every release; those are explicit context-enrichment tasks, not
-facts the model may invent.
+output contract, exact ABI/compiler constraints, target disassembly, the
+existing source signature (body omitted), and COFF symbols referenced by that
+function. Version-specific strings/globals are included only where the binary
+evidence supports them. The current worker does not yet retrieve nearby type
+declarations or canonical examples for every release; those are explicit
+context-enrichment tasks, not facts the model may invent.
 
 Use a staged budget:
 - cheap/free model: first draft, bounded output;
