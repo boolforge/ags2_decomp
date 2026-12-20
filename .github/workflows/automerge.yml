@@ -81,20 +81,35 @@ jobs:
               echo "::warning::PR merged, but head-branch cleanup failed."
           fi
 
-          # GITHUB_TOKEN-triggered pushes do not fan out normal push workflows.
-          # Explicit workflow_dispatch is the supported post-merge handoff.
-          if ! gh workflow run repo-ci.yml --ref main; then
-            echo "::warning::Post-merge repo-ci dispatch failed."
+          # gh workflow run shells out to git to discover repository context.
+          # This privileged workflow intentionally has no checkout, so use the
+          # authenticated REST dispatch endpoint directly (no local .git needed).
+          dispatch_workflow() {
+            local workflow_file="$1"
+            local label="$2"
+            local attempt
+            for attempt in 1 2 3; do
+              if gh api --silent --method POST \
+                "repos/$REPOSITORY/actions/workflows/$workflow_file/dispatches" \
+                -f ref=main; then
+                echo "Dispatched $label (attempt $attempt)."
+                return 0
+              fi
+              echo "::warning::$label dispatch attempt $attempt failed."
+              sleep "$((attempt * 3))"
+            done
+            echo "::error::$label dispatch failed after three attempts."
+            return 1
+          }
+
+          dispatch_workflow repo-ci.yml "post-merge repo-ci" || true
+
+          if grep -Eq '^\.github/workflows/(agentic-reconstruction|engine-gate)\.yml$|^tools/(agent_loop|agent_queue|candidate_oracle|validate_agent_candidates|validate_source_patch|parasite_ci)\.py
+ <<<"$CHANGED_FILES"; then
+            dispatch_workflow agentic-reconstruction.yml "agentic reconstruction" || true
           fi
 
-          if grep -Eq '^\.github/workflows/(agentic-reconstruction|engine-gate)\.yml$|^tools/(agent_loop|agent_queue|candidate_oracle|validate_agent_candidates|validate_source_patch|parasite_ci)\.py$' <<<"$CHANGED_FILES"; then
-            if ! gh workflow run agentic-reconstruction.yml --ref main --field max_tasks=2; then
-              echo "::warning::Post-merge agentic reconstruction dispatch failed."
-            fi
-          fi
-
-          if grep -Eq '^\.github/workflows/harvest-versions\.yml$|^tools/(harvest_versions|harvest_unpack|unpack_all|fix_coff|lzo1x)\.py$' <<<"$CHANGED_FILES"; then
-            if ! gh workflow run harvest-versions.yml --ref main; then
-              echo "::warning::Post-merge release harvest dispatch failed."
-            fi
+          if grep -Eq '^\.github/workflows/harvest-versions\.yml$|^tools/(harvest_versions|harvest_unpack|unpack_all|fix_coff|lzo1x)\.py
+ <<<"$CHANGED_FILES"; then
+            dispatch_workflow harvest-versions.yml "release harvest" || true
           fi
