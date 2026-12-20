@@ -6,11 +6,18 @@
 The stable aggregate check is **`repo-ci / required`**. It requires the static
 checks, actionlint workflow validation, focused pipeline tests, measured-data
 consistency validation, and—when the 2.06 sources, dependencies, symbols, or
-matching-oracle inputs change—the exact DOSBox instruction gate. The affected-
-path policy lives in `tools/ci_gate_paths.py` and is unit-tested; it includes
-the 2.06 judge configuration (`tools/judge_symbols_206.json`), symbol transfer,
-external resolution, the judge/sweep/report tools, the relevant research inputs,
-and the gate workflows. A change to this detector itself also runs the gate.
+matching-oracle inputs change—the exact DOSBox instruction gate. The affected-path policy lives in `tools/ci_gate_paths.py` and is unit-tested.
+It selects every version with all three required ground-truth inputs
+(`src/`, `orig/ac.coff`, and `orig/ac_symbols.txt`) when shared oracle or
+tooling changes, and selects only the affected version for version-local source
+or evidence changes. Version-specific target reports and judge symbol maps are
+included. Directories without source plus original COFF are not silently treated
+as passing: they are currently outside executable matching coverage and must be
+reported as unavailable until their inputs are recovered. The 2.06 baseline
+remains independently pinned at 299/299 with zero mismatches; other versions
+are structurally validated but are not yet protected by immutable per-version
+regression baselines. A change to the detector itself selects all eligible
+versions.
 These checks run as independent Actions jobs; the aggregate job fails unless
 each applicable job succeeds.
 
@@ -30,13 +37,13 @@ and can also be started manually. Other engine versions are deliberately not
 included in this strict baseline: their current measurements include known
 mismatches and build blockers.
 
-The public repository currently has no rulesets, auto-merge is disabled, and
-this session cannot administer branch protection. A maintainer must configure
-`main` protection to require a pull request and `repo-ci / required`, require
-the branch to be up to date, and block force-pushes and deletion before relying
-on this check as a merge gate. Do not enable bypasses that let a merge skip the
-required check. The current pipeline does not automatically merge or publish
-source patches.
+Repository metadata currently reports `allow_auto_merge=false`. A successful
+CI run alone is therefore not sufficient to enable GitHub's native auto-merge.
+Branch protection must require `repo-ci / required`, require up-to-date
+branches, and block force-pushes/deletion. Until repository settings permit
+native auto-merge and per-version immutable baselines exist, no workflow may
+bypass protection or merge source changes merely because a single CI job is
+green. A watchdog may report status, but promotion remains gated.
 
 ## Scheduled provider drafting
 
