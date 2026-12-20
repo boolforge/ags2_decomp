@@ -88,7 +88,7 @@ budgets, retry policy, file writes, and acceptance.
 
 ### Tool surface for weak agents
 
-Expose a small set of typed operations, not a shell:
+The controller—not the language model—executes a small set of typed operations, not a shell:
 - `inspect_symbol(version, symbol)`: returns anchored range and evidence refs;
 - `read_source(version, file, range)`: read-only source excerpt;
 - `disassemble(version, symbol)`: canonical target instructions;
@@ -99,8 +99,9 @@ Expose a small set of typed operations, not a shell:
 - `get_failure(candidate_id)`: compiler output and first-diff evidence.
 
 No arbitrary shell, network, git write, secret read, merge, or source-tree write
-is exposed to the model. The runner implements these operations with fixed
-argv arrays, path allowlists, resource limits, and auditable JSON results.
+is exposed to the model. The current model interface is deliberately text-only;
+the harness performs these typed operations itself with fixed argv arrays, path
+allowlists, resource limits, and auditable JSON results.
 
 ### Independent acceptance contract
 
@@ -115,8 +116,9 @@ A candidate is accepted only if all of these are true:
   normalization and padding rules;
 - a second clean build and oracle run reproduce the same match;
 - regression suite and version gate pass;
-- acceptance record binds all hashes, commands, tool versions, reports, and
-  parent commit.
+- acceptance record binds original COFF and symbol-table hashes, source hashes,
+  candidate hash, compiler/DOSBox binary fingerprints, oracle-script hashes,
+  command template, repeated verdict, and parent commit.
 
 Anything missing is `REJECTED` or `INCONCLUSIVE`, never accepted.
 
