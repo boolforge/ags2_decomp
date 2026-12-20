@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import unittest
 
 from tools.ci_watchdog import analyze
@@ -8,7 +8,7 @@ NOW = datetime(2026, 12, 20, 18, 0, tzinfo=timezone.utc)
 
 
 def run(name, sha, status="completed", conclusion="success", age=5):
-    created = NOW.replace(minute=NOW.minute - age).isoformat()
+    created = (NOW - timedelta(minutes=age)).isoformat()
     return {
         "name": name,
         "head_sha": sha,
@@ -22,7 +22,7 @@ def run(name, sha, status="completed", conclusion="success", age=5):
 
 
 def pr(number, sha, age=5):
-    updated = NOW.replace(minute=NOW.minute - age).isoformat()
+    updated = (NOW - timedelta(minutes=age)).isoformat()
     return {
         "number": number,
         "head": {"sha": sha},
