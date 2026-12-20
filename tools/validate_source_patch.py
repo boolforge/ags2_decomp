@@ -183,6 +183,13 @@ def validate(repo_root: Path, version: str, symbol: str, source_file: str,
         raise ValueError(f"expected exactly one original definition of {symbol}, found {len(old_spans)}")
     if len(new_spans) != 1:
         raise ValueError(f"candidate must contain exactly one complete definition of {symbol}, found {len(new_spans)}")
+    candidate_start, candidate_end = new_spans[0]
+    if replacement[:candidate_start].strip() or replacement[candidate_end:].strip():
+        raise ValueError("candidate artifact must contain only the target function definition")
+    if re.search(r"(?m)^\s*#\s*(include|define|undef|pragma|line)\b", replacement):
+        raise ValueError("candidate function may not add preprocessor side effects")
+    if re.search(r"__attribute__|__declspec|\[\[", replacement):
+        raise ValueError("candidate may not add compiler-specific function attributes")
     old_start, old_end = old_spans[0]
     # The candidate is a standalone function artifact. Preserve any leading
     # comments and multiline return-type/signature text exactly as supplied.
@@ -207,7 +214,24 @@ def validate(repo_root: Path, version: str, symbol: str, source_file: str,
         run = subprocess.run(argv, cwd=str(repo_root), capture_output=True, text=True,
                              timeout=timeout, check=False)
         if run.returncode != 0:
-            raise RuntimeError(f"build/matching oracle failed ({run.returncode}): {run.stderr[-2000:]}")
+            evidence = None
+            if report.is_file():
+                try:
+                    failed = json.loads(report.read_text(encoding="utf-8"))
+                    rows = failed.get("results", []) if isinstance(failed, dict) else []
+                    selected = [row for row in rows
+                                if isinstance(row, dict) and row.get("name") == symbol]
+                    if len(selected) == 1:
+                        evidence = {key: selected[0].get(key) for key in
+                                    ("name", "status", "first_diff_index", "first_diff",
+                                     "target_insns", "object_insns", "error")}
+                except (OSError, ValueError, json.JSONDecodeError):
+                    evidence = None
+            raise RuntimeError(
+                f"build/matching oracle failed ({run.returncode}); "
+                f"evidence={json.dumps(evidence, sort_keys=True)}; "
+                f"stderr={run.stderr[-2000:]}"
+            )
         if not report.is_file():
             raise RuntimeError("oracle exited successfully but did not produce its report")
         data = json.loads(report.read_text(encoding="utf-8"))
@@ -219,7 +243,11 @@ def validate(repo_root: Path, version: str, symbol: str, source_file: str,
             raise RuntimeError(f"expected exactly one oracle result for {symbol}, found {len(matches)}")
         result = matches[0]
         if result.get("status") != "match":
-            raise RuntimeError(f"candidate rejected: {symbol} status={result.get('status')!r}")
+            evidence = {key: result.get(key) for key in
+                        ("name", "status", "first_diff_index", "first_diff",
+                         "target_insns", "object_insns", "error")}
+            raise RuntimeError("candidate rejected by instruction oracle: " +
+                               json.dumps(evidence, sort_keys=True))
         return {"schema": 1, "version": version, "symbol": symbol,
                 "source_file": str(rel), "source_sha256_before": before_hash,
                 "source_sha256_candidate": sha256(patched.encode("latin-1")),

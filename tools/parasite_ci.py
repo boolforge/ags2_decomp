@@ -153,7 +153,61 @@ def disasm(coff, start, end):
                       if re.match(r'^\s*[0-9a-f]+:', l))
 
 
-def build_prompt(coff, name, start, end, data, secs):
+GENERIC_CONTEXT = """\
+Target: AGS {version} DOS engine, compiled with the repository's pinned DJGPP
+toolchain. This is a matching decompilation: reproduce the exact instruction
+stream of the requested symbol using only evidence from this specific release.
+
+IMPORTANT VERSION ISOLATION:
+- This is AGS {version}, not AGS 2.06 unless the version says 2.06.
+- Do not reuse AGS 2.06 global addresses, structure offsets, field layouts,
+  function addresses, or assumptions for another release.
+- Treat every address and symbol as release-specific.
+- Use only globals, strings, symbols, and relationships demonstrated by the
+  supplied release-specific COFF and disassembly.
+- If a type, field, global, or calling convention cannot be established from
+  evidence, do not invent it. Prefer a conservative implementation or no code.
+
+The target is compiled by the pinned historical DJGPP toolchain. Preserve the
+compiler-era C dialect, 32-bit ABI, and cdecl conventions where demonstrated.
+The compiler and exact instruction oracle—not your confidence—decide acceptance.
+"""
+
+
+def context_for_version(version):
+    if not re.fullmatch(r"2\.\d{2}", version):
+        raise ValueError("version must be an AGS 2.xx release label")
+    return CONTEXT if version == "2.06" else GENERIC_CONTEXT.format(version=version)
+
+
+def relevant_symbol_lines(asm, symbol_table):
+    references = {int(value, 16) for value in
+                  re.findall(r"0x([0-9a-fA-F]+)", asm)}
+    selected = []
+    for line in symbol_table.splitlines():
+        values = re.findall(r"0x([0-9a-fA-F]{1,8})", line)
+        fields = line.split()
+        if not values or not fields:
+            continue
+        # GNU objdump's COFF table includes flags before the symbol value;
+        # the final hexadecimal field is the symbol's address.
+        address = int(values[-1], 16)
+        if address in references or any(abs(address - ref) <= 8 for ref in references):
+            selected.append((address, line.strip()))
+    return [line for _address, line in sorted(set(selected))[:80]]
+
+
+def symbol_context(coff, asm):
+    table = subprocess.run(["objdump", "-t", coff],
+                           capture_output=True, text=True, check=False).stdout
+    lines = relevant_symbol_lines(asm, table)
+    if not lines:
+        return ""
+    return "\nCOFF symbols at referenced addresses (release-specific):\n" + \
+        "\n".join("  " + line for line in lines)
+
+
+def build_prompt(coff, name, start, end, data, secs, version="2.06"):
     asm = disasm(coff, start, end)
     strs = {}
     for m in re.finditer(r'push\s+0x([0-9a-f]+)', asm):
@@ -166,7 +220,7 @@ def build_prompt(coff, name, start, end, data, secs):
         block = '\nString literals referenced (use VERBATIM):\n'
         for vma in sorted(strs):
             block += '  0x%x -> %r\n' % (vma, strs[vma])
-    return CONTEXT + '\nFunction name: ' + name + block + \
+    return context_for_version(version) + '\nFunction name: ' + name + block + \
         '\nDisassembly (intel syntax):\n' + asm + '\n'
 
 
@@ -218,8 +272,9 @@ def call_gemini(base, model, key, prompt):
                'generationConfig': {'temperature': 0.1,
                                     'maxOutputTokens': 2048}}
     req = urllib.request.Request(
-        url + '?key=' + key, data=json.dumps(payload).encode(),
-        headers={'Content-Type': 'application/json'})
+        url, data=json.dumps(payload).encode(),
+        headers={'Content-Type': 'application/json',
+                 'x-goog-api-key': key})
     with urllib.request.urlopen(req, timeout=120) as r:
         body = json.loads(r.read().decode('utf-8', 'replace'))
     parts = body['candidates'][0]['content']['parts']
@@ -248,6 +303,7 @@ class Breaker:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--coff', required=True)
+    ap.add_argument('--version', default='2.06')
     ap.add_argument('--manifest', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--budget', type=float, default=1500)
@@ -268,7 +324,7 @@ def main():
         if keyenv and not key:
             continue
         live.append((pid, kind, base, model, key))
-    print('providers with a key: %s' % ', '.join(p[0] for p in live))
+    print('available providers: %s' % ', '.join(p[0] for p in live))
     if not live:
         raise SystemExit('no provider key present - nothing to do')
 
@@ -286,7 +342,7 @@ def main():
                 name, s, e = jobs[state['i']]
                 state['i'] += 1
             s, e = int(s, 16), int(e, 16)
-            prompt = build_prompt(a.coff, name, s, e, data, secs)
+            prompt = build_prompt(a.coff, name, s, e, data, secs, version=a.version)
             got = None
             used = None
             for pid, kind, base, model, key in live:

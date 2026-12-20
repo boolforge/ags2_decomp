@@ -293,9 +293,9 @@ int target(int x)
             source_dir = root / "ags206" / "src"
             source_dir.mkdir(parents=True)
             original = source_dir / "unit.cpp"
-            original.write_text("int target() { return 0; }\\n", encoding="latin-1")
+            original.write_text("int target() { return 0; }" + chr(10), encoding="latin-1")
             candidate = pathlib.Path(temp) / "candidate.cpp"
-            candidate.write_text("int target() { return 1; }\\n", encoding="latin-1")
+            candidate.write_text("int target() { return 1; }" + chr(10), encoding="latin-1")
             captured = {}
 
             def fake_run(argv, **kwargs):
@@ -317,7 +317,85 @@ int target(int x)
             self.assertEqual(result["status"], "match")
             self.assertIn("return 1", captured["staged"])
             self.assertEqual(original.read_text(encoding="latin-1"),
-                             "int target() { return 0; }\\n")
+                             "int target() { return 0; }" + chr(10))
+
+    def test_validator_rejects_code_outside_target_function(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp) / "repo"
+            source_dir = root / "ags206" / "src"
+            source_dir.mkdir(parents=True)
+            (source_dir / "unit.cpp").write_text(
+                "int target() { return 0; }" + chr(10), encoding="latin-1"
+            )
+            candidate = pathlib.Path(temp) / "candidate.cpp"
+            candidate.write_text(
+                "#define SIDE_EFFECT 1" + chr(10) +
+                "int target() { return 1; }" + chr(10), encoding="latin-1"
+            )
+            oracle = ["fake", "--root", "{repo_root}", "--version",
+                      "{version}", "--symbol", "{symbol}", "--report", "{report}"]
+            with self.assertRaises(ValueError):
+                source_patch_guard.validate(
+                    root, "2.06", "target", "src/unit.cpp", candidate,
+                    oracle, 30
+                )
+
+    def test_validator_returns_first_difference_when_oracle_exits_nonzero(self):
+        import subprocess
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp) / "repo"
+            source_dir = root / "ags206" / "src"
+            source_dir.mkdir(parents=True)
+            (source_dir / "unit.cpp").write_text(
+                "int target() { return 0; }" + chr(10), encoding="latin-1"
+            )
+            candidate = pathlib.Path(temp) / "candidate.cpp"
+            candidate.write_text(
+                "int target() { return 1; }" + chr(10), encoding="latin-1"
+            )
+
+            def fake_run(argv, **kwargs):
+                report_path = pathlib.Path(argv[argv.index("--report") + 1])
+                report_path.write_text(json.dumps({
+                    "results": [{"name": "target", "status": "mismatch",
+                                 "first_diff_index": 3,
+                                 "first_diff": {"target": {"text": "mov"},
+                                                "object": {"text": "xor"}}}]
+                }), encoding="utf-8")
+                return subprocess.CompletedProcess(argv, 1, "", "oracle rejected")
+
+            oracle = ["fake-oracle", "--root", "{repo_root}", "--version",
+                      "{version}", "--symbol", "{symbol}", "--report", "{report}"]
+            with patch.object(source_patch_guard.subprocess, "run", fake_run):
+                with self.assertRaisesRegex(RuntimeError, "first_diff_index"):
+                    source_patch_guard.validate(
+                        root, "2.06", "target", "src/unit.cpp", candidate,
+                        oracle, 30
+                    )
+
+    def test_validator_rejects_preprocessor_side_effect_inside_function(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp) / "repo"
+            source_dir = root / "ags206" / "src"
+            source_dir.mkdir(parents=True)
+            (source_dir / "unit.cpp").write_text(
+                "int target() { return 0; }" + chr(10), encoding="latin-1"
+            )
+            candidate = pathlib.Path(temp) / "candidate.cpp"
+            candidate.write_text(
+                "int target() {" + chr(10) +
+                "#define SIDE_EFFECT 1" + chr(10) +
+                "return SIDE_EFFECT;" + chr(10) + "}" + chr(10),
+                encoding="latin-1"
+            )
+            oracle = ["fake", "--root", "{repo_root}", "--version",
+                      "{version}", "--symbol", "{symbol}", "--report", "{report}"]
+            with self.assertRaisesRegex(ValueError, "preprocessor side effects"):
+                source_patch_guard.validate(
+                    root, "2.06", "target", "src/unit.cpp", candidate,
+                    oracle, 30
+                )
 
     def test_validator_rejects_nonmatching_oracle_report(self):
         import subprocess
@@ -327,10 +405,12 @@ int target(int x)
             source_dir = root / "ags206" / "src"
             source_dir.mkdir(parents=True)
             (source_dir / "unit.cpp").write_text(
-                "int target() { return 0; }\\n", encoding="latin-1"
+                "int target() { return 0; }" + chr(10), encoding="latin-1"
             )
             candidate = pathlib.Path(temp) / "candidate.cpp"
-            candidate.write_text("int target() { return 1; }\\n", encoding="latin-1")
+            candidate.write_text(
+                "int target() { return 1; }" + chr(10), encoding="latin-1"
+            )
 
             def fake_run(argv, **kwargs):
                 report_path = pathlib.Path(argv[argv.index("--report") + 1])
