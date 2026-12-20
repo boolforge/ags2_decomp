@@ -6,7 +6,11 @@
 The stable aggregate check is **`repo-ci / required`**. It requires the static
 checks, actionlint workflow validation, focused pipeline tests, measured-data
 consistency validation, and—when the 2.06 sources, dependencies, symbols, or
-target/baseline data or gate tools change—the exact DOSBox instruction gate.
+matching-oracle inputs change—the exact DOSBox instruction gate. The affected-
+path policy lives in `tools/ci_gate_paths.py` and is unit-tested; it includes
+the 2.06 judge configuration (`tools/judge_symbols_206.json`), symbol transfer,
+external resolution, the judge/sweep/report tools, the relevant research inputs,
+and the gate workflows. A change to this detector itself also runs the gate.
 These checks run as independent Actions jobs; the aggregate job fails unless
 each applicable job succeeds.
 
