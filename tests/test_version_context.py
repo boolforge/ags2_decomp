@@ -1,12 +1,25 @@
 import unittest
 
-from tools.parasite_ci import CONTEXT, context_for_version
+from tools.parasite_ci import CONTEXT, context_for_version, relevant_symbol_lines
 
 
 class VersionContextTests(unittest.TestCase):
     def test_206_uses_its_verified_layout_context(self):
         self.assertIn("0xc24e8", context_for_version("2.06"))
         self.assertEqual(context_for_version("2.06"), CONTEXT)
+
+    def test_coff_context_only_includes_referenced_release_symbols(self):
+        asm = "mov eax, ds:0x1234\\ncall 0x3000"
+        table = (
+            "0x00001234 g     O .data 00000004 _play\\n"
+            "0x00003000 g     F .text 00000020 _do_main_cycle\\n"
+            "0x00004000 g     O .data 00000004 _unrelated"
+        )
+        lines = relevant_symbol_lines(asm, table)
+        self.assertEqual(len(lines), 2)
+        self.assertTrue(any("_play" in line for line in lines))
+        self.assertTrue(any("_do_main_cycle" in line for line in lines))
+        self.assertFalse(any("_unrelated" in line for line in lines))
 
     def test_invalid_version_labels_are_rejected(self):
         with self.assertRaises(ValueError):
