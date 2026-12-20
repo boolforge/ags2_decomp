@@ -131,10 +131,26 @@ jobs:
             -d '{"model":"qwen2.5-coder:1.5b","messages":[{"role":"user","content":"Reply with READY."}],"stream":false,"options":{"num_predict":16}}' \
             http://127.0.0.1:11434/api/chat | jq -e '.message.content | length > 0' >/dev/null
 
+      - name: Verify official OpenAI API access (when configured)
+        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AGS_OPENAI_MODEL: ${{ vars.AGS_OPENAI_MODEL }}
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          if [[ -n "${OPENAI_API_KEY:-}" ]]; then
+            python3 tools/openai_preflight.py | tee work/openai_preflight.json
+          else
+            echo '{"provider":"openai","status":"not_configured","reason":"OPENAI_API_KEY secret is absent"}' | tee work/openai_preflight.json
+          fi
+
       - name: Run closed-loop agent with deterministic verifier feedback
         if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AGS_OPENAI_MODEL: ${{ vars.AGS_OPENAI_MODEL }}
           MEGADAEMON_LLM_GROQ: ${{ secrets.MEGADAEMON_LLM_GROQ }}
           MEGADAEMON_LLM_COHERE: ${{ secrets.MEGADAEMON_LLM_COHERE }}
           MEGADAEMON_LLM_GEMINI: ${{ secrets.MEGADAEMON_LLM_GEMINI }}
