@@ -57,7 +57,7 @@ class GatePathTests(unittest.TestCase):
         import subprocess
         result = subprocess.run(
             ["python3", str(ROOT / "tools" / "ci_gate_paths.py")],
-            input=b"README.md\\0tools/judge_symbols_206.json\\0",
+            input=b"README.md\0tools/judge_symbols_206.json\0",
             capture_output=True,
             check=True,
         )
