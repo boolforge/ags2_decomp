@@ -293,9 +293,9 @@ int target(int x)
             source_dir = root / "ags206" / "src"
             source_dir.mkdir(parents=True)
             original = source_dir / "unit.cpp"
-            original.write_text("int target() { return 0; }\\n", encoding="latin-1")
+            original.write_text("int target() { return 0; }" + chr(10), encoding="latin-1")
             candidate = pathlib.Path(temp) / "candidate.cpp"
-            candidate.write_text("int target() { return 1; }\\n", encoding="latin-1")
+            candidate.write_text("int target() { return 1; }" + chr(10), encoding="latin-1")
             captured = {}
 
             def fake_run(argv, **kwargs):
@@ -317,7 +317,7 @@ int target(int x)
             self.assertEqual(result["status"], "match")
             self.assertIn("return 1", captured["staged"])
             self.assertEqual(original.read_text(encoding="latin-1"),
-                             "int target() { return 0; }\\n")
+                             "int target() { return 0; }" + chr(10))
 
     def test_validator_rejects_code_outside_target_function(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -325,12 +325,12 @@ int target(int x)
             source_dir = root / "ags206" / "src"
             source_dir.mkdir(parents=True)
             (source_dir / "unit.cpp").write_text(
-                "int target() { return 0; }\\n", encoding="latin-1"
+                "int target() { return 0; }" + chr(10), encoding="latin-1"
             )
             candidate = pathlib.Path(temp) / "candidate.cpp"
             candidate.write_text(
-                "#define SIDE_EFFECT 1\\nint target() { return 1; }\\n",
-                encoding="latin-1"
+                "#define SIDE_EFFECT 1" + chr(10) +
+                "int target() { return 1; }" + chr(10), encoding="latin-1"
             )
             oracle = ["fake", "--root", "{repo_root}", "--version",
                       "{version}", "--symbol", "{symbol}", "--report", "{report}"]
@@ -348,10 +348,12 @@ int target(int x)
             source_dir = root / "ags206" / "src"
             source_dir.mkdir(parents=True)
             (source_dir / "unit.cpp").write_text(
-                "int target() { return 0; }\\n", encoding="latin-1"
+                "int target() { return 0; }" + chr(10), encoding="latin-1"
             )
             candidate = pathlib.Path(temp) / "candidate.cpp"
-            candidate.write_text("int target() { return 1; }\\n", encoding="latin-1")
+            candidate.write_text(
+                "int target() { return 1; }" + chr(10), encoding="latin-1"
+            )
 
             def fake_run(argv, **kwargs):
                 report_path = pathlib.Path(argv[argv.index("--report") + 1])
