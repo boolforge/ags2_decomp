@@ -1,6 +1,8 @@
+import os
 import unittest
+from unittest.mock import patch
 
-from tools.agent_loop import CONTRACT, make_prompt, source_signature
+from tools.agent_loop import CONTRACT, live_providers, make_prompt, source_signature
 
 
 class AgentLoopPromptTests(unittest.TestCase):
@@ -42,6 +44,18 @@ class AgentLoopPromptTests(unittest.TestCase):
         prompt = make_prompt("target evidence", ["old failure", "failure two", "failure three", "latest"])
         self.assertNotIn("old failure", prompt)
         self.assertIn("latest", prompt)
+
+    def test_local_provider_is_first_and_retired_pollinations_is_absent(self):
+        with patch.dict(os.environ, {"AGS_LOCAL_LLM_BASE": "http://127.0.0.1:11434/v1"}, clear=True):
+            providers = live_providers()
+        self.assertTrue(providers)
+        self.assertEqual(providers[0][0], "ollama-local")
+        self.assertNotIn("pollinations-fast", [p[0] for p in providers])
+        self.assertNotIn("pollinations-gen", [p[0] for p in providers])
+
+    def test_no_local_or_keyed_provider_is_not_misreported_as_live(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(live_providers(), [])
 
 
 if __name__ == "__main__":
