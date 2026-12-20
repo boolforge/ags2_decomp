@@ -11,10 +11,37 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 import validate_source_patch as guard
+
+
+def sha256_file(path: Path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+@lru_cache(maxsize=8)
+def toolchain_fingerprint(toolchain_text: str, dosbox_text: str):
+    toolchain = Path(toolchain_text)
+    dosbox = Path(dosbox_text)
+    paths = [toolchain / "bin" / "gcc.exe",
+             toolchain / "bin" / "g++.exe",
+             toolchain / "bin" / "make.exe",
+             toolchain / "djgpp.env", dosbox]
+    result = {}
+    for path in paths:
+        if not path.is_file():
+            raise ValueError("missing pinned compiler/runtime component: " + str(path))
+        result[str(path)] = {"size_bytes": path.stat().st_size,
+                             "sha256": sha256_file(path)}
+    return result
 
 
 def locate_source(version_root: Path, symbol: str):
@@ -82,14 +109,44 @@ def validate_one(repo: Path, version: str, candidate: Path,
     if v1 != v2:
         raise RuntimeError("independent clean builds produced nondeterministic oracle results")
     after = apply_candidate(source, symbol, candidate)
+    original_dir = version_root / "orig"
+    coff_path = original_dir / "ac.coff"
+    if not coff_path.is_file():
+        raise ValueError("original COFF evidence disappeared before acceptance record")
+    symbol_paths = [original_dir / "ac_symbols.txt",
+                    original_dir / "ac_symbols_resolved.txt"]
+    symbol_hashes = {path.name: sha256_file(path) for path in symbol_paths
+                     if path.is_file()}
+    if not symbol_hashes:
+        raise ValueError("no anchored symbol-table evidence for acceptance record")
+    commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=str(repo),
+        capture_output=True, text=True, check=True
+    ).stdout.strip()
+    oracle_tools = {}
+    for tool in ("tools/candidate_oracle.py", "tools/ci_tree.py",
+                 "tools/sweep.py", "tools/judge.py"):
+        path = repo / tool
+        if not path.is_file():
+            raise ValueError("missing oracle implementation component: " + tool)
+        oracle_tools[tool] = sha256_file(path)
     record = {
-        "schema": 1, "version": version, "symbol": symbol,
+        "schema": 2, "version": version, "symbol": symbol,
+        "parent_commit": commit,
         "source_file": relative, "source_sha256_before": before,
         "source_sha256_after": after,
-        "candidate_sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
+        "candidate_sha256": sha256_file(candidate),
+        "original_coff_sha256": sha256_file(coff_path),
+        "symbol_table_sha256": symbol_hashes,
+        "compiler_fingerprint": toolchain_fingerprint(str(toolchain), str(dosbox)),
+        "oracle_tools_sha256": oracle_tools,
+        "oracle_argv_template": oracle,
         "status": "accepted", "repeatable_verdict": v1,
         "oracle_runs": 2,
     }
+    record["acceptance_record_sha256"] = hashlib.sha256(
+        json.dumps(record, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     return record
