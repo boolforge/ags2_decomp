@@ -2,7 +2,7 @@ name: openai-provider-smoke
 
 on:
   push:
-    branches: [agent/phoenix-reincarnation-runtime]
+    branches: [main]
     paths:
       - ".github/workflows/openai-provider-smoke.yml"
       - "tools/openai_provider.py"
@@ -24,17 +24,21 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    env:
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY || secrets.MEGADAEMON_LLM_OPENAI }}
-      AGS_OPENAI_MODEL: ${{ vars.AGS_OPENAI_MODEL }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Run isolated provider unit tests
         run: |
           python3 -m unittest discover -s tests -p 'test_openai_provider.py' -v
           python3 -m unittest discover -s tests -p 'test_agent_loop_openai.py' -v
       - name: Verify live OpenAI model catalog and Responses inference
+        env:
+          # Scope credentials to this single trusted step; never expose them to
+          # checkout, tests, or other repository-controlled commands.
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY || secrets.MEGADAEMON_LLM_OPENAI }}
+          AGS_OPENAI_MODEL: ${{ vars.AGS_OPENAI_MODEL }}
         run: |
           set -euo pipefail
           if [[ -z "${OPENAI_API_KEY:-}" ]]; then
