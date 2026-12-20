@@ -46,7 +46,7 @@ class GatePathTests(unittest.TestCase):
     def test_unrelated_paths_do_not_trigger_the_expensive_gate(self):
         paths = [
             "docs/BUILD.MD",
-            "ags205/src/ac.cpp",
+            "ags214/src/ac.cpp",
             "tools/status_report.py",
             "README.md",
             "research/build_numbers.json",
