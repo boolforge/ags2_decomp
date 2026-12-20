@@ -340,6 +340,40 @@ int target(int x)
                     oracle, 30
                 )
 
+    def test_validator_returns_first_difference_when_oracle_exits_nonzero(self):
+        import subprocess
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp) / "repo"
+            source_dir = root / "ags206" / "src"
+            source_dir.mkdir(parents=True)
+            (source_dir / "unit.cpp").write_text(
+                "int target() { return 0; }" + chr(10), encoding="latin-1"
+            )
+            candidate = pathlib.Path(temp) / "candidate.cpp"
+            candidate.write_text(
+                "int target() { return 1; }" + chr(10), encoding="latin-1"
+            )
+
+            def fake_run(argv, **kwargs):
+                report_path = pathlib.Path(argv[argv.index("--report") + 1])
+                report_path.write_text(json.dumps({
+                    "results": [{"name": "target", "status": "mismatch",
+                                 "first_diff_index": 3,
+                                 "first_diff": {"target": {"text": "mov"},
+                                                "object": {"text": "xor"}}}]
+                }), encoding="utf-8")
+                return subprocess.CompletedProcess(argv, 1, "", "oracle rejected")
+
+            oracle = ["fake-oracle", "--root", "{repo_root}", "--version",
+                      "{version}", "--symbol", "{symbol}", "--report", "{report}"]
+            with patch.object(source_patch_guard.subprocess, "run", fake_run):
+                with self.assertRaisesRegex(RuntimeError, "first_diff_index"):
+                    source_patch_guard.validate(
+                        root, "2.06", "target", "src/unit.cpp", candidate,
+                        oracle, 30
+                    )
+
     def test_validator_rejects_preprocessor_side_effect_inside_function(self):
         with tempfile.TemporaryDirectory() as temp:
             root = pathlib.Path(temp) / "repo"
