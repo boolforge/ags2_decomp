@@ -23,9 +23,9 @@ RESEARCH_SHARED = {
     "work/sweep_final_verify.json",
 }
 VERSION_EVIDENCE = re.compile(
-    r"^(?:research/targets(?:_gate)?_?(\d+)\.json|"
-    r"work/sweep_(?:gate_)?(\d+)\.(?:json|tsv)|"
-    r"tools/judge_symbols_(\d+)\.json)$"
+    r"^(?:research/targets(?:_gate)?_?(?P<target>\d+(?:\.\d+)?)\.json|"
+    r"work/sweep_(?:gate_)?(?P<sweep>\d+)\.(?:json|tsv)|"
+    r"tools/judge_symbols_(?P<judge>\d+)\.json)$"
 )
 
 def eligible_versions(root="."):
@@ -57,7 +57,8 @@ def affected_versions(paths, root="."):
             selected.add(match.group(1))
         evidence = VERSION_EVIDENCE.match(path)
         if evidence:
-            number = next(group for group in evidence.groups() if group is not None)
+            number = (evidence.group("target") or evidence.group("sweep")
+                      or evidence.group("judge")).replace(".", "")
             if number in eligible:
                 selected.add(number)
         if path in SHARED or path in RESEARCH_SHARED:
