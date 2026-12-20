@@ -19,9 +19,51 @@ def load_module(name, path):
 gate_report = load_module(
     "check_gate_report", ROOT / "tools" / "check_gate_report.py"
 )
+gate_paths = load_module(
+    "ci_gate_paths", ROOT / "tools" / "ci_gate_paths.py"
+)
 parasite_bulk = load_module(
     "parasite_bulk", ROOT / "tools" / "parasite_bulk.py"
 )
+
+
+class GatePathTests(unittest.TestCase):
+    def test_matching_inputs_trigger_the_expensive_gate(self):
+        paths = [
+            "ags206/src/ac.cpp",
+            "ags206/orig/ac_symbols_resolved.txt",
+            "tools/judge.py",
+            "tools/judge_symbols_206.json",
+            "tools/symtransfer.py",
+            "tools/resolve_externals.py",
+            "research/export_chain.json",
+            ".github/workflows/engine-gate.yml",
+        ]
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertTrue(gate_paths.requires_engine_gate([path]))
+
+    def test_unrelated_paths_do_not_trigger_the_expensive_gate(self):
+        paths = [
+            "docs/BUILD.MD",
+            "ags205/src/ac.cpp",
+            "tools/status_report.py",
+            "README.md",
+            "research/build_numbers.json",
+        ]
+        self.assertFalse(gate_paths.requires_engine_gate(paths))
+
+    def test_path_detection_accepts_nul_delimited_names(self):
+        import subprocess
+        result = subprocess.run(
+            ["python3", str(ROOT / "tools" / "ci_gate_paths.py")],
+            input=b"README.md\0tools/judge_symbols_206.json\0",
+            capture_output=True,
+            check=True,
+        )
+        self.assertEqual(
+            result.stdout.decode().strip(), "engine_206_changed=true"
+        )
 
 
 class GateReportTests(unittest.TestCase):
