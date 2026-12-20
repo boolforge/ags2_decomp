@@ -1,16 +1,21 @@
 name: engine-gate
 on:
   workflow_call:
+    inputs:
+      version:
+        description: AGS version label, for example 2.06
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
   gate:
-    name: 2.06 exact instruction gate
+    name: ${{ inputs.version }} instruction gate
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
       AGS_REPO_ROOT: ${{ github.workspace }}
-      AGS_VERSION: '2.06'
+      AGS_VERSION: ${{ inputs.version }}
       AGS_DOSWORK: /tmp/doswork
       AGS_TOOLCHAIN: /opt/djgpp
       AGS_DOSBOX: /opt/dosbox-staging-linux-x86_64-0.83.1-8888e/dosbox
@@ -41,24 +46,32 @@ jobs:
       - name: Prepare the DOS build tree
         run: python3 tools/ci_tree.py --version "$AGS_VERSION" --doswork "$AGS_DOSWORK" --toolchain "$AGS_TOOLCHAIN"
 
-      - name: Build, sweep, and enforce the measured 299/299 baseline
+      - name: Build and sweep the selected version
         run: |
           set -euo pipefail
           mkdir -p work
+          VERSION_TAG="${AGS_VERSION//./}"
           python3 tools/sweep.py --version "$AGS_VERSION" --build \
-            --json work/sweep_gate_206.json --tsv work/sweep_gate_206.tsv \
+            --json "work/sweep_gate_${VERSION_TAG}.json" \
+            --tsv "work/sweep_gate_${VERSION_TAG}.tsv" \
             --version-name "$AGS_VERSION"
-          python3 tools/check_gate_report.py work/sweep_gate_206.json \
-            --expected-total 616 --expected-engine-functions 299 \
-            --expected-matches 299 --require-zero-mismatches
+          python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
+            --min-engine-functions 1
+          if [[ "$VERSION_TAG" == "206" ]]; then
+            python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
+              --expected-total 616 --expected-engine-functions 299 \
+              --expected-matches 299 --require-zero-mismatches
+          fi
 
       - name: Preserve build and match evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: ags-gate-206-${{ github.run_id }}
+          name: ags-gate-${{ inputs.version }}-${{ github.run_id }}
           path: |
-            work/sweep_gate_206.json
-            work/sweep_gate_206.tsv
+            work/sweep_gate_*.json
+            work/sweep_gate_*.tsv
+            /tmp/doswork/JBUILD.LOG
+            /tmp/doswork/jbuild.log
           if-no-files-found: warn
           retention-days: 14

@@ -16,36 +16,41 @@ jobs:
     steps:
       - name: Checkout the default branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
 
-      - name: Select one eligible, bounded 2.06 task
+      - name: Select a currently mismatching task across eligible versions
+        id: select
         env:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
-          python3 - "$RUN_NUMBER" research/work_queue.json "$RUNNER_TEMP/eligible-symbol.txt" <<'PY'
+          python3 tools/select_draft_task.py \
+            --queue research/work_queue.json \
+            --report-dir work \
+            --run-number "$RUN_NUMBER" \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --require-freshness \
+            --output "$RUNNER_TEMP/selected-task.json"
+          python3 - "$RUNNER_TEMP/selected-task.json" "$RUNNER_TEMP/selected-version.txt" "$RUNNER_TEMP/eligible-symbol.txt" <<'PY'
           import json
           import sys
-
-          run_number = int(sys.argv[1])
-          with open(sys.argv[2], encoding="utf-8") as source:
-              queue = json.load(source)["queue"]
-          eligible = [
-              item for item in queue
-              if item.get("version") == "2.06"
-              and item.get("reason") == "mismatch"
-              and item.get("gate") == "ok"
-          ][:40]
-          if not eligible:
-              raise SystemExit("No eligible 2.06 mismatch tasks remain in the measured queue")
-          selected = eligible[(run_number - 1) % len(eligible)]
-          with open(sys.argv[3], "w", encoding="utf-8") as output:
-              output.write(
-                  f'{selected["name"]};{selected["start"]};{selected["end"]}\n'
-              )
-          print(f'Selected {selected["version"]}:{selected["name"]} from {len(eligible)} eligible tasks')
+          task = json.load(open(sys.argv[1], encoding="utf-8"))
+          if task is not None:
+              with open(sys.argv[2], "w", encoding="utf-8") as out:
+                  out.write(task["version"] + "\n")
+              with open(sys.argv[3], "w", encoding="utf-8") as out:
+                  out.write(f'{task["name"]};{task["start"]};{task["end"]}\n')
           PY
+          if [[ "$(cat "$RUNNER_TEMP/selected-task.json")" == "null" ]]; then
+            echo "has_task=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_task=true" >> "$GITHUB_OUTPUT"
+            echo "Selected $(cat "$RUNNER_TEMP/selected-version.txt") task $(cat "$RUNNER_TEMP/eligible-symbol.txt")"
+          fi
 
       - name: Draft one candidate using only configured providers
+        if: steps.select.outputs.has_task == 'true'
         id: drafting
         env:
           MEGADAEMON_LLM_GROQ: ${{ secrets.MEGADAEMON_LLM_GROQ }}
@@ -63,7 +68,7 @@ jobs:
           fi
           python3 tools/parasite_bulk.py \
             --repo "$GITHUB_WORKSPACE" \
-            --version 2.06 \
+            --version "$(cat "$RUNNER_TEMP/selected-version.txt")" \
             --symbols "$RUNNER_TEMP/eligible-symbol.txt" \
             --out "$RUNNER_TEMP/drafts" \
             --limit 1 --workers 1 --budget 900 \

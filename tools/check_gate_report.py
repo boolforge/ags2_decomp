@@ -36,6 +36,7 @@ def validate(
     zero_mismatches: bool,
     expected_total: int | None = None,
     expected_engine_functions: int | None = None,
+    min_engine_functions: int | None = None,
 ):
     problems = []
     if not isinstance(report, dict):
@@ -60,9 +61,21 @@ def validate(
             problems.append(f"results[{index}].name must be a non-empty string")
         start = parse_offset(row.get("start"))
         end = parse_offset(row.get("end"))
-        if start is None or end is None or end <= start:
+        # Some anchored symbol tables contain zero-width entries for
+        # symbols that have no corresponding built object. Preserve these as
+        # explicitly unmeasured evidence; never permit a zero-width range to
+        # claim a match, mismatch, or execution error.
+        valid_zero_width_missing = (
+            start is not None and end is not None
+            and start == end and status == "not_in_objects"
+        )
+        if (
+            start is None or end is None or end < start
+            or (end == start and not valid_zero_width_missing)
+        ):
             problems.append(
-                f"results[{index}].start/end must be non-negative offsets with end > start"
+                f"results[{index}].start/end must be non-negative offsets "
+                "with end > start, except zero-width not_in_objects anchors"
             )
         elif isinstance(name, str) and name:
             identity = (name, start, end)
@@ -108,6 +121,17 @@ def validate(
             f"{matches + mismatches}"
         )
     if (
+        min_engine_functions is not None
+        and isinstance(engine_functions, int)
+        and not isinstance(engine_functions, bool)
+        and engine_functions < min_engine_functions
+    ):
+        problems.append(
+            f"expected at least {min_engine_functions} engine functions, "
+            f"found {engine_functions}"
+        )
+
+    if (
         expected_engine_functions is not None
         and isinstance(engine_functions, int)
         and not isinstance(engine_functions, bool)
@@ -140,6 +164,7 @@ def main(argv=None):
     parser.add_argument("report", help="JSON report written by tools/sweep.py")
     parser.add_argument("--expected-total", type=int)
     parser.add_argument("--expected-engine-functions", type=int)
+    parser.add_argument("--min-engine-functions", type=int)
     parser.add_argument("--expected-matches", type=int)
     parser.add_argument("--require-zero-mismatches", action="store_true")
     args = parser.parse_args(argv)
@@ -156,6 +181,7 @@ def main(argv=None):
         args.require_zero_mismatches,
         args.expected_total,
         args.expected_engine_functions,
+        args.min_engine_functions,
     )
     if problems:
         for problem in problems:

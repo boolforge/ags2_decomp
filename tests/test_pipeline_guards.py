@@ -25,6 +25,17 @@ gate_paths = load_module(
 parasite_bulk = load_module(
     "parasite_bulk", ROOT / "tools" / "parasite_bulk.py"
 )
+select_draft_task = load_module(
+    "select_draft_task", ROOT / "tools" / "select_draft_task.py"
+)
+
+
+minimize_regression = load_module(
+    "minimize_regression", ROOT / "tools" / "minimize_regression.py"
+)
+source_patch_guard = load_module(
+    "source_patch_guard", ROOT / "tools" / "validate_source_patch.py"
+)
 
 
 class GatePathTests(unittest.TestCase):
@@ -46,7 +57,7 @@ class GatePathTests(unittest.TestCase):
     def test_unrelated_paths_do_not_trigger_the_expensive_gate(self):
         paths = [
             "docs/BUILD.MD",
-            "ags205/src/ac.cpp",
+            "ags214/src/ac.cpp",
             "tools/status_report.py",
             "README.md",
             "research/build_numbers.json",
@@ -61,9 +72,89 @@ class GatePathTests(unittest.TestCase):
             capture_output=True,
             check=True,
         )
-        self.assertEqual(
-            result.stdout.decode().strip(), "engine_206_changed=true"
-        )
+        output = result.stdout.decode()
+        self.assertIn('"2.06"', output)
+        self.assertIn("engine_206_changed=true", output)
+
+    def test_version_suffixes_keep_ags_minor_version_format(self):
+        self.assertEqual(gate_paths.version_label("206"), "2.06")
+        self.assertEqual(gate_paths.version_label("220"), "2.20")
+        self.assertEqual(gate_paths.version_label("250"), "2.50")
+
+
+class DraftTaskFreshnessTests(unittest.TestCase):
+    def test_stale_matched_queue_item_is_not_selected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            queue = root / "queue.json"
+            reports = root / "work"
+            reports.mkdir()
+            queue.write_text(json.dumps({"queue": [
+                {"version": "2.06", "name": "already_fixed", "start": 10,
+                 "end": 20, "reason": "mismatch", "gate": "ok"}
+            ]}), encoding="utf-8")
+            (reports / "sweep_final_verify.json").write_text(json.dumps({
+                "results": [{"name": "already_fixed", "start": 10,
+                             "end": 20, "status": "match"}]
+            }), encoding="utf-8")
+            selected, _ = select_draft_task.select(queue, reports, 1)
+            self.assertIsNone(selected)
+
+    def test_report_freshness_rejects_source_changes_after_sweep(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "CI Test"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "ci@example.invalid"], cwd=root, check=True)
+            paths = [
+                "ags206/src/ac.cpp", "ags206/orig/ac.coff",
+                "ags206/orig/ac_symbols.txt", "tools/judge.py",
+                "tools/sweep.py", "tools/ci_tree.py",
+                "tools/resolve_externals.py", "tools/symtransfer.py",
+            ]
+            for name in paths:
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("input\\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "inputs"], cwd=root, check=True)
+            report = root / "work" / "sweep_final_verify.json"
+            report.parent.mkdir(parents=True)
+            report.write_text(json.dumps({"results": []}), encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "sweep report"], cwd=root, check=True)
+            self.assertTrue(select_draft_task.report_is_fresh(root, "2.06", report))
+            (root / "ags206" / "src" / "ac.cpp").write_text(
+                "changed after sweep\\n", encoding="utf-8"
+            )
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "source changed"], cwd=root, check=True)
+            self.assertFalse(select_draft_task.report_is_fresh(root, "2.06", report))
+
+    def test_current_mismatches_are_selected_across_versions(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            reports = root / "work"
+            reports.mkdir()
+            queue = root / "queue.json"
+            queue.write_text(json.dumps({"queue": [
+                {"version": "2.06", "name": "fixed", "start": 10,
+                 "end": 20, "reason": "mismatch", "gate": "ok"},
+                {"version": "2.20", "name": "still_bad", "start": 30,
+                 "end": 40, "reason": "mismatch", "gate": "ok"}
+            ]}), encoding="utf-8")
+            (reports / "sweep_final_verify.json").write_text(json.dumps({
+                "results": [{"name": "fixed", "start": 10,
+                             "end": 20, "status": "match"}]
+            }), encoding="utf-8")
+            (reports / "sweep_220.json").write_text(json.dumps({
+                "results": [{"name": "still_bad", "start": 30,
+                             "end": 40, "status": "mismatch"}]
+            }), encoding="utf-8")
+            selected, _ = select_draft_task.select(queue, reports, 1)
+            self.assertEqual(selected["version"], "2.20")
+            self.assertEqual(selected["name"], "still_bad")
 
 
 class GateReportTests(unittest.TestCase):
@@ -126,6 +217,135 @@ class GateReportTests(unittest.TestCase):
         report["results"][0]["end"] = "11"
         problems, _ = gate_report.validate(report, None, False)
         self.assertEqual(problems, [])
+
+    def test_accepts_zero_width_anchor_only_when_object_is_missing(self):
+        report = self.report()
+        report["results"][2]["start"] = 610124
+        report["results"][2]["end"] = 610124
+        problems, _ = gate_report.validate(report, None, False)
+        self.assertEqual(problems, [])
+
+    def test_rejects_zero_width_anchor_claimed_as_a_match(self):
+        report = self.report()
+        report["results"][0]["start"] = 10
+        report["results"][0]["end"] = 10
+        problems, _ = gate_report.validate(report, None, False)
+        self.assertTrue(any("zero-width not_in_objects anchors" in item
+                            for item in problems))
+
+    def test_rejects_empty_object_sweep_for_eligible_version(self):
+        report = {
+            "total": 1,
+            "engine_functions": 0,
+            "counts": {"not_in_objects": 1},
+            "results": [{"name": "unbuilt", "start": 10, "end": 11,
+                         "status": "not_in_objects"}],
+        }
+        problems, _ = gate_report.validate(report, None, False,
+                                           min_engine_functions=1)
+        self.assertTrue(any("at least 1 engine functions" in item
+                            for item in problems))
+
+
+class RegressionMinimizerTests(unittest.TestCase):
+    def test_ddmin_finds_interacting_minimal_pair(self):
+        def fails(items):
+            return "left" in items and "right" in items
+
+        result = minimize_regression.ddmin(
+            ["noise-a", "left", "noise-b", "right", "noise-c"], fails
+        )
+        self.assertEqual(set(result), {"left", "right"})
+
+    def test_ddmin_rejects_non_reproducing_input(self):
+        with self.assertRaises(ValueError):
+            minimize_regression.ddmin(["a", "b"], lambda _items: False)
+
+    def test_ddmin_rejects_duplicate_identifiers(self):
+        with self.assertRaises(ValueError):
+            minimize_regression.ddmin(["a", "a"], lambda _items: True)
+
+
+class SourcePatchGuardTests(unittest.TestCase):
+    def test_function_finder_ignores_comments_and_string_braces(self):
+        source = """
+/* void target() { fake } */
+const char *s = "target() { not a definition }";
+int target(int x)
+{
+    if (x) { return x; }
+    return 0;
+}
+"""
+        spans = source_patch_guard.find_definitions(source, "target")
+        self.assertEqual(len(spans), 1)
+        self.assertIn("int target", source[spans[0][0]:spans[0][1]])
+
+    def test_function_finder_rejects_unbalanced_body(self):
+        with self.assertRaises(ValueError):
+            source_patch_guard.find_definitions("int target() {", "target")
+
+    def test_validator_stages_one_function_and_never_edits_checkout(self):
+        import subprocess
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp) / "repo"
+            source_dir = root / "ags206" / "src"
+            source_dir.mkdir(parents=True)
+            original = source_dir / "unit.cpp"
+            original.write_text("int target() { return 0; }\\n", encoding="latin-1")
+            candidate = pathlib.Path(temp) / "candidate.cpp"
+            candidate.write_text("int target() { return 1; }\\n", encoding="latin-1")
+            captured = {}
+
+            def fake_run(argv, **kwargs):
+                staged_root = pathlib.Path(argv[argv.index("--root") + 1])
+                staged_source = staged_root / "ags206" / "src" / "unit.cpp"
+                captured["staged"] = staged_source.read_text(encoding="latin-1")
+                report_path = pathlib.Path(argv[argv.index("--report") + 1])
+                report_path.write_text(json.dumps({
+                    "results": [{"name": "target", "status": "match"}]
+                }), encoding="utf-8")
+                return subprocess.CompletedProcess(argv, 0, "", "")
+
+            oracle = ["fake-oracle", "--root", "{repo_root}", "--version",
+                      "{version}", "--symbol", "{symbol}", "--report", "{report}"]
+            with patch.object(source_patch_guard.subprocess, "run", fake_run):
+                result = source_patch_guard.validate(
+                    root, "2.06", "target", "src/unit.cpp", candidate, oracle, 30
+                )
+            self.assertEqual(result["status"], "match")
+            self.assertIn("return 1", captured["staged"])
+            self.assertEqual(original.read_text(encoding="latin-1"),
+                             "int target() { return 0; }\\n")
+
+    def test_validator_rejects_nonmatching_oracle_report(self):
+        import subprocess
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp) / "repo"
+            source_dir = root / "ags206" / "src"
+            source_dir.mkdir(parents=True)
+            (source_dir / "unit.cpp").write_text(
+                "int target() { return 0; }\\n", encoding="latin-1"
+            )
+            candidate = pathlib.Path(temp) / "candidate.cpp"
+            candidate.write_text("int target() { return 1; }\\n", encoding="latin-1")
+
+            def fake_run(argv, **kwargs):
+                report_path = pathlib.Path(argv[argv.index("--report") + 1])
+                report_path.write_text(json.dumps({
+                    "results": [{"name": "target", "status": "mismatch"}]
+                }), encoding="utf-8")
+                return subprocess.CompletedProcess(argv, 0, "", "")
+
+            oracle = ["fake-oracle", "--root", "{repo_root}", "--version",
+                      "{version}", "--symbol", "{symbol}", "--report", "{report}"]
+            with patch.object(source_patch_guard.subprocess, "run", fake_run):
+                with self.assertRaises(RuntimeError):
+                    source_patch_guard.validate(
+                        root, "2.06", "target", "src/unit.cpp", candidate, oracle, 30
+                    )
 
 
 class SecretTransportTests(unittest.TestCase):

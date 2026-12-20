@@ -12,3 +12,5 @@ jobs:
   gate:
     name: 2.06 exact instruction gate
     uses: ./.github/workflows/engine-gate.yml
+    with:
+      version: '2.06'
