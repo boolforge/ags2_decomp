@@ -52,7 +52,7 @@ def main():
   if not report.is_file(): raise SystemExit("unpacker produced no report: "+p.stderr[-2000:])
   unpack_report=json.loads(report.read_text(encoding="utf-8"))
  # Enumerate validated COFFs and content-deduplicate without losing provenance.
- rows=[]; seen={}
+ rows=[]; seen={}; aliases=[]
  for path in sorted(coff.rglob("*.coff")):
   if not path.is_file(): continue
   rel=path.relative_to(out).as_posix()
@@ -64,13 +64,14 @@ def main():
        "size":len(data),"kind":"coff"}
   if h in seen:
    row["duplicate_of"]=seen[h]
+   aliases.append(row)
    continue
   seen[h]=row["key"]; rows.append(row)
  if not rows: raise SystemExit("no normalized i386 COFF inputs were produced")
  inventory={"schema":1,"staged_inputs":len(staged),"executable_inputs":exe_count,
   "unpacked_validated":(unpack_report or {}).get("validated",0),
   "unpacked_quarantined":(unpack_report or {}).get("quarantined",0),
-  "unique_coff_inputs":len(rows),"inputs":rows,"provenance":staged}
+  "unique_coff_inputs":len(rows),"inputs":rows,"duplicate_aliases":aliases,"provenance":staged}
  (out/"inputs.json").write_text(json.dumps(inventory,indent=2)+"\n",encoding="utf-8")
  print(json.dumps({"unique_coff_inputs":len(rows),"unpacked_quarantined":inventory["unpacked_quarantined"]}))
  # A bad executable is quarantined, but a valid set still proceeds. The inventory
