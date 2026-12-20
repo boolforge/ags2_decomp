@@ -56,7 +56,7 @@ def live_providers():
         found.append((pid, kind, base, model, key))
     # Prefer the official OpenAI endpoint immediately after local free workers.
     # This provider is independent of OpenAI-compatible third-party gateways.
-    openai_key = os.environ.get("OPENAI_API_KEY", "")
+    openai_key = os.environ.get("OPENAI_API_KEY") or os.environ.get("MEGADAEMON_LLM_OPENAI", "")
     if openai_key:
         local_count = sum(1 for item in found if item[0].startswith("ollama-local"))
         found.insert(local_count, (
