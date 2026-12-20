@@ -5,7 +5,7 @@ of OpenAI-compatible third-party gateways.
 
 ## Authentication and configuration
 
-- Secret: `OPENAI_API_KEY` (repository Actions secret, inherited by the reusable
+- Secret: `OPENAI_API_KEY` (or legacy alias `MEGADAEMON_LLM_OPENAI`; repository Actions secret, inherited by the reusable
   engine gate and exposed only to the worker process).
 - Optional repository variable: `AGS_OPENAI_MODEL`.
 - Default model: `gpt-6.3-astra`, matching the current official API examples.
