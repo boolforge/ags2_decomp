@@ -108,7 +108,8 @@ def main():
  manifest={"schema":1,"version":a.version,"input":binary.name,"input_sha256":sha(binary),
   "input_size":binary.stat().st_size,"generated_utc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"engines":{}}
  gd=out/"ghidra"; gd.mkdir(exist_ok=True)
- cmd=[str(a.ghidra/"support"/"analyzeHeadless"),str(gd),f"ags_{a.version.replace('.','_')}",
+ project_dir=out/"ghidra_project"; project_dir.mkdir(exist_ok=True)
+ cmd=[str(a.ghidra/"support"/"analyzeHeadless"),str(project_dir),f"ags_{a.version.replace('.','_')}",
   "-import",str(binary),"-scriptPath",str(Path("tools/ghidra_scripts").resolve()),
   "-postScript","AGSExport.java",str(gd),"-analysisTimeoutPerFile",str(a.timeout),
   "-max-cpu","2","-overwrite","-deleteProject"]
