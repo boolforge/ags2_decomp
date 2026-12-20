@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       max_tasks:
-        description: Maximum mismatch tasks drafted per AGS version (1-8)
+        description: Maximum mismatch tasks drafted per AGS version (1-4)
         required: false
-        default: "4"
+        default: "2"
         type: string
 
 permissions:
