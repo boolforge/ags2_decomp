@@ -20,7 +20,8 @@ def configured_model() -> str:
     return os.environ.get("AGS_OPENAI_MODEL", "").strip() or DEFAULT_MODEL
 
 
-def _request(path: str, api_key: str, payload: dict | None = None, timeout: int = 120,\n             api_base: str | None = None):
+def _request(path: str, api_key: str, payload: dict | None = None, timeout: int = 120,
+             api_base: str | None = None):
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY is not configured")
     data = None if payload is None else json.dumps(payload).encode("utf-8")
