@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -11,8 +13,21 @@ from pathlib import Path
 
 
 def run(argv, timeout):
-    return subprocess.run(argv, capture_output=True, text=True, timeout=timeout,
-                          check=False)
+    """Run a tool in its own process group and kill descendants on timeout."""
+    proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            text=True, start_new_session=True)
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+        return subprocess.CompletedProcess(argv, proc.returncode, stdout, stderr)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        stdout, stderr = proc.communicate()
+        return subprocess.CompletedProcess(
+            argv, 124, stdout, (stderr or "") + "\\nTIMEOUT after %s seconds" % timeout
+        )
 
 
 def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
