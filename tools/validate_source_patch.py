@@ -94,7 +94,7 @@ def find_definitions(text: str, name: str) -> list[tuple[int, int]]:
                     break
                 i = end
             elif text.startswith("//", i):
-                end = text.find("\\n", i + 2)
+                end = text.find("\n", i + 2)
                 end = len(text) if end < 0 else end
                 if end > match.start():
                     in_literal = True
@@ -133,19 +133,19 @@ def find_definitions(text: str, name: str) -> list[tuple[int, int]]:
         end = _matching(text, brace, "{", "}")
         if end < 0:
             raise ValueError(f"unbalanced body for {name}")
-        start = text.rfind("\\n", 0, match.start()) + 1
+        start = text.rfind("\n", 0, match.start()) + 1
         # Include a return type or calling-convention line when the signature
         # is split across lines, but stop at comments, blank lines, or a prior
         # statement/function boundary.
         cursor = start
         while cursor > 0:
             previous_end = cursor - 1
-            previous_start = text.rfind("\\n", 0, previous_end) + 1
+            previous_start = text.rfind("\n", 0, previous_end) + 1
             previous = text[previous_start:previous_end].strip()
             if (not previous or previous.startswith(("//", "/*", "*", "#"))
                     or any(ch in previous for ch in ";{}")):
                 break
-            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_\\s:*&<>]*", previous):
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_\s:*&<>]*", previous):
                 break
             start = previous_start
             cursor = previous_start
