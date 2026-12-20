@@ -8,6 +8,7 @@ on:
       - "tools/openai_provider.py"
       - "tools/openai_preflight.py"
       - "tools/agent_loop.py"
+      - ".github/workflows/engine-gate.yml"
       - "tests/test_openai_provider.py"
   workflow_dispatch:
 
@@ -23,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY || secrets.MEGADAEMON_LLM_OPENAI }}
       AGS_OPENAI_MODEL: ${{ vars.AGS_OPENAI_MODEL }}
     steps:
       - name: Checkout
