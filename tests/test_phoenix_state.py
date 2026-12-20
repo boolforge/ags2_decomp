@@ -35,6 +35,8 @@ class PhoenixLedgerTests(unittest.TestCase):
     def test_stale_worker_cannot_complete_reclaimed_task(self):
         self.add()
         first = phoenix.claim(self.path, "worker-1", self.now)
+        expired_at = self.now + dt.timedelta(seconds=61)
+        self.assertIsNone(phoenix.claim(self.path, "worker-2", expired_at))
         later = self.now + dt.timedelta(seconds=76)
         second = phoenix.claim(self.path, "worker-2", later)
         self.assertIsNotNone(second)
