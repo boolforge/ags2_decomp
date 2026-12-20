@@ -98,7 +98,7 @@ jobs:
             nohup ollama serve >/tmp/ollama.log 2>&1 &
           fi
           ready=false
-          for attempt in $(seq 1 60); do
+          for ((attempt=1; attempt<=60; attempt++)); do
             if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
               ready=true
               break
@@ -107,7 +107,7 @@ jobs:
           done
           [[ "$ready" == true ]] || { cat /tmp/ollama.log || true; exit 1; }
           ollama pull qwen2.5-coder:3b
-          curl -fsS http://127.0.0.1:11434/api/tags | grep -q 'qwen2.5-coder:3b'
+          curl -fsS http://127.0.0.1:11434/api/tags | jq -e '.models[] | select(.name == "qwen2.5-coder:3b")' >/dev/null
 
       - name: Run closed-loop agent with deterministic verifier feedback
         if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
