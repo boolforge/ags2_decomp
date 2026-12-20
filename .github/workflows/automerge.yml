@@ -24,14 +24,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
-          REPOSITORY: ${{ github.repository }}
+          REPOSITORY: ${{ github.repository }}\n          RUN_HEAD_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
         shell: bash
         run: |
           set -euo pipefail
 
           # Do not execute or check out PR code in this privileged workflow.
           # Only same-repository PRs targeting main are eligible.
-          RUN_REPO="${{ github.event.workflow_run.head_repository.full_name }}"
+          RUN_REPO="$RUN_HEAD_REPOSITORY"
           if [[ "$RUN_REPO" != "$REPOSITORY" || -z "$EXPECTED_SHA" ]]; then
             echo "Not a same-repository PR run; refusing to merge."
             exit 0
