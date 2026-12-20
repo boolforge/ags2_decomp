@@ -214,7 +214,24 @@ def validate(repo_root: Path, version: str, symbol: str, source_file: str,
         run = subprocess.run(argv, cwd=str(repo_root), capture_output=True, text=True,
                              timeout=timeout, check=False)
         if run.returncode != 0:
-            raise RuntimeError(f"build/matching oracle failed ({run.returncode}): {run.stderr[-2000:]}")
+            evidence = None
+            if report.is_file():
+                try:
+                    failed = json.loads(report.read_text(encoding="utf-8"))
+                    rows = failed.get("results", []) if isinstance(failed, dict) else []
+                    selected = [row for row in rows
+                                if isinstance(row, dict) and row.get("name") == symbol]
+                    if len(selected) == 1:
+                        evidence = {key: selected[0].get(key) for key in
+                                    ("name", "status", "first_diff_index", "first_diff",
+                                     "target_insns", "object_insns", "error")}
+                except (OSError, ValueError, json.JSONDecodeError):
+                    evidence = None
+            raise RuntimeError(
+                f"build/matching oracle failed ({run.returncode}); "
+                f"evidence={json.dumps(evidence, sort_keys=True)}; "
+                f"stderr={run.stderr[-2000:]}"
+            )
         if not report.is_file():
             raise RuntimeError("oracle exited successfully but did not produce its report")
         data = json.loads(report.read_text(encoding="utf-8"))
