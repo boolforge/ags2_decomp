@@ -200,8 +200,8 @@ def symbol_context(coff, asm):
     lines = relevant_symbol_lines(asm, table)
     if not lines:
         return ""
-    return "\\nCOFF symbols at referenced addresses (release-specific):\\n" + \\
-        "\\n".join("  " + line for line in lines)
+    return "\nCOFF symbols at referenced addresses (release-specific):\n" + \
+        "\n".join("  " + line for line in lines)
 
 
 def build_prompt(coff, name, start, end, data, secs, version="2.06"):
