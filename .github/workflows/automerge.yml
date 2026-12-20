@@ -25,13 +25,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
           REPOSITORY: ${{ github.repository }}
-          RUN_HEAD_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}\n          RUN_HEAD_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
+          RUN_HEAD_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
         shell: bash
         run: |
           set -euo pipefail
-
-          # Do not execute or check out PR code in this privileged workflow.
-          # Only same-repository PRs targeting main are eligible.
           RUN_REPO="$RUN_HEAD_REPOSITORY"
           if [[ "$RUN_REPO" != "$REPOSITORY" || -z "$EXPECTED_SHA" ]]; then
             echo "Not a same-repository PR run; refusing to merge."
@@ -45,7 +42,6 @@ jobs:
               | .number] | unique | if length == 1 then .[0] else empty end
           ' "$GITHUB_EVENT_PATH")"
 
-          # Some workflow_run payloads omit pull_requests; resolve by exact SHA.
           if [[ -z "$PR_NUMBER" ]]; then
             PR_NUMBER="$(gh api --paginate "repos/$REPOSITORY/pulls?state=open&base=main&per_page=100" |
               jq -s --arg sha "$EXPECTED_SHA" --arg repo "$REPOSITORY" '
@@ -53,7 +49,6 @@ jobs:
                   | .number] | unique | if length == 1 then .[0] else empty end
               ')"
           fi
-
           if [[ -z "$PR_NUMBER" ]]; then
             echo "No unique eligible PR for tested SHA $EXPECTED_SHA; refusing to merge."
             exit 0
@@ -72,7 +67,6 @@ jobs:
           gh api --method PUT "repos/$REPOSITORY/pulls/$PR_NUMBER/merge" \
             -f sha="$EXPECTED_SHA" -f merge_method=merge
 
-          # Clean up only the exact same-repository branch after successful merge.
           BRANCH="$(jq -r '.head.ref' <<<"$PR")"
           if [[ -n "$BRANCH" && "$BRANCH" != "main" ]]; then
             gh api --method DELETE "repos/$REPOSITORY/git/refs/heads/$BRANCH" || \
