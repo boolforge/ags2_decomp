@@ -18,7 +18,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default=None)
     args = parser.parse_args()
-    key = os.environ.get("OPENAI_API_KEY", "")
+    key = os.environ.get("OPENAI_API_KEY") or os.environ.get("MEGADAEMON_LLM_OPENAI", "")
     if not key:
         print(json.dumps({"provider": "openai", "status": "not_configured",
                           "reason": "OPENAI_API_KEY is absent"}))
