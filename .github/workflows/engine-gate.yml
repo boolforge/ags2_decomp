@@ -88,11 +88,10 @@ jobs:
         if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: |
-            ~/.ollama/models
-            /usr/local/bin/ollama
-            /usr/local/lib/ollama
-          key: ollama-0.40.24-qwen2.5-coder-3b-linux-x64-v1
+          # Cache only user-owned model weights. System install paths cannot be
+          # restored safely by actions/cache and previously produced permission errors.
+          path: ~/.ollama/models
+          key: ollama-0.40.24-qwen2.5-coder-models-linux-x64-v2
 
       - name: Start local free coder model (Ollama)
         if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
@@ -119,7 +118,15 @@ jobs:
           done
           [[ "$ready" == true ]] || { cat /tmp/ollama.log || true; exit 1; }
           ollama pull qwen2.5-coder:3b
+          ollama pull qwen2.5-coder:1.5b
           curl -fsS http://127.0.0.1:11434/api/tags | jq -e '.models[] | select(.name == "qwen2.5-coder:3b")' >/dev/null
+          curl -fsS http://127.0.0.1:11434/api/tags | jq -e '.models[] | select(.name == "qwen2.5-coder:1.5b")' >/dev/null
+          # Exercise the fallback model before expensive reconstruction. This makes
+          # runtime failures explicit and leaves the server log in the evidence artifact.
+          curl -fsS --retry 3 --retry-all-errors --retry-delay 2 \
+            -H 'Content-Type: application/json' \
+            -d '{"model":"qwen2.5-coder:1.5b","messages":[{"role":"user","content":"Reply with READY."}],"stream":false,"options":{"num_predict":16}}' \
+            http://127.0.0.1:11434/api/chat | jq -e '.message.content | length > 0' >/dev/null
 
       - name: Run closed-loop agent with deterministic verifier feedback
         if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
@@ -219,5 +226,6 @@ jobs:
             work/agent_run_*/
             /tmp/doswork/JBUILD.LOG
             /tmp/doswork/jbuild.log
+            /tmp/ollama.log
           if-no-files-found: warn
           retention-days: 14
