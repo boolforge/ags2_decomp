@@ -87,13 +87,13 @@ jobs:
             echo "::warning::Post-merge repo-ci dispatch failed."
           fi
 
-          if grep -Eq '^\\.github/workflows/(agentic-reconstruction|engine-gate)\\.yml$|^tools/(agent_loop|agent_queue|candidate_oracle|validate_agent_candidates|validate_source_patch|parasite_ci)\\.py <<<"$CHANGED_FILES"; then
+          if grep -Eq '^\.github/workflows/(agentic-reconstruction|engine-gate)\.yml$|^tools/(agent_loop|agent_queue|candidate_oracle|validate_agent_candidates|validate_source_patch|parasite_ci)\.py$' <<<"$CHANGED_FILES"; then
             if ! gh workflow run agentic-reconstruction.yml --ref main --field max_tasks=2; then
               echo "::warning::Post-merge agentic reconstruction dispatch failed."
             fi
           fi
 
-          if grep -Eq '^\\.github/workflows/harvest-versions\\.yml$|^tools/(harvest_versions|harvest_unpack|unpack_all|fix_coff|lzo1x)\\.py <<<"$CHANGED_FILES"; then
+          if grep -Eq '^\.github/workflows/harvest-versions\.yml$|^tools/(harvest_versions|harvest_unpack|unpack_all|fix_coff|lzo1x)\.py$' <<<"$CHANGED_FILES"; then
             if ! gh workflow run harvest-versions.yml --ref main; then
               echo "::warning::Post-merge release harvest dispatch failed."
             fi
