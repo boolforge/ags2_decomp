@@ -71,5 +71,7 @@ jobs:
           path: |
             work/sweep_gate_*.json
             work/sweep_gate_*.tsv
+            /tmp/doswork/JBUILD.LOG
+            /tmp/doswork/jbuild.log
           if-no-files-found: warn
           retention-days: 14
