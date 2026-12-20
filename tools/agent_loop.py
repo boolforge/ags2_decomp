@@ -231,9 +231,6 @@ def main(argv=None):
         "elapsed_seconds": round(a.budget - max(0, deadline - time.monotonic()), 2),
         "tasks": task_reports,
     }
-    (a.out / "agent_loop_report.json").write_text(
-        json.dumps(report, indent=2) + "\n", encoding="utf-8"
-    )
     accepted = sum(x.get("status") == "accepted" for x in task_reports)
     attempts = [a for task in task_reports for a in task.get("attempts", [])]
     provider_errors = sum(a.get("status") == "provider_error" for a in attempts)
@@ -245,7 +242,7 @@ def main(argv=None):
     report["candidate_outputs"] = candidate_outputs
     report["accepted_functions"] = accepted
     (a.out / "agent_loop_report.json").write_text(
-        json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(report, indent=2) + "\n", encoding="utf-8"
     )
     print("agent loop: %d tasks; %d candidate outputs; %d repeatable exact matches" %
           (len(task_reports), candidate_outputs, accepted))
