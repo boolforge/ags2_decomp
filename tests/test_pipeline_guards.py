@@ -225,6 +225,68 @@ int target(int x)
         with self.assertRaises(ValueError):
             source_patch_guard.find_definitions("int target() {", "target")
 
+    def test_validator_stages_one_function_and_never_edits_checkout(self):
+        import subprocess
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp) / "repo"
+            source_dir = root / "ags206" / "src"
+            source_dir.mkdir(parents=True)
+            original = source_dir / "unit.cpp"
+            original.write_text("int target() { return 0; }\\n", encoding="latin-1")
+            candidate = pathlib.Path(temp) / "candidate.cpp"
+            candidate.write_text("int target() { return 1; }\\n", encoding="latin-1")
+            captured = {}
+
+            def fake_run(argv, **kwargs):
+                staged_root = pathlib.Path(argv[argv.index("--root") + 1])
+                staged_source = staged_root / "ags206" / "src" / "unit.cpp"
+                captured["staged"] = staged_source.read_text(encoding="latin-1")
+                report_path = pathlib.Path(argv[argv.index("--report") + 1])
+                report_path.write_text(json.dumps({
+                    "results": [{"name": "target", "status": "match"}]
+                }), encoding="utf-8")
+                return subprocess.CompletedProcess(argv, 0, "", "")
+
+            oracle = ["fake-oracle", "--root", "{repo_root}", "--version",
+                      "{version}", "--symbol", "{symbol}", "--report", "{report}"]
+            with patch.object(source_patch_guard.subprocess, "run", fake_run):
+                result = source_patch_guard.validate(
+                    root, "2.06", "target", "src/unit.cpp", candidate, oracle, 30
+                )
+            self.assertEqual(result["status"], "match")
+            self.assertIn("return 1", captured["staged"])
+            self.assertEqual(original.read_text(encoding="latin-1"),
+                             "int target() { return 0; }\\n")
+
+    def test_validator_rejects_nonmatching_oracle_report(self):
+        import subprocess
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp) / "repo"
+            source_dir = root / "ags206" / "src"
+            source_dir.mkdir(parents=True)
+            (source_dir / "unit.cpp").write_text(
+                "int target() { return 0; }\\n", encoding="latin-1"
+            )
+            candidate = pathlib.Path(temp) / "candidate.cpp"
+            candidate.write_text("int target() { return 1; }\\n", encoding="latin-1")
+
+            def fake_run(argv, **kwargs):
+                report_path = pathlib.Path(argv[argv.index("--report") + 1])
+                report_path.write_text(json.dumps({
+                    "results": [{"name": "target", "status": "mismatch"}]
+                }), encoding="utf-8")
+                return subprocess.CompletedProcess(argv, 0, "", "")
+
+            oracle = ["fake-oracle", "--root", "{repo_root}", "--version",
+                      "{version}", "--symbol", "{symbol}", "--report", "{report}"]
+            with patch.object(source_patch_guard.subprocess, "run", fake_run):
+                with self.assertRaises(RuntimeError):
+                    source_patch_guard.validate(
+                        root, "2.06", "target", "src/unit.cpp", candidate, oracle, 30
+                    )
+
 
 class SecretTransportTests(unittest.TestCase):
     def test_gemini_key_uses_header_not_url(self):
