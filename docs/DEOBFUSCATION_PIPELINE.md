@@ -82,7 +82,8 @@ reversible. An LLM proposal is never ground truth.
 ## Current implementation versus remaining work
 
 Implemented in CI:
-- Scheduled upstream release inventory and bounded executable download.
+- Scheduled upstream release inventory and bounded executable download, with a 90-minute harvest ceiling.
+- Agentic reconstruction dispatch across 15 eligible versions with three concurrent version workers.
 - Separate UPX/DJP-LZO extraction and structural i386 COFF validation.
 - Version-isolated agent prompts, source-signature and referenced-symbol
   retrieval, multi-provider verifier feedback, two-run target validation,
