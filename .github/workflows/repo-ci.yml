@@ -47,6 +47,7 @@ jobs:
             git diff --name-only -z "$BASE_SHA...$GITHUB_SHA" | python3 tools/ci_gate_paths.py >> "$GITHUB_OUTPUT"
           elif [[ -z "$BASE_SHA" ]]; then
             echo "engine_206_changed=false" >> "$GITHUB_OUTPUT"
+            echo 'engine_versions=[]' >> "$GITHUB_OUTPUT"
           elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             git diff --name-only -z "$BASE_SHA...$GITHUB_SHA" | python3 tools/ci_gate_paths.py >> "$GITHUB_OUTPUT"
           else
