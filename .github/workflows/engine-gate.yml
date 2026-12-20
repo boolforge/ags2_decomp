@@ -72,6 +72,7 @@ jobs:
           fi
 
       - name: Build deterministic mismatch-only agent queue
+        id: agent_queue
         if: inputs.agent_drafts
         run: |
           set -euo pipefail
@@ -80,10 +81,36 @@ jobs:
             --report "work/sweep_gate_${VERSION_TAG}.json" \
             --output "work/agent_manifest_${VERSION_TAG}.json" \
             --limit "${{ inputs.agent_limit }}"
+          echo "count=$(jq 'length' "work/agent_manifest_${VERSION_TAG}.json")" >> "$GITHUB_OUTPUT"
           python3 -m unittest discover -s tests -p 'test_agent_queue.py' -v
 
+      - name: Start local free coder model (Ollama)
+        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
+        env:
+          OLLAMA_HOST: 127.0.0.1:11434
+          OLLAMA_NUM_PARALLEL: "1"
+          OLLAMA_MAX_LOADED_MODELS: "1"
+        run: |
+          set -euo pipefail
+          export OLLAMA_VERSION=0.40.24
+          curl -fsSL https://ollama.com/install.sh | sh
+          if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
+            nohup ollama serve >/tmp/ollama.log 2>&1 &
+          fi
+          ready=false
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          [[ "$ready" == true ]] || { cat /tmp/ollama.log || true; exit 1; }
+          ollama pull qwen2.5-coder:3b
+          curl -fsS http://127.0.0.1:11434/api/tags | grep -q 'qwen2.5-coder:3b'
+
       - name: Run closed-loop agent with deterministic verifier feedback
-        if: inputs.agent_drafts
+        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
         env:
           MEGADAEMON_LLM_GROQ: ${{ secrets.MEGADAEMON_LLM_GROQ }}
           MEGADAEMON_LLM_COHERE: ${{ secrets.MEGADAEMON_LLM_COHERE }}
@@ -104,6 +131,7 @@ jobs:
           MEGADAEMON_LLM_PERPLEXITY: ${{ secrets.MEGADAEMON_LLM_PERPLEXITY }}
           MEGADAEMON_LLM_CEREBRAS: ${{ secrets.MEGADAEMON_LLM_CEREBRAS }}
           MEGADAEMON_LLM_MINIMAX: ${{ secrets.MEGADAEMON_LLM_MINIMAX }}
+          AGS_LOCAL_LLM_BASE: http://127.0.0.1:11434/v1
         run: |
           set -euo pipefail
           VERSION_TAG="${AGS_VERSION//./}"
@@ -132,7 +160,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$GH_TOKEN" ]]; then
-            echo "::warning::AGS_AUTOMATION_TOKEN is not configured; validated changes remain in the downloadable evidence artifact."
+            echo "::warning::Workflow token unavailable; validated changes remain in the downloadable evidence artifact."
             exit 0
           fi
           VERSION_TAG="${AGS_VERSION//./}"
