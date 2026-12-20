@@ -35,7 +35,7 @@ jobs:
     name: Agentic AGS ${{ matrix.version }} evidence and candidates
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 3
       matrix:
         version: ["2.00", "2.01", "2.02", "2.03", "2.04", "2.05", "2.06", "2.07", "2.10", "2.11", "2.12", "2.20", "2.21", "2.22", "2.50"]
     uses: ./.github/workflows/engine-gate.yml
