@@ -68,6 +68,11 @@ class GatePathTests(unittest.TestCase):
         self.assertIn('"2.06"', output)
         self.assertIn("engine_206_changed=true", output)
 
+    def test_version_suffixes_keep_ags_minor_version_format(self):
+        self.assertEqual(gate_paths.version_label("206"), "2.06")
+        self.assertEqual(gate_paths.version_label("220"), "2.20")
+        self.assertEqual(gate_paths.version_label("250"), "2.50")
+
 
 class DraftTaskFreshnessTests(unittest.TestCase):
     def test_stale_matched_queue_item_is_not_selected(self):
