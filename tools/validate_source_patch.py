@@ -186,9 +186,9 @@ def validate(repo_root: Path, version: str, symbol: str, source_file: str,
     candidate_start, candidate_end = new_spans[0]
     if replacement[:candidate_start].strip() or replacement[candidate_end:].strip():
         raise ValueError("candidate artifact must contain only the target function definition")
-    if re.search(r"(?m)^\\s*#\\s*(include|define|undef|pragma|line)\\b", replacement):
+    if re.search(r"(?m)^\s*#\s*(include|define|undef|pragma|line)\b", replacement):
         raise ValueError("candidate function may not add preprocessor side effects")
-    if re.search(r"__attribute__|__declspec|\\[\\[", replacement):
+    if re.search(r"__attribute__|__declspec|\[\[", replacement):
         raise ValueError("candidate may not add compiler-specific function attributes")
     old_start, old_end = old_spans[0]
     # The candidate is a standalone function artifact. Preserve any leading
