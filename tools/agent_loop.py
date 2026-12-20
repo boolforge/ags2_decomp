@@ -65,6 +65,7 @@ def main(argv=None):
     p.add_argument("--version", required=True)
     p.add_argument("--coff", type=Path, required=True)
     p.add_argument("--manifest", type=Path, required=True)
+    p.add_argument("--baseline-report", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--toolchain", type=Path, required=True)
     p.add_argument("--dosbox", type=Path, required=True)
