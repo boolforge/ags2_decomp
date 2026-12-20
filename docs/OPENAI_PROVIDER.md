@@ -24,7 +24,7 @@ independent compiler and instruction oracle.
 Run:
 
 ```sh
-python3 -m unittest tests.test_openai_provider -v
+python3 -m unittest discover -s tests -p 'test_openai_provider.py' -v
 OPENAI_API_KEY="$OPENAI_API_KEY" python3 tools/openai_preflight.py
 ```
 
