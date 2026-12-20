@@ -90,8 +90,7 @@ all source changes must use ordinary pull requests.
 dispatch across the 15 versions with source, original COFF, and anchored
 symbols. Each version is built and swept by the same pinned DOSBox/DJGPP gate.
 `tools/agent_queue.py` selects only valid measured mismatches; it never asks a
-model to select its own work. `tools/parasite_ci.py` uses bounded multi-provider
-drafting, including keyless/free endpoints when available. Model output remains
+model to select its own work. `tools/agent_loop.py` uses a bounded multi-provider feedback loop, including keyless/free endpoints when available. Model output remains
 untrusted.
 
 `tools/validate_agent_candidates.py` locates one unique source definition,
