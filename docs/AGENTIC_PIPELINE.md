@@ -40,20 +40,23 @@ The autonomous loop is:
    symbol identity, oracle version, compiler fingerprint, and full test suite.
    A stale parent or changed source invalidates the candidate. Accepted changes
    are isolated in a branch/PR and go through the ordinary CI aggregate.
-7. **Learn from failures.** Persist minimized counterexamples, compiler logs,
-   first differing instruction, model/provider, prompt version, context hashes,
-   retry history, and verifier outcomes. Feed these as retrieved examples into
-   future tasks. Never train the queue from model claims.
+7. **Learn from failures.** The current loop records provider identity, prompt
+   and candidate hashes, verifier failures, and first-difference evidence when
+   available. Regression minimization is present in the repository but is not
+   yet wired into this agent loop; minimized counterexample retrieval and
+   durable retry/idempotency ledgers are follow-up work. Never train the queue
+   from model claims.
 
 ## Agent harness design
 
 ### Small models are workers, not architects
 
 A low-cost model should receive one function task at a time, with an explicit
-output schema, one source of truth, exact ABI/compiler constraints, disassembly,
-known strings/globals, nearby declarations, and a small set of canonical
-examples. It should not receive the whole repository or be asked to invent
-missing evidence. The harness performs navigation and retrieval just in time.
+output contract, exact ABI/compiler constraints, target disassembly, and
+version-specific strings/globals only where the binary evidence supports them.
+The current worker does not yet retrieve nearby declarations or canonical
+examples for every release; those are explicit context-enrichment tasks, not
+facts the model may invent.
 
 Use a staged budget:
 - cheap/free model: first draft, bounded output;
@@ -73,12 +76,13 @@ tokenizers as if they were equivalent.
 
 ### Context and prompt discipline
 
-Use a stable, versioned system prefix and put task-specific evidence after it.
-The current harness hashes prompts but does not yet implement provider prompt
-caching. When a provider supports caching, cache only exact, immutable prefixes;
-source, compiler, symbol, and disassembly changes must invalidate the task
-context hash. Store a manifest of every context component and SHA-256 digest.
-Do not place volatile timestamps or per-task values inside the cacheable prefix.
+Keep the worker contract at the beginning, version-specific evidence in a
+separate delimited block, and verifier feedback near the end where the next
+provider can act on it. The current harness records a SHA-256 of the complete
+prompt; it does not yet record a per-component context manifest or implement
+provider prompt caching. When caching is added, cache only exact immutable
+prefixes and invalidate them when source, compiler, symbol, or disassembly
+evidence changes. Do not put volatile timestamps in a cacheable prefix.
 
 Use explicit delimiters for instructions, trusted repository evidence,
 untrusted binary-derived strings, retrieved examples, and output. Tool output,
@@ -115,7 +119,7 @@ A candidate is accepted only if all of these are true:
 - canonical instruction stream matches exactly under the repository's documented
   normalization and padding rules;
 - a second clean build and oracle run reproduce the same match;
-- regression suite and version gate pass;
+- the PR's full regression suite and version gate pass before merge;
 - acceptance record binds original COFF and symbol-table hashes, source hashes,
   candidate hash, compiler/DOSBox binary fingerprints, oracle-script hashes,
   command template, repeated verdict, and parent commit.
@@ -163,10 +167,11 @@ unexpected architectures, or suspicious hash changes are quarantined.
   symbol transfer and promotion of newly harvested versions remain future work.
 - Promotion: create a PR only for deterministic oracle-accepted candidates;
   auto-merge only after the full required CI suite succeeds on the exact head.
-- Recovery: retry transient network/provider/runner failures with bounded
-  exponential backoff and jitter; do not retry deterministic compiler/oracle
-  failures without changing the candidate. Keep idempotency keys per
-  (version, symbol, source hash, prompt version, provider/model).
+- Recovery: provider circuit breaking and harvest-download exponential backoff
+  are implemented. A unified retry scheduler with jitter, persisted
+  idempotency keys, runner recovery, and resumable per-symbol state remains
+  future work. Deterministic compiler/oracle failures are sent as feedback to
+  the next provider rather than blindly retried.
 
 A cancelled, failed, skipped, fork-originated, or non-PR workflow run is never
 merge evidence. A successful PR run is still insufficient unless the tested
