@@ -20,6 +20,7 @@ concurrency:
 
 jobs:
   discover-and-draft:
+    if: github.ref == 'refs/heads/main'
     name: Agentic AGS ${{ matrix.version }} evidence and candidates
     strategy:
       fail-fast: false
