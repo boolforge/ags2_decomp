@@ -112,7 +112,10 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.depth < 1 or a.depth > 5:
         p.error("depth must be between 1 and 5")
-    from drive_crawl import crawl
+    try:
+        from .drive_crawl import crawl
+    except ImportError:  # direct script execution from tools/
+        from drive_crawl import crawl
     tree = crawl(a.folder_id, 0, a.depth, set())
     result = harvest(tree, a.output, a.folder_id)
     print("harvested %d/%d engine files; errors=%d" % (
