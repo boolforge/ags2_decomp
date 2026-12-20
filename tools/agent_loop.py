@@ -39,13 +39,30 @@ The independent compiler and instruction oracle decide acceptance.
 
 
 def live_providers():
+    """Return configured providers with the local fallback first."""
     found = []
     for pid, kind, base, model, keyenv, _extra in providers.PROVIDERS:
-        key = os.environ.get(keyenv, "") if keyenv else ""
-        if keyenv and not key:
-            continue
+        if pid == "ollama-local":
+            base = os.environ.get("AGS_LOCAL_LLM_BASE", "")
+            if not base:
+                continue
+            key = ""
+        else:
+            key = os.environ.get(keyenv, "") if keyenv else ""
+            if keyenv and not key:
+                continue
         found.append((pid, kind, base, model, key))
     return found
+
+
+def has_usable_provider_output(task_reports):
+    """True only if at least one model returned a candidate the oracle examined."""
+    usable = {"rejected_or_inconclusive", "repeatable_exact_match"}
+    return any(
+        attempt.get("status") in usable
+        for task in task_reports
+        for attempt in task.get("attempts", [])
+    )
 
 
 def source_signature(repo_root: Path, version: str, symbol: str):
@@ -214,12 +231,24 @@ def main(argv=None):
         "elapsed_seconds": round(a.budget - max(0, deadline - time.monotonic()), 2),
         "tasks": task_reports,
     }
+    accepted = sum(x.get("status") == "accepted" for x in task_reports)
+    attempts = [a for task in task_reports for a in task.get("attempts", [])]
+    provider_errors = sum(a.get("status") == "provider_error" for a in attempts)
+    candidate_outputs = sum(
+        a.get("status") in ("rejected_or_inconclusive", "repeatable_exact_match")
+        for a in attempts
+    )
+    report["provider_errors"] = provider_errors
+    report["candidate_outputs"] = candidate_outputs
+    report["accepted_functions"] = accepted
     (a.out / "agent_loop_report.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8"
     )
-    accepted = sum(x.get("status") == "accepted" for x in task_reports)
-    print("agent loop: %d tasks; %d repeatable exact matches" %
-          (len(task_reports), accepted))
+    print("agent loop: %d tasks; %d candidate outputs; %d repeatable exact matches" %
+          (len(task_reports), candidate_outputs, accepted))
+    if task_reports and not has_usable_provider_output(task_reports):
+        print("agent loop: no provider produced a candidate; treating provider outage as failure")
+        return 2
     return 0
 
 
