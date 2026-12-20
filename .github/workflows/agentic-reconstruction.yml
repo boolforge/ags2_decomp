@@ -23,7 +23,8 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
 
 concurrency:
   group: agentic-reconstruction-${{ github.ref }}
