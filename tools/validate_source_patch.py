@@ -192,14 +192,14 @@ def validate(repo_root: Path, version: str, symbol: str, source_file: str,
         staged = temp_root / version_dir / rel
         staged.write_text(patched, encoding="latin-1")
         report = Path(temp) / "sweep.json"
+        required = ("{repo_root}", "{version}", "{symbol}", "{report}")
+        if not all(any(token in part for part in oracle) for token in required):
+            raise ValueError("oracle must use all placeholders: {repo_root}, {version}, {symbol}, {report}")
         argv = [part.replace("{repo_root}", str(temp_root))
                      .replace("{version}", version)
                      .replace("{symbol}", symbol)
                      .replace("{report}", str(report))
                 for part in oracle]
-        if not all(any(token in part for part in argv)
-                   for token in ("{repo_root}", "{version}", "{symbol}", "{report}")):
-            raise ValueError("oracle must use all placeholders: {repo_root}, {version}, {symbol}, {report}")
         run = subprocess.run(argv, cwd=str(repo_root), capture_output=True, text=True,
                              timeout=timeout, check=False)
         if run.returncode != 0:
