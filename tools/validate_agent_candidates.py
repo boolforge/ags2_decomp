@@ -55,7 +55,8 @@ def apply_candidate(source: Path, symbol: str, candidate: Path):
 
 
 def validate_one(repo: Path, version: str, candidate: Path,
-                 toolchain: Path, dosbox: Path, output: Path):
+                 toolchain: Path, dosbox: Path, output: Path,
+                 timeout: float = 420.0):
     symbol = candidate.stem
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", symbol):
         raise ValueError("candidate filename is not a valid C identifier")
@@ -73,9 +74,9 @@ def validate_one(repo: Path, version: str, candidate: Path,
         "--toolchain", str(toolchain), "--dosbox", str(dosbox),
     ]
     first = guard.validate(repo, version, symbol, relative, candidate, oracle,
-                           1500, before)
+                           timeout, before)
     second = guard.validate(repo, version, symbol, relative, candidate, oracle,
-                            1500, before)
+                            timeout, before)
     v1 = normalized_verdict(first["oracle_report"], symbol)
     v2 = normalized_verdict(second["oracle_report"], symbol)
     if v1 != v2:
