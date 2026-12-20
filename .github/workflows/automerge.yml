@@ -1,0 +1,100 @@
+name: Verified PR auto-merge
+
+on:
+  workflow_run:
+    workflows: ["repo-ci"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+concurrency:
+  group: verified-automerge-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Merge only the exact, fully tested same-repository PR head
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const expectedSha = run.head_sha;
+            const repo = context.repo;
+            if (!expectedSha || !run.head_repository ||
+                run.head_repository.full_name !== `${repo.owner}/${repo.repo}`) {
+              core.info('Not a same-repository PR run; refusing to merge.');
+              return;
+            }
+
+            // workflow_run payloads normally include associated PRs. If absent,
+            // enumerate open PRs and match the exact tested head SHA.
+            let prs = run.pull_requests || [];
+            if (prs.length === 0) {
+              const listed = await github.paginate(github.rest.pulls.list, {
+                ...repo, state: 'open', base: 'main', per_page: 100
+              });
+              prs = listed.filter(pr => pr.head.sha === expectedSha);
+            }
+
+            const candidates = prs.filter(pr =>
+              pr.state === 'open' &&
+              !pr.draft &&
+              pr.base.ref === 'main' &&
+              pr.head.sha === expectedSha &&
+              pr.head.repo &&
+              pr.head.repo.full_name === `${repo.owner}/${repo.repo}`
+            );
+
+            if (candidates.length !== 1) {
+              core.info(`Expected exactly one eligible PR for ${expectedSha}; found ${candidates.length}. No merge.`);
+              return;
+            }
+
+            const pr = candidates[0];
+            // Re-fetch immediately before merge to close the stale-event race.
+            const fresh = await github.rest.pulls.get({ ...repo, pull_number: pr.number });
+            if (fresh.data.state !== 'open' || fresh.data.draft ||
+                fresh.data.head.sha !== expectedSha ||
+                fresh.data.base.ref !== 'main' ||
+                !fresh.data.head.repo ||
+                fresh.data.head.repo.full_name !== `${repo.owner}/${repo.repo}`) {
+              core.info('PR changed after CI; refusing to merge.');
+              return;
+            }
+
+            const result = await github.rest.pulls.merge({
+              ...repo,
+              pull_number: pr.number,
+              sha: expectedSha,
+              merge_method: 'merge'
+            });
+            if (!result.data.merged) {
+              throw new Error(`GitHub did not merge PR #${pr.number}: ${result.data.message}`);
+            }
+            core.notice(`Merged PR #${pr.number} at tested head ${expectedSha}; merge commit ${result.data.sha}`);
+
+            // Delete only the merged same-repository head branch. Never delete
+            // main, and treat an already-deleted branch as harmless.
+            const branch = fresh.data.head.ref;
+            if (branch && branch !== 'main') {
+              try {
+                await github.rest.git.deleteRef({
+                  ...repo,
+                  ref: `heads/${branch}`
+                });
+                core.notice(`Deleted merged head branch ${branch}`);
+              } catch (error) {
+                if (error.status === 404) {
+                  core.info('Head branch was already deleted.');
+                } else {
+                  core.warning(`PR merged, but branch cleanup failed: ${error.message}`);
+                }
+              }
+            }
