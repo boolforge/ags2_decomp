@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  actions: read
+  actions: write
 
 concurrency:
   group: verified-automerge-${{ github.event.workflow_run.id }}
@@ -61,6 +61,7 @@ jobs:
             exit 0
           fi
 
+          CHANGED_FILES="$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
           PR="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
           if [[ "$(jq -r '.state' <<<"$PR")" != "open" ||
                 "$(jq -r '.draft' <<<"$PR")" != "false" ||
@@ -78,4 +79,22 @@ jobs:
           if [[ -n "$BRANCH" && "$BRANCH" != "main" ]]; then
             gh api --method DELETE "repos/$REPOSITORY/git/refs/heads/$BRANCH" || \
               echo "::warning::PR merged, but head-branch cleanup failed."
+          fi
+
+          # GITHUB_TOKEN-triggered pushes do not fan out normal push workflows.
+          # Explicit workflow_dispatch is the supported post-merge handoff.
+          if ! gh workflow run repo-ci.yml --ref main; then
+            echo "::warning::Post-merge repo-ci dispatch failed."
+          fi
+
+          if grep -Eq '^\.github/workflows/(agentic-reconstruction|engine-gate)\.yml$|^tools/(agent_loop|agent_queue|candidate_oracle|validate_agent_candidates|validate_source_patch|parasite_ci)\.py$' <<<"$CHANGED_FILES"; then
+            if ! gh workflow run agentic-reconstruction.yml --ref main --field max_tasks=2; then
+              echo "::warning::Post-merge agentic reconstruction dispatch failed."
+            fi
+          fi
+
+          if grep -Eq '^\.github/workflows/harvest-versions\.yml$|^tools/(harvest_versions|harvest_unpack|unpack_all|fix_coff|lzo1x)\.py$' <<<"$CHANGED_FILES"; then
+            if ! gh workflow run harvest-versions.yml --ref main; then
+              echo "::warning::Post-merge release harvest dispatch failed."
+            fi
           fi
