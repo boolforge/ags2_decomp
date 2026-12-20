@@ -55,7 +55,8 @@ jobs:
             --json "work/sweep_gate_${VERSION_TAG}.json" \
             --tsv "work/sweep_gate_${VERSION_TAG}.tsv" \
             --version-name "$AGS_VERSION"
-          python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json"
+          python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
+            --min-engine-functions 1
           if [[ "$VERSION_TAG" == "206" ]]; then
             python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
               --expected-total 616 --expected-engine-functions 299 \
