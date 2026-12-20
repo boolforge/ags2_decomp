@@ -180,6 +180,30 @@ def context_for_version(version):
     return CONTEXT if version == "2.06" else GENERIC_CONTEXT.format(version=version)
 
 
+def relevant_symbol_lines(asm, symbol_table):
+    references = {int(value, 16) for value in
+                  re.findall(r"0x([0-9a-fA-F]+)", asm)}
+    selected = []
+    for line in symbol_table.splitlines():
+        match = re.search(r"0x([0-9a-fA-F]{1,8})\\s+(\\S+)\\s*$", line)
+        if not match:
+            continue
+        address = int(match.group(1), 16)
+        if address in references or any(abs(address - ref) <= 8 for ref in references):
+            selected.append((address, line.strip()))
+    return [line for _address, line in sorted(set(selected))[:80]]
+
+
+def symbol_context(coff, asm):
+    table = subprocess.run(["objdump", "-t", coff],
+                           capture_output=True, text=True, check=False).stdout
+    lines = relevant_symbol_lines(asm, table)
+    if not lines:
+        return ""
+    return "\\nCOFF symbols at referenced addresses (release-specific):\\n" + \\
+        "\\n".join("  " + line for line in lines)
+
+
 def build_prompt(coff, name, start, end, data, secs, version="2.06"):
     asm = disasm(coff, start, end)
     strs = {}
