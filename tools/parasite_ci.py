@@ -245,8 +245,9 @@ def call_gemini(base, model, key, prompt):
                'generationConfig': {'temperature': 0.1,
                                     'maxOutputTokens': 2048}}
     req = urllib.request.Request(
-        url + '?key=' + key, data=json.dumps(payload).encode(),
-        headers={'Content-Type': 'application/json'})
+        url, data=json.dumps(payload).encode(),
+        headers={'Content-Type': 'application/json',
+                 'x-goog-api-key': key})
     with urllib.request.urlopen(req, timeout=120) as r:
         body = json.loads(r.read().decode('utf-8', 'replace'))
     parts = body['candidates'][0]['content']['parts']
