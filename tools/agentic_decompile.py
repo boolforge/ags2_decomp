@@ -42,18 +42,18 @@ def rizin(binary,out,timeout):
    funcs=json.loads(a["stdout"])
    if not isinstance(funcs,list): raise ValueError("aflj output is not an array")
   except Exception as e: steps.append({"name":"parse_functions","status":"failed","reason":str(e)})
- good=bad=0; pd=d/"pseudocode"; pd.mkdir(exist_ok=True)
+ good=0; bad=0; dis=d/"function_disassembly"; dis.mkdir(exist_ok=True)
  for i,fn in enumerate(funcs):
   off=fn.get("offset") if isinstance(fn,dict) else None
   if not isinstance(off,int): bad+=1; continue
-  r=run([rz,"-q","-c",f"pdc @ {off:#x}","-c","q",str(binary)],timeout)
+  r=run([rz,"-A","-q","-c",f"pdfj @ {off:#x}","-c","q",str(binary)],timeout)
   name=str(fn.get("name") or f"sub_{off:x}")
   safe="".join(c if c.isalnum() or c in "_-." else "_" for c in name)[:80]
-  (pd/f"{i:05d}_{off:x}_{safe}.c").write_text(r["stdout"],encoding="utf-8")
+  (dis/f"{i:05d}_{off:x}_{safe}.json").write_text(r["stdout"],encoding="utf-8")
   if r["status"]=="ok" and r["stdout"].strip(): good+=1
   else: bad+=1
- return {"status":a["status"],"function_count":len(funcs),"pseudocode_nonempty":good,
-         "pseudocode_failed_or_empty":bad,"steps":steps}
+ return {"status":a["status"],"function_count":len(funcs),"function_disassemblies":good,
+         "function_disassembly_failed_or_empty":bad,"steps":steps}
 
 def angr(binary,out,timeout):
  d=out/"angr"; d.mkdir(parents=True,exist_ok=True)
