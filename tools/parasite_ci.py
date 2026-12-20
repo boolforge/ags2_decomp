@@ -27,6 +27,9 @@ import urllib.request
 PROVIDERS = [
     ('ollama-local', 'openai', 'http://127.0.0.1:11434/v1',
      'qwen2.5-coder:3b', None, None),
+    # Smaller independent fallback for hosted runners where the 3B model cannot load.
+    ('ollama-local-fallback', 'openai', 'http://127.0.0.1:11434/v1',
+     'qwen2.5-coder:1.5b', None, None),
     ('gemini', 'gemini',
      'https://generativelanguage.googleapis.com/v1beta/models',
      'gemini-3.5-flash-lite', 'MEGADAEMON_LLM_GEMINI', None),
