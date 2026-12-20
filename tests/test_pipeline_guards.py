@@ -218,6 +218,21 @@ class GateReportTests(unittest.TestCase):
         problems, _ = gate_report.validate(report, None, False)
         self.assertEqual(problems, [])
 
+    def test_accepts_zero_width_anchor_only_when_object_is_missing(self):
+        report = self.report()
+        report["results"][2]["start"] = 610124
+        report["results"][2]["end"] = 610124
+        problems, _ = gate_report.validate(report, None, False)
+        self.assertEqual(problems, [])
+
+    def test_rejects_zero_width_anchor_claimed_as_a_match(self):
+        report = self.report()
+        report["results"][0]["start"] = 10
+        report["results"][0]["end"] = 10
+        problems, _ = gate_report.validate(report, None, False)
+        self.assertTrue(any("zero-width not_in_objects anchors" in item
+                            for item in problems))
+
     def test_rejects_empty_object_sweep_for_eligible_version(self):
         report = {
             "total": 1,
