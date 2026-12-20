@@ -96,7 +96,8 @@ def main(argv=None):
             task_reports.append({"status": "invalid_symbol", "task": task})
             continue
         base_evidence = providers.build_prompt(
-            str(a.coff), name, int(start, 16), int(end, 16), data, sec
+            str(a.coff), name, int(start, 16), int(end, 16), data, sec,
+            version=a.version
         )
         feedback, attempts = [], []
         accepted = False
