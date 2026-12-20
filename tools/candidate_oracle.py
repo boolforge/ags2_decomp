@@ -15,12 +15,56 @@ def run(argv, timeout):
                           check=False)
 
 
+def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
+    """Reject missing rows and regressions; allow only mismatch->match improvements."""
+    old_rows, new_rows = baseline.get("results"), candidate.get("results")
+    if not isinstance(old_rows, list) or not isinstance(new_rows, list):
+        raise ValueError("baseline/candidate full sweep lacks results")
+    old = {row.get("name"): row for row in old_rows if isinstance(row, dict)}
+    new = {row.get("name"): row for row in new_rows if isinstance(row, dict)}
+    if len(old) != len(old_rows) or len(new) != len(new_rows):
+        raise ValueError("duplicate or malformed symbol rows in full sweep")
+    if set(old) != set(new):
+        raise ValueError("full sweep symbol inventory changed")
+    target = new.get(target_symbol)
+    if not target or target.get("status") != "match":
+        raise ValueError("target symbol did not match in full-tree regression sweep")
+    regressions = []
+    for name, before in old.items():
+        after = new[name]
+        if (before.get("start"), before.get("end")) != (after.get("start"), after.get("end")):
+            regressions.append(name + ": anchored range changed")
+            continue
+        status = before.get("status")
+        next_status = after.get("status")
+        if status == "match":
+            stable = ("target_insns", "object_insns", "target_bytes", "object_bytes")
+            if next_status != "match" or any(before.get(k) != after.get(k) for k in stable):
+                regressions.append(name + ": previously matched function changed")
+        elif status == "mismatch":
+            if next_status not in ("mismatch", "match"):
+                regressions.append(name + ": mismatch became " + str(next_status))
+            elif next_status == "mismatch":
+                old_diff = before.get("first_diff_index", -1)
+                new_diff = after.get("first_diff_index", -1)
+                if isinstance(old_diff, int) and isinstance(new_diff, int) and new_diff < old_diff:
+                    regressions.append(name + ": mismatch moved earlier")
+        elif next_status != status:
+            regressions.append(name + ": unmeasured/error status changed")
+    if regressions:
+        raise ValueError("full-tree regression check failed: " + "; ".join(regressions[:20]))
+    return {"symbols": len(old), "regressions": 0,
+            "new_matches": sum(old[n].get("status") == "mismatch" and
+                               new[n].get("status") == "match" for n in old)}
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--repo-root", type=Path, required=True)
     p.add_argument("--version", required=True)
     p.add_argument("--symbol", required=True)
     p.add_argument("--report", type=Path, required=True)
+    p.add_argument("--baseline-report", type=Path, required=True)
     p.add_argument("--toolchain", type=Path, required=True)
     p.add_argument("--dosbox", type=Path, required=True)
     p.add_argument("--timeout", type=int, default=1200)
@@ -50,12 +94,23 @@ def main(argv=None):
         if sweep.returncode:
             p.exit(2, "candidate compile/oracle failed: " + sweep.stderr[-3000:])
         if not a.report.is_file():
-            p.exit(2, "candidate oracle produced no report")
+            p.exit(2, "candidate oracle produced no target report")
         data = json.loads(a.report.read_text(encoding="utf-8"))
         rows = [x for x in data.get("results", [])
                 if isinstance(x, dict) and x.get("name") == a.symbol]
         if len(rows) != 1 or rows[0].get("status") != "match":
             p.exit(1, "candidate rejected: expected exactly one matching oracle result")
+        full_report = a.report.with_name(a.report.stem + ".full.json")
+        full = run([sys.executable, "tools/sweep.py", *common,
+                    "--json", str(full_report), "--quiet"], a.timeout)
+        if full.returncode or not full_report.is_file():
+            p.exit(2, "full-tree regression sweep failed: " + full.stderr[-3000:])
+        baseline = json.loads(a.baseline_report.read_text(encoding="utf-8"))
+        candidate_full = json.loads(full_report.read_text(encoding="utf-8"))
+        try:
+            compare_full_sweep(baseline, candidate_full, a.symbol)
+        except ValueError as exc:
+            p.exit(1, str(exc))
     return 0
 
 
