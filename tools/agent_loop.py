@@ -42,7 +42,7 @@ def live_providers():
     """Return configured providers with the local fallback first."""
     found = []
     for pid, kind, base, model, keyenv, _extra in providers.PROVIDERS:
-        if pid == "ollama-local":
+        if pid in ("ollama-local", "ollama-local-fallback"):
             base = os.environ.get("AGS_LOCAL_LLM_BASE", "")
             if not base:
                 continue
