@@ -19,14 +19,14 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: agentic-decompiler-\${{ github.ref }}-\${{ inputs.version || 'matrix' }}
+  group: agentic-decompiler-${{ github.ref }}-${{ inputs.version || 'matrix' }}
   cancel-in-progress: false
 jobs:
   prepare:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
-      inputs: \${{ steps.matrix.outputs.inputs }}
+      inputs: ${{ steps.matrix.outputs.inputs }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -44,7 +44,7 @@ jobs:
       - id: matrix
         name: Build dynamic matrix from every unique validated COFF input
         env:
-          REQUESTED_VERSION: \${{ inputs.version }}
+          REQUESTED_VERSION: ${{ inputs.version }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
@@ -61,7 +61,7 @@ jobs:
       - name: Preserve source binaries, unpacking evidence and input manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ags-coff-inputs-\${{ github.run_id }}
+          name: ags-coff-inputs-${{ github.run_id }}
           path: work/decompiler-inputs/
           if-no-files-found: error
           retention-days: 30
@@ -73,7 +73,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        input: \${{ fromJSON(needs.prepare.outputs.inputs) }}
+        input: ${{ fromJSON(needs.prepare.outputs.inputs) }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -83,7 +83,7 @@ jobs:
       - name: Retrieve immutable COFF inputs and provenance
         uses: d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: ags-coff-inputs-\${{ github.run_id }}
+          name: ags-coff-inputs-${{ github.run_id }}
           path: work/decompiler-inputs
       - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
         with:
@@ -126,10 +126,10 @@ jobs:
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
       - name: Analyze immutable COFF with all engines
         env:
-          INPUT_PATH: \${{ matrix.input.path }}
-          INPUT_VERSION: \${{ matrix.input.version }}
-          INPUT_KEY: \${{ matrix.input.key }}
-          ANALYSIS_TIMEOUT: \${{ inputs.timeout || '1800' }}
+          INPUT_PATH: ${{ matrix.input.path }}
+          INPUT_VERSION: ${{ matrix.input.version }}
+          INPUT_KEY: ${{ matrix.input.key }}
+          ANALYSIS_TIMEOUT: ${{ inputs.timeout || '1800' }}
         run: |
           set -euo pipefail
           python3 tools/agentic_decompile.py \
@@ -142,8 +142,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ags-decompiler-\${{ matrix.input.key }}-\${{ github.run_id }}
-          path: work/decompiler/\${{ matrix.input.key }}/
+          name: ags-decompiler-${{ matrix.input.key }}-${{ github.run_id }}
+          path: work/decompiler/${{ matrix.input.key }}/
           if-no-files-found: warn
           retention-days: 30
           compression-level: 9
@@ -155,8 +155,8 @@ jobs:
     steps:
       - name: Fail closed if input preparation or any engine matrix job failed
         env:
-          PREPARE: \${{ needs.prepare.result }}
-          ANALYZE: \${{ needs.analyze.result }}
+          PREPARE: ${{ needs.prepare.result }}
+          ANALYZE: ${{ needs.analyze.result }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
