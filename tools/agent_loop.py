@@ -129,7 +129,7 @@ def main(argv=None):
                 try:
                     record = validate_one(a.repo_root.resolve(), a.version,
                                           candidate, a.toolchain, a.dosbox,
-                                          record_path)
+                                          record_path, a.baseline_report)
                     accepted = True
                     attempts.append({"provider": pid, "model": model,
                                      "status": "repeatable_exact_match",
