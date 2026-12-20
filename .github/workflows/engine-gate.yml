@@ -115,6 +115,18 @@ jobs:
             --out "work/agent_candidates_${VERSION_TAG}" \
             --budget 900 --workers 2 --limit "${{ inputs.agent_limit }}"
 
+      - name: Independently compile and instruction-match generated candidates
+        if: inputs.agent_drafts && hashFiles('work/agent_candidates_*/\n            work/agent_validation_*/*.c') != ''
+        run: |
+          set -euo pipefail
+          VERSION_TAG="${AGS_VERSION//./}"
+          python3 tools/validate_agent_candidates.py \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --version "$AGS_VERSION" \
+            --candidates "work/agent_candidates_${VERSION_TAG}" \
+            --toolchain "$AGS_TOOLCHAIN" --dosbox "$AGS_DOSBOX" \
+            --output "work/agent_validation_${VERSION_TAG}" --limit 1
+
       - name: Preserve build and match evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
