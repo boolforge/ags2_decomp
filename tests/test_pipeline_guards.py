@@ -340,6 +340,29 @@ int target(int x)
                     oracle, 30
                 )
 
+    def test_validator_rejects_preprocessor_side_effect_inside_function(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp) / "repo"
+            source_dir = root / "ags206" / "src"
+            source_dir.mkdir(parents=True)
+            (source_dir / "unit.cpp").write_text(
+                "int target() { return 0; }" + chr(10), encoding="latin-1"
+            )
+            candidate = pathlib.Path(temp) / "candidate.cpp"
+            candidate.write_text(
+                "int target() {" + chr(10) +
+                "#define SIDE_EFFECT 1" + chr(10) +
+                "return SIDE_EFFECT;" + chr(10) + "}" + chr(10),
+                encoding="latin-1"
+            )
+            oracle = ["fake", "--root", "{repo_root}", "--version",
+                      "{version}", "--symbol", "{symbol}", "--report", "{report}"]
+            with self.assertRaisesRegex(ValueError, "preprocessor side effects"):
+                source_patch_guard.validate(
+                    root, "2.06", "target", "src/unit.cpp", candidate,
+                    oracle, 30
+                )
+
     def test_validator_rejects_nonmatching_oracle_report(self):
         import subprocess
         from unittest.mock import patch
