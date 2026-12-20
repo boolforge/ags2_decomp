@@ -39,11 +39,18 @@ The independent compiler and instruction oracle decide acceptance.
 
 
 def live_providers():
+    """Return configured providers with the local fallback first."""
     found = []
     for pid, kind, base, model, keyenv, _extra in providers.PROVIDERS:
-        key = os.environ.get(keyenv, "") if keyenv else ""
-        if keyenv and not key:
-            continue
+        if pid == "ollama-local":
+            base = os.environ.get("AGS_LOCAL_LLM_BASE", "")
+            if not base:
+                continue
+            key = ""
+        else:
+            key = os.environ.get(keyenv, "") if keyenv else ""
+            if keyenv and not key:
+                continue
         found.append((pid, kind, base, model, key))
     return found
 
