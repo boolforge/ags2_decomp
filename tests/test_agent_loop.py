@@ -1,6 +1,6 @@
 import unittest
 
-from tools.agent_loop import CONTRACT, make_prompt
+from tools.agent_loop import CONTRACT, make_prompt, source_signature
 
 
 class AgentLoopPromptTests(unittest.TestCase):
@@ -15,6 +15,28 @@ class AgentLoopPromptTests(unittest.TestCase):
         self.assertIn("first mismatch", prompt)
         self.assertIn("compiler rejected candidate", prompt)
         self.assertTrue(prompt.endswith("unchanged."))
+
+    def test_prompt_includes_source_signature_but_not_existing_body(self):
+        prompt = make_prompt("disassembly", [], "int target(int x)")
+        self.assertIn("<untrusted_source_signature>", prompt)
+        self.assertIn("int target(int x)", prompt)
+
+    def test_source_signature_is_extracted_without_existing_body(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "ags206" / "src" / "unit.cpp"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "int target(int x) { return x + 7; }" + chr(10),
+                encoding="latin-1"
+            )
+            relative, signature, digest = source_signature(root, "2.06", "target")
+            self.assertEqual(relative, "src/unit.cpp")
+            self.assertEqual(signature, "int target(int x)")
+            self.assertEqual(len(digest), 64)
+            self.assertNotIn("return x + 7", signature)
 
     def test_feedback_history_is_bounded(self):
         prompt = make_prompt("target evidence", ["old failure", "failure two", "failure three", "latest"])
