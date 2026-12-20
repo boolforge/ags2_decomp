@@ -1,0 +1,47 @@
+name: openai-provider-smoke
+
+on:
+  push:
+    branches: [agent/phoenix-reincarnation-runtime]
+    paths:
+      - ".github/workflows/openai-provider-smoke.yml"
+      - "tools/openai_provider.py"
+      - "tools/openai_preflight.py"
+      - "tools/agent_loop.py"
+      - "tests/test_openai_provider.py"
+  pull_request:
+    paths:
+      - ".github/workflows/openai-provider-smoke.yml"
+      - "tools/openai_provider.py"
+      - "tools/openai_preflight.py"
+      - "tools/agent_loop.py"
+      - "tests/test_openai_provider.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openai-provider-smoke-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      AGS_OPENAI_MODEL: ${{ vars.AGS_OPENAI_MODEL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Run isolated provider unit tests
+        run: python3 -m unittest discover -s tests -p 'test_openai_provider.py' -v
+      - name: Verify live OpenAI model catalog and Responses inference
+        run: |
+          set -euo pipefail
+          if [[ -z "${OPENAI_API_KEY:-}" ]]; then
+            echo "::warning::OPENAI_API_KEY is not configured; live provider verification is skipped."
+            exit 0
+          fi
+          python3 tools/openai_preflight.py
