@@ -9,10 +9,10 @@ class VersionContextTests(unittest.TestCase):
         self.assertEqual(context_for_version("2.06"), CONTEXT)
 
     def test_coff_context_only_includes_referenced_release_symbols(self):
-        asm = "mov eax, ds:0x1234\\ncall 0x3000"
+        asm = "mov eax, ds:0x1234" + chr(10) + "call 0x3000"
         table = (
-            "0x00001234 g     O .data 00000004 _play\\n"
-            "0x00003000 g     F .text 00000020 _do_main_cycle\\n"
+            "0x00001234 g     O .data 00000004 _play" + chr(10) +
+            "0x00003000 g     F .text 00000020 _do_main_cycle" + chr(10) +
             "0x00004000 g     O .data 00000004 _unrelated"
         )
         lines = relevant_symbol_lines(asm, table)
