@@ -153,7 +153,32 @@ def disasm(coff, start, end):
                       if re.match(r'^\s*[0-9a-f]+:', l))
 
 
-def build_prompt(coff, name, start, end, data, secs):
+GENERIC_CONTEXT = """\
+Target: AGS {version} DOS engine, compiled with the repository's pinned DJGPP
+toolchain. This is a matching decompilation: reproduce the exact instruction
+stream of the requested symbol using only evidence from this specific release.
+
+IMPORTANT VERSION ISOLATION:
+- This is AGS {version}, not AGS 2.06 unless the version says 2.06.
+- Do not reuse AGS 2.06 global addresses, structure offsets, field layouts,
+  function addresses, or assumptions for another release.
+- Treat every address and symbol as release-specific.
+- Use only globals, strings, symbols, and relationships demonstrated by the
+  supplied release-specific COFF and disassembly.
+- If a type, field, global, or calling convention cannot be established from
+  evidence, do not invent it. Prefer a conservative implementation or no code.
+
+The target is compiled by the pinned historical DJGPP toolchain. Preserve the
+compiler-era C dialect, 32-bit ABI, and cdecl conventions where demonstrated.
+The compiler and exact instruction oracle—not your confidence—decide acceptance.
+"""
+
+
+def context_for_version(version):
+    return CONTEXT if version == "2.06" else GENERIC_CONTEXT.format(version=version)
+
+
+def build_prompt(coff, name, start, end, data, secs, version="2.06"):
     asm = disasm(coff, start, end)
     strs = {}
     for m in re.finditer(r'push\s+0x([0-9a-f]+)', asm):
@@ -166,7 +191,7 @@ def build_prompt(coff, name, start, end, data, secs):
         block = '\nString literals referenced (use VERBATIM):\n'
         for vma in sorted(strs):
             block += '  0x%x -> %r\n' % (vma, strs[vma])
-    return CONTEXT + '\nFunction name: ' + name + block + \
+    return context_for_version(version) + '\nFunction name: ' + name + block + \
         '\nDisassembly (intel syntax):\n' + asm + '\n'
 
 
