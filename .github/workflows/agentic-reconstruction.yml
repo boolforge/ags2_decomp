@@ -2,7 +2,7 @@ name: agentic-reconstruction
 
 on:
   schedule:
-    - cron: "23 3 * * *"
+    - cron: "23 3 * * 0"
   workflow_dispatch:
     inputs:
       max_tasks:
