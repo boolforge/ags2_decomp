@@ -52,7 +52,10 @@ def rizin(binary,out,timeout):
   (dis/f"{i:05d}_{off:x}_{safe}.json").write_text(r["stdout"],encoding="utf-8")
   if r["status"]=="ok" and r["stdout"].strip(): good+=1
   else: bad+=1
- return {"status":a["status"],"function_count":len(funcs),"function_disassemblies":good,
+ core_ok = a["status"]=="ok" and len(funcs)>0 and good==len(funcs) and bad==0
+ metadata_ok = all(x["status"]=="ok" for x in steps if x["name"] in ("info","sections","symbols","strings","relocations"))
+ status = "ok" if core_ok and metadata_ok else ("partial" if a["status"]=="ok" else a["status"])
+ return {"status":status,"function_count":len(funcs),"function_disassemblies":good,
          "function_disassembly_failed_or_empty":bad,"steps":steps}
 
 def angr(binary,out,timeout):
@@ -87,7 +90,9 @@ open(output,"w",encoding="utf-8").write(json.dumps(result,indent=2)+"\n")
   with (d/"functions.jsonl").open("w",encoding="utf-8") as f:
    for row in rows: f.write(json.dumps(row,sort_keys=True)+"\n")
   data["function_count"]=len(rows); data["pseudocode_nonempty"]=sum(bool(x.get("pseudocode","").strip()) for x in rows)
-  data["pseudocode_failed_or_empty"]=len(rows)-data["pseudocode_nonempty"]; dump(d/"analysis.json",data); return data
+  data["pseudocode_failed_or_empty"]=len(rows)-data["pseudocode_nonempty"]
+  if not rows or not data["pseudocode_nonempty"]: data["status"]="unsupported_or_failed"
+  dump(d/"analysis.json",data); return data
  except Exception as e: return {"status":"failed","reason":str(e)}
 
 def main():
@@ -108,9 +113,13 @@ def main():
   "-postScript","AGSExport.java",str(gd),"-analysisTimeoutPerFile",str(a.timeout),
   "-max-cpu","2","-overwrite","-deleteProject"]
  g=run(cmd,a.timeout+300); dump(gd/"runner.json",g)
- manifest["engines"]["ghidra"]={"status":g["status"],"returncode":g["returncode"],
-  "elapsed_seconds":g["elapsed_seconds"],"stderr_tail":g["stderr"][-3000:],
-  "exports_present":sorted(x.name for x in gd.iterdir())}
+ required_exports=("functions.jsonl","pseudocode.c","listing.jsonl","xrefs.jsonl","summary.txt")
+  exports_present=sorted(x.name for x in gd.iterdir())
+  exports_ok=all((gd/name).is_file() and (gd/name).stat().st_size>0 for name in required_exports)
+  manifest["engines"]["ghidra"]={"status":"ok" if g["status"]=="ok" and exports_ok else "failed",
+   "returncode":g["returncode"],"elapsed_seconds":g["elapsed_seconds"],
+   "stderr_tail":g["stderr"][-3000:],"exports_present":exports_present,
+   "required_exports_ok":exports_ok}
  manifest["engines"]["rizin"]=rizin(binary,out,a.timeout)
  manifest["engines"]["angr"]=angr(binary,out,a.timeout)
  manifest["tools"]={}
