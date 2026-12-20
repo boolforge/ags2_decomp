@@ -119,6 +119,14 @@ Anything missing is `REJECTED` or `INCONCLUSIVE`, never accepted.
 
 ## Version harvesting
 
+The weekly `.github/workflows/harvest-versions.yml` workflow runs
+`tools/harvest_versions.py` against the public AGS engine archive. It downloads
+candidate executables, validates the MZ signature and minimum size, records
+Drive file IDs/source URLs/retrieval timestamps/sizes/SHA-256 hashes, detects
+byte-identical duplicates, and uploads binaries plus JSON/Markdown inventory
+as a 30-day artifact. It does not write into `agsNNN/orig`, unpack unknown
+formats, or commit new originals. Those are subsequent verified stages.
+
 Harvesting is a separate provenance-preserving pipeline, not a side effect of
 LLM drafting. Discover releases from the public AGS engine archive/Drive tree;
 record source URL, Drive file ID, filename, release label, size, retrieval time,
