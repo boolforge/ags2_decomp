@@ -222,7 +222,11 @@ def validate(repo_root: Path, version: str, symbol: str, source_file: str,
             raise RuntimeError(f"expected exactly one oracle result for {symbol}, found {len(matches)}")
         result = matches[0]
         if result.get("status") != "match":
-            raise RuntimeError(f"candidate rejected: {symbol} status={result.get('status')!r}")
+            evidence = {key: result.get(key) for key in
+                        ("name", "status", "first_diff_index", "first_diff",
+                         "target_insns", "object_insns", "error")}
+            raise RuntimeError("candidate rejected by instruction oracle: " +
+                               json.dumps(evidence, sort_keys=True))
         return {"schema": 1, "version": version, "symbol": symbol,
                 "source_file": str(rel), "source_sha256_before": before_hash,
                 "source_sha256_candidate": sha256(patched.encode("latin-1")),
