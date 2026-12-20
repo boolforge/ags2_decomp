@@ -18,6 +18,7 @@ EXACT_PATHS = frozenset(
         "work/sweep_final_verify.json",
         "tools/check_gate_report.py",
         "tools/ci_tree.py",
+        "tools/ci_gate_paths.py",
         "tools/djrun.py",
         "tools/judge.py",
         "tools/judge_symbols_206.json",
@@ -50,7 +51,7 @@ def requires_engine_gate(paths: object) -> bool:
 
 
 def main() -> int:
-    paths = (os.fsdecode(item) for item in sys.stdin.buffer.read().split(b"\\0") if item)
+    paths = (os.fsdecode(item) for item in sys.stdin.buffer.read().split(b"\0") if item)
     print("engine_206_changed=" + ("true" if requires_engine_gate(paths) else "false"))
     return 0
 
