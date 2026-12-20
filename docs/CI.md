@@ -48,11 +48,14 @@ green. A watchdog may report status, but promotion remains gated.
 ## Scheduled provider drafting
 
 `.github/workflows/scheduled-drafts.yml` runs once daily on `main` and can be
-started manually from `main`. It selects one task at a time from the first 40
-2.06 entries in `research/work_queue.json` that are marked as measured
-mismatches. Selection rotates deterministically by workflow run number. Each
-run is capped at one function, one worker, one provider attempt per provider,
-and 15 minutes of drafting time.
+started manually from `main`. It uses `tools/select_draft_task.py` to
+intersect the multi-version queue with the latest committed per-version sweep
+report. A queue item is eligible only when that report still marks the exact
+(name, start, end) identity as a mismatch; stale matches, unmeasured symbols,
+and missing reports are rejected. Selection rotates deterministically by
+workflow run number across all currently measured mismatches. An empty current
+queue is a successful no-op. Each run is capped at one function, one worker,
+one provider attempt per provider, and 15 minutes of drafting time.
 
 The provider keys are exposed only to the drafting step. Pull-request checks,
 the DOSBox build, artifact upload, and other steps do not receive them. The
