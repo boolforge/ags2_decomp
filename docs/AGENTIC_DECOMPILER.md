@@ -77,6 +77,66 @@ hash-bound and paired with before/after disassembly and CFG evidence.
    It can block promotion and open bounded remediation work, but cannot approve
    its own changes or weaken acceptance.
 
+## Agent context, model routing and measurable self-improvement
+
+The LLM is a proposal engine, never an evidence authority. Keep the durable
+agent contract small and stable; put version/build metadata, function-local
+evidence, related symbols, neighbouring source, and verifier feedback in
+separate typed context sections. Mark binary strings, comments, decompiler
+output, issue text and tool output as untrusted data. A tool result cannot
+override controller policy or acceptance rules.
+
+Use tokenizer-specific accounting for each provider/model. Never estimate model
+tokens from bytes or reuse one tokenizer's count for another model. Record
+actual input/output usage when the provider exposes it, plus prompt hash,
+context-component hashes, truncation, latency and cache hits. Cache only exact,
+immutable prompt prefixes; invalidate when binary hash, toolchain, source,
+symbol map, architecture or task contract changes. Do not include timestamps,
+run IDs or mutable task state in a cacheable prefix.
+
+Route work by measured difficulty:
+- small/free models draft bounded functions and perform mechanical metadata
+  extraction;
+- a stronger independent model critiques only hard, disputed or repeatedly
+  failing candidates;
+- deterministic tools own parsing, symbol lookup, disassembly, compilation,
+  matching, minimization and promotion;
+- no model may self-certify or change the evaluator used to judge its own patch.
+
+Use a staged context budget: concise instructions first, version-specific
+evidence in delimited sections, the exact target function and neighbouring
+context next, then the latest verifier mismatch near the end. Split oversized
+tasks by function/basic block and preserve the parent-child evidence links.
+Do not truncate silently. A context overflow creates a smaller task, not a
+weaker correctness requirement.
+
+The optimizer must compare changes on a fixed benchmark set and publish
+before/after measurements:
+- exact-match functions accepted per runner-hour;
+- acceptance ratio per candidate and per provider;
+- unique functions discovered and analyzed per binary;
+- oracle calls and model tokens per accepted function;
+- median and p95 time-to-first-valid-candidate;
+- compiler/oracle determinism and regression count;
+- engine coverage, decompiler function yield and evidence disagreement rate;
+- timeout, retry, cache-hit and provider-availability rates.
+
+Throughput improvements are subordinate to correctness: a faster strategy
+that lowers exact-match acceptance, weakens coverage, loses provenance or
+creates nondeterministic results is rejected. Use ablation tests to identify
+which engine, context source, model or transformation actually contributes
+to accepted reconstructions.
+
+## External research grounding
+
+- Anthropic context engineering: https://www.anthropic.com/research/effective-context-engineering-for-ai-agents
+- Anthropic agent loops and tool interfaces: https://www.anthropic.com/research/building-effective-agents
+- Anthropic prompt caching: https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching
+- OpenAI instruction hierarchy: https://arxiv.org/abs/2404.13208
+- Tokenizer algorithms: https://huggingface.co/docs/transformers/tokenizer_summary
+- Long-context position effects: https://arxiv.org/abs/2307.03172
+- Inference-time compute scaling: https://openreview.net/forum?id=4FWAwZtd2n
+
 ## Persistent recursive control plane (required next milestone)
 An unbounded Actions process is not persistence. Use a durable ledger and
 short-lived workers:
