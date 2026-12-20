@@ -28,6 +28,21 @@ jobs:
           python3 tools/harvest_versions.py \
             --folder-id 1XPz3y6YywwNQ1Q0oEDqFJjFlnyWCjDub \
             --depth 2 --output work/release-harvest
+      - name: Install UPX decompressor
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq upx-ucl
+          command -v upx || command -v upx-ucl
+
+      - name: Extract and validate i386 COFF images
+        run: |
+          set -euo pipefail
+          UPX_BIN="$(command -v upx || command -v upx-ucl)"
+          python3 tools/harvest_unpack.py \
+            --bin-dir work/release-harvest/binaries \
+            --output work/release-harvest/coff --upx "$UPX_BIN"
+
       - name: Preserve original executable harvest and provenance
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
