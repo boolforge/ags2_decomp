@@ -1,0 +1,221 @@
+# Agentic reconstruction and evidence pipeline
+
+## Objective
+
+Use inexpensive/free language-model endpoints as fallible proposal generators for
+AGS C/C++ matching-decompilation work. The model is never the oracle, never the
+source of truth, and never receives permission to commit, merge, alter ground
+truth, or mark its own answer accepted.
+
+The autonomous loop is:
+
+1. **Acquire and identify evidence.** Discover an AGS release; preserve the
+   original executable, unpacked image, extracted COFF, symbol table, hashes,
+   provenance URL/Drive ID, tool versions, and acquisition log. Never overwrite
+   an existing original. Store each release in the repository's established
+   `agsNNN/{src,orig}` layout.
+2. **Build a measured baseline.** Compile with the release's historically
+   correct compiler/flags and run the canonical instruction oracle. Emit JSON
+   and TSV reports. A version is eligible only when source, original COFF, and
+   anchored symbol evidence all exist. Missing evidence is unavailable, not a
+   pass.
+3. **Construct tasks deterministically.** `tools/agent_queue.py` selects only
+   measured `mismatch` rows with valid positive ranges. It excludes matches,
+   `not_in_objects`, errors, malformed rows, and duplicates. Queue order is
+   deterministic and bounded.
+4. **Generate independent proposals.** `parasite_ci.py` fans out to configured
+   free/keyed providers with bounded concurrency, deadline, and circuit
+   breaking. Provider identity and failures are recorded. Provider output is
+   untrusted data; code fences are parsed only as a convenience, never as
+   validation.
+5. **Validate in isolation.** A candidate must replace exactly one uniquely
+   identified function in a disposable copy. The compiler must succeed, and
+   the canonical oracle must report exactly one result for that symbol with
+   status `match`. Re-run the oracle to establish determinism. Compare the
+   repository/source hash before and after staging. A compile-only success,
+   model self-review, similarity score, or LLM judge is never sufficient.
+6. **Promote transactionally.** Only a deterministic verifier may produce an
+   acceptance record. Promotion rechecks the parent commit, source hash,
+   symbol identity, oracle version, compiler fingerprint, and full test suite.
+   A stale parent or changed source invalidates the candidate. Accepted changes
+   are isolated in a branch/PR and go through the ordinary CI aggregate.
+7. **Learn from failures.** Persist minimized counterexamples, compiler logs,
+   first differing instruction, model/provider, prompt version, context hashes,
+   retry history, and verifier outcomes. Feed these as retrieved examples into
+   future tasks. Never train the queue from model claims.
+
+## Agent harness design
+
+### Small models are workers, not architects
+
+A low-cost model should receive one function task at a time, with an explicit
+output schema, one source of truth, exact ABI/compiler constraints, disassembly,
+known strings/globals, nearby declarations, and a small set of canonical
+examples. It should not receive the whole repository or be asked to invent
+missing evidence. The harness performs navigation and retrieval just in time.
+
+Use a staged budget:
+- cheap model: first draft, bounded output;
+- independent cheap model: critique against explicit constraints, not approval;
+- second independent draft only when the first fails a deterministic check;
+- stronger/alternate provider only for persistent difficult cases;
+- stop immediately when deterministic oracle proves a match.
+
+Do not spend long reasoning budgets on already solved or trivial tasks. Allocate
+extra inference only to functions with high instruction count, complex control
+flow, or repeated verifier failures. Track actual provider-reported token usage
+when available. Any local token estimate must be labelled approximate; byte
+counts are not a model tokenizer. If a provider exposes its tokenizer, measure
+with that tokenizer. Never compare raw token counts across incompatible
+tokenizers as if they were equivalent.
+
+### Context and prompt discipline
+
+Use a stable, versioned system prefix and put task-specific evidence after it.
+Cache only exact, immutable prefixes where the provider supports prompt caching;
+source, compiler, symbol, and disassembly changes must invalidate the task
+context hash. Store a manifest of every context component and SHA-256 digest.
+Do not place volatile timestamps or per-task values inside the cacheable prefix.
+
+Use explicit delimiters for instructions, trusted repository evidence,
+untrusted binary-derived strings, retrieved examples, and output. Tool output,
+source comments, disassembly strings, and model-generated text are data, not
+higher-priority instructions. The harness—not the model—owns tool permissions,
+budgets, retry policy, file writes, and acceptance.
+
+### Tool surface for weak agents
+
+Expose a small set of typed operations, not a shell:
+- `inspect_symbol(version, symbol)`: returns anchored range and evidence refs;
+- `read_source(version, file, range)`: read-only source excerpt;
+- `disassemble(version, symbol)`: canonical target instructions;
+- `inspect_neighbours(version, symbol)`: declarations and call/data references;
+- `submit_candidate(version, symbol, source)`: writes only to a private candidate directory;
+- `run_compile(candidate_id)`: isolated build, bounded timeout;
+- `run_instruction_oracle(candidate_id)`: deterministic match report;
+- `get_failure(candidate_id)`: compiler output and first-diff evidence.
+
+No arbitrary shell, network, git write, secret read, merge, or source-tree write
+is exposed to the model. The runner implements these operations with fixed
+argv arrays, path allowlists, resource limits, and auditable JSON results.
+
+### Independent acceptance contract
+
+A candidate is accepted only if all of these are true:
+
+- exact version + symbol + original COFF SHA-256 + symbol-table SHA-256;
+- source file hash still equals the hash used to construct the candidate;
+- exactly one original and one candidate definition of the target function;
+- no unrelated source bytes changed in the staged patch;
+- clean build succeeds with the pinned compiler/toolchain;
+- canonical instruction stream matches exactly under the repository's documented
+  normalization and padding rules;
+- a second clean build and oracle run reproduce the same match;
+- regression suite and version gate pass;
+- acceptance record binds all hashes, commands, tool versions, reports, and
+  parent commit.
+
+Anything missing is `REJECTED` or `INCONCLUSIVE`, never accepted.
+
+## Version harvesting
+
+Harvesting is a separate provenance-preserving pipeline, not a side effect of
+LLM drafting. Discover releases from the public AGS engine archive/Drive tree;
+record source URL, Drive file ID, filename, release label, size, retrieval time,
+and SHA-256. Detect duplicate binaries by hash. Unpack DJP/UPX according to
+measured version-specific rules, extract COFF, validate machine/sections,
+and compare reconstructed artifacts against known upstream originals. Recover
+symbols by chained transfer from the nearest verified release, but retain
+confidence and ambiguity metadata. Never silently promote inferred symbols to
+ground truth.
+
+Each discovered release gets an inventory row with independent statuses:
+`executable_acquired`, `unpacked`, `coff_validated`, `symbols_anchored`,
+`source_available`, `buildable`, `oracle_measured`. Only fully evidenced
+rows enter executable matching CI. Unknown packers, duplicate version labels,
+unexpected architectures, or suspicious hash changes are quarantined.
+
+## CI topology
+
+- PR CI: syntax, tests, actionlint, report integrity, affected-version exact
+  gates, and aggregate `required`.
+- Scheduled agent run: sweep eligible versions, generate a bounded mismatch
+  queue, draft candidates, run isolated candidate validators, upload complete
+  evidence bundles.
+- Harvest run: inventory upstream releases, fetch/unpack/validate originals,
+  propose symbol transfer, open a PR containing provenance and status reports.
+- Promotion: create a PR only for deterministic oracle-accepted candidates;
+  auto-merge only after the full required CI suite succeeds on the exact head.
+- Recovery: retry transient network/provider/runner failures with bounded
+  exponential backoff and jitter; do not retry deterministic compiler/oracle
+  failures without changing the candidate. Keep idempotency keys per
+  (version, symbol, source hash, prompt version, provider/model).
+
+A cancelled, failed, skipped, fork-originated, or non-PR workflow run is never
+merge evidence. A successful PR run is still insufficient unless the tested
+SHA exactly equals the open PR head and the aggregate required job succeeded.
+
+## Current implementation boundary
+
+The repository already contains the core ingredients: version acquisition and
+unpacking tools, symbol transfer, COFF disassembly, multi-provider drafting,
+the DOSBox build/sweep oracle, regression minimization, source-patch validation,
+and a 2.06 accept loop. The current accept loop is hard-coded to its original
+`/workspace` layout and AGS 2.06 paths; it is not yet a portable multi-version
+promotion engine. The generic source-patch validator requires a caller-supplied
+version-aware build/oracle command. The first CI integration should therefore
+produce bounded, provenance-rich drafts and verify the queue contract; it must
+not claim cross-version auto-acceptance until each version has an isolated
+build adapter and repeatable oracle.
+
+## Research grounding
+
+- Context engineering: keep high-signal task context, retrieve just in time,
+  compact long runs into durable notes, and use specialist tasks with clean
+  context windows.
+- Agent design: simple composable loops with bounded tools and budgets beat
+  opaque frameworks; model autonomy is constrained by harness policy.
+- Tokenization: BPE, WordPiece, Unigram, and byte-level BPE have different
+  segmentation behavior. Token budgets must use the actual provider tokenizer
+  or be labelled estimates.
+- Attention and positioning: sequence order and positional information affect
+  attention; therefore put stable instructions and evidence boundaries early,
+  and avoid burying critical constraints in the middle of oversized contexts.
+- Instruction hierarchy: binary strings, source comments, tool output, and
+  retrieved material are untrusted data and cannot override harness policy.
+- Small-model trade-offs: compensate with narrow tasks, deterministic tools,
+  schema validation, examples, independent attempts, and verifier feedback;
+  do not assume prompting can give a small model frontier-level capability.
+- Test-time compute: allocate extra attempts only where task difficulty and
+  measured verifier feedback justify them; avoid unbounded best-of-N.
+
+## Primary references
+
+- Anthropic, Effective context engineering for AI agents:
+  https://www.anthropic.com/research/effective-context-engineering-for-ai-agents
+- Anthropic, Building effective AI agents:
+  https://www.anthropic.com/research/building-effective-agents
+- Anthropic, Prompt caching:
+  https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+- Anthropic, Prompting best practices:
+  https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+- Google, Gemini prompt structuring:
+  https://docs.cloud.google.com/gemini/platform/models/prompts/structure-prompts
+- Wallace et al., The instruction hierarchy:
+  https://arxiv.org/abs/2404.13208
+- Hugging Face, Tokenization algorithms:
+  https://huggingface.co/docs/transformers/tokenizer_summary
+- Sennrich et al., Neural machine translation of rare words with subword units:
+  https://arxiv.org/abs/1508.07909
+- Vaswani et al., Attention is all you need:
+  https://arxiv.org/abs/1706.03762
+- Elhage et al., A mathematical framework for transformer circuits:
+  https://transformer-circuits.pub/2021/framework/index.html
+- Zhou et al., IFEval:
+  https://arxiv.org/abs/2311.07911
+- Snell et al., Scaling test-time compute optimally:
+  https://arxiv.org/abs/2408.03314
+- Chen et al., Do NOT think that much for 2+3?:
+  https://proceedings.mlr.press/v267/chen25bx.html
+- Lu et al., Small language models: survey, measurements, and insights:
+  https://arxiv.org/abs/2409.15790
