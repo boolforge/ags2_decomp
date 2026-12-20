@@ -106,16 +106,23 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.limit < 1 or a.limit > 4:
         p.error("limit must be between 1 and 4")
-    files = sorted(a.candidates.glob("*.c"))[:a.limit]
+    files = sorted(a.candidates.rglob("*.c"))[:a.limit]
     accepted, rejected = [], []
+    accepted_symbols = set()
     for candidate in files:
+        if candidate.stem in accepted_symbols:
+            rejected.append({"candidate": str(candidate.relative_to(a.candidates)),
+                             "status": "skipped_duplicate_symbol",
+                             "reason": "an earlier provider candidate already matched"})
+            continue
         try:
             rec = validate_one(a.repo_root.resolve(), a.version, candidate,
                                a.toolchain, a.dosbox,
                                a.output / (candidate.stem + ".json"))
             accepted.append(rec)
+            accepted_symbols.add(candidate.stem)
         except Exception as exc:
-            rejected.append({"candidate": candidate.name,
+            rejected.append({"candidate": str(candidate.relative_to(a.candidates)),
                              "status": "rejected_or_inconclusive",
                              "reason": str(exc)})
     a.output.mkdir(parents=True, exist_ok=True)
