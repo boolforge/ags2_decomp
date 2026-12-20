@@ -102,6 +102,10 @@ def main(argv=None):
         p.error("no free/keyed provider endpoints are available")
     a.out.mkdir(parents=True, exist_ok=True)
     data = a.coff.read_bytes()
+    original_coff_sha256 = hashlib.sha256(data).hexdigest()
+    symbols_path = (a.repo_root / ("ags" + "".join(ch for ch in a.version if ch.isdigit())) /
+                    "orig" / "ac_symbols.txt")
+    anchored_symbols_sha256 = hashlib.sha256(symbols_path.read_bytes()).hexdigest()
     sec = providers.sections(str(a.coff))
     breaker = providers.Breaker()
     deadline = time.monotonic() + a.budget
@@ -128,9 +132,11 @@ def main(argv=None):
             version=a.version
         )
         source_context = (
-            "source_file: " + source_file + "\\n" +
-            "source_sha256: " + source_hash + "\\n" +
-            "existing_signature (body intentionally omitted):\\n" + signature
+            "source_file: " + source_file + "\n" +
+            "source_sha256: " + source_hash + "\n" +
+            "original_coff_sha256: " + original_coff_sha256 + "\n" +
+            "anchored_symbols_sha256: " + anchored_symbols_sha256 + "\n" +
+            "existing_signature (body intentionally omitted):\n" + signature
         )
         feedback, attempts = [], []
         prompt_bytes = 0
@@ -202,11 +208,8 @@ def main(argv=None):
     report = {
         "schema": 1, "version": a.version,
         "provider_ids": [x[0] for x in live],
-        "original_coff_sha256": hashlib.sha256(data).hexdigest(),
-        "anchored_symbols_sha256": hashlib.sha256(
-            (a.repo_root / ("ags" + "".join(ch for ch in a.version if ch.isdigit())) /
-             "orig" / "ac_symbols.txt").read_bytes()
-        ).hexdigest(),
+        "original_coff_sha256": original_coff_sha256,
+        "anchored_symbols_sha256": anchored_symbols_sha256,
         "budget_seconds": a.budget,
         "elapsed_seconds": round(a.budget - max(0, deadline - time.monotonic()), 2),
         "tasks": task_reports,
