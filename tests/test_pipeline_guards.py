@@ -61,9 +61,9 @@ class GatePathTests(unittest.TestCase):
             capture_output=True,
             check=True,
         )
-        self.assertEqual(
-            result.stdout.decode().strip(), "engine_206_changed=true"
-        )
+        output = result.stdout.decode()
+        self.assertIn('"2.06"', output)
+        self.assertIn("engine_206_changed=true", output)
 
 
 class GateReportTests(unittest.TestCase):
