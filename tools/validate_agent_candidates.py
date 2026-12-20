@@ -106,7 +106,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.limit < 1 or a.limit > 4:
         p.error("limit must be between 1 and 4")
-    files = sorted(a.candidates.rglob("*.c"))[:a.limit]
+    files = sorted(a.candidates.rglob("*.c"), key=lambda path: (path.stem, path.parent.name))[:a.limit]
     accepted, rejected = [], []
     accepted_symbols = set()
     for candidate in files:
