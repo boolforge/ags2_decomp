@@ -16,7 +16,10 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
-import validate_source_patch as guard
+try:
+    from . import validate_source_patch as guard
+except ImportError:  # direct script execution from tools/
+    import validate_source_patch as guard
 
 
 def sha256_file(path: Path):
