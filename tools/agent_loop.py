@@ -16,8 +16,12 @@ import re
 import time
 from pathlib import Path
 
-import parasite_ci as providers
-from validate_agent_candidates import validate_one
+try:
+    from . import parasite_ci as providers
+    from .validate_agent_candidates import validate_one
+except ImportError:  # direct script execution from tools/
+    import parasite_ci as providers
+    from validate_agent_candidates import validate_one
 
 
 CONTRACT = """\
