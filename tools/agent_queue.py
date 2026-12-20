@@ -50,8 +50,8 @@ def main(argv=None):
     p.add_argument("--limit", type=int, default=8)
     p.add_argument("--min-instructions", type=int, default=1)
     a = p.parse_args(argv)
-    if a.limit < 0 or a.min_instructions < 1:
-        p.error("limit must be >= 0 and min-instructions must be >= 1")
+    if a.limit < 1 or a.limit > 8 or a.min_instructions < 1:
+        p.error("limit must be 1..8 and min-instructions must be >= 1")
     report = json.loads(a.report.read_text(encoding="utf-8"))
     rows = build_queue(report, a.limit, a.min_instructions)
     # parasite_ci.py accepts [name, hex_start, hex_end] rows.
