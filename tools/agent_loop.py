@@ -133,6 +133,7 @@ def main(argv=None):
             "existing_signature (body intentionally omitted):\\n" + signature
         )
         feedback, attempts = [], []
+        prompt_bytes = 0
         accepted = False
         for pid, kind, base, model, key in live:
             if len(attempts) >= a.max_attempts or time.monotonic() >= deadline:
@@ -143,6 +144,7 @@ def main(argv=None):
             if len(prompt.encode("utf-8")) > 100000:
                 feedback.append("Harness rejected oversized context; narrow the evidence.")
                 break
+            prompt_bytes = len(prompt.encode("utf-8"))
             prompt_hash = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
             try:
                 raw = (providers.call_gemini(base, model, key, prompt)
@@ -153,7 +155,8 @@ def main(argv=None):
                     breaker.note(pid, False)
                     feedback.append("Provider returned no complete C code fence.")
                     attempts.append({"provider": pid, "model": model,
-                                     "status": "no_code", "prompt_sha256": prompt_hash})
+                                     "status": "no_code", "prompt_sha256": prompt_hash,
+                                     "prompt_bytes": prompt_bytes})
                     continue
                 breaker.note(pid, True)
                 candidate = a.out / "candidates" / pid / (name + ".c")
@@ -168,7 +171,7 @@ def main(argv=None):
                     accepted = True
                     attempts.append({"provider": pid, "model": model,
                                      "status": "repeatable_exact_match",
-                                     "prompt_sha256": prompt_hash,
+                                     "prompt_sha256": prompt_hash, "prompt_bytes": prompt_bytes,
                                      "candidate_sha256": candidate_sha,
                                      "acceptance_record": str(record_path)})
                     break
@@ -180,7 +183,7 @@ def main(argv=None):
                     attempts.append({"provider": pid, "model": model,
                                      "status": "rejected_or_inconclusive",
                                      "reason": reason,
-                                     "prompt_sha256": prompt_hash,
+                                     "prompt_sha256": prompt_hash, "prompt_bytes": prompt_bytes,
                                      "candidate_sha256": candidate_sha})
             except Exception as exc:
                 breaker.note(pid, False)
@@ -188,7 +191,7 @@ def main(argv=None):
                 feedback.append("Provider/runtime failure: " + reason)
                 attempts.append({"provider": pid, "model": model,
                                  "status": "provider_error", "reason": reason,
-                                 "prompt_sha256": prompt_hash})
+                                 "prompt_sha256": prompt_hash, "prompt_bytes": prompt_bytes})
         task_reports.append({
             "name": name, "start": start, "end": end,
             "source_file": source_file, "source_sha256": source_hash,
@@ -199,6 +202,11 @@ def main(argv=None):
     report = {
         "schema": 1, "version": a.version,
         "provider_ids": [x[0] for x in live],
+        "original_coff_sha256": hashlib.sha256(data).hexdigest(),
+        "anchored_symbols_sha256": hashlib.sha256(
+            (a.repo_root / ("ags" + "".join(ch for ch in a.version if ch.isdigit())) /
+             "orig" / "ac_symbols.txt").read_bytes()
+        ).hexdigest(),
         "budget_seconds": a.budget,
         "elapsed_seconds": round(a.budget - max(0, deadline - time.monotonic()), 2),
         "tasks": task_reports,
