@@ -18,10 +18,10 @@ from pathlib import Path
 
 try:
     from . import parasite_ci as providers
-    from .validate_agent_candidates import locate_source, validate_one
+    from .validate_agent_candidates import guard, locate_source, validate_one
 except ImportError:  # direct script execution from tools/
     import parasite_ci as providers
-    from validate_agent_candidates import locate_source, validate_one
+    from validate_agent_candidates import guard, locate_source, validate_one
 
 
 CONTRACT = """\
@@ -55,7 +55,6 @@ def source_signature(repo_root: Path, version: str, symbol: str):
         raise ValueError("could not identify exactly one source definition for signature context")
     source = sources[0]
     text = source.read_text(encoding="latin-1")
-    from validate_agent_candidates import guard
     spans = guard.find_definitions(text, symbol)
     if len(spans) != 1:
         raise ValueError("source signature is ambiguous")
@@ -71,7 +70,8 @@ def source_signature(repo_root: Path, version: str, symbol: str):
 def make_prompt(evidence: str, feedback: list[str], source_context: str = ""):
     tail = "\n".join(feedback[-3:]) if feedback else "No previous attempts."
     return (
-        CONTRACT + "\n<untrusted_task_evidence>\n" + evidence +
+        CONTRACT + "\n<untrusted_source_signature>\n" + source_context +
+        "\n</untrusted_source_signature>\n<untrusted_task_evidence>\n" + evidence +
         "\n</untrusted_task_evidence>\n<verifier_feedback>\n" + tail +
         "\n</verifier_feedback>\n"
         "Produce only the requested complete C function. Correct the concrete "
