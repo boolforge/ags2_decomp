@@ -2,7 +2,7 @@ name: Verified PR auto-merge
 
 on:
   workflow_run:
-    workflows: ["repo-ci"]
+    workflows: ["repo-ci", "independent-security-review"]
     types: [completed]
 
 permissions:
@@ -54,10 +54,11 @@ jobs:
             exit 0
           fi
 
-          REQUIRED_CHECKS="$(gh api "repos/$REPOSITORY/commits/$EXPECTED_SHA/check-runs?per_page=100" |
-            jq --arg sha "$EXPECTED_SHA" '[.check_runs[] | select(.name == "required" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | length')"
-          if [[ "$REQUIRED_CHECKS" != "1" ]]; then
-            echo "Expected exactly one successful repo-ci required aggregate on $EXPECTED_SHA; found $REQUIRED_CHECKS. Refusing to merge."
+          CHECKS="$(gh api "repos/$REPOSITORY/commits/$EXPECTED_SHA/check-runs?per_page=100")"
+          REQUIRED_CHECKS="$(jq --arg sha "$EXPECTED_SHA" '[.check_runs[] | select(.name == "required" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | length' <<<"$CHECKS")"
+          OPENQODEX_CHECKS="$(jq --arg sha "$EXPECTED_SHA" '[.check_runs[] | select(.name == "OpenQodex independent scanners" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | length' <<<"$CHECKS")"
+          if [[ "$REQUIRED_CHECKS" != "1" || "$OPENQODEX_CHECKS" != "1" ]]; then
+            echo "Refusing to merge: expected exactly one successful repo-ci required check and one successful OpenQodex independent scan on $EXPECTED_SHA; found required=$REQUIRED_CHECKS openqodex=$OPENQODEX_CHECKS."
             exit 0
           fi
 

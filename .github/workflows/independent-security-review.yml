@@ -1,0 +1,39 @@
+name: independent-security-review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: independent-security-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  openqodex:
+    name: OpenQodex independent scanners
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # Deliberately scanners-only until a separately isolated, trusted
+      # reviewer identity is provisioned. Never inject auth.json into PR CI.
+      - name: Run OpenQodex security and quality scanners
+        id: review
+        uses: openqodex/openqodex@879835a617e4a799b4bc8f7c76150b8bf6f9812d
+        with:
+          version: "0.31.0"
+          review: "off"
+          config-from: "base"
+          upload-sarif: "false"
+          fail-on-tool-error: "true"
