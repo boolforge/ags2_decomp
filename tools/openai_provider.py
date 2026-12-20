@@ -17,10 +17,10 @@ DEFAULT_MODEL = "gpt-6.3-astra"
 
 
 def configured_model() -> str:
-    return os.environ.get("AGS_OPENAI_MODEL", DEFAULT_MODEL).strip()
+    return os.environ.get("AGS_OPENAI_MODEL", "").strip() or DEFAULT_MODEL
 
 
-def _request(path: str, api_key: str, payload: dict | None = None, timeout: int = 120):
+def _request(path: str, api_key: str, payload: dict | None = None, timeout: int = 120,\n             api_base: str | None = None):
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY is not configured")
     data = None if payload is None else json.dumps(payload).encode("utf-8")
@@ -31,7 +31,7 @@ def _request(path: str, api_key: str, payload: dict | None = None, timeout: int 
     }
     if data is not None:
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(API_BASE + path, data=data, headers=headers)
+    req = urllib.request.Request((api_base or API_BASE) + path, data=data, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as response:
             body = json.loads(response.read().decode("utf-8", "replace"))
@@ -78,23 +78,17 @@ def extract_output_text(body: dict) -> str:
 
 def call_responses(base: str, model: str, api_key: str, prompt: str) -> str:
     """Generate one text response; candidate acceptance remains external."""
-    global API_BASE
-    previous = API_BASE
-    if base:
-        API_BASE = base.rstrip("/")
-    try:
-        body, _headers = _request(
-            "/responses", api_key,
-            {
-                "model": model,
-                "input": prompt,
-                "max_output_tokens": 2048,
-                "store": False,
-            },
-        )
-        return extract_output_text(body)
-    finally:
-        API_BASE = previous
+    body, _headers = _request(
+        "/responses", api_key,
+        {
+            "model": model,
+            "input": prompt,
+            "max_output_tokens": 2048,
+            "store": False,
+        },
+        api_base=(base.rstrip("/") if base else API_BASE),
+    )
+    return extract_output_text(body)
 
 
 def preflight(api_key: str, model: str | None = None) -> dict:
