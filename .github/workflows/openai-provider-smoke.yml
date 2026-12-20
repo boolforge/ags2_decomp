@@ -10,6 +10,7 @@ on:
       - "tools/agent_loop.py"
       - ".github/workflows/engine-gate.yml"
       - "tests/test_openai_provider.py"
+      - "tests/test_agent_loop_openai.py"
   workflow_dispatch:
 
 permissions:
@@ -30,7 +31,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Run isolated provider unit tests
-        run: python3 -m unittest discover -s tests -p 'test_openai_provider.py' -v
+        run: |
+          python3 -m unittest discover -s tests -p 'test_openai_provider.py' -v
+          python3 -m unittest discover -s tests -p 'test_agent_loop_openai.py' -v
       - name: Verify live OpenAI model catalog and Responses inference
         run: |
           set -euo pipefail
