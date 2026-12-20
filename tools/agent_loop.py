@@ -18,10 +18,10 @@ from pathlib import Path
 
 try:
     from . import parasite_ci as providers
-    from .validate_agent_candidates import validate_one
+    from .validate_agent_candidates import locate_source, validate_one
 except ImportError:  # direct script execution from tools/
     import parasite_ci as providers
-    from validate_agent_candidates import validate_one
+    from validate_agent_candidates import locate_source, validate_one
 
 
 CONTRACT = """\
@@ -48,7 +48,27 @@ def live_providers():
     return found
 
 
-def make_prompt(evidence: str, feedback: list[str]):
+def source_signature(repo_root: Path, version: str, symbol: str):
+    version_root = repo_root / ("ags" + "".join(ch for ch in version if ch.isdigit()))
+    sources = locate_source(version_root, symbol)
+    if len(sources) != 1:
+        raise ValueError("could not identify exactly one source definition for signature context")
+    source = sources[0]
+    text = source.read_text(encoding="latin-1")
+    from validate_agent_candidates import guard
+    spans = guard.find_definitions(text, symbol)
+    if len(spans) != 1:
+        raise ValueError("source signature is ambiguous")
+    start, end = spans[0]
+    brace = text.find("{", start, end)
+    if brace < 0:
+        raise ValueError("source function signature has no body boundary")
+    signature = text[start:brace].strip()
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    return source.relative_to(version_root).as_posix(), signature, digest
+
+
+def make_prompt(evidence: str, feedback: list[str], source_context: str = ""):
     tail = "\n".join(feedback[-3:]) if feedback else "No previous attempts."
     return (
         CONTRACT + "\n<untrusted_task_evidence>\n" + evidence +
@@ -95,9 +115,22 @@ def main(argv=None):
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
             task_reports.append({"status": "invalid_symbol", "task": task})
             continue
+        try:
+            source_file, signature, source_hash = source_signature(
+                a.repo_root.resolve(), a.version, name
+            )
+        except Exception as exc:
+            task_reports.append({"name": name, "status": "no_source_signature",
+                                 "reason": str(exc)})
+            continue
         base_evidence = providers.build_prompt(
             str(a.coff), name, int(start, 16), int(end, 16), data, sec,
             version=a.version
+        )
+        source_context = (
+            "source_file: " + source_file + "\\n" +
+            "source_sha256: " + source_hash + "\\n" +
+            "existing_signature (body intentionally omitted):\\n" + signature
         )
         feedback, attempts = [], []
         accepted = False
@@ -106,7 +139,7 @@ def main(argv=None):
                 break
             if not breaker.ok(pid):
                 continue
-            prompt = make_prompt(base_evidence, feedback)
+            prompt = make_prompt(base_evidence, feedback, source_context)
             if len(prompt.encode("utf-8")) > 100000:
                 feedback.append("Harness rejected oversized context; narrow the evidence.")
                 break
@@ -158,6 +191,7 @@ def main(argv=None):
                                  "prompt_sha256": prompt_hash})
         task_reports.append({
             "name": name, "start": start, "end": end,
+            "source_file": source_file, "source_sha256": source_hash,
             "status": "accepted" if accepted else "unresolved",
             "attempts": attempts, "verifier_feedback_count": len(feedback),
         })
