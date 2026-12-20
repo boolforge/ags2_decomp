@@ -41,7 +41,7 @@ The independent compiler and instruction oracle decide acceptance.
 
 
 def live_providers():
-    """Return configured providers with the local fallback first."""
+    """Return configured providers, prioritizing official OpenAI when keyed."""
     found = []
     for pid, kind, base, model, keyenv, _extra in providers.PROVIDERS:
         if pid in ("ollama-local", "ollama-local-fallback"):
@@ -58,8 +58,7 @@ def live_providers():
     # This provider is independent of OpenAI-compatible third-party gateways.
     openai_key = os.environ.get("OPENAI_API_KEY") or os.environ.get("MEGADAEMON_LLM_OPENAI", "")
     if openai_key:
-        local_count = sum(1 for item in found if item[0].startswith("ollama-local"))
-        found.insert(local_count, (
+        found.insert(0, (
             "openai-official", "openai-responses",
             os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
             openai_provider.configured_model(), "OPENAI_API_KEY", None
