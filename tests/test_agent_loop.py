@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from tools.agent_loop import CONTRACT, live_providers, make_prompt, source_signature
+from tools.agent_loop import CONTRACT, has_usable_provider_output, live_providers, make_prompt, source_signature
 
 
 class AgentLoopPromptTests(unittest.TestCase):
@@ -56,6 +56,19 @@ class AgentLoopPromptTests(unittest.TestCase):
     def test_no_local_or_keyed_provider_is_not_misreported_as_live(self):
         with patch.dict(os.environ, {}, clear=True):
             self.assertEqual(live_providers(), [])
+
+    def test_provider_outage_is_not_reported_as_success(self):
+        reports = [{"attempts": [
+            {"status": "provider_error"},
+            {"status": "no_code"}
+        ]}]
+        self.assertFalse(has_usable_provider_output(reports))
+
+    def test_oracle_rejection_counts_as_real_model_output(self):
+        reports = [{"attempts": [
+            {"status": "rejected_or_inconclusive", "reason": "instruction mismatch"}
+        ]}]
+        self.assertTrue(has_usable_provider_output(reports))
 
 
 if __name__ == "__main__":
