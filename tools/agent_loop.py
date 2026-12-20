@@ -18,9 +18,11 @@ from pathlib import Path
 
 try:
     from . import parasite_ci as providers
+    from . import openai_provider
     from .validate_agent_candidates import guard, locate_source, validate_one
 except ImportError:  # direct script execution from tools/
     import parasite_ci as providers
+    import openai_provider
     from validate_agent_candidates import guard, locate_source, validate_one
 
 
@@ -39,7 +41,7 @@ The independent compiler and instruction oracle decide acceptance.
 
 
 def live_providers():
-    """Return configured providers with the local fallback first."""
+    """Return configured providers, prioritizing official OpenAI when keyed."""
     found = []
     for pid, kind, base, model, keyenv, _extra in providers.PROVIDERS:
         if pid in ("ollama-local", "ollama-local-fallback"):
@@ -52,6 +54,15 @@ def live_providers():
             if keyenv and not key:
                 continue
         found.append((pid, kind, base, model, key))
+    # Prefer the official OpenAI endpoint as the primary hosted provider.
+    # This provider is independent of OpenAI-compatible third-party gateways.
+    openai_key = os.environ.get("OPENAI_API_KEY") or os.environ.get("MEGADAEMON_LLM_OPENAI", "")
+    if openai_key:
+        found.insert(0, (
+            "openai-official", "openai-responses",
+            os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
+            openai_provider.configured_model(), openai_key, None
+        ))
     return found
 
 
@@ -170,9 +181,12 @@ def main(argv=None):
             prompt_bytes = len(prompt.encode("utf-8"))
             prompt_hash = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
             try:
-                raw = (providers.call_gemini(base, model, key, prompt)
-                       if kind == "gemini"
-                       else providers.call_openai(base, model, key, prompt))
+                if kind == "gemini":
+                    raw = providers.call_gemini(base, model, key, prompt)
+                elif kind == "openai-responses":
+                    raw = openai_provider.call_responses(base, model, key, prompt)
+                else:
+                    raw = providers.call_openai(base, model, key, prompt)
                 code = providers.extract_code(raw)
                 if not code:
                     breaker.note(pid, False)
