@@ -61,9 +61,21 @@ def validate(
             problems.append(f"results[{index}].name must be a non-empty string")
         start = parse_offset(row.get("start"))
         end = parse_offset(row.get("end"))
-        if start is None or end is None or end <= start:
+        # Some anchored symbol tables contain zero-width entries for
+        # symbols that have no corresponding built object. Preserve these as
+        # explicitly unmeasured evidence; never permit a zero-width range to
+        # claim a match, mismatch, or execution error.
+        valid_zero_width_missing = (
+            start is not None and end is not None
+            and start == end and status == "not_in_objects"
+        )
+        if (
+            start is None or end is None or end < start
+            or (end == start and not valid_zero_width_missing)
+        ):
             problems.append(
-                f"results[{index}].start/end must be non-negative offsets with end > start"
+                f"results[{index}].start/end must be non-negative offsets "
+                "with end > start, except zero-width not_in_objects anchors"
             )
         elif isinstance(name, str) and name:
             identity = (name, start, end)
