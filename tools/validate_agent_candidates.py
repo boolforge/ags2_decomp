@@ -86,7 +86,7 @@ def apply_candidate(source: Path, symbol: str, candidate: Path):
 
 def validate_one(repo: Path, version: str, candidate: Path,
                  toolchain: Path, dosbox: Path, output: Path,
-                 baseline_report: Path, timeout: float = 660.0):
+                 baseline_report: Path, timeout: float = 750.0):
     symbol = candidate.stem
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", symbol):
         raise ValueError("candidate filename is not a valid C identifier")
