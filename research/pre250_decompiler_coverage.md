@@ -1,0 +1,40 @@
+# Pre-2.50 decompiler coverage contract
+
+## Scope
+
+This lane targets the AGS 2.00–2.50 engine/game executable line, not just the small set of versions with reconstructable source trees. It stages every repository-tracked executable in:
+
+- `recovered/<measured-build>/**/*.exe`, when the build directory identifies an AGS 2.x build no later than 2.50;
+- `agsNNN/orig/*.exe`, for NNN in 200..250;
+- `agsNNN/orig/ac.coff`, for NNN in 200..250.
+
+It deliberately excludes AGS 2.51+ and AGS 3.x from this pre-2.50 campaign. Their files remain in the repository and may be analyzed in a separate campaign.
+
+## Port and format policy
+
+DOS/DJGPP executables and Win32/PE executables are first-class inputs. The workflow must not filter to DOS-only inputs or collapse distinct port binaries merely because their release label matches. Each input is preserved byte-for-byte, hashed, and associated with its original repository path. The current normalizer produces validated i386 COFF analysis images; unsupported formats are hard failures, not silent skips.
+
+## Required analysis evidence
+
+Every unique validated COFF input enters a separate matrix job and must produce:
+
+- Ghidra: function inventory, non-empty pseudocode for every discovered function, instruction listing and cross-references;
+- Rizin: parsed binary metadata, sections, symbols, strings, relocations, function inventory and non-empty JSON disassembly for every discovered function;
+- angr: loader/architecture, CFG edges, function inventory and non-empty pseudocode for every discovered function.
+
+Each engine result is tied to the input SHA-256. A successful process exit without complete parseable evidence is a failure. A timeout, unsupported format, quarantined executable, empty matrix, duplicate key, missing source record, or hash mismatch must fail the required decompiler gate.
+
+## Missing release slots
+
+The `missing/` tree has one directory per currently documented missing pre-2.50 release slot. These are explicit unresolved records, not fake binary placeholders. No decompilation is claimed until an actual binary is acquired and validated. In particular, 2.13 base and SR-1..SR-3 remain documented as absent in the existing archive sweep.
+
+## Source and execution
+
+- Measured binary identity: [build_numbers.md](./build_numbers.md) and [build_numbers.json](./build_numbers.json).
+- Release and acquisition history: [version_inventory.md](./version_inventory.md) and [missing_builds.md](./missing_builds.md).
+- Current source/COFF/symbol exact-match gate eligibility: [version_coverage.md](./version_coverage.md). This is a separate, narrower metric and must not be confused with executable decompiler coverage.
+- Workflow: `.github/workflows/agentic-decompiler.yml`.
+- Input preparation and fail-closed inventory audit: `tools/prepare_decompiler_inputs.py`.
+- Deterministic matrix selection: `tools/decompiler_matrix.py`.
+
+The workflow currently publishes per-input artifacts with 30-day retention. That is evidence retention, not durable archival storage. Do not describe the analysis as permanently stored until a content-addressed persistent evidence store is implemented.
