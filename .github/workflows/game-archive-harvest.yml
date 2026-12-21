@@ -68,7 +68,7 @@ jobs:
             --upx "$UPX_BIN" \
             --output work/game-batch
       - id: matrix
-        name: Build matrix from unique recovered pre-2.50 COFF inputs
+        name: Build matrix from unique recovered pre-2.50 binary inputs
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
@@ -143,7 +143,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ghidra"
           unzip -q /tmp/ghidra.zip -d "$RUNNER_TEMP/ghidra"
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
-      - name: Analyze recovered game executable with all engines
+      - name: Analyze recovered game binary with format-appropriate engines
         env:
           INPUT_PATH: ${{ matrix.input.path }}
           INPUT_VERSION: ${{ matrix.input.version }}
