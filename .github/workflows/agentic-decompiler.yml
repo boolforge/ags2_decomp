@@ -2,9 +2,9 @@ name: agentic-decompiler
 on:
   push:
     branches: [main]
-    paths: ["ags*/**", "recovered/**", "research/build_numbers.json", "research/version_inventory.md", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/corpus_inventory.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", "tests/test_agentic_decompile.py", "tests/test_prepare_decompiler_inputs.py", ".github/workflows/agentic-decompiler.yml"]
+    paths: ["ags*/**", "recovered/**", "research/build_numbers.json", "research/version_inventory.md", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/corpus_inventory.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", "tests/test_agentic_decompile.py", "tests/test_prepare_decompiler_inputs.py", "tools/run_decompiler_shard.py", "tests/test_run_decompiler_shard.py", ".github/workflows/agentic-decompiler.yml"]
   pull_request:
-    paths: ["ags*/**", "recovered/**", "research/build_numbers.json", "research/version_inventory.md", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/corpus_inventory.py", "tools/task_ledger.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", "tests/test_agentic_decompile.py", "tests/test_prepare_decompiler_inputs.py", "tests/test_corpus_inventory.py", "tests/test_task_ledger.py", ".github/workflows/agentic-decompiler.yml"]
+    paths: ["ags*/**", "recovered/**", "research/build_numbers.json", "research/version_inventory.md", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/corpus_inventory.py", "tools/task_ledger.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", "tests/test_agentic_decompile.py", "tests/test_prepare_decompiler_inputs.py", "tests/test_corpus_inventory.py", "tests/test_task_ledger.py", "tools/run_decompiler_shard.py", "tests/test_run_decompiler_shard.py", ".github/workflows/agentic-decompiler.yml"]
   schedule:
     - cron: "41 2 * * 1"
   workflow_dispatch:
@@ -16,7 +16,7 @@ on:
       timeout:
         description: Per-engine timeout in seconds
         required: false
-        default: "1800"
+        default: "600"
         type: string
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     outputs:
-      inputs: ${{ steps.matrix.outputs.inputs }}
+      shards: ${{ steps.matrix.outputs.shards }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
