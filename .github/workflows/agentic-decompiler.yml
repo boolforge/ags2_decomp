@@ -2,9 +2,9 @@ name: agentic-decompiler
 on:
   push:
     branches: [main]
-    paths: ["ags*/orig/**", "recovered/**", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", ".github/workflows/agentic-decompiler.yml"]
+    paths: ["ags*/**", "recovered/**", "research/build_numbers.json", "research/version_inventory.md", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/corpus_inventory.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", "tests/test_agentic_decompile.py", "tests/test_prepare_decompiler_inputs.py", ".github/workflows/agentic-decompiler.yml"]
   pull_request:
-    paths: ["ags*/orig/**", "recovered/**", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/task_ledger.py", "tools/ghidra_scripts/**", "tests/test_agentic_decompile.py", "tests/test_task_ledger.py", ".github/workflows/agentic-decompiler.yml"]
+    paths: ["ags*/**", "recovered/**", "research/build_numbers.json", "research/version_inventory.md", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/corpus_inventory.py", "tools/task_ledger.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", "tests/test_agentic_decompile.py", "tests/test_prepare_decompiler_inputs.py", "tests/test_corpus_inventory.py", "tests/test_task_ledger.py", ".github/workflows/agentic-decompiler.yml"]
   schedule:
     - cron: "41 2 * * 1"
   workflow_dispatch:
@@ -54,9 +54,9 @@ jobs:
           rows=data["inputs"]
           requested=os.environ.get("REQUESTED_VERSION","").strip()
           if requested:
-              rows=[r for r in rows if r["version"]==requested or r.get("build_directory")==requested]
+              rows=[r for r in rows if r["version"]==requested or r.get("build_directory")==requested or r.get("version_directory")==requested]
               if not rows: raise SystemExit(f"no validated native binary inputs for {requested}")
-          if not rows: raise SystemExit("no validated COFF inputs")
+          if not rows: raise SystemExit("no validated native-format inputs")
           print("inputs="+json.dumps(rows,separators=(",",":")))
           PY
       - name: Preserve source binaries, unpacking evidence and input manifest
