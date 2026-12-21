@@ -198,6 +198,8 @@ def finish(path: Path, task_id: str, token: str, success: bool, error: str = "",
         lease = task.get("lease") or {}
         if task["status"] != "running" or lease.get("token") != token:
             raise PermissionError("stale or foreign worker lease")
+        if not lease.get("expires_at") or parse_stamp(lease["expires_at"]) <= now:
+            raise PermissionError("expired worker lease")
         task["lease"] = None
         if success:
             task["status"] = "succeeded"
