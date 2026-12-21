@@ -65,13 +65,18 @@ def stage_inputs(root: Path, output: Path):
         if destination.exists():
             raise ValueError(f"staging collision: {destination.relative_to(output)}")
         shutil.copy2(source, destination)
+        source_hash = digest(source)
+        staged_hash = digest(destination)
+        if source_hash != staged_hash:
+            raise ValueError(f"staged binary hash mismatch: {rel_source}")
         staged.append({
             "version": version,
             "source": rel_source,
             "staged": destination.relative_to(output).as_posix(),
             "kind": kind,
             "size": source.stat().st_size,
-            "sha256": digest(source),
+            "sha256": source_hash,
+            "staged_sha256": staged_hash,
         })
     if not staged:
         raise ValueError("no integrated AGS executable or COFF inputs found")
