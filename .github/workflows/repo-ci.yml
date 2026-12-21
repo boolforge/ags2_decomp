@@ -134,6 +134,13 @@ jobs:
     with:
       version: ${{ matrix.version }}
 
+  decompiler-required:
+    name: decompiler-required
+    uses: ./.github/workflows/agentic-decompiler.yml
+    with:
+      version: ""
+      timeout: "600"
+
   required:
     name: required
     if: always()
@@ -144,6 +151,7 @@ jobs:
       - unit-tests
       - measured-data
       - engine-gate
+      - decompiler-required
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every applicable gate passed
@@ -154,6 +162,7 @@ jobs:
           TEST_RESULT: ${{ needs['unit-tests'].result }}
           DATA_RESULT: ${{ needs['measured-data'].result }}
           ENGINE_RESULT: ${{ needs['engine-gate'].result }}
+          DECOMPILER_RESULT: ${{ needs.decompiler-required.result }}
         run: |
           set -euo pipefail
           for result in "$DETECT_RESULT" "$SYNTAX_RESULT" "$WORKFLOW_RESULT" "$TEST_RESULT" "$DATA_RESULT"; do
@@ -164,5 +173,9 @@ jobs:
           done
           test "$ENGINE_RESULT" = success -o "$ENGINE_RESULT" = skipped || {
             echo "Applicable DOSBox gate failed or was cancelled: $ENGINE_RESULT"
+            exit 1
+          }
+          test "$DECOMPILER_RESULT" = success || {
+            echo "Full multi-format decompiler gate failed or was cancelled: $DECOMPILER_RESULT"
             exit 1
           }
