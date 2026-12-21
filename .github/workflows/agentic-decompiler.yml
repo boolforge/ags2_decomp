@@ -3,8 +3,16 @@ on:
   push:
     branches: [main]
     paths: ["ags*/**", "recovered/**", "research/build_numbers.json", "research/version_inventory.md", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/corpus_inventory.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", "tests/test_agentic_decompile.py", "tests/test_prepare_decompiler_inputs.py", "tools/run_decompiler_shard.py", "tests/test_run_decompiler_shard.py", ".github/workflows/agentic-decompiler.yml"]
-  pull_request:
-    paths: ["ags*/**", "recovered/**", "research/build_numbers.json", "research/version_inventory.md", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/corpus_inventory.py", "tools/task_ledger.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", "tests/test_agentic_decompile.py", "tests/test_prepare_decompiler_inputs.py", "tests/test_corpus_inventory.py", "tests/test_task_ledger.py", "tools/run_decompiler_shard.py", "tests/test_run_decompiler_shard.py", ".github/workflows/agentic-decompiler.yml"]
+  workflow_call:
+    inputs:
+      version:
+        required: false
+        type: string
+        default: ""
+      timeout:
+        required: false
+        type: string
+        default: "600"
   schedule:
     - cron: "41 2 * * 1"
   workflow_dispatch:
@@ -45,7 +53,7 @@ jobs:
       - id: matrix
         name: Partition the complete input set into bounded toolchain shards
         env:
-          REQUESTED_VERSION: ${{ github.event.inputs.version }}
+          REQUESTED_VERSION: ${{ inputs.version || github.event.inputs.version }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
@@ -72,7 +80,7 @@ jobs:
           compression-level: 9
 
   analyze:
-    if: needs.prepare.outputs.shards != '[]' && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')
+    if: needs.prepare.outputs.shards != '[]'
     needs: prepare
     strategy:
       fail-fast: false
@@ -132,7 +140,7 @@ jobs:
       - name: Run every input in this shard through all engines
         env:
           SHARD_JSON: ${{ toJSON(matrix.shard.inputs) }}
-          ANALYSIS_TIMEOUT: ${{ github.event.inputs.timeout || '600' }}
+          ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
         run: |
           set -euo pipefail
           printf '%s' "$SHARD_JSON" > work/shard-inputs.json
@@ -147,7 +155,8 @@ jobs:
           retention-days: 30
           compression-level: 9
 
-  decompiler-required:
+  decompiler-final-gate:
+    name: decompiler internal final gate
     if: always()
     needs: [prepare, analyze]
     runs-on: ubuntu-latest
