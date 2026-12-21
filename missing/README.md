@@ -1,8 +1,8 @@
 # Missing pre-2.50 binary inventory
 
-Each directory below is an explicit unresolved release slot, not a fabricated binary. A missing slot is never counted as a successful decompilation. When evidence is found, preserve the original file, provenance, SHA-256, measured embedded build number, architecture/format and extraction logs before adding it to the decompiler matrix.
+Each directory below is an explicit unresolved pre-2.50 release slot, not a fabricated binary. A missing slot is never counted as a successful decompilation. When evidence is found, preserve the original file, provenance, SHA-256, measured embedded build number, architecture/format and extraction logs before adding it to the decompiler matrix.
 
-Authoritative current inventory: [research/version_inventory.md](../research/version_inventory.md), section 6. The 2.13 absence claim is recorded there with the archive.org executable sweep evidence. Related historical search notes: [research/missing5_manifest.md](../research/missing5_manifest.md).
+Authoritative current inventory: [research/version_inventory.md](../research/version_inventory.md), section 6. The official 2.13 release and service releases are documented in research/version_history.md; current acquisition attempts have not recovered their binaries. This is not proof that the binaries never existed. Related historical search notes: [research/missing5_manifest.md](../research/missing5_manifest.md).
 
 | Slot | Release | Status |
 |---|---|---|
