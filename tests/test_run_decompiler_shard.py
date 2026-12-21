@@ -50,6 +50,29 @@ class ShardPartitionTests(unittest.TestCase):
             self.assertEqual(summary["passed"], 1)
             self.assertEqual(summary["failed"], 0)
 
+    def test_not_applicable_legacy_engines_do_not_fail_a_ghidra_only_shard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "tools/agentic_decompile.py").write_text("# fixture")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            (inputs / "one.exe").write_bytes(b"MZ")
+            rows = [{"key": "one", "path": "one.exe", "version": "2.06"}]
+            def fake_runner(argv, **kwargs):
+                out = Path(argv[argv.index("--out") + 1])
+                out.mkdir(parents=True)
+                (out / "manifest.json").write_text(json.dumps({
+                    "input_immutable": True, "required_engines": ["ghidra"],
+                    "engines": {"ghidra": {"status": "ok"},
+                                "rizin": {"status": "not_applicable"},
+                                "angr": {"status": "not_applicable"}},
+                }))
+                return SimpleNamespace(returncode=0, stdout="ok", stderr="")
+            result = target.run_shard(rows, root, inputs, root / "outputs",
+                                      root / "ghidra", 60, runner=fake_runner)
+            self.assertEqual(result, 0)
+
     def test_missing_manifest_or_partial_engine_fails_shard(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
