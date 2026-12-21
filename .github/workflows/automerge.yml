@@ -66,7 +66,7 @@ jobs:
           fi
 
           NEEDS_DECOMPILER=false
-          if grep -Eq '^\.github/workflows/agentic-decompiler\.yml$|^tools/(agentic_decompile|prepare_decompiler_inputs|task_ledger)\.py$|^tools/ghidra_scripts/|^tests/test_(agentic_decompile|task_ledger)\.py$|^ags[^/]*/orig/|^recovered/' <<<"$CHANGED_FILES"; then
+          if grep -Eq '^\\.github/workflows/(agentic-decompiler|game-archive-harvest|game-archive-inventory)\\.yml$|^tools/(agentic_decompile|prepare_decompiler_inputs|decompiler_matrix|binary_formats|game_archive_harvest|game_archive_inventory|harvest_unpack|task_ledger)\\.py$|^tools/ghidra_scripts/|^tests/test_(agentic_decompile|task_ledger|decompiler_inventory|binary_formats|game_archive_harvest|game_archive_inventory)\\.py$|^research/(build_numbers\\.json|version_inventory\\.md|pre250_decompiler_coverage\\.md|drive_inventory_full\\.txt|game_archive_inventory\\.(tsv|md))$|^missing/|^ags[^/]*/orig/|^recovered/' <<<"$CHANGED_FILES"; thenn
             NEEDS_DECOMPILER=true
           fi
           REQUIRED_CHECKS=0
