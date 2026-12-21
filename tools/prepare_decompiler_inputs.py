@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse, hashlib, json, re, shutil
 from pathlib import Path
 
-from tools.corpus_inventory import BINARY_SUFFIXES, detect_format, inventory
+from tools.corpus_inventory import BINARY_SUFFIXES, build_to_version, detect_format, inventory
 from tools.harvest_unpack import unpack_one
 
 
@@ -38,7 +38,7 @@ def identity(root, path):
     if rel.parts[0] == "recovered":
         build = rel.parts[1]
         version = build
-        version_dir = None
+        version_dir = build_to_version(build)
     else:
         version_dir = rel.parts[0]
         version = version_dir
