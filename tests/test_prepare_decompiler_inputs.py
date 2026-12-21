@@ -13,14 +13,14 @@ def make_dos_coff():
     header = struct.pack("<HHIIIHH", 0x014C, 1, 0, 0, 0, 28, 0x0002)
     optional = bytes(28)
     section = struct.pack("<8sIIIIIIHHI", b".text", 4, 0x1000, 4, 88, 0, 0, 0, 0, 0x20)
-    return bytes(stub) + header + optional + section + b"\\x90\\x90\\xc3\\x90"
+    return bytes(stub) + header + optional + section + b"\x90\x90\xc3\x90"
 
 
 def make_pe():
     data = bytearray(128)
     data[:2] = b"MZ"
     struct.pack_into("<I", data, 0x3C, 64)
-    data[64:68] = b"PE\\0\\0"
+    data[64:68] = b"PE\0\0"
     struct.pack_into("<H", data, 68, 0x014C)
     return bytes(data)
 
