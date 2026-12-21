@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import urllib.request
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -77,25 +78,32 @@ def download_drive_file(file_id, destination, expected_size, max_bytes=1_000_000
         f"https://drive.google.com/uc?export=download&id={file_id}",
     ]
     last_error = "no download attempt"
-    for url in urls:
-        try:
-            request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-            written = 0
-            with urllib.request.urlopen(request, timeout=180) as response, Path(destination).open("wb") as out:
-                while True:
-                    chunk = response.read(1 << 20)
-                    if not chunk:
-                        break
-                    written += len(chunk)
-                    if written > max_bytes:
-                        raise ValueError("download exceeded maximum archive size")
-                    out.write(chunk)
-            if written != expected_size:
-                raise ValueError(f"download size mismatch: expected {expected_size}, received {written}")
-            return written
-        except Exception as exc:
-            last_error = f"{type(exc).__name__}: {exc}"
-            Path(destination).unlink(missing_ok=True)
+    for attempt in range(3):
+        for url in urls:
+            try:
+                request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+                written = 0
+                with urllib.request.urlopen(request, timeout=300) as response, Path(destination).open("wb") as out:
+                    while True:
+                        chunk = response.read(1 << 20)
+                        if not chunk:
+                            break
+                        written += len(chunk)
+                        if written > max_bytes:
+                            raise ValueError("download exceeded maximum archive size")
+                        out.write(chunk)
+                if written != expected_size:
+                    raise ValueError(f"download size mismatch: expected {expected_size}, received {written}")
+                with Path(destination).open("rb") as stream:
+                    prefix = stream.read(256).lstrip().lower()
+                if prefix.startswith((b"<!doctype html", b"<html", b"\\xef\\xbb\\xbf<html")):
+                    raise ValueError("Drive returned an HTML confirmation/error page")
+                return written
+            except Exception as exc:
+                last_error = f"{type(exc).__name__}: {exc}"
+                Path(destination).unlink(missing_ok=True)
+        if attempt < 2:
+            time.sleep(2 ** attempt)
     raise RuntimeError(last_error)
 
 
@@ -134,6 +142,13 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
                     if p.is_file() and p.suffix.lower() in EXECUTABLE_SUFFIXES]
     if not shutil.which(seven_zip):
         raise RuntimeError("7-Zip executable not found: " + seven_zip)
+    listing = subprocess.run([seven_zip, "l", "-slt", str(archive)],
+                             capture_output=True, text=True, timeout=180, check=False)
+    if listing.returncode:
+        raise RuntimeError("7-Zip listing failed: " + listing.stderr[-2000:])
+    sizes = [int(value) for value in re.findall(r"^Size = (\\d+)$", listing.stdout, re.MULTILINE)]
+    if len(sizes) > max_members or sum(sizes) > 2_000_000_000:
+        raise ValueError("archive member count or uncompressed size exceeds safety limit")
     command = [seven_zip, "x", "-y", f"-o{destination}", str(archive),
                "*.exe", "*.dll", "*.com", "*.bin", "*.elf", "*.so", "*.dylib", "*.coff", "*.obj"]
     result = subprocess.run(command, capture_output=True, text=True, timeout=900, check=False)
