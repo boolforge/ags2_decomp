@@ -14,8 +14,12 @@ import urllib.request
 import zipfile
 from pathlib import Path, PurePosixPath
 
-from tools.harvest_unpack import unpack_one
-from tools.binary_formats import detect_binary_format
+try:
+    from tools.harvest_unpack import unpack_one
+    from tools.binary_formats import detect_binary_format
+except ModuleNotFoundError:
+    from harvest_unpack import unpack_one
+    from binary_formats import detect_binary_format
 
 EXECUTABLE_SUFFIXES = {".exe", ".dll", ".com", ".bin", ".elf", ".so", ".dylib", ".coff", ".obj"}
 ACI_RE = re.compile(rb"ACI version\s+([0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,4})", re.IGNORECASE)
