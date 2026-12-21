@@ -29,8 +29,8 @@ class GameArchiveHarvestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "manifest.tsv"
             path.write_text(
-                "path\\tsize_bytes\\tdrive_file_id\\tformat\\taliases\\n"
-                "games/old.zip\\t1234\\tfile-id\\t.zip\\t\\n",
+                "path\tsize_bytes\tdrive_file_id\tformat\taliases\n"
+                "games/old.zip\t1234\tfile-id\t.zip\t\n",
                 encoding="utf-8")
             rows = read_manifest(path)
             self.assertEqual(rows[0]["suffix"], ".zip")
