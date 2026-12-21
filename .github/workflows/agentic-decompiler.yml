@@ -30,7 +30,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: agentic-decompiler-${{ github.ref }}-${{ github.event.inputs.version || 'matrix' }}
+  group: agentic-decompiler-${{ inputs.run_mode || 'standalone' }}-${{ github.ref }}-${{ inputs.version || github.event.inputs.version || 'matrix' }}
   cancel-in-progress: false
 jobs:
   prepare:
