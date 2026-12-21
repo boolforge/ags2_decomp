@@ -9,6 +9,8 @@ on:
     paths:
       - "tools/game_archive_inventory.py"
       - "tools/drive_crawl.py"
+      - "research/drive_inventory_full.txt"
+      - "research/game_archive_inventory.tsv"
       - ".github/workflows/game-archive-inventory.yml"
 
 permissions:
@@ -33,8 +35,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/game_archive_inventory.py \
-            --folder-id 1er1tBqO1fCV1A5UVi0NnuP2TexqipX8V \
-            --depth 6 --output work/game-archive-inventory.json
+            --snapshot research/drive_inventory_full.txt \
+            --output work/game-archive-inventory.json
       - name: Preserve inventory even when crawl is partial
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
