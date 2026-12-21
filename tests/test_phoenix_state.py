@@ -54,6 +54,23 @@ class PhoenixLedgerTests(unittest.TestCase):
         self.assertEqual(phoenix.finish(self.path, "a", second["lease_token"], False, "again", self.now), "dead")
         self.assertIsNone(phoenix.claim(self.path, "worker", self.now + dt.timedelta(hours=1)))
 
+    def test_expired_worker_cannot_finish_before_reclaim(self):
+        self.add()
+        first = phoenix.claim(self.path, "worker-1", self.now)
+        expired = self.now + dt.timedelta(seconds=61)
+        with self.assertRaises(PermissionError):
+            phoenix.finish(self.path, "a", first["lease_token"], True, now=expired)
+        # Reaping schedules backoff; the old token remains invalid even before
+        # another worker has acquired a replacement lease.
+        self.assertIsNone(phoenix.claim(self.path, "worker-2", expired))
+        second = phoenix.claim(self.path, "worker-2", self.now + dt.timedelta(seconds=76))
+        self.assertIsNotNone(second)
+        with self.assertRaises(PermissionError):
+            phoenix.finish(self.path, "a", first["lease_token"], True,
+                           now=self.now + dt.timedelta(seconds=76))
+        self.assertEqual(phoenix.finish(self.path, "a", second["lease_token"], True,
+                                        now=self.now + dt.timedelta(seconds=76)), "succeeded")
+
     def test_duplicate_success_is_idempotent(self):
         self.add()
         item = phoenix.claim(self.path, "worker", self.now)
