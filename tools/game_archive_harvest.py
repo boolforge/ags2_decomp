@@ -239,6 +239,22 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
                                 })
                             else:
                                 item["unpack_error"] = f"{type(exc).__name__}: {exc}"
+                    else:
+                        binary_format = detect_binary_format(executable)
+                        build = pre250_version(raw)
+                        if build and binary_format in {"elf", "mach-o", "coff"}:
+                            key = item["sha256"]
+                            staged = binaries / f"{key}{executable.suffix.lower()}"
+                            shutil.copy2(executable, staged)
+                            item["build"] = build
+                            item["format"] = binary_format
+                            inputs.append({
+                                "key": key[:24], "version": build,
+                                "path": f"binaries/{staged.name}", "sha256": key,
+                                "size": staged.stat().st_size, "kind": binary_format,
+                                "archive_path": record["path"], "archive_id": record["drive_file_id"],
+                                "member": item["member"], "executable_sha256": item["sha256"],
+                            })
                     archive_row["executables"].append(item)
                 archive_row["status"] = "ok"
         except Exception as exc:
