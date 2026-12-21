@@ -63,3 +63,9 @@ Notes:
 
 These binaries are original AGS engine builds recovered from publicly archived games; they are
 committed here because the owner's decision is that this fork stays public with them.
+
+
+## Expected but not yet recovered binary variants
+
+The repository also tracks 26 exact-hash binary inputs across 19 build directories that were measured in the prior `/workspace/bin` collection but are not present in this Git tree. Their manifests are under the corresponding `recovered/<build>/missing-binaries.json` paths. This is separate from the 56 game-shipped executables already recovered above; manifest-only directories do not count as recovered binaries. See `research/pre250_missing_binary_manifest.md` for the exact hashes, file variants and recovery sources.
+
