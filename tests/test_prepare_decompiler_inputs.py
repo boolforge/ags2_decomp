@@ -70,6 +70,21 @@ class PrepareNativeInputsTests(unittest.TestCase):
         self.assertEqual(pe[0]["source_path"], "ags206/orig/acwin.exe")
         self.assertTrue((self.output / pe[0]["path"]).is_file())
 
+    def test_native_ne_is_preserved_without_dos_coff_unpacking(self):
+        data = bytearray(128)
+        data[:2] = b"MZ"
+        struct.pack_into("<I", data, 0x3C, 64)
+        data[64:68] = b"NE\\0\\0"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            (root / "ags206/orig").mkdir(parents=True)
+            (root / "ags206/orig/acwin.exe").write_bytes(data)
+            out = Path(tmp) / "out"
+            self.assertEqual(target.main(["--repo-root", str(root), "--output", str(out)]), 0)
+            manifest = json.loads((out / "inputs.json").read_text())
+            self.assertEqual(manifest["inputs"][0]["format"], "ne")
+            self.assertEqual(manifest["inputs"][0]["analysis_lane"], "native-ne")
+
     def test_unknown_executable_is_quarantined_and_fails_closed(self):
         (self.root / "recovered/2.14.118/broken.exe").write_bytes(b"not-an-image")
         self.assertEqual(self.run_prepare(), 2)
