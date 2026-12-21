@@ -13,9 +13,17 @@ catalog does not contain their contents.
 | **Total** | **26** |
 
 The 19 build-specific directories under `recovered/` each contain a
-`missing-binaries.json` manifest. Those manifests are intentionally not
-binary placeholders. A build is not marked recovered until the real file
-matches its expected SHA-256.
+`missing-binaries.json` manifest. These are missing *binary variants* for
+known build IDs, not 19 missing release versions; several of those builds
+already exist in source trees or in another executable form. The manifests
+are intentionally not binary placeholders. A file is not marked recovered
+until its real bytes match the expected SHA-256.
+
+Separate release-level gaps are tracked under `research/missing_versions/`.
+That set currently contains 13 manifests: 9 not found in the available
+collection and 4 for AGS 2.13 (base plus SR-1..SR-3), confirmed absent in the
+documented archive.org sweep. Do not conflate these release gaps with the 26
+missing binary variants.
 
 ## Exact records
 
