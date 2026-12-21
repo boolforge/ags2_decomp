@@ -50,6 +50,25 @@ class GameArchiveInventoryTests(unittest.TestCase):
             self.assertEqual(errors, [])
             self.assertEqual(folders, 0)
 
+
+    def test_committed_game_corpus_manifest_is_complete_and_matches_drive_snapshot(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        rows, errors, _ = collect_snapshot(root / "research/drive_inventory_full.txt")
+        self.assertEqual(errors, [])
+        self.assertEqual(len(rows), 3867)
+        self.assertEqual(sum(row["size_bytes"] for row in rows), 57590157399)
+        expected = {(row["path"], row["size_bytes"], row["drive_file_id"], row["suffix"])
+                    for row in rows}
+        manifest = (root / "research/game_archive_inventory.tsv").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(manifest[0], "path\\tsize_bytes\\tdrive_file_id\\tformat\\taliases")
+        actual = set()
+        for line in manifest[1:]:
+            path, size, file_id, suffix, aliases = line.split("\\t")
+            actual.add((path, int(size), file_id, suffix))
+        self.assertEqual(actual, expected)
+        self.assertEqual(len(actual), 3867)
+
     def test_reports_crawl_errors_and_malformed_items(self):
         tree = [
             {"kind": "error", "title": "ERROR HTTP 429", "id": "bad"},
