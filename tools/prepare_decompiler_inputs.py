@@ -11,6 +11,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from tools.binary_formats import detect_binary_format
+
 
 def digest(path: Path) -> str:
     h = hashlib.sha256()
@@ -83,7 +85,30 @@ def stage_inputs(root: Path, output: Path):
     return staged, binaries, coff
 
 
-def audit_unpack_report(report, staged_executables, coff_root: Path):
+def promote_native_records(report, output_root: Path, binaries_root: Path):
+    native = quarantined = 0
+    for row in report.get("records", []):
+        if row.get("status") != "quarantined":
+            continue
+        source = Path(row.get("source_path", "")).resolve()
+        binary_format = detect_binary_format(source) if source.is_file() else "unknown"
+        if binary_format in {"pe", "ne", "le", "lx", "mz", "elf", "mach-o", "coff"}:
+            if binaries_root.resolve() not in source.parents:
+                raise ValueError("native binary source escapes staged binaries directory")
+            row["status"] = "native_analyzable"
+            row["format"] = binary_format
+            row["binary_path"] = source.relative_to(output_root.resolve()).as_posix()
+            row["binary_sha256"] = digest(source)
+            row["binary_size"] = source.stat().st_size
+            native += 1
+        else:
+            quarantined += 1
+    report["native_analyzable"] = native
+    report["quarantined"] = quarantined
+    return native
+
+
+def audit_unpack_report(report, staged_executables, coff_root: Path, output_root=None, binaries_root=None):
     records = report.get("records")
     if not isinstance(records, list):
         raise ValueError("unpack report has no records array")
@@ -95,7 +120,7 @@ def audit_unpack_report(report, staged_executables, coff_root: Path):
         missing = sorted(expected - set(observed))
         extra = sorted(set(observed) - expected)
         raise ValueError(f"unpack report coverage mismatch: missing={missing}, extra={extra}")
-    validated = quarantined = 0
+    validated = quarantined = native = 0
     for row in records:
         status = row.get("status")
         if status == "coff_validated":
@@ -108,6 +133,19 @@ def audit_unpack_report(report, staged_executables, coff_root: Path):
             if digest(artifact) != row.get("coff_sha256"):
                 raise ValueError(f"validated COFF hash mismatch: {relative}")
             validated += 1
+        elif status == "native_analyzable":
+            if output_root is None or binaries_root is None:
+                raise ValueError("native binary audit requires output and binaries roots")
+            relative = row.get("binary_path")
+            artifact = (Path(output_root) / str(relative)).resolve()
+            if (not relative or Path(binaries_root).resolve() not in artifact.parents
+                    or not artifact.is_file()):
+                raise ValueError("native binary artifact missing or escapes staged binaries")
+            if detect_binary_format(artifact) != row.get("format"):
+                raise ValueError("native binary format changed after staging")
+            if digest(artifact) != row.get("binary_sha256"):
+                raise ValueError("native binary hash mismatch")
+            native += 1
         elif status == "quarantined":
             quarantined += 1
             raise ValueError("unsupported/quarantined executable blocks complete decompiler coverage: "
@@ -117,7 +155,8 @@ def audit_unpack_report(report, staged_executables, coff_root: Path):
             raise ValueError(f"unknown unpack status {status!r}")
     if report.get("files") != len(records):
         raise ValueError("unpack report files count does not match records")
-    if report.get("validated") != validated or report.get("quarantined") != quarantined:
+    if (report.get("validated") != validated or report.get("quarantined") != quarantined
+            or report.get("native_analyzable", 0) != native):
         raise ValueError("unpack report summary counters do not match records")
     return validated
 
@@ -147,7 +186,8 @@ def main(argv=None):
             raise SystemExit("unpacker produced no report: " + result.stderr[-2000:])
         unpack_report = json.loads(report_path.read_text(encoding="utf-8"))
         try:
-            audit_unpack_report(unpack_report, executable_paths, coff)
+            promote_native_records(unpack_report, output, binaries)
+            audit_unpack_report(unpack_report, executable_paths, coff, output, binaries)
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
 
@@ -174,8 +214,28 @@ def main(argv=None):
         else:
             seen[file_hash] = row["key"]
             rows.append(row)
+    for record in unpack_report.get("records", []):
+        if record.get("status") != "native_analyzable":
+            continue
+        path = (output / record["binary_path"]).resolve()
+        file_hash = record["binary_sha256"]
+        version = path.parent.name
+        row = {
+            "key": version + "-" + file_hash[:12],
+            "version": version,
+            "path": path.relative_to(output).as_posix(),
+            "sha256": file_hash,
+            "size": path.stat().st_size,
+            "kind": record["format"],
+        }
+        if file_hash in seen:
+            row["duplicate_of"] = seen[file_hash]
+            aliases.append(row)
+        else:
+            seen[file_hash] = row["key"]
+            rows.append(row)
     if not rows:
-        raise SystemExit("no normalized i386 COFF inputs were produced")
+        raise SystemExit("no validated COFF or directly analyzable native inputs were produced")
 
     inventory = {
         "schema": 2,
@@ -184,7 +244,9 @@ def main(argv=None):
         "original_coff_inputs": sum(x["kind"] == "repository-coff" for x in staged),
         "unpacked_validated": unpack_report["validated"],
         "unpacked_quarantined": unpack_report["quarantined"],
-        "unique_coff_inputs": len(rows),
+        "unpacked_native_analyzable": unpack_report.get("native_analyzable", 0),
+        "unique_coff_inputs": sum(row["kind"] == "coff" for row in rows),
+        "unique_native_inputs": sum(row["kind"] != "coff" for row in rows),
         "duplicate_aliases": aliases,
         "inputs": rows,
         "provenance": staged,
