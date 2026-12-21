@@ -77,11 +77,18 @@ def rizin(binary,out,timeout):
  if not rz or not rb: return {"status":"unavailable","reason":"rizin/rz-bin missing"}
  d=out/"rizin"
  d.mkdir(parents=True,exist_ok=True)
+ deadline=time.monotonic()+(timeout*3)
+ def bounded_run(argv):
+  remaining=deadline-time.monotonic()
+  if remaining<=0:
+   return {"argv":argv,"returncode":124,"stdout":"","stderr":"Rizin total analysis budget exhausted",
+           "elapsed_seconds":0.0,"status":"timeout"}
+  return run(argv,min(timeout,max(1,int(remaining))))
  steps=[]
  for label,args in [("info",[rb,"-Ij",str(binary)]),("sections",[rb,"-Sj",str(binary)]),
                     ("symbols",[rb,"-sj",str(binary)]),("strings",[rb,"-zj",str(binary)]),
                     ("relocations",[rb,"-Rj",str(binary)])]:
-  result=run(args,timeout)
+  result=bounded_run(args)
   if result["status"]=="ok":
    try:
     parsed=json.loads(result["stdout"])
@@ -96,7 +103,7 @@ def rizin(binary,out,timeout):
   dump(d/(label+".json"),result)
   steps.append({"name":label,"status":result["status"],"returncode":result["returncode"],
                 "parse_error":result.get("parse_error")})
- analysis=run([rz,"-q","-c","aaa","-c","aflj","-c","q",str(binary)],timeout)
+ analysis=bounded_run([rz,"-q","-c","aaa","-c","aflj","-c","q",str(binary)])
  funcs=[]
  if analysis["status"]=="ok":
   try:
@@ -117,7 +124,7 @@ def rizin(binary,out,timeout):
  dis.mkdir(exist_ok=True)
  for i,fn in enumerate(funcs):
   off=fn["offset"]
-  result=run([rz,"-A","-q","-c",f"pdfj @ {off:#x}","-c","q",str(binary)],timeout)
+  result=bounded_run([rz,"-A","-q","-c",f"pdfj @ {off:#x}","-c","q",str(binary)])
   name=str(fn.get("name") or f"sub_{off:x}")
   safe="".join(c if c.isalnum() or c in "_-." else "_" for c in name)[:80]
   parsed=None
