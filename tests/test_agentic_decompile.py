@@ -107,7 +107,7 @@ class GhidraExportContractTests(unittest.TestCase):
         }) + "\n", encoding="utf-8")
         (root / "xrefs.jsonl").write_text("", encoding="utf-8")
         (root / "summary.txt").write_text(
-            f"functions={summary_count}\npseudocode_nonempty={summary_count}\n",
+            f"functions={summary_count}\nfunctions_total={summary_count}\npseudocode_nonempty={summary_count}\ninstructions=1\ncancelled=false\n",
             encoding="utf-8",
         )
 
