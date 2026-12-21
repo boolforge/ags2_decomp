@@ -194,6 +194,17 @@ def render_markdown(data):
               "|---|---|---|---:|"]
     for r in data["platform_sources"]:
         lines.append(f"| {r['version_directory']} | {r['platform']} | {r['source_root']} | {r['source_files']} |")
+    if data.get("measured_catalog"):
+        catalog = data["measured_catalog"]
+        lines += ["", "## Measured binary catalog reconciliation", "",
+            f"- Catalog source records: **{catalog['expected_source_records']}**",
+            f"- Exact SHA-256 matches in repository: **{catalog['source_records_present']}**",
+            f"- Source records missing from repository: **{catalog['source_records_missing']}**",
+            f"- Missing pre-2.50 source records: **{catalog['pre250_source_records_missing']}**", "",
+            "| Build | Release | File | Source group | Container | SHA-256 |",
+            "|---|---|---|---|---|---|"]
+        for row in catalog["missing_source_records"]:
+            lines.append(f"| {row['build']} | {row['release']} | {row['file']} | {row['group']} | {row['container']} | {row['sha256']} |")
     if data["unclassified"]:
         lines += ["", "## Unclassified inputs (must be investigated)", ""]
         lines.extend(f"- {p}" for p in data["unclassified"])
