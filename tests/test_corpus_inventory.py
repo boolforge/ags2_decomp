@@ -10,7 +10,7 @@ def make_pe(machine=0x014C):
     data = bytearray(128)
     data[:2] = b"MZ"
     struct.pack_into("<I", data, 0x3C, 64)
-    data[64:68] = b"PE\\0\\0"
+    data[64:68] = b"PE\0\0"
     struct.pack_into("<H", data, 68, machine)
     return bytes(data)
 
@@ -37,7 +37,7 @@ class BinaryFormatTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             elf = root / "engine.so"
-            elf.write_bytes(b"\\x7fELF" + bytes(12) + struct.pack("<H", 3) + bytes(64))
+            elf.write_bytes(b"\x7fELF" + bytes(12) + struct.pack("<H", 3) + bytes(64))
             coff = root / "engine.coff"
             coff.write_bytes(struct.pack("<H", 0x014C) + bytes(126))
             self.assertEqual(target.detect_format(elf)["format"], "elf")
@@ -46,7 +46,7 @@ class BinaryFormatTests(unittest.TestCase):
     def test_com_extension_is_explicit_dos_com_lane(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "engine.com"
-            path.write_bytes(b"\\x90\\x90\\xc3")
+            path.write_bytes(b"\x90\x90\xc3")
             self.assertEqual(target.detect_format(path)["format"], "dos-com")
 
 
