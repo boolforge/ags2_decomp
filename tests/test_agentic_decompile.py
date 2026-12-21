@@ -95,5 +95,71 @@ class RizinEvidenceTests(unittest.TestCase):
             self.assertEqual(result["function_disassembly_failed_or_empty"], 1)
 
 
+class GhidraExportContractTests(unittest.TestCase):
+    def write_exports(self, root, completed=True, summary_count=1):
+        (root / "functions.jsonl").write_text(json.dumps({
+            "name": "entry", "entry": "0x1000", "decompile_completed": completed,
+            "pseudocode": "int entry(void) { return 0; }" if completed else "",
+        }) + "\n", encoding="utf-8")
+        (root / "pseudocode.c").write_text("int entry(void) { return 0; }\n", encoding="utf-8")
+        (root / "listing.jsonl").write_text(json.dumps({
+            "address": "0x1000", "bytes": "90", "mnemonic": "NOP",
+        }) + "\n", encoding="utf-8")
+        (root / "xrefs.jsonl").write_text("", encoding="utf-8")
+        (root / "summary.txt").write_text(
+            f"functions={summary_count}\npseudocode_nonempty={summary_count}\n",
+            encoding="utf-8",
+        )
+
+    def test_complete_function_and_instruction_evidence_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_exports(root)
+            result = target.validate_ghidra_exports(root)
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["function_count"], 1)
+        self.assertEqual(result["instruction_count"], 1)
+
+    def test_incomplete_pseudocode_fails_even_when_files_exist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_exports(root, completed=False)
+            result = target.validate_ghidra_exports(root)
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("lack complete pseudocode", result["reason"])
+
+    def test_summary_count_mismatch_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_exports(root, summary_count=2)
+            result = target.validate_ghidra_exports(root)
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("count disagrees", result["reason"])
+
+
+class AngrCompletenessTests(unittest.TestCase):
+    def test_partial_function_decompilation_is_not_success(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            binary = root / "input.exe"
+            binary.write_bytes(b"MZ" + bytes(126))
+            def fake_run(argv, timeout):
+                output = Path(argv[-1])
+                output.write_text(json.dumps({
+                    "status": "ok", "functions": [
+                        {"address": 4096, "name": "good", "size": 4, "blocks": 1,
+                         "pseudocode": "int good(void) { return 0; }", "decompiler_errors": []},
+                        {"address": 8192, "name": "bad", "size": 4, "blocks": 1,
+                         "pseudocode": "", "decompiler_errors": ["failed"]},
+                    ], "cfg_edges": [], "errors": [],
+                }), encoding="utf-8")
+                return {"status": "ok", "returncode": 0, "stdout": "", "stderr": ""}
+            with patch.object(target, "run", side_effect=fake_run):
+                result = target.angr(binary, root / "out", 10)
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["function_count"], 2)
+        self.assertEqual(result["pseudocode_failed_or_empty"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
