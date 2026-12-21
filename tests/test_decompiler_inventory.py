@@ -25,6 +25,7 @@ class PrepareInputTests(unittest.TestCase):
             self.assertEqual(len(staged), 4)
             self.assertEqual(len([x for x in staged if x["kind"].endswith("executable")]), 3)
             self.assertEqual(len([x for x in staged if x["kind"] == "repository-coff"]), 1)
+            self.assertEqual({x["version"] for x in staged if x["kind"].startswith("repository-")}, {"ags206"})
             self.assertEqual({x["source"] for x in staged}, {
                 "recovered/2.05.046/ac.exe", "recovered/2.14.118/acwin.exe",
                 "ags206/orig/acwin.exe", "ags206/orig/ac.coff"})
