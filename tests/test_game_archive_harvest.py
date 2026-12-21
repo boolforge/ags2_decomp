@@ -22,6 +22,21 @@ class GameArchiveHarvestTests(unittest.TestCase):
         self.assertIsNone(pre250_version(b"ACI version 3.00.1000"))
         self.assertIsNone(pre250_version(b"no AGS version string"))
 
+
+    def test_reads_committed_tsv_format_column_as_suffix(self):
+        import tempfile
+        from tools.game_archive_harvest import read_manifest
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "manifest.tsv"
+            path.write_text(
+                "path\\tsize_bytes\\tdrive_file_id\\tformat\\taliases\\n"
+                "games/old.zip\\t1234\\tfile-id\\t.zip\\t\\n",
+                encoding="utf-8")
+            rows = read_manifest(path)
+            self.assertEqual(rows[0]["suffix"], ".zip")
+            self.assertEqual(rows[0]["size_bytes"], 1234)
+            self.assertEqual(rows[0]["drive_file_id"], "file-id")
+
     def test_archive_member_path_traversal_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
