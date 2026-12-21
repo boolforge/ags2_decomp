@@ -26,6 +26,49 @@ def run(argv, timeout):
 
 def dump(path,obj): path.write_text(json.dumps(obj,indent=2,sort_keys=True)+"\n",encoding="utf-8")
 
+def read_jsonl(path):
+ rows=[]
+ with path.open(encoding="utf-8") as stream:
+  for number,line in enumerate(stream,1):
+   if not line.strip(): raise ValueError(f"{path.name}:{number}: blank JSONL record")
+   value=json.loads(line)
+   if not isinstance(value,dict): raise ValueError(f"{path.name}:{number}: record is not an object")
+   rows.append(value)
+ return rows
+
+def validate_ghidra_exports(directory):
+ required=("functions.jsonl","pseudocode.c","listing.jsonl","xrefs.jsonl","summary.txt")
+ missing=[name for name in required if not (directory/name).is_file() or (directory/name).stat().st_size==0]
+ if missing: raise ValueError("missing/empty required exports: "+", ".join(missing))
+ functions=read_jsonl(directory/"functions.jsonl")
+ listing=read_jsonl(directory/"listing.jsonl")
+ xrefs=read_jsonl(directory/"xrefs.jsonl")
+ if not functions: raise ValueError("Ghidra discovered zero functions")
+ entries=[row.get("entry") for row in functions]
+ if any(not isinstance(value,str) or not value for value in entries) or len(entries)!=len(set(entries)):
+  raise ValueError("Ghidra function entries are missing or duplicated")
+ empty=[row.get("entry") for row in functions
+        if row.get("decompile_completed") is not True or not str(row.get("pseudocode") or "").strip()]
+ if empty: raise ValueError(f"Ghidra pseudocode missing for {len(empty)}/{len(functions)} functions")
+ addresses=[row.get("address") for row in listing]
+ if not listing or any(not row.get("bytes") or not row.get("mnemonic") for row in listing):
+  raise ValueError("Ghidra instruction listing is empty or incomplete")
+ if len(addresses)!=len(set(addresses)):
+  raise ValueError("Ghidra instruction addresses are duplicated")
+ for row in xrefs:
+  if not row.get("from") or not row.get("to") or not row.get("type"):
+   raise ValueError("Ghidra xref record lacks source, destination or type")
+ summary={}
+ for line in (directory/"summary.txt").read_text(encoding="utf-8").splitlines():
+  if "=" in line:
+   key,value=line.split("=",1); summary[key]=value
+ if int(summary.get("functions","-1"))!=len(functions):
+  raise ValueError("Ghidra summary function count does not match JSONL")
+ if int(summary.get("pseudocode_nonempty","-1"))!=len(functions):
+  raise ValueError("Ghidra summary reports incomplete pseudocode")
+ return {"function_count":len(functions),"pseudocode_nonempty":len(functions),
+         "instruction_count":len(listing),"xref_count":len(xrefs)}
+
 def rizin(binary,out,timeout):
  rz,rb=shutil.which("rizin"),shutil.which("rz-bin")
  if not rz or not rb: return {"status":"unavailable","reason":"rizin/rz-bin missing"}
@@ -33,7 +76,11 @@ def rizin(binary,out,timeout):
  for label,args in [("info",[rb,"-Ij",str(binary)]),("sections",[rb,"-Sj",str(binary)]),
                     ("symbols",[rb,"-sj",str(binary)]),("strings",[rb,"-zj",str(binary)]),
                     ("relocations",[rb,"-Rj",str(binary)])]:
-  r=run(args,timeout); dump(d/(label+".json"),r)
+  r=run(args,timeout)
+  if r["status"]=="ok":
+   try: json.loads(r["stdout"])
+   except Exception as e: r["status"]="failed"; r["stderr"]+="\\ninvalid JSON: "+str(e)
+  dump(d/(label+".json"),r)
   steps.append({"name":label,"status":r["status"],"returncode":r["returncode"]})
  a=run([rz,"-q","-c","aaa","-c","aflj","-c","q",str(binary)],timeout)
  dump(d/"functions-run.json",a); funcs=[]
@@ -50,7 +97,15 @@ def rizin(binary,out,timeout):
   name=str(fn.get("name") or f"sub_{off:x}")
   safe="".join(c if c.isalnum() or c in "_-." else "_" for c in name)[:80]
   (dis/f"{i:05d}_{off:x}_{safe}.json").write_text(r["stdout"],encoding="utf-8")
-  if r["status"]=="ok" and r["stdout"].strip(): good+=1
+  if r["status"]=="ok":
+   try:
+    decoded=json.loads(r["stdout"])
+    if not isinstance(decoded,dict) or not isinstance(decoded.get("ops"),list) or not decoded["ops"]:
+     raise ValueError("pdfj result has no non-empty ops array")
+    good+=1
+   except Exception as e:
+    bad+=1
+    r["stderr"]+="\\ninvalid function disassembly JSON: "+str(e)
   else: bad+=1
  core_ok = a["status"]=="ok" and len(funcs)>0 and good==len(funcs) and bad==0
  metadata_ok = all(x["status"]=="ok" for x in steps if x["name"] in ("info","sections","symbols","strings","relocations"))
@@ -97,7 +152,7 @@ open(output,"w",encoding="utf-8").write(json.dumps(result,indent=2)+"\n")
    for row in rows: f.write(json.dumps(row,sort_keys=True)+"\n")
   data["function_count"]=len(rows); data["pseudocode_nonempty"]=sum(bool(x.get("pseudocode","").strip()) for x in rows)
   data["pseudocode_failed_or_empty"]=len(rows)-data["pseudocode_nonempty"]
-  if not rows or not data["pseudocode_nonempty"]: data["status"]="unsupported_or_failed"
+  if not rows or data["pseudocode_nonempty"] != len(rows): data["status"]="unsupported_or_failed"
   dump(d/"analysis.json",data); return data
  except Exception as e: return {"status":"failed","reason":str(e)}
 
@@ -122,11 +177,18 @@ def main():
  g=run(cmd,a.timeout+300); dump(gd/"runner.json",g)
  required_exports=("functions.jsonl","pseudocode.c","listing.jsonl","xrefs.jsonl","summary.txt")
  exports_present=sorted(x.name for x in gd.iterdir())
- exports_ok=all((gd/name).is_file() and (gd/name).stat().st_size>0 for name in required_exports)
+ try:
+  ghidra_metrics=validate_ghidra_exports(gd)
+  exports_ok=True
+  ghidra_error=""
+ except Exception as e:
+  ghidra_metrics={}
+  exports_ok=False
+  ghidra_error=str(e)
  manifest["engines"]["ghidra"]={"status":"ok" if g["status"]=="ok" and exports_ok else "failed",
   "returncode":g["returncode"],"elapsed_seconds":g["elapsed_seconds"],
   "stderr_tail":g["stderr"][-3000:],"exports_present":exports_present,
-  "required_exports_ok":exports_ok}
+  "required_exports_ok":exports_ok,"validation_error":ghidra_error,**ghidra_metrics}
  manifest["engines"]["rizin"]=rizin(binary,out,a.timeout)
  manifest["engines"]["angr"]=angr(binary,out,a.timeout)
  manifest["tools"]={}
