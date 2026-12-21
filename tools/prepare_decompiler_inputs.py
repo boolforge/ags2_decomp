@@ -1,80 +1,189 @@
 #!/usr/bin/env python3
-"""Stage every integrated AGS executable/COFF as immutable decompiler input."""
+"""Stage and audit every recovered AGS executable and original COFF input."""
 from __future__ import annotations
-import argparse, hashlib, json, shutil, subprocess, sys
+
+import argparse
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
-def digest(p):
- h=hashlib.sha256()
- with p.open("rb") as f:
-  for b in iter(lambda:f.read(1<<20),b""): h.update(b)
- return h.hexdigest()
 
-def main():
- ap=argparse.ArgumentParser()
- ap.add_argument("--repo-root",type=Path,default=Path.cwd())
- ap.add_argument("--output",type=Path,required=True)
- ap.add_argument("--upx",default="upx")
- a=ap.parse_args()
- root=a.repo_root.resolve(); out=a.output.resolve()
- bins=out/"binaries"; coff=out/"coff"
- shutil.rmtree(out,ignore_errors=True); bins.mkdir(parents=True); coff.mkdir()
- staged=[]
- # Preserve original executable bytes and path provenance; no input is modified.
- for base in (root/"recovered",):
-  if base.exists():
-   for src in sorted(base.rglob("*")):
-    if src.is_file() and src.suffix.lower()==".exe":
-     version=src.parent.name
-     dst=bins/version/src.name; dst.parent.mkdir(parents=True,exist_ok=True)
-     shutil.copy2(src,dst); staged.append({"version":version,"source":str(src.relative_to(root)),"staged":str(dst.relative_to(out)),"kind":"recovered-executable"})
- # Include executable originals stored alongside each engine version.
- for orig in sorted(root.glob("ags*/orig")):
-  version=orig.parent.name
-  for src in sorted(orig.iterdir()):
-   if src.is_file() and src.suffix.lower()==".exe":
-    dst=bins/version/src.name; dst.parent.mkdir(parents=True,exist_ok=True)
-    shutil.copy2(src,dst); staged.append({"version":version,"source":str(src.relative_to(root)),"staged":str(dst.relative_to(out)),"kind":"repository-executable"})
-  src=orig/"ac.coff"
-  if src.is_file():
-   dst=coff/version/"repository-orig.coff"; dst.parent.mkdir(parents=True,exist_ok=True)
-   shutil.copy2(src,dst); staged.append({"version":version,"source":str(src.relative_to(root)),"staged":str(dst.relative_to(out)),"kind":"repository-coff"})
- if not staged: raise SystemExit("no integrated AGS executable or COFF inputs found")
- exe_count=sum(x["kind"].endswith("executable") for x in staged)
- unpack_report=None
- if exe_count:
-  cmd=[sys.executable,str(root/"tools"/"harvest_unpack.py"),"--bin-dir",str(bins),
-       "--output",str(coff),"--upx",a.upx]
-  p=subprocess.run(cmd,capture_output=True,text=True,timeout=3600,check=False)
-  (out/"unpack.stdout.txt").write_text(p.stdout,encoding="utf-8")
-  (out/"unpack.stderr.txt").write_text(p.stderr,encoding="utf-8")
-  report=coff/"unpack_report.json"
-  if not report.is_file(): raise SystemExit("unpacker produced no report: "+p.stderr[-2000:])
-  unpack_report=json.loads(report.read_text(encoding="utf-8"))
- # Enumerate validated COFFs and content-deduplicate without losing provenance.
- rows=[]; seen={}; aliases=[]
- for path in sorted(coff.rglob("*.coff")):
-  if not path.is_file(): continue
-  rel=path.relative_to(out).as_posix()
-  data=path.read_bytes()
-  if len(data)<64 or data[:2]!=b"\x4c\x01":
-   continue
-  h=digest(path); version=path.parent.name
-  row={"key":version+"-"+h[:12],"version":version,"path":rel,"sha256":h,
-       "size":len(data),"kind":"coff"}
-  if h in seen:
-   row["duplicate_of"]=seen[h]
-   aliases.append(row)
-   continue
-  seen[h]=row["key"]; rows.append(row)
- if not rows: raise SystemExit("no normalized i386 COFF inputs were produced")
- inventory={"schema":1,"staged_inputs":len(staged),"executable_inputs":exe_count,
-  "unpacked_validated":(unpack_report or {}).get("validated",0),
-  "unpacked_quarantined":(unpack_report or {}).get("quarantined",0),
-  "unique_coff_inputs":len(rows),"inputs":rows,"duplicate_aliases":aliases,"provenance":staged}
- (out/"inputs.json").write_text(json.dumps(inventory,indent=2)+"\n",encoding="utf-8")
- print(json.dumps({"unique_coff_inputs":len(rows),"unpacked_quarantined":inventory["unpacked_quarantined"]}))
- # A bad executable is quarantined, but a valid set still proceeds. The inventory
- # carries all quarantines; the watchdog must not silently label them recovered.
- return 0
-if __name__=="__main__": raise SystemExit(main())
+def digest(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def stage_inputs(root: Path, output: Path):
+    binaries = output / "binaries"
+    coff = output / "coff"
+    binaries.mkdir(parents=True)
+    coff.mkdir()
+    staged = []
+
+    sources = []
+    recovered = root / "recovered"
+    if recovered.exists():
+        sources.extend((p, "recovered-executable") for p in sorted(recovered.rglob("*"))
+                       if p.is_file() and p.suffix.lower() == ".exe")
+    for original_dir in sorted(root.glob("ags*/orig")):
+        sources.extend((p, "repository-executable") for p in sorted(original_dir.iterdir())
+                       if p.is_file() and p.suffix.lower() == ".exe")
+        original_coff = original_dir / "ac.coff"
+        if original_coff.is_file():
+            sources.append((original_coff, "repository-coff"))
+
+    seen_sources = set()
+    for source, kind in sources:
+        rel_source = source.relative_to(root).as_posix()
+        if rel_source in seen_sources:
+            raise ValueError(f"duplicate source path: {rel_source}")
+        seen_sources.add(rel_source)
+        version = source.parent.name
+        if kind == "repository-coff":
+            destination = coff / version / "repository-orig.coff"
+        else:
+            destination = binaries / version / source.name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if destination.exists():
+            raise ValueError(f"staging collision: {destination.relative_to(output)}")
+        shutil.copy2(source, destination)
+        staged.append({
+            "version": version,
+            "source": rel_source,
+            "staged": destination.relative_to(output).as_posix(),
+            "kind": kind,
+            "size": source.stat().st_size,
+            "sha256": digest(source),
+        })
+    if not staged:
+        raise ValueError("no integrated AGS executable or COFF inputs found")
+    return staged, binaries, coff
+
+
+def audit_unpack_report(report, staged_executables, coff_root: Path):
+    records = report.get("records")
+    if not isinstance(records, list):
+        raise ValueError("unpack report has no records array")
+    expected = {str(p.resolve()) for p in staged_executables}
+    observed = [str(Path(row.get("source_path", "")).resolve()) for row in records]
+    if len(observed) != len(set(observed)):
+        raise ValueError("unpack report contains duplicate source records")
+    if set(observed) != expected:
+        missing = sorted(expected - set(observed))
+        extra = sorted(set(observed) - expected)
+        raise ValueError(f"unpack report coverage mismatch: missing={missing}, extra={extra}")
+    validated = quarantined = 0
+    for row in records:
+        status = row.get("status")
+        if status == "coff_validated":
+            relative = row.get("coff_path")
+            if not relative:
+                raise ValueError("validated executable has no coff_path")
+            artifact = (coff_root / relative).resolve()
+            if coff_root.resolve() not in artifact.parents or not artifact.is_file():
+                raise ValueError(f"validated COFF artifact missing or escapes output: {relative}")
+            if digest(artifact) != row.get("coff_sha256"):
+                raise ValueError(f"validated COFF hash mismatch: {relative}")
+            validated += 1
+        elif status == "quarantined":
+            quarantined += 1
+            raise ValueError("unsupported/quarantined executable blocks complete decompiler coverage: "
+                             + row.get("source_path", "<unknown>") + ": "
+                             + row.get("error", "unspecified error"))
+        else:
+            raise ValueError(f"unknown unpack status {status!r}")
+    if report.get("files") != len(records):
+        raise ValueError("unpack report files count does not match records")
+    if report.get("validated") != validated or report.get("quarantined") != quarantined:
+        raise ValueError("unpack report summary counters do not match records")
+    return validated
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo-root", type=Path, default=Path.cwd())
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--upx", default="upx")
+    args = parser.parse_args(argv)
+    root, output = args.repo_root.resolve(), args.output.resolve()
+    shutil.rmtree(output, ignore_errors=True)
+    output.mkdir(parents=True)
+    staged, binaries, coff = stage_inputs(root, output)
+    executable_paths = [output / row["staged"] for row in staged
+                        if row["kind"].endswith("executable")]
+    unpack_report = {"files": 0, "validated": 0, "quarantined": 0, "records": []}
+    if executable_paths:
+        command = [sys.executable, str(root / "tools" / "harvest_unpack.py"),
+                   "--bin-dir", str(binaries), "--output", str(coff), "--upx", args.upx]
+        result = subprocess.run(command, capture_output=True, text=True,
+                                timeout=3600, check=False)
+        (output / "unpack.stdout.txt").write_text(result.stdout, encoding="utf-8")
+        (output / "unpack.stderr.txt").write_text(result.stderr, encoding="utf-8")
+        report_path = coff / "unpack_report.json"
+        if not report_path.is_file():
+            raise SystemExit("unpacker produced no report: " + result.stderr[-2000:])
+        unpack_report = json.loads(report_path.read_text(encoding="utf-8"))
+        try:
+            audit_unpack_report(unpack_report, executable_paths, coff)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
+
+    rows, seen, aliases = [], {}, []
+    for path in sorted(coff.rglob("*.coff")):
+        if not path.is_file():
+            continue
+        data = path.read_bytes()
+        if len(data) < 64 or data[:2] != b"\\x4c\\x01":
+            raise SystemExit(f"COFF candidate failed i386/header/size validation: {path}")
+        file_hash = digest(path)
+        version = path.parent.name
+        row = {
+            "key": version + "-" + file_hash[:12],
+            "version": version,
+            "path": path.relative_to(output).as_posix(),
+            "sha256": file_hash,
+            "size": len(data),
+            "kind": "coff",
+        }
+        if file_hash in seen:
+            row["duplicate_of"] = seen[file_hash]
+            aliases.append(row)
+        else:
+            seen[file_hash] = row["key"]
+            rows.append(row)
+    if not rows:
+        raise SystemExit("no normalized i386 COFF inputs were produced")
+
+    inventory = {
+        "schema": 2,
+        "staged_inputs": len(staged),
+        "executable_inputs": len(executable_paths),
+        "original_coff_inputs": sum(x["kind"] == "repository-coff" for x in staged),
+        "unpacked_validated": unpack_report["validated"],
+        "unpacked_quarantined": unpack_report["quarantined"],
+        "unique_coff_inputs": len(rows),
+        "duplicate_aliases": aliases,
+        "inputs": rows,
+        "provenance": staged,
+        "unpack_report": unpack_report,
+    }
+    (output / "inputs.json").write_text(json.dumps(inventory, indent=2) + "\\n",
+                                        encoding="utf-8")
+    print(json.dumps({
+        "staged_inputs": len(staged),
+        "executable_inputs": len(executable_paths),
+        "unpacked_validated": unpack_report["validated"],
+        "unique_coff_inputs": len(rows),
+        "duplicate_aliases": len(aliases),
+    }, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
