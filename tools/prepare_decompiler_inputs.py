@@ -17,6 +17,9 @@ except ModuleNotFoundError:
     from binary_formats import detect_binary_format
 
 
+BINARY_SUFFIXES = {".exe", ".dll", ".com", ".bin", ".elf", ".so", ".dylib", ".coff", ".obj"}
+
+
 def digest(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as stream:
@@ -45,12 +48,12 @@ def stage_inputs(root: Path, output: Path):
     recovered = root / "recovered"
     if recovered.exists():
         sources.extend((p, "recovered-executable") for p in sorted(recovered.rglob("*"))
-                       if p.is_file() and p.suffix.lower() == ".exe" and is_pre250_directory(p.parent.name))
+                       if p.is_file() and p.suffix.lower() in BINARY_SUFFIXES and is_pre250_directory(p.parent.name))
     for original_dir in sorted(root.glob("ags*/orig")):
         if not is_pre250_directory(original_dir.parent.name):
             continue
         sources.extend((p, "repository-executable") for p in sorted(original_dir.iterdir())
-                       if p.is_file() and p.suffix.lower() == ".exe")
+                       if p.is_file() and p.suffix.lower() in BINARY_SUFFIXES)
         original_coff = original_dir / "ac.coff"
         if original_coff.is_file():
             sources.append((original_coff, "repository-coff"))
