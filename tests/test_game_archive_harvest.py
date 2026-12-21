@@ -37,6 +37,56 @@ class GameArchiveHarvestTests(unittest.TestCase):
             self.assertEqual(rows[0]["size_bytes"], 1234)
             self.assertEqual(rows[0]["drive_file_id"], "file-id")
 
+
+    def test_zip_extracts_only_executable_members_and_rejects_zip_slip(self):
+        import zipfile
+        from tools.game_archive_harvest import extract_executables
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "good.zip"
+            with zipfile.ZipFile(archive, "w") as package:
+                package.writestr("game/game.exe", b"MZfixture")
+                package.writestr("game/data.dta", b"game-data")
+            found = extract_executables(archive, ".zip", root / "out")
+            self.assertEqual(len(found), 1)
+            self.assertEqual(found[0].relative_to(root / "out").as_posix(), "game/game.exe")
+            bad = root / "bad.zip"
+            with zipfile.ZipFile(bad, "w") as package:
+                package.writestr("../escape.exe", b"MZ")
+            with self.assertRaisesRegex(ValueError, "escapes"):
+                extract_executables(bad, ".zip", root / "bad-out")
+
+    def test_batch_preserves_pre250_binary_and_archive_provenance(self):
+        import hashlib
+        from unittest.mock import patch
+        from tools.game_archive_harvest import process_batch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            raw = b"MZ\0" + b"ACI version 2.50.395" + b"\0" * 32
+            record = {"drive_file_id": "archive-id", "path": "games/test.zip",
+                      "size_bytes": 100, "suffix": ".zip"}
+
+            def fake_extract(archive, suffix, destination, **kwargs):
+                destination = Path(destination)
+                destination.mkdir(parents=True, exist_ok=True)
+                exe = destination / "game.exe"
+                exe.write_bytes(raw)
+                return [exe]
+
+            def fake_unpack(source, destination, upx):
+                destination.write_bytes(b"\x4c\x01" + b"\0" * 62)
+                return {"status": "ok"}
+
+            with patch("tools.game_archive_harvest.download_drive_file", return_value=100), \\
+                 patch("tools.game_archive_harvest.extract_executables", side_effect=fake_extract), \\
+                 patch("tools.game_archive_harvest.unpack_one", side_effect=fake_unpack):
+                result = process_batch([record], 0, 1, root / "out")
+            self.assertEqual(result["archives_failed"], 0)
+            self.assertEqual(result["pre250_unique_coff_inputs"], 1)
+            self.assertEqual(result["inputs"][0]["version"], "2.50.395")
+            self.assertEqual(result["inputs"][0]["archive_id"], "archive-id")
+            self.assertTrue((root / "out" / result["inputs"][0]["path"]).is_file())
+
     def test_archive_member_path_traversal_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
