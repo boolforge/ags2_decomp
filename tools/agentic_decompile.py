@@ -38,7 +38,9 @@ def read_jsonl(path):
 
 def validate_ghidra_exports(directory):
  required=("functions.jsonl","pseudocode.c","listing.jsonl","xrefs.jsonl","summary.txt")
- missing=[name for name in required if not (directory/name).is_file() or (directory/name).stat().st_size==0]
+ missing=[name for name in required if not (directory/name).is_file()]
+ empty=[name for name in required if name!="xrefs.jsonl" and (directory/name).is_file() and (directory/name).stat().st_size==0]
+ missing.extend(empty)
  if missing: raise ValueError("missing/empty required exports: "+", ".join(missing))
  functions=read_jsonl(directory/"functions.jsonl")
  listing=read_jsonl(directory/"listing.jsonl")
