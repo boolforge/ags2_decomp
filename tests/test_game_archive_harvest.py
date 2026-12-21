@@ -83,7 +83,7 @@ class GameArchiveHarvestTests(unittest.TestCase):
             ):
                 result = process_batch([record], 0, 1, root / "out")
             self.assertEqual(result["archives_failed"], 0)
-            self.assertEqual(result["pre250_unique_coff_inputs"], 1)
+            self.assertEqual(result["pre250_unique_inputs"], 1)
             self.assertEqual(result["inputs"][0]["version"], "2.50.395")
             self.assertEqual(result["inputs"][0]["archive_id"], "archive-id")
             self.assertTrue((root / "out" / result["inputs"][0]["path"]).is_file())
@@ -114,7 +114,7 @@ class GameArchiveHarvestTests(unittest.TestCase):
             ):
                 result = process_batch([record], 0, 1, root / "out")
             self.assertEqual(result["archives_failed"], 0)
-            self.assertEqual(result["pre250_unique_coff_inputs"], 1)
+            self.assertEqual(result["pre250_unique_inputs"], 1)
             self.assertEqual(result["inputs"][0]["kind"], "ne")
             self.assertEqual(result["inputs"][0]["version"], "2.14.118")
 
