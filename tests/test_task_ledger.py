@@ -50,9 +50,10 @@ class LedgerTests(unittest.TestCase):
 
     def test_stale_lease_cannot_mutate_reclaimed_task(self):
         task_id = self.ledger.enqueue({"work": 1})
-        with patch("tools.task_ledger.time.time", return_value=1000):
+        base = __import__("time").time() + 10
+        with patch("tools.task_ledger.time.time", return_value=base):
             old = self.ledger.claim("old-worker", lease_seconds=5)
-        with patch("tools.task_ledger.time.time", return_value=1006):
+        with patch("tools.task_ledger.time.time", return_value=base + 6):
             new = self.ledger.claim("new-worker", lease_seconds=30)
             self.assertEqual(new["task_id"], task_id)
             self.assertNotEqual(old["lease_token"], new["lease_token"])
@@ -67,9 +68,10 @@ class LedgerTests(unittest.TestCase):
 
     def test_expired_last_attempt_becomes_dead(self):
         task_id = self.ledger.enqueue({"work": 2}, max_attempts=1)
-        with patch("tools.task_ledger.time.time", return_value=1000):
+        base = __import__("time").time() + 10
+        with patch("tools.task_ledger.time.time", return_value=base):
             self.ledger.claim("worker", lease_seconds=5)
-        with patch("tools.task_ledger.time.time", return_value=1006):
+        with patch("tools.task_ledger.time.time", return_value=base + 6):
             self.assertIsNone(self.ledger.claim("other"))
         self.assertEqual(self.ledger.get(task_id)["status"], "dead")
 
