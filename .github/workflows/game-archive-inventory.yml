@@ -2,8 +2,6 @@ name: AGS game archive inventory
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "11 3 * * *"
   push:
     branches: [main]
     paths:
