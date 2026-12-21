@@ -65,17 +65,29 @@ jobs:
             exit 0
           fi
 
-          CHECKS="$(gh api "repos/$REPOSITORY/commits/$EXPECTED_SHA/check-runs?per_page=100")"
-          REQUIRED_CHECKS="$(jq --arg sha "$EXPECTED_SHA" '[.check_runs[] | select(.name == "required" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | length' <<<"$CHECKS")"
-          OPENQODEX_CHECKS="$(jq --arg sha "$EXPECTED_SHA" '[.check_runs[] | select(.name == "OpenQodex independent scanners" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | length' <<<"$CHECKS")"
           NEEDS_DECOMPILER=false
-          if grep -Eq '^\.github/workflows/agentic-decompiler\.yml$|^tools/(agentic_decompile|prepare_decompiler_inputs|task_ledger)\.py$|^tools/ghidra_scripts/|^tests/test_(agentic_decompile|task_ledger)\.py$|^ags[^/]*/orig/|^recovered/' <<<"$CHANGED_FILES"; then
+          if grep -Eq '^\\.github/workflows/agentic-decompiler\\.yml$|^tools/(agentic_decompile|prepare_decompiler_inputs|task_ledger)\\.py$|^tools/ghidra_scripts/|^tests/test_(agentic_decompile|task_ledger)\\.py$|^ags[^/]*/orig/|^recovered/' <<<"$CHANGED_FILES"; then
             NEEDS_DECOMPILER=true
           fi
-          DECOMPILER_CHECKS=1
-          if [[ "$NEEDS_DECOMPILER" == "true" ]]; then
-            DECOMPILER_CHECKS="$(jq --arg sha "$EXPECTED_SHA" '[.check_runs[] | select(.name == "decompiler-required" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | length' <<<"$CHECKS")"
-          fi
+          REQUIRED_CHECKS=0
+          OPENQODEX_CHECKS=0
+          DECOMPILER_CHECKS=0
+          # GitHub's checks API can briefly lag workflow_run completion. Retry
+          # exact-SHA lookup rather than silently abandoning an eligible merge.
+          for attempt in {1..10}; do
+            CHECKS="$(gh api "repos/$REPOSITORY/commits/$EXPECTED_SHA/check-runs?per_page=100")"
+            REQUIRED_CHECKS="$(jq --arg sha "$EXPECTED_SHA" '[.check_runs[] | select(.name == "required" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | length' <<<"$CHECKS")"
+            OPENQODEX_CHECKS="$(jq --arg sha "$EXPECTED_SHA" '[.check_runs[] | select(.name == "OpenQodex independent scanners" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | length' <<<"$CHECKS")"
+            DECOMPILER_CHECKS=1
+            if [[ "$NEEDS_DECOMPILER" == "true" ]]; then
+              DECOMPILER_CHECKS="$(jq --arg sha "$EXPECTED_SHA" '[.check_runs[] | select(.name == "decompiler-required" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | length' <<<"$CHECKS")"
+            fi
+            if [[ "$REQUIRED_CHECKS" == "1" && "$OPENQODEX_CHECKS" == "1" && "$DECOMPILER_CHECKS" == "1" ]]; then
+              break
+            fi
+            echo "Waiting for exact-SHA checks (attempt $attempt/10): required=$REQUIRED_CHECKS openqodex=$OPENQODEX_CHECKS decompiler=$DECOMPILER_CHECKS."
+            sleep 5
+          done
           if [[ "$REQUIRED_CHECKS" != "1" || "$OPENQODEX_CHECKS" != "1" || "$DECOMPILER_CHECKS" != "1" ]]; then
             echo "Refusing to merge: required=$REQUIRED_CHECKS openqodex=$OPENQODEX_CHECKS decompiler=$DECOMPILER_CHECKS (required for relevant changes) on $EXPECTED_SHA."
             exit 0
