@@ -25,7 +25,7 @@ class WorkerLaneExitContractTests(unittest.TestCase):
         fake_python.write_text(
             "#!/usr/bin/env bash\n"
             "for arg in \"$@\"; do\n"
-            "  case \"$arg\" in */sweep_worker.py) exit \"\${FAKE_SWEEP_EXIT:-0}\";; esac\n"
+            "  case \"$arg\" in */sweep_worker.py) exit \"${FAKE_SWEEP_EXIT:-0}\";; esac\n"
             "done\nexit 0\n",
             encoding="utf-8",
         )
