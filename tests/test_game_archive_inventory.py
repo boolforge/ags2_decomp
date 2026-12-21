@@ -1,6 +1,6 @@
 import unittest
 
-from tools.game_archive_inventory import collect
+from tools.game_archive_inventory import collect, collect_snapshot
 
 
 class GameArchiveInventoryTests(unittest.TestCase):
