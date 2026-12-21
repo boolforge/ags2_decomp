@@ -81,7 +81,7 @@ def main(argv=None):
         "errors": errors,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     lines = ["# AGS game archive candidate inventory", "",
              f"- Source Drive folder ID: {args.folder_id}",
              f"- Folders crawled: {folders}",
@@ -94,7 +94,7 @@ def main(argv=None):
     if errors:
         lines += ["", "## Crawl errors", ""]
         lines.extend(f"- {e['path']}: {e['error']}" for e in errors)
-    args.output.with_suffix(".md").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    args.output.with_suffix(".md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(json.dumps({"folders": folders, "archives": len(records), "errors": len(errors)}))
     return 0 if records and not errors else 1
 
