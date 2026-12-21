@@ -60,9 +60,9 @@ def collect_snapshot(path):
     records = {}
     errors = []
     for number, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
-        if not line.startswith("FILE\\t"):
+        if not line.startswith("FILE\t"):
             continue
-        fields = line.split("\\t")
+        fields = line.split("\t")
         if len(fields) != 4:
             errors.append({"line": number, "error": "malformed FILE row"})
             continue
@@ -125,7 +125,7 @@ def main(argv=None):
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     lines = ["# AGS game archive candidate inventory", "",
-             f"- Source Drive folder ID: {args.folder_id}",
+             f"- Source: {source_id}",
              f"- Folders crawled: {folders}",
              f"- Unique archive candidates: {len(records)}",
              f"- Crawl errors: {len(errors)}", "",
