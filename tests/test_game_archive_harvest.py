@@ -77,7 +77,7 @@ class GameArchiveHarvestTests(unittest.TestCase):
                 return {"status": "ok"}
 
             with (
-                patch("tools.game_archive_harvest.download_drive_file", return_value=100),
+                patch("tools.game_archive_harvest.download_drive_file", side_effect=fake_download),
                 patch("tools.game_archive_harvest.extract_executables", side_effect=fake_extract),
                 patch("tools.game_archive_harvest.unpack_one", side_effect=fake_unpack),
             ):
@@ -108,7 +108,7 @@ class GameArchiveHarvestTests(unittest.TestCase):
                 exe.write_bytes(raw)
                 return [exe]
             with (
-                patch("tools.game_archive_harvest.download_drive_file", return_value=100),
+                patch("tools.game_archive_harvest.download_drive_file", side_effect=fake_download),
                 patch("tools.game_archive_harvest.extract_executables", side_effect=fake_extract),
                 patch("tools.game_archive_harvest.unpack_one", side_effect=ValueError("no COFF")),
             ):
@@ -134,7 +134,7 @@ class GameArchiveHarvestTests(unittest.TestCase):
                 exe.write_bytes(raw)
                 return [exe]
             with (
-                patch("tools.game_archive_harvest.download_drive_file", return_value=100),
+                patch("tools.game_archive_harvest.download_drive_file", side_effect=fake_download),
                 patch("tools.game_archive_harvest.extract_executables", side_effect=fake_extract),
             ):
                 result = process_batch([record], 0, 1, root / "out")
