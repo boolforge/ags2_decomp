@@ -1,0 +1,179 @@
+name: AGS game archive batch harvest
+
+on:
+  workflow_dispatch:
+    inputs:
+      offset:
+        description: Starting row in research/game_archive_inventory.tsv
+        required: false
+        default: "0"
+        type: string
+      limit:
+        description: Number of archives to process (1..100)
+        required: false
+        default: "50"
+        type: string
+  schedule:
+    - cron: "11 4 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ags-game-archive-harvest
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    outputs:
+      inputs: ${{ steps.matrix.outputs.inputs }}
+      input_count: ${{ steps.matrix.outputs.input_count }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install archive and unpacking tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends 7zip innoextract upx-ucl
+      - name: Select deterministic daily archive batch
+        id: batch
+        env:
+          REQUESTED_OFFSET: ${{ github.event.inputs.offset }}
+          REQUESTED_LIMIT: ${{ github.event.inputs.limit || '50' }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          LIMIT="$REQUESTED_LIMIT"
+          if [[ -z "$REQUESTED_OFFSET" ]]; then
+            TOTAL="$(($(wc -l < research/game_archive_inventory.tsv)-1))"
+            OFFSET="$(( ((RUN_NUMBER-1)*LIMIT) % TOTAL ))"
+          else
+            OFFSET="$REQUESTED_OFFSET"
+          fi
+          echo "offset=$OFFSET" >> "$GITHUB_OUTPUT"
+          echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
+      - name: Download archives and recover pre-2.50 executable candidates
+        run: |
+          set -euo pipefail
+          python3 tools/game_archive_harvest.py \
+            --manifest research/game_archive_inventory.tsv \
+            --offset "${{ steps.batch.outputs.offset }}" \
+            --limit "${{ steps.batch.outputs.limit }}" \
+            --output work/game-batch
+      - id: matrix
+        name: Build matrix from unique recovered pre-2.50 COFF inputs
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+          rows=json.loads(Path("work/game-batch/inputs.json").read_text())
+          print("inputs="+json.dumps(rows,separators=(",",":")))
+          print("input_count="+str(len(rows)))
+          PY
+      - name: Preserve archive provenance and normalized binaries
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-game-batch-${{ github.run_id }}
+          path: work/game-batch/
+          if-no-files-found: warn
+          retention-days: 30
+
+  analyze:
+    if: needs.prepare.outputs.input_count != '0'
+    needs: prepare
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        input: ${{ fromJSON(needs.prepare.outputs.inputs) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ags-game-batch-${{ github.run_id }}
+          path: work/game-batch
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Install Rizin pinned static release
+        env:
+          RIZIN_URL: https://github.com/rizinorg/rizin/releases/download/v0.9.1/rizin-v0.9.1-static-x86_64.tar.xz
+          RIZIN_SHA256: 9102249a9f0b6319c5334a2e5cf8d9cc3f2035e1d3def027c41f6a90f647e8cf
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-pip python3-venv unzip xz-utils
+          curl --fail --location --retry 5 --retry-all-errors "$RIZIN_URL" -o /tmp/rizin.tar.xz
+          echo "$RIZIN_SHA256  /tmp/rizin.tar.xz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/rizin"
+          tar -xJf /tmp/rizin.tar.xz -C "$RUNNER_TEMP/rizin"
+          RIZIN_BIN="$(find "$RUNNER_TEMP/rizin" -type f -name rizin -executable | head -n1)"
+          test -n "$RIZIN_BIN"
+          dirname "$RIZIN_BIN" >> "$GITHUB_PATH"
+          find "$RUNNER_TEMP/rizin" -type f -name rz-bin -executable -printf '%h\\n' | head -n1 >> "$GITHUB_PATH"
+      - name: Install independent angr analysis engine
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/angr-venv"
+          "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147"
+          echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
+      - name: Install pinned Ghidra 12.2
+        env:
+          GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
+          GHIDRA_SHA256: 2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 5 --retry-all-errors "$GHIDRA_URL" -o /tmp/ghidra.zip
+          echo "$GHIDRA_SHA256  /tmp/ghidra.zip" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/ghidra"
+          unzip -q /tmp/ghidra.zip -d "$RUNNER_TEMP/ghidra"
+          echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
+      - name: Analyze recovered game executable with all engines
+        env:
+          INPUT_PATH: ${{ matrix.input.path }}
+          INPUT_VERSION: ${{ matrix.input.version }}
+          INPUT_KEY: ${{ matrix.input.key }}
+        run: |
+          set -euo pipefail
+          python3 tools/agentic_decompile.py \
+            --version "$INPUT_VERSION" \
+            --binary "work/game-batch/$INPUT_PATH" \
+            --ghidra "$GHIDRA_HOME" \
+            --out "work/game-decompiler/$INPUT_KEY"
+      - name: Preserve decompiler evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-game-decompiler-${{ matrix.input.key }}-${{ github.run_id }}
+          path: work/game-decompiler/${{ matrix.input.key }}/
+          if-no-files-found: warn
+          retention-days: 30
+
+  required:
+    if: always()
+    needs: [prepare, analyze]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail closed on any archive or decompiler error
+        env:
+          PREPARE: ${{ needs.prepare.result }}
+          ANALYZE: ${{ needs.analyze.result }}
+          INPUT_COUNT: ${{ needs.prepare.outputs.input_count }}
+        run: |
+          set -euo pipefail
+          test "$PREPARE" = success
+          if [[ "$INPUT_COUNT" == "0" ]]; then
+            test "$ANALYZE" = skipped
+          else
+            test "$ANALYZE" = success
+          fi
