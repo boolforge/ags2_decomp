@@ -17,7 +17,7 @@ from pathlib import Path, PurePosixPath
 from tools.harvest_unpack import unpack_one
 
 EXECUTABLE_SUFFIXES = {".exe", ".dll", ".com", ".bin", ".elf", ".so", ".dylib", ".coff", ".obj"}
-ACI_RE = re.compile(rb"ACI version\\s+([0-9]{1,2}\\.[0-9]{1,2}\\.[0-9]{1,4})", re.IGNORECASE)
+ACI_RE = re.compile(rb"ACI version\s+([0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,4})", re.IGNORECASE)
 USER_AGENT = "Mozilla/5.0 (compatible; AGS-Archive-Harvester/1.0)"
 
 
@@ -31,7 +31,7 @@ def sha256(path):
 
 def read_manifest(path):
     with Path(path).open(encoding="utf-8", newline="") as stream:
-        rows = list(csv.DictReader(stream, delimiter="\\t"))
+        rows = list(csv.DictReader(stream, delimiter="\t"))
     for row in rows:
         row["size_bytes"] = int(row["size_bytes"])
     return rows
@@ -53,7 +53,7 @@ def pre250_version(data):
 
 
 def safe_member(root, member):
-    name = str(member).replace("\\\\", "/")
+    name = str(member).replace("\\", "/")
     path = PurePosixPath(name)
     if path.is_absolute() or any(part in ("..", "") for part in path.parts):
         raise ValueError("archive member path escapes extraction root: " + name)
@@ -102,6 +102,8 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
             members = package.infolist()
             if len(members) > max_members:
                 raise ValueError("archive member count exceeds safety limit")
+            if sum(info.file_size for info in members) > 2_000_000_000:
+                raise ValueError("archive uncompressed size exceeds safety limit")
             for info in members:
                 if info.is_dir():
                     continue
@@ -118,6 +120,12 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
                     raise ValueError("extracted member size mismatch: " + info.filename)
                 found.append(target)
         return found
+    if suffix == ".exe" and shutil.which("innoextract"):
+        result = subprocess.run(["innoextract", "-d", str(destination), str(archive)],
+                                capture_output=True, text=True, timeout=600, check=False)
+        if result.returncode == 0:
+            return [p for p in sorted(destination.rglob("*"))
+                    if p.is_file() and p.suffix.lower() in EXECUTABLE_SUFFIXES]
     if not shutil.which(seven_zip):
         raise RuntimeError("7-Zip executable not found: " + seven_zip)
     command = [seven_zip, "x", "-y", f"-o{destination}", str(archive),
@@ -169,7 +177,7 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
                         "size": len(raw),
                         "sha256": hashlib.sha256(raw).hexdigest(),
                         "format": ("MZ" if raw[:2] == b"MZ" else
-                                   "ELF" if raw[:4] == b"\\x7fELF" else "other"),
+                                   "ELF" if raw[:4] == b"\x7fELF" else "other"),
                     }
                     if raw[:2] == b"MZ":
                         normalized = root / f"normalized-{member_index}.coff"
@@ -219,8 +227,8 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
         "inputs": sorted(unique.values(), key=lambda row: (row["version"], row["sha256"])),
     }
     output.mkdir(parents=True, exist_ok=True)
-    (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
-    (output / "inputs.json").write_text(json.dumps(manifest["inputs"], indent=2) + "\\n", encoding="utf-8")
+    (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (output / "inputs.json").write_text(json.dumps(manifest["inputs"], indent=2) + "\n", encoding="utf-8")
     return manifest
 
 
