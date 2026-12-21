@@ -159,6 +159,12 @@ else
       elif ! git commit -m "worker($LANE): sweep + externals + drafts for $VERSION" >/dev/null; then
         record_failure "could not commit worker evidence"
       elif [ -n "${GITHUB_TOKEN:-}" ]; then
+        if git ls-remote --exit-code https://github.com/boolforge/ags2_decomp.git "refs/heads/worker/$LANE" >/dev/null 2>&1; then
+          if ! git fetch https://github.com/boolforge/ags2_decomp.git "worker/$LANE" >/dev/null 2>&1 ||
+             ! git merge FETCH_HEAD --no-edit >/dev/null 2>&1; then
+            record_failure "could not reconcile remote worker branch"
+          fi
+        fi
         if git -c credential.helper='!f() { echo username=x-access-token; echo password=$GITHUB_TOKEN; }; f' \
           push https://github.com/boolforge/ags2_decomp.git "HEAD:refs/heads/worker/$LANE" >/dev/null; then
           log "pushed worker/$LANE"
