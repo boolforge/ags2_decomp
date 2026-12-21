@@ -2,9 +2,9 @@ name: agentic-decompiler
 on:
   push:
     branches: [main]
-    paths: ["ags*/orig/**", "recovered/**", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", ".github/workflows/agentic-decompiler.yml"]
+    paths: ["ags*/orig/**", "recovered/**", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/decompiler_matrix.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", ".github/workflows/agentic-decompiler.yml"]
   pull_request:
-    paths: ["ags*/orig/**", "recovered/**", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/task_ledger.py", "tools/ghidra_scripts/**", "tests/test_agentic_decompile.py", "tests/test_task_ledger.py", ".github/workflows/agentic-decompiler.yml"]
+    paths: ["ags*/orig/**", "recovered/**", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/task_ledger.py", "tools/ghidra_scripts/**", "tests/test_agentic_decompile.py", "tests/test_task_ledger.py", "tests/test_decompiler_inventory.py", "tools/decompiler_matrix.py", ".github/workflows/agentic-decompiler.yml"]
   schedule:
     - cron: "41 2 * * 1"
   workflow_dispatch:
@@ -48,19 +48,10 @@ jobs:
           REQUESTED_VERSION: ${{ github.event.inputs.version }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os
-          from pathlib import Path
-          data=json.loads(Path("work/decompiler-inputs/inputs.json").read_text())
-          rows=data["inputs"]
-          requested=os.environ.get("REQUESTED_VERSION","").strip()
-          if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
-              rows=[r for r in rows if r["version"] == "ags206"]
-              if not rows: raise SystemExit("PR smoke test requires the integrated ags206 COFF fixture")
-          elif requested:
-              rows=[r for r in rows if r["version"]==requested]
-              if not rows: raise SystemExit(f"no validated COFF inputs for {requested}")
-          if not rows: raise SystemExit("no validated COFF inputs")
-          print("inputs="+json.dumps(rows,separators=(",",":")))
+          python3 tools/decompiler_matrix.py \\
+            --manifest work/decompiler-inputs/inputs.json \\
+            --event "$GITHUB_EVENT_NAME" \\
+            --requested "$REQUESTED_VERSION" >> "$GITHUB_OUTPUT"
           PY
       - name: Preserve source binaries, unpacking evidence and input manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -76,7 +67,7 @@ jobs:
     needs: prepare
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 6
       matrix:
         input: ${{ fromJSON(needs.prepare.outputs.inputs) }}
     runs-on: ubuntu-latest
