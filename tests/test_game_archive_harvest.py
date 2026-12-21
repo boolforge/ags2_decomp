@@ -57,7 +57,6 @@ class GameArchiveHarvestTests(unittest.TestCase):
                 extract_executables(bad, ".zip", root / "bad-out")
 
     def test_batch_preserves_pre250_binary_and_archive_provenance(self):
-        import hashlib
         from unittest.mock import patch
         from tools.game_archive_harvest import process_batch
         with tempfile.TemporaryDirectory() as tmp:
@@ -77,9 +76,11 @@ class GameArchiveHarvestTests(unittest.TestCase):
                 destination.write_bytes(b"\x4c\x01" + b"\0" * 62)
                 return {"status": "ok"}
 
-            with patch("tools.game_archive_harvest.download_drive_file", return_value=100), \\
-                 patch("tools.game_archive_harvest.extract_executables", side_effect=fake_extract), \\
-                 patch("tools.game_archive_harvest.unpack_one", side_effect=fake_unpack):
+            with (
+                patch("tools.game_archive_harvest.download_drive_file", return_value=100),
+                patch("tools.game_archive_harvest.extract_executables", side_effect=fake_extract),
+                patch("tools.game_archive_harvest.unpack_one", side_effect=fake_unpack),
+            ):
                 result = process_batch([record], 0, 1, root / "out")
             self.assertEqual(result["archives_failed"], 0)
             self.assertEqual(result["pre250_unique_coff_inputs"], 1)
