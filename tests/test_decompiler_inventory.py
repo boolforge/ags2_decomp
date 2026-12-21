@@ -56,6 +56,27 @@ class PrepareInputTests(unittest.TestCase):
             self.assertEqual({row["source"] for row in staged}, {
                 "recovered/2.50.395/ac.exe", "ags250/orig/acwin.exe"})
 
+
+    def test_promotes_recognized_ne_binary_to_native_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            binaries = root / "binaries"
+            binary = binaries / "ags206" / "ACWIN.EXE"
+            binary.parent.mkdir(parents=True)
+            data = bytearray(128)
+            data[:2] = b"MZ"
+            data[0x3C:0x40] = (64).to_bytes(4, "little")
+            data[64:68] = b"NE\0\0"
+            binary.write_bytes(data)
+            report = {"files": 1, "validated": 0, "quarantined": 1,
+                      "records": [{"source_path": str(binary), "status": "quarantined",
+                                   "error": "no structurally plausible i386 COFF header"}]}
+            self.assertEqual(prepare.promote_native_records(report, root, binaries), 1)
+            self.assertEqual(report["records"][0]["status"], "native_analyzable")
+            self.assertEqual(report["records"][0]["format"], "ne")
+            self.assertEqual(prepare.audit_unpack_report(report, [binary], root / "coff",
+                                                         root, binaries), 0)
+
     def test_unpack_audit_rejects_missing_or_duplicate_source_records(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
