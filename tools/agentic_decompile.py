@@ -172,6 +172,8 @@ open(output,"w",encoding="utf-8").write(json.dumps(result,indent=2)+"\n")
   data["function_count"]=len(rows); data["pseudocode_nonempty"]=sum(bool(x.get("pseudocode","").strip()) for x in rows)
   data["pseudocode_failed_or_empty"]=len(rows)-data["pseudocode_nonempty"]
   if not rows or not data["pseudocode_nonempty"]: data["status"]="unsupported_or_failed"
+  elif data["pseudocode_failed_or_empty"] or any(x.get("decompiler_errors") for x in rows):
+   data["status"]="partial"
   dump(d/"analysis.json",data); return data
  except Exception as e: return {"status":"failed","reason":str(e)}
 
@@ -209,7 +211,11 @@ def main():
   if path:
    v=run([path,"-version" if tool=="java" else "-v"],20)
    manifest["tools"][tool]={"path":path,"version_output":(v["stdout"]+v["stderr"])[:1000]}
+ manifest["input_sha256_after"]=sha(binary)
+ manifest["input_immutable"]=manifest["input_sha256_after"]==manifest["input_sha256"]
  dump(out/"manifest.json",manifest)
- print(json.dumps({k:v.get("status") for k,v in manifest["engines"].items()},sort_keys=True))
- return 0 if all(manifest["engines"][k].get("status")=="ok" for k in ("ghidra","rizin","angr")) else 2
+ print(json.dumps({"engines":{k:v.get("status") for k,v in manifest["engines"].items()},
+                   "input_immutable":manifest["input_immutable"]},sort_keys=True))
+ return 0 if manifest["input_immutable"] and all(
+  manifest["engines"][k].get("status")=="ok" for k in ("ghidra","rizin","angr")) else 2
 if __name__=="__main__": raise SystemExit(main())
