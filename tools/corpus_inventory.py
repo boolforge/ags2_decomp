@@ -93,11 +93,12 @@ def inventory(root):
     for version_dir in version_dirs:
         for src_dir in sorted(p for p in version_dir.rglob("src") if p.is_dir()):
             if src_dir == version_dir / "src": continue
-            platform = src_dir.parent.name.lower()
-            if platform in PORT_NAMES:
+            for port_dir in sorted(p for p in src_dir.iterdir() if p.is_dir()
+                                   and p.name.lower() in PORT_NAMES):
+                platform = port_dir.name.lower()
                 ports.append({"version_directory":version_dir.name, "platform":platform,
-                    "source_root":src_dir.relative_to(root).as_posix(),
-                    "source_files":sum(1 for p in files_under(src_dir)
+                    "source_root":port_dir.relative_to(root).as_posix(),
+                    "source_files":sum(1 for p in files_under(port_dir)
                         if p.suffix.lower() in {".c",".cc",".cpp",".h",".hpp",".s",".asm"})})
 
     versions = []
