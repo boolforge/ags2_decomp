@@ -102,6 +102,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Generate strict all-version and all-format corpus inventory
+        run: |
+          set -euo pipefail
+          python3 tools/corpus_inventory.py --json work/corpus/inventory.json --markdown work/corpus/coverage.md --fail-on-unclassified
+      - name: Publish version, binary and port coverage evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-corpus-inventory-${{ github.run_id }}
+          path: work/corpus/
+          if-no-files-found: error
+          retention-days: 90
       - name: Validate measured report data
         run: python3 tools/status_report.py --check-data-only
       - name: Guard the recorded 2.06 exact-match baseline
