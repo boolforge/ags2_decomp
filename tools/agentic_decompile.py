@@ -61,6 +61,12 @@ def validate_ghidra_exports(directory):
    raise ValueError("summary function count disagrees with functions.jsonl")
   if int(summary.get("pseudocode_nonempty","-1")) != len(functions):
    raise ValueError("summary pseudocode count disagrees with function evidence")
+  if int(summary.get("functions_total","-1")) != len(functions):
+   raise ValueError("Ghidra cancelled or skipped functions")
+  if int(summary.get("instructions","-1")) != len(listing):
+   raise ValueError("summary instruction count disagrees with listing evidence")
+  if summary.get("cancelled") != "false":
+   raise ValueError("Ghidra analysis was cancelled")
   return {"status":"ok","function_count":len(functions),
           "instruction_count":len(listing),"xref_count":len(xrefs)}
  except Exception as exc:
