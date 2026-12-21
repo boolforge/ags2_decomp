@@ -72,15 +72,15 @@ jobs:
           compression-level: 9
 
   analyze:
-    if: needs.prepare.outputs.inputs != '[]' && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')
+    if: needs.prepare.outputs.shards != '[]' && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')
     needs: prepare
     strategy:
       fail-fast: false
       max-parallel: 8
       matrix:
-        input: ${{ fromJSON(needs.prepare.outputs.inputs) }}
+        shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -129,26 +129,20 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ghidra"
           unzip -q /tmp/ghidra.zip -d "$RUNNER_TEMP/ghidra"
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
-      - name: Analyze immutable native-format input with all engines
+      - name: Run every input in this shard through all engines
         env:
-          INPUT_PATH: ${{ matrix.input.path }}
-          INPUT_VERSION: ${{ matrix.input.version }}
-          INPUT_KEY: ${{ matrix.input.key }}
-          ANALYSIS_TIMEOUT: ${{ github.event.inputs.timeout || '1800' }}
+          SHARD_JSON: ${{ toJSON(matrix.shard.inputs) }}
+          ANALYSIS_TIMEOUT: ${{ github.event.inputs.timeout || '600' }}
         run: |
           set -euo pipefail
-          python3 tools/agentic_decompile.py \
-            --version "$INPUT_VERSION" \
-            --binary "work/decompiler-inputs/$INPUT_PATH" \
-            --ghidra "$GHIDRA_HOME" \
-            --out "work/decompiler/$INPUT_KEY" \
-            --timeout "$ANALYSIS_TIMEOUT"
+          printf '%s' "$SHARD_JSON" > work/shard-inputs.json
+          python3 tools/run_decompiler_shard.py --inputs-json work/shard-inputs.json --input-root work/decompiler-inputs --output-root work/decompiler --ghidra "$GHIDRA_HOME" --timeout "$ANALYSIS_TIMEOUT"
       - name: Preserve all decompiler outputs, logs, manifests and hashes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ags-decompiler-${{ matrix.input.key }}-${{ github.run_id }}
-          path: work/decompiler/${{ matrix.input.key }}/
+          name: ags-decompiler-shard-${{ matrix.shard.id }}-${{ github.run_id }}
+          path: work/decompiler/
           if-no-files-found: warn
           retention-days: 30
           compression-level: 9
