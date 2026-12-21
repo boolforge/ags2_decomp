@@ -1,0 +1,83 @@
+import json
+import struct
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools import prepare_decompiler_inputs as target
+
+
+def make_dos_coff():
+    stub = bytearray(64)
+    stub[:2] = b"MZ"
+    header = struct.pack("<HHIIIHH", 0x014C, 1, 0, 0, 0, 28, 0x0002)
+    optional = bytes(28)
+    section = struct.pack("<8sIIIIIIHHI", b".text", 4, 0x1000, 4, 88, 0, 0, 0, 0, 0x20)
+    return bytes(stub) + header + optional + section + b"\\x90\\x90\\xc3\\x90"
+
+
+def make_pe():
+    data = bytearray(128)
+    data[:2] = b"MZ"
+    struct.pack_into("<I", data, 0x3C, 64)
+    data[64:68] = b"PE\\0\\0"
+    struct.pack_into("<H", data, 68, 0x014C)
+    return bytes(data)
+
+
+class PrepareNativeInputsTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.base = Path(self.temp.name)
+        self.root = self.base / "repo"
+        self.root.mkdir()
+        (self.root / "ags206/orig").mkdir(parents=True)
+        (self.root / "ags206/orig/ac.coff").write_bytes(
+            struct.pack("<H", 0x014C) + bytes(126))
+        (self.root / "ags206/orig/acwin.exe").write_bytes(make_pe())
+        (self.root / "recovered/2.14.118").mkdir(parents=True)
+        (self.root / "recovered/2.14.118/ac-dos.exe").write_bytes(make_dos_coff())
+        self.output = self.base / "staged"
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def run_prepare(self):
+        return target.main([
+            "--repo-root", str(self.root),
+            "--output", str(self.output),
+            "--upx", "upx",
+        ])
+
+    def test_native_pe_dos_and_original_coff_all_enter_matrix(self):
+        self.assertEqual(self.run_prepare(), 0)
+        data = json.loads((self.output / "inputs.json").read_text())
+        formats = {row["format"] for row in data["inputs"]}
+        lanes = {row["analysis_lane"] for row in data["inputs"]}
+        self.assertEqual(formats, {"pe", "coff"})
+        self.assertIn("native-pe", lanes)
+        self.assertIn("native-coff", lanes)
+        self.assertIn("dos-mz-normalized-coff", lanes)
+        self.assertEqual(data["quarantined_source_files"], 0)
+        self.assertEqual(data["staged_source_files"], 3)
+        self.assertTrue((self.output / "raw/recovered/2.14.118/ac-dos.exe").is_file())
+
+    def test_native_pe_is_not_sent_through_dos_unpacker(self):
+        self.assertEqual(self.run_prepare(), 0)
+        data = json.loads((self.output / "inputs.json").read_text())
+        pe = [row for row in data["inputs"] if row["format"] == "pe"]
+        self.assertEqual(len(pe), 1)
+        self.assertEqual(pe[0]["source_path"], "ags206/orig/acwin.exe")
+        self.assertTrue((self.output / pe[0]["path"]).is_file())
+
+    def test_unknown_executable_is_quarantined_and_fails_closed(self):
+        (self.root / "recovered/2.14.118/broken.exe").write_bytes(b"not-an-image")
+        self.assertEqual(self.run_prepare(), 2)
+        data = json.loads((self.output / "inputs.json").read_text())
+        self.assertEqual(data["quarantined_source_files"], 1)
+        self.assertEqual(data["quarantined"][0]["source_path"],
+                         "recovered/2.14.118/broken.exe")
+
+
+if __name__ == "__main__":
+    unittest.main()
