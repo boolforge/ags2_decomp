@@ -50,7 +50,8 @@ jobs:
           LIMIT="$REQUESTED_LIMIT"
           if [[ -z "$REQUESTED_OFFSET" ]]; then
             TOTAL="$(($(wc -l < research/game_archive_inventory.tsv)-1))"
-            OFFSET="$(( ((RUN_NUMBER-1)*LIMIT) % TOTAL ))"
+            BATCHES="$(( (TOTAL + LIMIT - 1) / LIMIT ))"
+            OFFSET="$(( ((RUN_NUMBER-1) % BATCHES) * LIMIT ))"
           else
             OFFSET="$REQUESTED_OFFSET"
           fi
