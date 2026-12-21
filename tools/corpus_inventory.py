@@ -32,12 +32,23 @@ def detect_format(path):
     if data.startswith(b"MZ"):
         if len(data) >= 64:
             off = struct.unpack_from("<I", data, 0x3C)[0]
-            if 0 <= off <= 4090 and data[off:off+4] == b"PE\0\0" and off+6 <= len(data):
-                machine = struct.unpack_from("<H", data, off+4)[0]
-                return {"format":"pe", "architecture":machine_name(machine),
-                        "machine":machine, "analysis_lane":"native-pe"}
-        return {"format":"dos-mz", "architecture":"x86-16-or-32",
-                "machine":None, "analysis_lane":"dos-mz"}
+            if 0 <= off <= 4090 and off + 4 <= len(data):
+                signature = data[off:off + 4]
+                if signature == b"PE\\0\\0" and off + 6 <= len(data):
+                    machine = struct.unpack_from("<H", data, off + 4)[0]
+                    return {"format": "pe", "architecture": machine_name(machine),
+                            "machine": machine, "analysis_lane": "native-pe"}
+                if signature[:2] == b"NE":
+                    return {"format": "ne", "architecture": "x86-16",
+                            "machine": None, "analysis_lane": "native-ne"}
+                if signature[:2] == b"LE":
+                    return {"format": "le", "architecture": "x86-32",
+                            "machine": None, "analysis_lane": "native-le"}
+                if signature[:2] == b"LX":
+                    return {"format": "lx", "architecture": "x86-32",
+                            "machine": None, "analysis_lane": "native-lx"}
+        return {"format": "dos-mz", "architecture": "x86-16-or-32",
+                "machine": None, "analysis_lane": "dos-mz"}
     if data.startswith(b"\x7fELF"):
         machine = struct.unpack_from("<H", data, 18)[0] if len(data) >= 20 else None
         return {"format":"elf", "architecture":machine_name(machine) if machine is not None else "unknown",
@@ -52,6 +63,14 @@ def detect_format(path):
                 "analysis_lane":"dos-com"}
     return {"format":"unknown", "architecture":"unknown", "machine":None,
             "analysis_lane":"quarantine"}
+
+
+def required_engines(binary_format):
+    if binary_format in {"pe", "elf", "coff"}:
+        return ("ghidra", "rizin", "angr")
+    if binary_format in {"dos-mz", "ne", "le", "lx"}:
+        return ("ghidra",)
+    return ()
 
 def build_to_version(dirname):
     m = BUILD_DIR.fullmatch(dirname)
