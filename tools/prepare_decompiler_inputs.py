@@ -213,7 +213,7 @@ def main(argv=None):
         if len(data) < 64 or data[:2] != b"\x4c\x01":
             raise SystemExit(f"COFF candidate failed i386/header/size validation: {path}")
         file_hash = digest(path)
-        version = record["version"]
+        version = path.parent.name
         row = {
             "key": version + "-" + file_hash[:12],
             "version": version,
