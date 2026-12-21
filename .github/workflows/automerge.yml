@@ -2,7 +2,7 @@ name: Verified PR auto-merge
 
 on:
   workflow_run:
-    workflows: ["repo-ci", "independent-security-review"]
+    workflows: ["repo-ci", "independent-security-review", "agentic-decompiler"]
     types: [completed]
 
 permissions:
@@ -54,14 +54,6 @@ jobs:
             exit 0
           fi
 
-          CHECKS="$(gh api "repos/$REPOSITORY/commits/$EXPECTED_SHA/check-runs?per_page=100")"
-          REQUIRED_CHECKS="$(jq --arg sha "$EXPECTED_SHA" '[.check_runs[] | select(.name == "required" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | length' <<<"$CHECKS")"
-          OPENQODEX_CHECKS="$(jq --arg sha "$EXPECTED_SHA" '[.check_runs[] | select(.name == "OpenQodex independent scanners" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | length' <<<"$CHECKS")"
-          if [[ "$REQUIRED_CHECKS" != "1" || "$OPENQODEX_CHECKS" != "1" ]]; then
-            echo "Refusing to merge: expected exactly one successful repo-ci required check and one successful OpenQodex independent scan on $EXPECTED_SHA; found required=$REQUIRED_CHECKS openqodex=$OPENQODEX_CHECKS."
-            exit 0
-          fi
-
           CHANGED_FILES="$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
           PR="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
           if [[ "$(jq -r '.state' <<<"$PR")" != "open" ||
@@ -70,6 +62,22 @@ jobs:
                 "$(jq -r '.head.sha' <<<"$PR")" != "$EXPECTED_SHA" ||
                 "$(jq -r '.head.repo.full_name // ""' <<<"$PR")" != "$REPOSITORY" ]]; then
             echo "PR changed after CI or is not eligible; refusing to merge."
+            exit 0
+          fi
+
+          CHECKS="$(gh api "repos/$REPOSITORY/commits/$EXPECTED_SHA/check-runs?per_page=100")"
+          REQUIRED_CHECKS="$(jq --arg sha "$EXPECTED_SHA" '[.check_runs[] | select(.name == "required" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | length' <<<"$CHECKS")"
+          OPENQODEX_CHECKS="$(jq --arg sha "$EXPECTED_SHA" '[.check_runs[] | select(.name == "OpenQodex independent scanners" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | length' <<<"$CHECKS")"
+          NEEDS_DECOMPILER=false
+          if grep -Eq '^\.github/workflows/agentic-decompiler\.yml$|^tools/(agentic_decompile|prepare_decompiler_inputs|task_ledger)\.py$|^tools/ghidra_scripts/|^tests/test_(agentic_decompile|task_ledger)\.py$|^ags[^/]*/orig/|^recovered/' <<<"$CHANGED_FILES"; then
+            NEEDS_DECOMPILER=true
+          fi
+          DECOMPILER_CHECKS=1
+          if [[ "$NEEDS_DECOMPILER" == "true" ]]; then
+            DECOMPILER_CHECKS="$(jq --arg sha "$EXPECTED_SHA" '[.check_runs[] | select(.name == "decompiler-required" and .head_sha == $sha and .status == "completed" and .conclusion == "success")] | length' <<<"$CHECKS")"
+          fi
+          if [[ "$REQUIRED_CHECKS" != "1" || "$OPENQODEX_CHECKS" != "1" || "$DECOMPILER_CHECKS" != "1" ]]; then
+            echo "Refusing to merge: required=$REQUIRED_CHECKS openqodex=$OPENQODEX_CHECKS decompiler=$DECOMPILER_CHECKS (required for relevant changes) on $EXPECTED_SHA."
             exit 0
           fi
 
