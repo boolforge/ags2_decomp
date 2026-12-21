@@ -108,7 +108,7 @@ def main(argv=None):
 
         for candidate, lane, unpack in candidates:
             candidate_format = detect_format(candidate)
-            if candidate_format["format"] not in {"pe", "elf", "coff"}:
+            if candidate_format["format"] not in {"pe", "elf", "coff", "ne", "le", "lx"}:
                 record["status"] = "quarantined"
                 record["error"] = "normalization did not produce an analyzable native image"
                 quarantined.append(record)
