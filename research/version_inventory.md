@@ -99,7 +99,7 @@ under `recovered/` in this repo (provenance, hashes and method: `research/missin
 | 2.72 | 2.72.920 (ags-272) | - |
 
 The missing list in full: **2.05 base, 2.05 SR-1, 2.07 SR-1, 2.11 SR-1, 2.14 SR-1, 2.14 SR-2,
-2.15 SR-1, 2.5a, 2.6 SP1**, and **2.13 (base + SR-1..SR-3), confirmed absent**.
+2.15 SR-1, 2.5a, 2.6 SP1**, and **2.13 (base + SR-1..SR-3), not recovered by the documented sweep (official releases existed)**.
 
 Counts: 50 recovered build directories holding 56 executables (2.14.118 and 2.30.216 in DOS and
 Win32 form), 128,756,026 bytes — none over 50 MB, nothing skipped. The authoritative per-binary
