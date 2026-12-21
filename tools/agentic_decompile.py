@@ -102,6 +102,8 @@ def rizin(binary,out,timeout):
   except Exception as exc:
    steps.append({"name":"parse_functions","status":"failed","reason":repr(exc)})
    funcs=[]
+ else:
+  steps.append({"name":"parse_functions","status":"failed","reason":"aflj command "+analysis["status"]})
  dump(d/"functions-run.json",analysis)
  good=0
  bad=0
