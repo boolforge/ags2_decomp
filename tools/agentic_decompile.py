@@ -3,6 +3,11 @@
 import argparse, hashlib, json, os, shutil, subprocess, sys, time
 from pathlib import Path
 
+try:
+ from tools.corpus_inventory import detect_format, required_engines
+except ModuleNotFoundError:
+ from corpus_inventory import detect_format, required_engines
+
 def sha(path):
  h=hashlib.sha256()
  with path.open("rb") as f:
@@ -199,11 +204,14 @@ def main():
  p.add_argument("--timeout",type=int,default=1800); a=p.parse_args()
  binary=a.binary.resolve(); out=a.out.resolve()
  if not binary.is_file(): p.error("binary does not exist")
+ binary_format=detect_format(binary)["format"]
+ required=required_engines(binary_format)
+ if not required: p.error("unsupported binary format: "+binary_format)
  if not (a.ghidra/"support"/"analyzeHeadless").is_file(): p.error("Ghidra analyzeHeadless missing")
  if not 60<=a.timeout<=7200: p.error("timeout must be 60..7200 seconds")
  out.mkdir(parents=True,exist_ok=True)
  manifest={"schema":1,"version":a.version,"input":binary.name,"input_sha256":sha(binary),
-  "input_size":binary.stat().st_size,"generated_utc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"engines":{}}
+  "input_size":binary.stat().st_size,"binary_format":binary_format,"required_engines":list(required),"generated_utc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"engines":{}}
  gd=out/"ghidra"; gd.mkdir(exist_ok=True)
  project_dir=out/"ghidra_project"; project_dir.mkdir(exist_ok=True)
  cmd=[str(a.ghidra/"support"/"analyzeHeadless"),str(project_dir),f"ags_{a.version.replace('.','_')}",
@@ -218,8 +226,14 @@ def main():
   "returncode":g["returncode"],"elapsed_seconds":g["elapsed_seconds"],
   "stderr_tail":g["stderr"][-3000:],"exports_present":exports_present,
   "export_validation":export_check}
- manifest["engines"]["rizin"]=rizin(binary,out,a.timeout)
- manifest["engines"]["angr"]=angr(binary,out,a.timeout)
+ if "rizin" in required:
+  manifest["engines"]["rizin"]=rizin(binary,out,a.timeout)
+ else:
+  manifest["engines"]["rizin"]={"status":"not_applicable","reason":"legacy 16-bit format"}
+ if "angr" in required:
+  manifest["engines"]["angr"]=angr(binary,out,a.timeout)
+ else:
+  manifest["engines"]["angr"]={"status":"not_applicable","reason":"legacy 16-bit format"}
  manifest["tools"]={}
  for tool in ("java","rizin","rz-bin","llvm-objdump","objdump"):
   path=shutil.which(tool)
@@ -232,5 +246,5 @@ def main():
  print(json.dumps({"engines":{k:v.get("status") for k,v in manifest["engines"].items()},
                    "input_immutable":manifest["input_immutable"]},sort_keys=True))
  return 0 if manifest["input_immutable"] and all(
-  manifest["engines"][k].get("status")=="ok" for k in ("ghidra","rizin","angr")) else 2
+  manifest["engines"][k].get("status")=="ok" for k in required) else 2
 if __name__=="__main__": raise SystemExit(main())
