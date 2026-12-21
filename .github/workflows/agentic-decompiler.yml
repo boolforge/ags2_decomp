@@ -2,9 +2,9 @@ name: agentic-decompiler
 on:
   push:
     branches: [main]
-    paths: ["ags*/orig/**", "recovered/**", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/decompiler_matrix.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", "research/build_numbers.json", "research/version_inventory.md", "research/pre250_decompiler_coverage.md", "missing/**", ".github/workflows/agentic-decompiler.yml"]
+    paths: ["ags*/orig/**", "recovered/**", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/binary_formats.py", "tools/decompiler_matrix.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", "research/build_numbers.json", "research/version_inventory.md", "research/pre250_decompiler_coverage.md", "missing/**", ".github/workflows/agentic-decompiler.yml"]
   pull_request:
-    paths: ["ags*/orig/**", "recovered/**", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/task_ledger.py", "tools/ghidra_scripts/**", "tests/test_agentic_decompile.py", "tests/test_task_ledger.py", "tests/test_decompiler_inventory.py", "tools/decompiler_matrix.py", "research/build_numbers.json", "research/version_inventory.md", "research/pre250_decompiler_coverage.md", "missing/**", ".github/workflows/agentic-decompiler.yml"]
+    paths: ["ags*/orig/**", "recovered/**", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/task_ledger.py", "tools/ghidra_scripts/**", "tests/test_agentic_decompile.py", "tests/test_task_ledger.py", "tests/test_decompiler_inventory.py", "tests/test_binary_formats.py", "tools/binary_formats.py", "tools/decompiler_matrix.py", "research/build_numbers.json", "research/version_inventory.md", "research/pre250_decompiler_coverage.md", "missing/**", ".github/workflows/agentic-decompiler.yml"]
   schedule:
     - cron: "41 2 * * *"
   workflow_dispatch:
@@ -43,7 +43,7 @@ jobs:
           UPX_BIN="$(command -v upx || command -v upx-ucl)"
           python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs --upx "$UPX_BIN"
       - id: matrix
-        name: Build dynamic matrix from every unique validated COFF input
+        name: Build dynamic matrix from every unique validated binary input
         env:
           REQUESTED_VERSION: ${{ github.event.inputs.version }}
         run: |
@@ -54,7 +54,7 @@ jobs:
       - name: Preserve source binaries, unpacking evidence and input manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ags-coff-inputs-${{ github.run_id }}
+          name: ags-binary-inputs-${{ github.run_id }}
           path: work/decompiler-inputs/
           if-no-files-found: error
           retention-days: 30
@@ -84,6 +84,7 @@ jobs:
           distribution: temurin
           java-version: "25"
       - name: Install Rizin pinned static release
+        if: contains(fromJSON('["coff","pe","elf","mach-o"]'), matrix.input.kind)
         env:
           RIZIN_URL: https://github.com/rizinorg/rizin/releases/download/v0.9.1/rizin-v0.9.1-static-x86_64.tar.xz
           RIZIN_SHA256: 9102249a9f0b6319c5334a2e5cf8d9cc3f2035e1d3def027c41f6a90f647e8cf
@@ -102,6 +103,7 @@ jobs:
           java -version
           "$RIZIN_BIN" -v
       - name: Install independent angr analysis engine
+        if: contains(fromJSON('["coff","pe","elf","mach-o"]'), matrix.input.kind)
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/angr-venv"
