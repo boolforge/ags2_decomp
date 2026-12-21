@@ -25,7 +25,7 @@ def is_pre250_directory(name: str) -> bool:
     engine = re.fullmatch(r"ags(\d{3})", name, re.IGNORECASE)
     if engine:
         return 200 <= int(engine.group(1)) <= 250
-    build = re.match(r"^(\d+)\\.(\d+)(?:\\.|$)", name)
+    build = re.match(r"^(\d+)\.(\d+)(?:\.|$)", name)
     return bool(build and int(build.group(1)) == 2 and int(build.group(2)) <= 50)
 
 
