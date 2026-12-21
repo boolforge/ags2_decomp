@@ -18,4 +18,3 @@ Authoritative current inventory: [research/version_inventory.md](../research/ver
 | [2.14-sr2](./2.14-sr2/README.md) | 2.14 SR-2 | unresolved |
 | [2.15-sr1](./2.15-sr1/README.md) | 2.15 SR-1 | unresolved |
 | [2.5a](./2.5a/README.md) | 2.5a | unresolved |
-
