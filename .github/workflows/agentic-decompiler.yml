@@ -47,12 +47,10 @@ jobs:
         env:
           REQUESTED_VERSION: ${{ github.event.inputs.version }}
         run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
           python3 tools/decompiler_matrix.py \\
             --manifest work/decompiler-inputs/inputs.json \\
             --event "$GITHUB_EVENT_NAME" \\
             --requested "$REQUESTED_VERSION" >> "$GITHUB_OUTPUT"
-          PY
       - name: Preserve source binaries, unpacking evidence and input manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
