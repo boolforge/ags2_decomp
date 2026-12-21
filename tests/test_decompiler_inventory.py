@@ -188,11 +188,15 @@ class MatrixSelectionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "size mismatch"):
                 matrix.verify_input_files([row], root)
 
-    def test_non_coff_input_is_not_silently_accepted(self):
-        row = self.row("pe", "2.14.118")
-        row["kind"] = "pe"
+    def test_native_pe_and_ne_inputs_are_accepted_but_unknown_is_rejected(self):
+        rows = [self.row("pe", "2.14.118"), self.row("ne", "2.06.053")]
+        rows[0]["kind"] = "pe"
+        rows[1]["kind"] = "ne"
+        self.assertEqual({row["kind"] for row in matrix.select_inputs(rows)}, {"pe", "ne"})
+        unknown = self.row("unknown", "2.06.053")
+        unknown["kind"] = "unknown"
         with self.assertRaisesRegex(ValueError, "unsupported matrix input kind"):
-            matrix.select_inputs([row])
+            matrix.select_inputs([unknown])
 
 
 if __name__ == "__main__":
