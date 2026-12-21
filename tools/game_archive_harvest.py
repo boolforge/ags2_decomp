@@ -34,6 +34,7 @@ def read_manifest(path):
         rows = list(csv.DictReader(stream, delimiter="\t"))
     for row in rows:
         row["size_bytes"] = int(row["size_bytes"])
+        row["suffix"] = row.pop("format")
     return rows
 
 
