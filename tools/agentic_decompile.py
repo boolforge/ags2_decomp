@@ -26,6 +26,46 @@ def run(argv, timeout):
 
 def dump(path,obj): path.write_text(json.dumps(obj,indent=2,sort_keys=True)+"\n",encoding="utf-8")
 
+
+def read_jsonl(path):
+ rows=[]
+ for number,line in enumerate(path.read_text(encoding="utf-8").splitlines(),1):
+  if not line.strip(): continue
+  value=json.loads(line)
+  if not isinstance(value,dict): raise ValueError(f"{path.name}:{number}: expected JSON object")
+  rows.append(value)
+ return rows
+
+def validate_ghidra_exports(directory):
+ required=("functions.jsonl","pseudocode.c","listing.jsonl","xrefs.jsonl","summary.txt")
+ missing=[name for name in required if not (directory/name).is_file()]
+ if missing: return {"status":"failed","reason":"missing exports: "+", ".join(missing)}
+ empty=[name for name in required if (directory/name).stat().st_size==0]
+ if empty: return {"status":"failed","reason":"empty exports: "+", ".join(empty)}
+ try:
+  functions=read_jsonl(directory/"functions.jsonl")
+  listing=read_jsonl(directory/"listing.jsonl")
+  xrefs=read_jsonl(directory/"xrefs.jsonl")
+  summary={}
+  for line in (directory/"summary.txt").read_text(encoding="utf-8").splitlines():
+   if "=" in line:
+    key,value=line.split("=",1)
+    summary[key]=value
+  if not functions: raise ValueError("Ghidra exported zero functions")
+  if not listing: raise ValueError("Ghidra exported zero instruction rows")
+  incomplete=[row for row in functions if not row.get("name") or not row.get("entry")
+              or row.get("decompile_completed") is not True
+              or not str(row.get("pseudocode") or "").strip()]
+  if incomplete: raise ValueError(f"{len(incomplete)}/{len(functions)} functions lack complete pseudocode")
+  if int(summary.get("functions","-1")) != len(functions):
+   raise ValueError("summary function count disagrees with functions.jsonl")
+  if int(summary.get("pseudocode_nonempty","-1")) != len(functions):
+   raise ValueError("summary pseudocode count disagrees with function evidence")
+  return {"status":"ok","function_count":len(functions),
+          "instruction_count":len(listing),"xref_count":len(xrefs)}
+ except Exception as exc:
+  return {"status":"failed","reason":repr(exc)}
+
 def rizin(binary,out,timeout):
  rz,rb=shutil.which("rizin"),shutil.which("rz-bin")
  if not rz or not rb: return {"status":"unavailable","reason":"rizin/rz-bin missing"}
