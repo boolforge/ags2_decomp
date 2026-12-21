@@ -81,3 +81,32 @@ missing binary variants.
    `recovered/<build>/` directory and included in the decompiler matrix.
 5. Keep non-matching candidates quarantined with their own hashes and
    detection results. Never rename a different build to satisfy a gap.
+
+## Exact-hash archive intake
+
+`research/external_binary_sources.json` pins the AGS 2.31 community archive
+by repository commit, Git blob SHA-1 and byte size. The archive is a candidate
+source; it is **not** counted as recovered until its contents are checked.
+
+`tools/recover_catalog_binaries.py`:
+- verifies the archive's Git blob SHA-1 and exact size before reading it;
+- rejects path traversal and symlink members;
+- scans executable/object suffixes only;
+- stages a file only when both its filename and SHA-256 match a missing
+  `bin` catalog record for the pinned build;
+- records unmatched candidates and still-missing hashes in a provenance
+  manifest.
+
+Example invocation after downloading the pinned archive:
+
+```sh
+python3 tools/recover_catalog_binaries.py \
+  --archive /tmp/ags_231.zip \
+  --source-manifest research/external_binary_sources.json \
+  --source-id ags-legacy-archives-2.31 \
+  --catalog research/build_numbers.json \
+  --output work/external-recovered
+```
+
+The intake tool does not trust filenames, neighboring builds or archive
+labels. Exact byte identity is the acceptance criterion.
