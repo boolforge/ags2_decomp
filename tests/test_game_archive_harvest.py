@@ -5,6 +5,11 @@ from pathlib import Path
 from tools.game_archive_harvest import pre250_version, safe_member, select_batch
 
 
+def fake_download(file_id, destination, expected_size):
+    Path(destination).write_bytes(b"archive-fixture")
+    return expected_size
+
+
 class GameArchiveHarvestTests(unittest.TestCase):
     def test_select_batch_is_bounded_and_deterministic(self):
         rows = [{"path": str(i)} for i in range(10)]
