@@ -48,7 +48,9 @@ def stage_inputs(root: Path, output: Path):
     recovered = root / "recovered"
     if recovered.exists():
         sources.extend((p, "recovered-executable") for p in sorted(recovered.rglob("*"))
-                       if p.is_file() and p.suffix.lower() in BINARY_SUFFIXES and is_pre250_directory(p.parent.name))
+                       if p.is_file() and p.suffix.lower() in BINARY_SUFFIXES
+                       and p.relative_to(recovered).parts
+                       and is_pre250_directory(p.relative_to(recovered).parts[0]))
     for original_dir in sorted(root.glob("ags*/orig")):
         if not is_pre250_directory(original_dir.parent.name):
             continue
@@ -64,11 +66,16 @@ def stage_inputs(root: Path, output: Path):
         if rel_source in seen_sources:
             raise ValueError(f"duplicate source path: {rel_source}")
         seen_sources.add(rel_source)
-        version = source.parent.parent.name if kind.startswith("repository-") else source.parent.name
-        if kind == "repository-coff":
-            destination = coff / version / "repository-orig.coff"
+        if kind == "recovered-executable":
+            relative = source.relative_to(recovered)
+            version = relative.parts[0]
+            destination = binaries / relative
         else:
-            destination = binaries / version / source.name
+            version = source.parent.parent.name
+            if kind == "repository-coff":
+                destination = coff / version / "repository-orig.coff"
+            else:
+                destination = binaries / version / source.name
         destination.parent.mkdir(parents=True, exist_ok=True)
         if destination.exists():
             raise ValueError(f"staging collision: {destination.relative_to(output)}")
@@ -106,6 +113,7 @@ def promote_native_records(report, output_root: Path, binaries_root: Path):
             row["binary_path"] = source.relative_to(output_root.resolve()).as_posix()
             row["binary_sha256"] = digest(source)
             row["binary_size"] = source.stat().st_size
+            row["version"] = source.relative_to(binaries_root.resolve()).parts[0]
             native += 1
         else:
             quarantined += 1
@@ -205,7 +213,7 @@ def main(argv=None):
         if len(data) < 64 or data[:2] != b"\x4c\x01":
             raise SystemExit(f"COFF candidate failed i386/header/size validation: {path}")
         file_hash = digest(path)
-        version = path.parent.name
+        version = record["version"]
         row = {
             "key": version + "-" + file_hash[:12],
             "version": version,
