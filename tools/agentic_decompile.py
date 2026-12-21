@@ -162,11 +162,11 @@ def main():
  g=run(cmd,a.timeout+300); dump(gd/"runner.json",g)
  required_exports=("functions.jsonl","pseudocode.c","listing.jsonl","xrefs.jsonl","summary.txt")
  exports_present=sorted(x.name for x in gd.iterdir())
- exports_ok=all((gd/name).is_file() and (gd/name).stat().st_size>0 for name in required_exports)
- manifest["engines"]["ghidra"]={"status":"ok" if g["status"]=="ok" and exports_ok else "failed",
+ export_check=validate_ghidra_exports(gd)
+ manifest["engines"]["ghidra"]={"status":"ok" if g["status"]=="ok" and export_check["status"]=="ok" else "failed",
   "returncode":g["returncode"],"elapsed_seconds":g["elapsed_seconds"],
   "stderr_tail":g["stderr"][-3000:],"exports_present":exports_present,
-  "required_exports_ok":exports_ok}
+  "export_validation":export_check}
  manifest["engines"]["rizin"]=rizin(binary,out,a.timeout)
  manifest["engines"]["angr"]=angr(binary,out,a.timeout)
  manifest["tools"]={}
