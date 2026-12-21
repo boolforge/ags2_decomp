@@ -96,7 +96,7 @@ def download_drive_file(file_id, destination, expected_size, max_bytes=1_000_000
                     raise ValueError(f"download size mismatch: expected {expected_size}, received {written}")
                 with Path(destination).open("rb") as stream:
                     prefix = stream.read(256).lstrip().lower()
-                if prefix.startswith((b"<!doctype html", b"<html", b"\\xef\\xbb\\xbf<html")):
+                if prefix.startswith((b"<!doctype html", b"<html", b"\xef\xbb\xbf<html")):
                     raise ValueError("Drive returned an HTML confirmation/error page")
                 return written
             except Exception as exc:
@@ -146,7 +146,7 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
                              capture_output=True, text=True, timeout=180, check=False)
     if listing.returncode:
         raise RuntimeError("7-Zip listing failed: " + listing.stderr[-2000:])
-    sizes = [int(value) for value in re.findall(r"^Size = (\\d+)$", listing.stdout, re.MULTILINE)]
+    sizes = [int(value) for value in re.findall(r"^Size = (\d+)$", listing.stdout, re.MULTILINE)]
     if len(sizes) > max_members or sum(sizes) > 2_000_000_000:
         raise ValueError("archive member count or uncompressed size exceeds safety limit")
     command = [seven_zip, "x", "-y", f"-o{destination}", str(archive),
