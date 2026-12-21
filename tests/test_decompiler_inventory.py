@@ -132,6 +132,37 @@ class MatrixSelectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate matrix key"):
             matrix.select_inputs([row, dict(row)])
 
+
+    def test_matrix_file_verification_rejects_missing_hash_and_path_escape(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            payload = b"immutable input"
+            path = root / "coff/input.coff"
+            path.parent.mkdir()
+            path.write_bytes(payload)
+            row = {"path": "coff/input.coff", "size": len(payload),
+                   "sha256": __import__("hashlib").sha256(payload).hexdigest()}
+            self.assertTrue(matrix.verify_input_files([row], root))
+            row["sha256"] = "0" * 64
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                matrix.verify_input_files([row], root)
+            row["path"] = "../outside.coff"
+            with self.assertRaisesRegex(ValueError, "escapes"):
+                matrix.verify_input_files([row], root)
+            row["path"] = "coff/missing.coff"
+            with self.assertRaisesRegex(ValueError, "missing"):
+                matrix.verify_input_files([row], root)
+
+    def test_matrix_file_verification_rejects_size_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "input.coff"
+            path.write_bytes(b"fixture")
+            row = {"path": "input.coff", "size": 999,
+                   "sha256": __import__("hashlib").sha256(b"fixture").hexdigest()}
+            with self.assertRaisesRegex(ValueError, "size mismatch"):
+                matrix.verify_input_files([row], root)
+
     def test_non_coff_input_is_not_silently_accepted(self):
         row = self.row("pe", "2.14.118")
         row["kind"] = "pe"
