@@ -134,12 +134,28 @@ jobs:
     with:
       version: ${{ matrix.version }}
 
-  decompiler-required:
-    name: decompiler-required
+  decompiler-run:
+    name: full multi-format decompiler matrix
     uses: ./.github/workflows/agentic-decompiler.yml
     with:
       version: ""
       timeout: "600"
+
+  decompiler-required:
+    name: decompiler-required
+    if: always()
+    needs: decompiler-run
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the complete decompiler matrix
+        env:
+          DECOMPILER_RUN: ${{ needs.decompiler-run.result }}
+        run: |
+          set -euo pipefail
+          test "$DECOMPILER_RUN" = success || {
+            echo "Full multi-format decompiler matrix failed or was cancelled: $DECOMPILER_RUN"
+            exit 1
+          }
 
   required:
     name: required
