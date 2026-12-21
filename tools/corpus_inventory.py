@@ -81,12 +81,13 @@ def inventory(root):
             row["duplicate_of"] = hashes[row["sha256"]]
             aliases.append(row)
         else: hashes[row["sha256"]] = row["path"]
-        if path.parts[0] == "recovered":
-            row["build_directory"] = path.parent.name
-            row["version_directory"] = build_to_version(path.parent.name)
+        relative = path.relative_to(root)
+        if relative.parts[0] == "recovered":
+            row["build_directory"] = relative.parts[1]
+            row["version_directory"] = build_to_version(relative.parts[1])
         else:
             row["build_directory"] = None
-            row["version_directory"] = path.parts[0]
+            row["version_directory"] = relative.parts[0]
         binary_rows.append(row)
 
     ports = []
