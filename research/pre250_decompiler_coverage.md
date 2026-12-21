@@ -26,9 +26,11 @@ Each engine result is tied to the input SHA-256. A successful process exit witho
 
 ## Game archive corpus
 
-The shared public Drive folder contains 3,867 unique game archive/installer candidates (57,590,157,399 declared bytes, approximately 57.59 GB) in addition to the engine archive subtree. The new `.github/workflows/game-archive-inventory.yml` and `tools/game_archive_inventory.py` catalog archive IDs, paths, formats and crawl errors without downloading the large payloads. The catalog excludes the already inventoried `engines/` subtree and preserves duplicate Drive IDs as aliases.
+The shared public Drive folder contains 3,867 unique game archive/installer candidates (57,590,157,399 declared bytes, approximately 57.59 GB) in addition to the engine archive subtree. The new `.github/workflows/game-archive-inventory.yml` and `tools/game_archive_inventory.py` catalog archive IDs, paths, formats and crawl errors without downloading the large payloads. The catalog excludes the already inventoried `engines/` subtree and preserves duplicate Drive IDs as aliases. The committed TSV contains each archive path, declared byte size, Drive file ID and format.
 
-This is an inventory milestone only: those game archives have **not yet all been downloaded, extracted or decompiled**. The next stage must process them in bounded batches, identify every embedded DOS and Win32/PE engine/game executable, measure build strings and hashes, and feed newly recovered inputs into the same strict multi-engine analysis lane. A partial crawl or failed folder is not a complete catalog.
+A daily batch worker is also being added: it processes up to 50 archives per run (78 non-overlapping batches for the current snapshot), extracts executable/object members safely, detects embedded AGS 2.00–2.50 build strings, normalizes DJP/COFF where possible, and retains PE/NE/ELF/Mach-O inputs natively when normalization is not applicable. Each recovered binary is then sent through the format-appropriate Ghidra/Rizin/angr lane.
+
+This is a pipeline implementation, not proof that all 3,867 archives have already been downloaded, extracted or decompiled. The batch workflow must complete its runs and publish per-batch evidence before corpus coverage can be claimed. A partial crawl or failed folder is not a complete catalog.
 
 ## Missing release slots
 
