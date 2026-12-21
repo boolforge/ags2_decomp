@@ -32,11 +32,11 @@ repositories. No claim here is from memory.
 
 | item | status |
 |---|---|
-| 2.13 and its SR-1..SR-3 | **no binary exists anywhere** we can reach; its changelog survives inside `ags214/DOCS/CHANGES.TXT` |
+| 2.13 and its SR-1..SR-3 | officially documented releases; no matching executable recovered by the current accessible-archive sweep; acquisition remains unresolved |
 | base 2.4 / 2.4a | **resolved (§6)**: recovered 2.40.311 and 2.40.321 from archived games; 2.4b (2.40.325) was already held |
 | 2.5a / 2.5b | 2.5b candidate (2.50.395) recovered (§6); **2.5a still missing** |
-| intermediate SRs (2.07 SR-1, 2.11 SR-1..2, 2.14 SR-1..3, 2.15 SR-1) | still missing (§6). 2.07 SR-2/SR-3, 2.14 SR-4 candidate and 2.15 SR-2 were recovered from archived games |
-| base 2.05 / 2.06 / 2.07 | **false gap**: archive.org's `ags_205.zip` IS SR-2, and our SR-2 is byte-identical to the binary upstream matches at 100% |
+| intermediate SRs (2.07 SR-1, 2.11 SR-1, 2.14 SR-1..2, 2.15 SR-1) | still missing (§6). 2.07 SR-2/SR-3, 2.11 SR-2, 2.14 SR-3/SR-4 candidate and 2.15 SR-2 were recovered from archived games |
+| base 2.05 / 2.06 / 2.07 | 2.05 base and SR-1 remain missing; 2.06 base demo (2.06.053) and 2.07 base (2.07.064) were recovered from game packages; 2.05 SR-2 (2.05.046) is held |
 
 ## 5. What we should collect next, and why
 
@@ -75,7 +75,7 @@ under `recovered/` in this repo (provenance, hashes and method: `research/missin
 | 2.10 | 2.10.087 base demo engine (recovered), 2.10.088 base DOS engine (ags-210) | - |
 | 2.11 | 2.11.089 base (ags-211), 2.11.090 SR-2 (recovered) | **2.11 SR-1** |
 | 2.12 | 2.12.097 (ags-212) | - |
-| 2.13 | none | **2.13 base + SR-1..SR-3: confirmed absent** (executable-level sweep of 811 archive.org items, 2000-2006) — do not re-hunt |
+| 2.13 | none | **2.13 base + SR-1..SR-3: not recovered** by the documented 811-item archive.org sweep; official release history confirms they existed. Keep searching; do not mark nonexistent |
 | 2.14 | 2.14.110 base (recovered), 2.14.115 SR-3 (recovered), 2.14.118 SR-4 candidate (recovered, DOS + Win32), 2.14.119 SR-5 (ags-214-sr5) | **2.14 SR-1, SR-2** |
 | 2.15 | 2.15.124 base (recovered), 2.15.130 SR-2 (recovered), 2.15.132 SR-3 (ags-215-sr3) | **2.15 SR-1** |
 | 2.20 | 2.20.154 (ags-22) | - |
