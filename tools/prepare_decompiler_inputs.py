@@ -139,7 +139,7 @@ def main(argv=None):
         if not path.is_file():
             continue
         data = path.read_bytes()
-        if len(data) < 64 or data[:2] != b"\\x4c\\x01":
+        if len(data) < 64 or data[:2] != b"\x4c\x01":
             raise SystemExit(f"COFF candidate failed i386/header/size validation: {path}")
         file_hash = digest(path)
         version = path.parent.name
@@ -173,7 +173,7 @@ def main(argv=None):
         "provenance": staged,
         "unpack_report": unpack_report,
     }
-    (output / "inputs.json").write_text(json.dumps(inventory, indent=2) + "\\n",
+    (output / "inputs.json").write_text(json.dumps(inventory, indent=2) + "\n",
                                         encoding="utf-8")
     print(json.dumps({
         "staged_inputs": len(staged),
