@@ -21,7 +21,7 @@ def select_inputs(rows, event_name="", requested=""):
         if row["key"] in keys:
             raise ValueError("duplicate matrix key: " + row["key"])
         keys.add(row["key"])
-        if row["kind"] != "coff":
+        if row["kind"] not in {"coff", "pe", "ne", "le", "lx", "mz", "elf", "mach-o"}:
             raise ValueError("unsupported matrix input kind: " + str(row["kind"]))
         if requested and requested not in (row["version"], row["key"]):
             continue
