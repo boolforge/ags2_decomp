@@ -109,6 +109,7 @@ jobs:
           distribution: temurin
           java-version: "25"
       - name: Install Rizin pinned static release
+        if: contains(fromJSON('["coff","pe","elf","mach-o"]'), matrix.input.kind)
         env:
           RIZIN_URL: https://github.com/rizinorg/rizin/releases/download/v0.9.1/rizin-v0.9.1-static-x86_64.tar.xz
           RIZIN_SHA256: 9102249a9f0b6319c5334a2e5cf8d9cc3f2035e1d3def027c41f6a90f647e8cf
@@ -125,6 +126,7 @@ jobs:
           dirname "$RIZIN_BIN" >> "$GITHUB_PATH"
           find "$RUNNER_TEMP/rizin" -type f -name rz-bin -executable -printf '%h\\n' | head -n1 >> "$GITHUB_PATH"
       - name: Install independent angr analysis engine
+        if: contains(fromJSON('["coff","pe","elf","mach-o"]'), matrix.input.kind)
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/angr-venv"
