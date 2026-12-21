@@ -49,13 +49,15 @@ class PrepareInputTests(unittest.TestCase):
             output = Path(tmp) / "out"
             self.make_coff(root / "recovered/2.50.395/ac.exe")
             self.make_coff(root / "recovered/2.50.395/acwin.dll")
+            self.make_coff(root / "recovered/2.50.395/game-a/game.exe")
+            self.make_coff(root / "recovered/2.50.395/game-b/game.exe")
             self.make_coff(root / "recovered/2.51.440/ac.exe")
             self.make_coff(root / "recovered/3.00.1000/game.exe")
             self.make_coff(root / "ags250/orig/acwin.exe")
             self.make_coff(root / "ags251/orig/acwin.exe")
             staged, _, _ = prepare.stage_inputs(root, output)
             self.assertEqual({row["source"] for row in staged}, {
-                "recovered/2.50.395/ac.exe", "recovered/2.50.395/acwin.dll", "ags250/orig/acwin.exe"})
+                "recovered/2.50.395/ac.exe", "recovered/2.50.395/acwin.dll", "recovered/2.50.395/game-a/game.exe", "recovered/2.50.395/game-b/game.exe", "ags250/orig/acwin.exe"})
 
 
     def test_promotes_recognized_ne_binary_to_native_input(self):
