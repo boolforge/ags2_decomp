@@ -32,6 +32,29 @@ class PrepareInputTests(unittest.TestCase):
                 self.assertEqual(prepare.digest(root / row["source"]), row["sha256"])
                 self.assertTrue((output / row["staged"]).is_file())
 
+
+    def test_pre250_filter_excludes_251_and_all_3x_binaries(self):
+        self.assertTrue(prepare.is_pre250_directory("ags200"))
+        self.assertTrue(prepare.is_pre250_directory("ags250"))
+        self.assertTrue(prepare.is_pre250_directory("2.50.395"))
+        self.assertTrue(prepare.is_pre250_directory("2.14.118"))
+        self.assertFalse(prepare.is_pre250_directory("ags251"))
+        self.assertFalse(prepare.is_pre250_directory("2.51.440"))
+        self.assertFalse(prepare.is_pre250_directory("3.00.1000"))
+
+    def test_staging_does_not_accidentally_include_post250_or_3x(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            output = Path(tmp) / "out"
+            self.make_coff(root / "recovered/2.50.395/ac.exe")
+            self.make_coff(root / "recovered/2.51.440/ac.exe")
+            self.make_coff(root / "recovered/3.00.1000/game.exe")
+            self.make_coff(root / "ags250/orig/acwin.exe")
+            self.make_coff(root / "ags251/orig/acwin.exe")
+            staged, _, _ = prepare.stage_inputs(root, output)
+            self.assertEqual({row["source"] for row in staged}, {
+                "recovered/2.50.395/ac.exe", "ags250/orig/acwin.exe"})
+
     def test_unpack_audit_rejects_missing_or_duplicate_source_records(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
