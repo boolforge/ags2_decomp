@@ -56,7 +56,7 @@ def stage_inputs(root: Path, output: Path):
         if rel_source in seen_sources:
             raise ValueError(f"duplicate source path: {rel_source}")
         seen_sources.add(rel_source)
-        version = source.parent.name
+        version = source.parent.parent.name if kind.startswith("repository-") else source.parent.name
         if kind == "repository-coff":
             destination = coff / version / "repository-orig.coff"
         else:
