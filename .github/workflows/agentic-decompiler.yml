@@ -43,13 +43,14 @@ jobs:
           UPX_BIN="$(command -v upx || command -v upx-ucl)"
           python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs --upx "$UPX_BIN"
       - id: matrix
-        name: Build dynamic matrix from every unique validated native binary input
+        name: Partition the complete input set into bounded toolchain shards
         env:
           REQUESTED_VERSION: ${{ github.event.inputs.version }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
           from pathlib import Path
+          from tools.run_decompiler_shard import partition_inputs
           data=json.loads(Path("work/decompiler-inputs/inputs.json").read_text())
           rows=data["inputs"]
           requested=os.environ.get("REQUESTED_VERSION","").strip()
@@ -57,7 +58,9 @@ jobs:
               rows=[r for r in rows if r["version"]==requested or r.get("build_directory")==requested or r.get("version_directory")==requested]
               if not rows: raise SystemExit(f"no validated native binary inputs for {requested}")
           if not rows: raise SystemExit("no validated native-format inputs")
-          print("inputs="+json.dumps(rows,separators=(",",":")))
+          shards=partition_inputs(rows,16)
+          matrix=[{"id":i,"inputs":items} for i,items in enumerate(shards)]
+          print("shards="+json.dumps(matrix,separators=(",",":")))
           PY
       - name: Preserve source binaries, unpacking evidence and input manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
