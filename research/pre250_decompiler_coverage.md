@@ -12,7 +12,7 @@ It deliberately excludes AGS 2.51+ and AGS 3.x from this pre-2.50 campaign. Thei
 
 ## Port and format policy
 
-DOS/DJGPP executables and Win32/PE executables are first-class inputs. The workflow must not filter to DOS-only inputs or collapse distinct port binaries merely because their release label matches. Each input is preserved byte-for-byte, hashed, and associated with its original repository path. The current normalizer produces validated i386 COFF analysis images; unsupported formats are hard failures, not silent skips.
+DOS/DJGPP executables and Win32/PE executables are first-class inputs. The workflow must not filter to DOS-only inputs or collapse distinct port binaries merely because their release label matches. Each input is preserved byte-for-byte, hashed, and associated with its original repository path. The normalizer produces validated i386 COFF analysis images where possible. If a valid executable is not a COFF-bearing DJP/PE image, it is retained as a native input instead of being quarantined. The format detector distinguishes PE, NE, LE, LX, plain MZ, ELF, Mach-O and COFF. This matters for early Windows ACWIN binaries such as the 2.06.053 NE executable: lack of an embedded COFF object is not a reason to discard a valid NE binary.
 
 ## Required analysis evidence
 
@@ -20,7 +20,8 @@ Every unique validated COFF input enters a separate matrix job and must produce:
 
 - Ghidra: function inventory, non-empty pseudocode for every discovered function, instruction listing and cross-references;
 - Rizin: parsed binary metadata, sections, symbols, strings, relocations, function inventory and non-empty JSON disassembly for every discovered function;
-- angr: loader/architecture, CFG edges, function inventory and non-empty pseudocode for every discovered function.
+- angr: loader/architecture, CFG edges, function inventory and non-empty pseudocode for every discovered function when the format is supported.
+- Legacy NE/LE/LX/plain-MZ inputs use the Ghidra lane as the required analyzer; Rizin and angr are explicitly marked not applicable rather than silently skipped. PE/COFF/ELF/Mach-O inputs require all three engines.
 
 Each engine result is tied to the input SHA-256. A successful process exit without complete parseable evidence is a failure. A timeout, unsupported format, quarantined executable, empty matrix, duplicate key, missing source record, or hash mismatch must fail the required decompiler gate.
 
