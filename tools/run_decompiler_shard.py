@@ -63,7 +63,10 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                 for name in ("ghidra", "rizin", "angr")
             }
             immutable = bool((manifest or {}).get("input_immutable"))
-            valid = rc == 0 and immutable and all(value == "ok" for value in engine_status.values())
+            required = (manifest or {}).get("required_engines", ["ghidra", "rizin", "angr"])
+            valid = (rc == 0 and immutable
+                     and all(engine_status.get(name) == "ok" for name in required)
+                     and all(value in {"ok", "not_applicable"} for value in engine_status.values()))
             results.append({
                 "key": key, "status": "ok" if valid else "failed",
                 "returncode": rc, "elapsed_seconds": round(time.monotonic() - started, 3),
