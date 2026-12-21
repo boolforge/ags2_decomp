@@ -17,7 +17,7 @@ except ModuleNotFoundError:
     from binary_formats import detect_binary_format
 
 
-BINARY_SUFFIXES = {".exe", ".dll", ".com", ".bin", ".elf", ".so", ".dylib", ".coff", ".obj"}
+BINARY_SUFFIXES = {".exe", ".dll", ".elf", ".so", ".dylib", ".coff", ".obj"}
 
 
 def digest(path: Path) -> str:
