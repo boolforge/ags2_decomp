@@ -1,0 +1,97 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from tools import run_decompiler_shard as target
+
+
+class ShardPartitionTests(unittest.TestCase):
+    def test_partition_is_balanced_lossless_and_deterministic(self):
+        rows = [{"key": f"v-{i}", "path": f"raw/{i}.exe", "version": "2.06"} for i in range(19)]
+        first = target.partition_inputs(rows, 8)
+        second = target.partition_inputs(rows, 8)
+        self.assertEqual(first, second)
+        self.assertEqual(sorted(row["key"] for shard in first for row in shard),
+                         sorted(row["key"] for row in rows))
+        sizes = [len(shard) for shard in first]
+        self.assertLessEqual(max(sizes) - min(sizes), 1)
+
+    def test_empty_input_set_is_rejected(self):
+        with self.assertRaises(ValueError):
+            target.partition_inputs([], 8)
+
+    def test_each_input_is_executed_and_manifest_verified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "tools/agentic_decompile.py").write_text("# fixture")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            (inputs / "one.exe").write_bytes(b"MZ")
+            rows = [{"key": "one", "path": "one.exe", "version": "2.06"}]
+
+            def fake_runner(argv, **kwargs):
+                out = Path(argv[argv.index("--out") + 1])
+                out.mkdir(parents=True)
+                (out / "manifest.json").write_text(json.dumps({
+                    "input_immutable": True,
+                    "engines": {"ghidra": {"status": "ok"},
+                                "rizin": {"status": "ok"},
+                                "angr": {"status": "ok"}},
+                }))
+                return SimpleNamespace(returncode=0, stdout="ok", stderr="")
+
+            result = target.run_shard(rows, root, inputs, root / "outputs",
+                                      root / "ghidra", 60, runner=fake_runner)
+            self.assertEqual(result, 0)
+            summary = json.loads((root / "outputs/shard-summary.json").read_text())
+            self.assertEqual(summary["passed"], 1)
+            self.assertEqual(summary["failed"], 0)
+
+    def test_missing_manifest_or_partial_engine_fails_shard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "tools/agentic_decompile.py").write_text("# fixture")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            (inputs / "one.exe").write_bytes(b"MZ")
+            rows = [{"key": "one", "path": "one.exe", "version": "2.06"}]
+
+            def fake_runner(argv, **kwargs):
+                out = Path(argv[argv.index("--out") + 1])
+                out.mkdir(parents=True)
+                (out / "manifest.json").write_text(json.dumps({
+                    "input_immutable": True,
+                    "engines": {"ghidra": {"status": "ok"},
+                                "rizin": {"status": "partial"},
+                                "angr": {"status": "ok"}},
+                }))
+                return SimpleNamespace(returncode=2, stdout="", stderr="partial")
+
+            result = target.run_shard(rows, root, inputs, root / "outputs",
+                                      root / "ghidra", 60, runner=fake_runner)
+            self.assertEqual(result, 1)
+            summary = json.loads((root / "outputs/shard-summary.json").read_text())
+            self.assertEqual(summary["failed"], 1)
+
+    def test_input_path_cannot_escape_staging_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "tools/agentic_decompile.py").write_text("# fixture")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            rows = [{"key": "escape", "path": "../outside.exe", "version": "2.06"}]
+            result = target.run_shard(rows, root, inputs, root / "outputs",
+                                      root / "ghidra", 60,
+                                      runner=lambda *a, **k: self.fail("runner must not execute"))
+            self.assertEqual(result, 1)
+            summary = json.loads((root / "outputs/shard-summary.json").read_text())
+            self.assertEqual(summary["results"][0]["status"], "failed")
+
+
+if __name__ == "__main__":
+    unittest.main()
