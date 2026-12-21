@@ -1,8 +1,5 @@
 name: agentic-decompiler
 on:
-  push:
-    branches: [main]
-    paths: ["ags*/**", "recovered/**", "research/build_numbers.json", "research/version_inventory.md", "tools/agentic_decompile.py", "tools/prepare_decompiler_inputs.py", "tools/corpus_inventory.py", "tools/ghidra_scripts/**", "tools/harvest_unpack.py", "tests/test_agentic_decompile.py", "tests/test_prepare_decompiler_inputs.py", "tools/run_decompiler_shard.py", "tests/test_run_decompiler_shard.py", ".github/workflows/agentic-decompiler.yml"]
   workflow_call:
     inputs:
       version:
