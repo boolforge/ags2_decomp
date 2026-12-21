@@ -69,34 +69,68 @@ def validate_ghidra_exports(directory):
 def rizin(binary,out,timeout):
  rz,rb=shutil.which("rizin"),shutil.which("rz-bin")
  if not rz or not rb: return {"status":"unavailable","reason":"rizin/rz-bin missing"}
- d=out/"rizin"; d.mkdir(parents=True,exist_ok=True); steps=[]
+ d=out/"rizin"
+ d.mkdir(parents=True,exist_ok=True)
+ steps=[]
  for label,args in [("info",[rb,"-Ij",str(binary)]),("sections",[rb,"-Sj",str(binary)]),
                     ("symbols",[rb,"-sj",str(binary)]),("strings",[rb,"-zj",str(binary)]),
                     ("relocations",[rb,"-Rj",str(binary)])]:
-  r=run(args,timeout); dump(d/(label+".json"),r)
-  steps.append({"name":label,"status":r["status"],"returncode":r["returncode"]})
- a=run([rz,"-q","-c","aaa","-c","aflj","-c","q",str(binary)],timeout)
- dump(d/"functions-run.json",a); funcs=[]
- if a["status"]=="ok":
+  result=run(args,timeout)
+  if result["status"]=="ok":
+   try:
+    parsed=json.loads(result["stdout"])
+    if parsed is None: raise ValueError("JSON null is not evidence")
+    if label in ("info","sections") and not parsed:
+     raise ValueError(label+" output is empty")
+    result["parsed_type"]=type(parsed).__name__
+    result["parsed_count"]=len(parsed) if isinstance(parsed,(list,dict)) else 1
+   except Exception as exc:
+    result["status"]="failed"
+    result["parse_error"]=repr(exc)
+  dump(d/(label+".json"),result)
+  steps.append({"name":label,"status":result["status"],"returncode":result["returncode"],
+                "parse_error":result.get("parse_error")})
+ analysis=run([rz,"-q","-c","aaa","-c","aflj","-c","q",str(binary)],timeout)
+ funcs=[]
+ if analysis["status"]=="ok":
   try:
-   funcs=json.loads(a["stdout"])
-   if not isinstance(funcs,list): raise ValueError("aflj output is not an array")
-  except Exception as e: steps.append({"name":"parse_functions","status":"failed","reason":str(e)})
- good=0; bad=0; dis=d/"function_disassembly"; dis.mkdir(exist_ok=True)
+   funcs=json.loads(analysis["stdout"])
+   if not isinstance(funcs,list) or not funcs:
+    raise ValueError("aflj must return a non-empty function array")
+   if any(not isinstance(fn,dict) or not isinstance(fn.get("offset"),int) for fn in funcs):
+    raise ValueError("every function must have an integer offset")
+  except Exception as exc:
+   steps.append({"name":"parse_functions","status":"failed","reason":repr(exc)})
+   funcs=[]
+ dump(d/"functions-run.json",analysis)
+ good=0
+ bad=0
+ dis=d/"function_disassembly"
+ dis.mkdir(exist_ok=True)
  for i,fn in enumerate(funcs):
-  off=fn.get("offset") if isinstance(fn,dict) else None
-  if not isinstance(off,int): bad+=1; continue
-  r=run([rz,"-A","-q","-c",f"pdfj @ {off:#x}","-c","q",str(binary)],timeout)
+  off=fn["offset"]
+  result=run([rz,"-A","-q","-c",f"pdfj @ {off:#x}","-c","q",str(binary)],timeout)
   name=str(fn.get("name") or f"sub_{off:x}")
   safe="".join(c if c.isalnum() or c in "_-." else "_" for c in name)[:80]
-  (dis/f"{i:05d}_{off:x}_{safe}.json").write_text(r["stdout"],encoding="utf-8")
-  if r["status"]=="ok" and r["stdout"].strip(): good+=1
+  parsed=None
+  if result["status"]=="ok":
+   try:
+    parsed=json.loads(result["stdout"])
+    if not isinstance(parsed,dict) or not isinstance(parsed.get("ops"),list) or not parsed["ops"]:
+     raise ValueError("pdfj has no non-empty ops array")
+   except Exception as exc:
+    result["status"]="failed"
+    result["parse_error"]=repr(exc)
+  (dis/f"{i:05d}_{off:x}_{safe}.json").write_text(
+   json.dumps({**result,"parsed":parsed},indent=2,sort_keys=True)+"\n",encoding="utf-8")
+  if result["status"]=="ok": good+=1
   else: bad+=1
- core_ok = a["status"]=="ok" and len(funcs)>0 and good==len(funcs) and bad==0
- metadata_ok = all(x["status"]=="ok" for x in steps if x["name"] in ("info","sections","symbols","strings","relocations"))
- status = "ok" if core_ok and metadata_ok else ("partial" if a["status"]=="ok" else a["status"])
+ metadata_ok=all(x["status"]=="ok" for x in steps if x["name"] in
+                 ("info","sections","symbols","strings","relocations"))
+ functions_ok=analysis["status"]=="ok" and bool(funcs) and good==len(funcs) and bad==0
+ status="ok" if metadata_ok and functions_ok else "partial"
  return {"status":status,"function_count":len(funcs),"function_disassemblies":good,
-         "function_disassembly_failed_or_empty":bad,"steps":steps}
+         "function_disassembly_failed_or_empty":bad,"metadata_ok":metadata_ok,"steps":steps}
 
 def angr(binary,out,timeout):
  d=out/"angr"; d.mkdir(parents=True,exist_ok=True)
