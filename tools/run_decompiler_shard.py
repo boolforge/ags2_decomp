@@ -52,7 +52,7 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
         started = time.monotonic()
         try:
             completed = runner(argv, cwd=repo_root, capture_output=True, text=True,
-                               timeout=(timeout * 3) + 600, check=False)
+                               timeout=(timeout * 5) + 600, check=False)
             rc = completed.returncode
             manifest_path = out / "manifest.json"
             manifest = None
