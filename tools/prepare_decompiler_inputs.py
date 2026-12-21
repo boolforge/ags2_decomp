@@ -54,8 +54,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     root = args.repo_root.resolve()
     out = args.output.resolve()
-    if out == root or root in out.parents:
-        parser.error("output must be outside the repository source tree")
+    if out == root or (root in out.parents and out.relative_to(root).parts[0] != "work"):
+        parser.error("in-repository output is restricted to the work/ directory")
     shutil.rmtree(out, ignore_errors=True)
     raw_dir, normalized_dir = out / "raw", out / "normalized"
     raw_dir.mkdir(parents=True)
