@@ -124,7 +124,7 @@ jobs:
           RIZIN_BIN="$(find "$RUNNER_TEMP/rizin" -type f -name rizin -executable | head -n1)"
           test -n "$RIZIN_BIN"
           dirname "$RIZIN_BIN" >> "$GITHUB_PATH"
-          find "$RUNNER_TEMP/rizin" -type f -name rz-bin -executable -printf '%h\\n' | head -n1 >> "$GITHUB_PATH"
+          find "$RUNNER_TEMP/rizin" -type f -name rz-bin -executable -printf '%h\n' | head -n1 >> "$GITHUB_PATH"
       - name: Install independent angr analysis engine
         if: contains(fromJSON('["coff","pe","elf","mach-o"]'), matrix.input.kind)
         run: |
