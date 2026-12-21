@@ -9,8 +9,12 @@ from __future__ import annotations
 import argparse, hashlib, json, re, shutil
 from pathlib import Path
 
-from tools.corpus_inventory import BINARY_SUFFIXES, build_to_version, detect_format, inventory
-from tools.harvest_unpack import unpack_one
+try:
+    from .corpus_inventory import BINARY_SUFFIXES, build_to_version, detect_format, inventory
+    from .harvest_unpack import unpack_one
+except ImportError:
+    from corpus_inventory import BINARY_SUFFIXES, build_to_version, detect_format, inventory
+    from harvest_unpack import unpack_one
 
 
 def digest(path):
