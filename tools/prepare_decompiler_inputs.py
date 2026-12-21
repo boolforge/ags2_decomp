@@ -53,7 +53,7 @@ def stage_inputs(root: Path, output: Path):
         if not is_pre250_directory(original_dir.parent.name):
             continue
         sources.extend((p, "repository-executable") for p in sorted(original_dir.iterdir())
-                       if p.is_file() and p.suffix.lower() in BINARY_SUFFIXES)
+                       if p.is_file() and p.suffix.lower() in (BINARY_SUFFIXES - {".coff"}))
         original_coff = original_dir / "ac.coff"
         if original_coff.is_file():
             sources.append((original_coff, "repository-coff"))
