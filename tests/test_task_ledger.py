@@ -1,0 +1,103 @@
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from tools.task_ledger import TaskLedger
+
+
+class LedgerTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.ledger = TaskLedger(root / "ledger.sqlite", root / "evidence")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_enqueue_is_idempotent_and_canonical(self):
+        first = self.ledger.enqueue({"b": 2, "a": 1})
+        self.assertEqual(first, self.ledger.enqueue({"a": 1, "b": 2}))
+        task = self.ledger.claim("worker-a")
+        self.assertEqual(task["task_id"], first)
+        self.assertEqual(task["attempts"], 1)
+
+    def test_concurrent_claims_never_duplicate_a_task(self):
+        task_id = self.ledger.enqueue({"work": "single"})
+        barrier = threading.Barrier(8)
+        claimed = []
+        errors = []
+
+        def worker(index):
+            try:
+                barrier.wait()
+                row = self.ledger.claim(f"worker-{index}")
+                if row:
+                    claimed.append((row["task_id"], row["lease_token"]))
+            except Exception as exc:  # surfaced in the parent assertion
+                errors.append(repr(exc))
+
+        threads = [threading.Thread(target=worker, args=(i,)) for i in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+        self.assertFalse(errors, errors)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(len(claimed), 1)
+        self.assertEqual(claimed[0][0], task_id)
+
+    def test_stale_lease_cannot_mutate_reclaimed_task(self):
+        task_id = self.ledger.enqueue({"work": 1})
+        base = __import__("time").time() + 10
+        with patch("tools.task_ledger.time.time", return_value=base):
+            old = self.ledger.claim("old-worker", lease_seconds=5)
+        with patch("tools.task_ledger.time.time", return_value=base + 6):
+            new = self.ledger.claim("new-worker", lease_seconds=30)
+            self.assertEqual(new["task_id"], task_id)
+            self.assertNotEqual(old["lease_token"], new["lease_token"])
+            with self.assertRaises(RuntimeError):
+                self.ledger.complete(task_id, "old-worker", old["lease_token"], {"bad": True})
+            self.ledger.checkpoint(task_id, "new-worker", new["lease_token"], {"phase": "cfg"})
+            self.ledger.complete(task_id, "new-worker", new["lease_token"], {"ok": True})
+        row = self.ledger.get(task_id)
+        self.assertEqual(row["status"], "completed")
+        self.assertEqual(row["checkpoint"], {"phase": "cfg"})
+        self.assertEqual(row["result"], {"ok": True})
+
+    def test_expired_last_attempt_becomes_dead(self):
+        task_id = self.ledger.enqueue({"work": 2}, max_attempts=1)
+        base = __import__("time").time() + 10
+        with patch("tools.task_ledger.time.time", return_value=base):
+            self.ledger.claim("worker", lease_seconds=5)
+        with patch("tools.task_ledger.time.time", return_value=base + 6):
+            self.assertIsNone(self.ledger.claim("other"))
+        self.assertEqual(self.ledger.get(task_id)["status"], "dead")
+
+    def test_heartbeat_extends_only_current_lease(self):
+        task_id = self.ledger.enqueue({"work": 3})
+        task = self.ledger.claim("worker", lease_seconds=5)
+        self.ledger.heartbeat(task_id, "worker", task["lease_token"], lease_seconds=60)
+        with self.assertRaises(ValueError):
+            self.ledger.heartbeat(task_id, "worker", task["lease_token"], lease_seconds=1)
+
+    def test_retry_is_bounded_and_dead_lettered(self):
+        task_id = self.ledger.enqueue({"work": 4}, max_attempts=1)
+        task = self.ledger.claim("worker")
+        self.assertEqual(self.ledger.fail(task_id, "worker", task["lease_token"], "timeout"), "dead")
+        self.assertIsNone(self.ledger.claim("worker"))
+        with self.assertRaises(ValueError):
+            self.ledger.fail(task_id, "worker", task["lease_token"], "bad", base_delay=5, max_delay=1)
+
+    def test_evidence_is_content_addressed_and_durable(self):
+        a = self.ledger.put_evidence(b"immutable bytes")
+        b = self.ledger.put_evidence(b"immutable bytes")
+        self.assertEqual(a["sha256"], b["sha256"])
+        self.assertEqual(Path(a["path"]).read_bytes(), b"immutable bytes")
+        with self.assertRaises(TypeError):
+            self.ledger.put_evidence("not bytes")
+
+
+if __name__ == "__main__":
+    unittest.main()
