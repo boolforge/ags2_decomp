@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download a bounded Drive archive batch and recover pre-2.50 AGS executable COFFs."""
+"""Download bounded Drive archive batches and recover pre-2.50 native executable inputs."""
 from __future__ import annotations
 
 import argparse
@@ -242,7 +242,7 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
                         except Exception as exc:
                             binary_format = detect_binary_format(executable)
                             build = pre250_version(raw)
-                            if build and binary_format in {"pe", "ne", "le", "lx", "mz"}:
+                            if build and binary_format in {"pe", "ne", "le", "lx", "dos-mz"}:
                                 key = item["sha256"]
                                 staged = binaries / f"{key}{executable.suffix.lower()}"
                                 shutil.copy2(executable, staged)
