@@ -61,10 +61,10 @@ class GameArchiveInventoryTests(unittest.TestCase):
         expected = {(row["path"], row["size_bytes"], row["drive_file_id"], row["suffix"])
                     for row in rows}
         manifest = (root / "research/game_archive_inventory.tsv").read_text(encoding="utf-8").splitlines()
-        self.assertEqual(manifest[0], "path\\tsize_bytes\\tdrive_file_id\\tformat\\taliases")
+        self.assertEqual(manifest[0], "path\tsize_bytes\tdrive_file_id\tformat\taliases")
         actual = set()
         for line in manifest[1:]:
-            path, size, file_id, suffix, aliases = line.split("\\t")
+            path, size, file_id, suffix, aliases = line.split("\t")
             actual.add((path, int(size), file_id, suffix))
         self.assertEqual(actual, expected)
         self.assertEqual(len(actual), 3867)
