@@ -27,7 +27,7 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
       PrintWriter c=new PrintWriter(new File(out,"pseudocode.c"),StandardCharsets.UTF_8);
       PrintWriter insns=new PrintWriter(new File(out,"listing.jsonl"),StandardCharsets.UTF_8);
       PrintWriter refs=new PrintWriter(new File(out,"xrefs.jsonl"),StandardCharsets.UTF_8)) {
-   FunctionIterator it=currentProgram.getFunctionManager().getFunctions(true);int count=0,done=0;
+   FunctionIterator it=currentProgram.getFunctionManager().getFunctions(true);int count=0,done=0,instructionCount=0;
    while(it.hasNext()&&!monitor.isCancelled()){
     Function f=it.next();DecompileResults r=d.decompileFunction(f,90,monitor);
     String body=(r!=null&&r.decompileCompleted()&&r.getDecompiledFunction()!=null)?r.getDecompiledFunction().getC():"";
@@ -40,7 +40,7 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
    }
    var iter=currentProgram.getListing().getInstructions(true);
    while(iter.hasNext()&&!monitor.isCancelled()){
-    Instruction i=iter.next();insns.println("{\"address\":"+q(i.getAddress().toString())+
+    Instruction i=iter.next();instructionCount++;insns.println("{\"address\":"+q(i.getAddress().toString())+
      ",\"bytes\":"+q(hex(i.getBytes()))+",\"mnemonic\":"+q(i.getMnemonicString())+",\"operands\":"+q(i.toString())+"}");
     for(Reference r:currentProgram.getReferenceManager().getReferencesFrom(i.getAddress()))
      refs.println("{\"from\":"+q(r.getFromAddress().toString())+",\"to\":"+q(r.getToAddress().toString())+
@@ -49,7 +49,7 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
    try(PrintWriter s=new PrintWriter(new File(out,"summary.txt"),StandardCharsets.UTF_8)){
     s.println("program="+currentProgram.getName());s.println("language="+currentProgram.getLanguageID());
     s.println("compiler_spec="+currentProgram.getCompilerSpec().getCompilerSpecID());
-    s.println("functions="+count);s.println("pseudocode_nonempty="+done);
+    s.println("functions="+count);s.println("functions_total="+currentProgram.getFunctionManager().getFunctionCount());s.println("pseudocode_nonempty="+done);s.println("instructions="+instructionCount);s.println("cancelled="+monitor.isCancelled());
    }
   } finally {d.dispose();}
  }
