@@ -11,7 +11,7 @@ from tools import decompiler_matrix as matrix
 class PrepareInputTests(unittest.TestCase):
     def make_coff(self, path, payload=b"fixture"):
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(b"\\x4c\\x01" + b"\\0" * 62 + payload)
+        path.write_bytes(b"\x4c\x01" + b"\0" * 62 + payload)
 
     def test_stages_every_recovered_exe_repository_exe_and_original_coff(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -76,7 +76,7 @@ class PrepareInputTests(unittest.TestCase):
 
     def make_coff(self, path):
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(b"\\x4c\\x01" + b"\\0" * 62)
+        path.write_bytes(b"\x4c\x01" + b"\0" * 62)
 
 
 class MatrixSelectionTests(unittest.TestCase):
