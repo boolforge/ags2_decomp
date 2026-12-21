@@ -37,7 +37,7 @@ jobs:
           python3 tools/game_archive_inventory.py \
             --snapshot research/drive_inventory_full.txt \
             --output work/game-archive-inventory.json
-      - name: Preserve inventory even when crawl is partial
+      - name: Preserve deterministic archive inventory artifact
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
