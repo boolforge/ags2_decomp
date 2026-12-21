@@ -3,21 +3,21 @@
   "release_label": "2.13 SR-1",
   "version_family": "2.13",
   "subrelease": "SR-1",
-  "status": "confirmed-absent-after-archive-sweep",
-  "confirmed_absent": true,
+  "status": "not-found-in-current-collection",
+  "confirmed_absent": false,
   "expected_build_number": null,
   "expected_platform_variants": "unknown; do not infer from adjacent releases",
   "evidence": [
     "research/version_inventory.md §4 and §6",
     "research/missing_builds.md (historical hunt log)"
   ],
-  "search_note": "No 2.13.x binary was found in the documented 811-item archive.org executable-level sweep.",
+  "search_note": "No 2.13.x executable was recovered in the documented 811-item archive.org sweep. Official release history confirms the 2.13 release family existed; non-recovery is not proof of non-existence.",
   "additional_search_coverage": [
     "811 archive.org items examined: 340 from 2000-2003 and 471 from 2004-2006; no 2.13.x executable found."
   ],
   "surviving_documentation": [
     "ags214/DOCS/CHANGES.TXT"
   ],
-  "next_action": "Do not repeat the same archive.org sweep; only investigate a genuinely new independent source.",
+  "next_action": "Continue searching independent collections and game archives not covered by the documented sweep. Never infer absence from the current collection.",
   "substitution_policy": "Never substitute another service release, source tree, or binary with a different build number."
 }
