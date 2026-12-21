@@ -10,6 +10,10 @@ on:
         required: false
         type: string
         default: "600"
+      run_mode:
+        required: false
+        type: string
+        default: "required"
   schedule:
     - cron: "41 2 * * 1"
   workflow_dispatch:
