@@ -140,6 +140,7 @@ jobs:
     with:
       version: ""
       timeout: "600"
+      run_mode: "required"
 
   decompiler-required:
     name: decompiler-required
