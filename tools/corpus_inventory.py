@@ -8,8 +8,8 @@ from __future__ import annotations
 import argparse, hashlib, json, re, struct
 from pathlib import Path
 
-VERSION_DIR = re.compile(r"^ags(?P<digits>\\d{3})$")
-BUILD_DIR = re.compile(r"^(?P<major>\\d+)\\.(?P<minor>\\d{1,2})\\.(?P<build>\\d+)$")
+VERSION_DIR = re.compile(r"^ags(?P<digits>\d{3})$")
+BUILD_DIR = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d{1,2})\.(?P<build>\d+)$")
 BINARY_SUFFIXES = {".exe", ".com", ".dll", ".so", ".o", ".obj", ".coff", ".bin"}
 PORT_NAMES = {"dos", "djgpp", "linux", "win", "win32", "windows", "beos",
               "unix", "x", "i386", "mac", "macos", "os2", "qnx", "svga"}
@@ -31,13 +31,13 @@ def detect_format(path):
     if data.startswith(b"MZ"):
         if len(data) >= 64:
             off = struct.unpack_from("<I", data, 0x3C)[0]
-            if 0 <= off <= 4090 and data[off:off+4] == b"PE\\0\\0" and off+6 <= len(data):
+            if 0 <= off <= 4090 and data[off:off+4] == b"PE\0\0" and off+6 <= len(data):
                 machine = struct.unpack_from("<H", data, off+4)[0]
                 return {"format":"pe", "architecture":machine_name(machine),
                         "machine":machine, "analysis_lane":"native-pe"}
         return {"format":"dos-mz", "architecture":"x86-16-or-32",
                 "machine":None, "analysis_lane":"dos-mz"}
-    if data.startswith(b"\\x7fELF"):
+    if data.startswith(b"\x7fELF"):
         machine = struct.unpack_from("<H", data, 18)[0] if len(data) >= 20 else None
         return {"format":"elf", "architecture":machine_name(machine) if machine is not None else "unknown",
                 "machine":machine, "analysis_lane":"native-elf"}
@@ -170,7 +170,7 @@ def render_markdown(data):
         "- no-binary-input is a coverage gap, not a passing result.",
         "- DOS MZ, native PE, ELF and COFF are separate analysis lanes; PE is never coerced into DOS COFF.",
         "- Duplicate hashes remain listed as aliases so provenance is not discarded.", ""]
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
@@ -180,7 +180,7 @@ def main(argv=None):
     p.add_argument("--fail-on-unclassified", action="store_true")
     a = p.parse_args(argv)
     data = inventory(a.root)
-    encoded = json.dumps(data, indent=2, sort_keys=True) + "\\n"
+    encoded = json.dumps(data, indent=2, sort_keys=True) + "\n"
     markdown = render_markdown(data)
     if a.json:
         a.json.parent.mkdir(parents=True, exist_ok=True)
