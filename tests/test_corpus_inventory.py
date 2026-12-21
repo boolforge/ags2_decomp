@@ -45,6 +45,12 @@ class BinaryFormatTests(unittest.TestCase):
                 path.write_bytes(data)
                 self.assertEqual(target.detect_format(path)["format"], expected)
 
+    def test_macho_magic_is_a_native_binary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ags.dylib"
+            path.write_bytes(b"\\xfe\\xed\\xfa\\xce" + b"\\0" * 64)
+            self.assertEqual(target.detect_format(path)["format"], "mach-o")
+
     def test_elf_and_coff_are_separate_native_formats(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
