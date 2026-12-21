@@ -145,3 +145,8 @@ It is **accepted** only after the independent instruction/bit-matching or
 explicitly defined semantic-equivalence oracle passes.
 
 These states must never be collapsed into one green check.
+
+
+## Game archive corpus
+
+The committed public Drive snapshot inventories **3,867 unique archive/installer candidates** (57,590,157,399 declared bytes, approximately 57.59 GB), excluding the engine subtree. The TSV preserves paths, byte sizes, Drive IDs and formats. A separate bounded workflow processes 50 archives per daily run, extracts executable/object members with traversal and expansion limits, identifies embedded pre-2.50 ACI build strings, and feeds verified COFF or native PE/NE/ELF/Mach-O inputs into the format-aware decompiler lane. This corpus is catalogued, not yet fully harvested; coverage is only claimed for completed batches with retained evidence.
