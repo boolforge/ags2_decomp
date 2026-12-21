@@ -53,6 +53,11 @@ def detect_format(path):
         machine = struct.unpack_from("<H", data, 18)[0] if len(data) >= 20 else None
         return {"format":"elf", "architecture":machine_name(machine) if machine is not None else "unknown",
                 "machine":machine, "analysis_lane":"native-elf"}
+    if data[:4] in (b"\\xfe\\xed\\xfa\\xce", b"\\xce\\xfa\\xed\\xfe",
+                    b"\\xfe\\xed\\xfa\\xcf", b"\\xcf\\xfa\\xed\\xfe",
+                    b"\\xca\\xfe\\xba\\xbe"):
+        return {"format": "mach-o", "architecture": "unknown",
+                "machine": None, "analysis_lane": "native-mach-o"}
     if len(data) >= 2:
         machine = struct.unpack_from("<H", data, 0)[0]
         if machine in (0x014C,0x8664,0x01C0,0x01C4,0xAA64,0x01F0,0x0166):
@@ -66,7 +71,7 @@ def detect_format(path):
 
 
 def required_engines(binary_format):
-    if binary_format in {"pe", "elf", "coff"}:
+    if binary_format in {"pe", "elf", "coff", "mach-o"}:
         return ("ghidra", "rizin", "angr")
     if binary_format in {"dos-mz", "ne", "le", "lx"}:
         return ("ghidra",)
