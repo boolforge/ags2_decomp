@@ -20,9 +20,11 @@ are intentionally not binary placeholders. A file is not marked recovered
 until its real bytes match the expected SHA-256.
 
 Separate release-level gaps are tracked under `research/missing_versions/`.
-That set currently contains 13 manifests: 9 not found in the available
-collection and 4 for AGS 2.13 (base plus SR-1..SR-3), confirmed absent in the
-documented archive.org sweep. Do not conflate these release gaps with the 26
+That set currently contains 12 manifests. All 12 are unrecovered in the
+available collection; the four AGS 2.13 releases (base plus SR-1..SR-3) are
+officially documented and must not be labelled nonexistent merely because the
+811-item archive.org sweep did not recover their executables. AGS 2.6 SP1 is
+post-2.50 and is excluded from this pre-2.50 set. Do not conflate these release gaps with the 26
 missing binary variants.
 
 ## Exact records
