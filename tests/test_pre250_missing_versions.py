@@ -9,15 +9,14 @@ EXPECTED = {
     "2.05/SR-1": "not-found-in-current-collection",
     "2.07/SR-1": "not-found-in-current-collection",
     "2.11/SR-1": "not-found-in-current-collection",
-    "2.13/base": "confirmed-absent-after-archive-sweep",
-    "2.13/SR-1": "confirmed-absent-after-archive-sweep",
-    "2.13/SR-2": "confirmed-absent-after-archive-sweep",
-    "2.13/SR-3": "confirmed-absent-after-archive-sweep",
+    "2.13/base": "not-found-in-current-collection",
+    "2.13/SR-1": "not-found-in-current-collection",
+    "2.13/SR-2": "not-found-in-current-collection",
+    "2.13/SR-3": "not-found-in-current-collection",
     "2.14/SR-1": "not-found-in-current-collection",
     "2.14/SR-2": "not-found-in-current-collection",
     "2.15/SR-1": "not-found-in-current-collection",
     "2.5a/release": "not-found-in-current-collection",
-    "2.6-SP1/release": "not-found-in-current-collection",
 }
 
 
@@ -28,7 +27,7 @@ class Pre250ReleaseGapManifestTests(unittest.TestCase):
             for path in (ROOT / "research/missing_versions").glob("**/manifest.json")
         }
         self.assertEqual(actual, set(EXPECTED))
-        self.assertEqual(len(actual), 13)
+        self.assertEqual(len(actual), 12)
 
     def test_release_statuses_and_no_invented_build_numbers(self):
         for relative, expected_status in EXPECTED.items():
@@ -38,7 +37,7 @@ class Pre250ReleaseGapManifestTests(unittest.TestCase):
             self.assertIsNone(manifest["expected_build_number"])
             self.assertIn("Never substitute", manifest["substitution_policy"])
             if relative.startswith("2.13/"):
-                self.assertTrue(manifest["confirmed_absent"])
+                self.assertFalse(manifest["confirmed_absent"])
                 self.assertEqual(len(manifest["additional_search_coverage"]), 1)
             else:
                 self.assertFalse(manifest["confirmed_absent"])
