@@ -9,6 +9,13 @@
 # Results are committed to work/lanes/<lane>/ and pushed to refs/heads/worker/<lane>
 # of the fork. NEVER force-push. Explicit paths only (never git add -A).
 set -u -o pipefail
+FAILED=0
+FAILURES=()
+record_failure() {
+  FAILED=1
+  FAILURES+=("$1")
+  log "ERROR: $1"
+}
 
 LANE="${WORKER_LANE:-ci}"
 REPO="${WORKER_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
@@ -23,10 +30,10 @@ log "repo=$REPO version=$VERSION max_drafts=$MAX_DRAFTS"
 
 # ---------- 0. objects of the DJGPP build (produced elsewhere, consumed here) ----------
 if [ -n "${WORKER_OBJ_ARCHIVE:-}" ]; then
-  python3 "$REPO/tools/lanes/fetch_objects.py" --archive "$WORKER_OBJ_ARCHIVE" --dest "$OBJ_DIR" || log "object archive failed"
+  if ! python3 "$REPO/tools/lanes/fetch_objects.py" --archive "$WORKER_OBJ_ARCHIVE" --dest "$OBJ_DIR"; then record_failure "object archive fetch failed"; fi
 elif [ ! -d "$OBJ_DIR" ] || ! ls "$OBJ_DIR"/*.O >/dev/null 2>&1; then
   if [ -n "${GITHUB_TOKEN:-}" ]; then
-    python3 "$REPO/tools/lanes/fetch_objects.py" --artifact engine-objs-ags206 --dest "$OBJ_DIR" || true
+    if ! python3 "$REPO/tools/lanes/fetch_objects.py" --artifact engine-objs-ags206 --dest "$OBJ_DIR"; then record_failure "engine object artifact fetch failed"; fi
   fi
 fi
 HAVE_OBJ=0
