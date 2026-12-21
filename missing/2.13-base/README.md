@@ -8,13 +8,13 @@
 
 ## Evidence
 
-No binary found in the documented 811-item archive.org executable sweep; current inventory records this release as confirmed absent.
+The official AGS release history documents this release, but the documented archive.org executable sweep and current repository acquisition attempts have not recovered a matching binary. This is an unresolved acquisition gap, not proof of non-existence.
 
-The current measured inventory is [research/version_inventory.md](../../research/version_inventory.md), section 6. See also [research/missing5_manifest.md](../../research/missing5_manifest.md) for historical acquisition attempts.
+The current measured inventory is [research/version_inventory.md](../../research/version_inventory.md), section 6; the release chronology and 2.13 official-existence evidence are in [research/version_history.md](../../research/version_history.md). See also [research/missing5_manifest.md](../../research/missing5_manifest.md) for historical acquisition attempts.
 
 ## Next acquisition and analysis work
 
-Do not claim decompilation coverage. Reopen only if a new independent source appears; preserve search evidence and verify embedded version strings.
+Do not claim decompilation coverage. Continue searching independent mirrors, archived games and original release packages; preserve search evidence and verify embedded version strings.
 
 When a candidate appears:
 1. Preserve the unmodified archive and extracted executable with source URL, archive identifier, retrieval timestamp and SHA-256.
