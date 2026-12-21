@@ -233,7 +233,7 @@ def main(argv=None):
             continue
         path = (output / record["binary_path"]).resolve()
         file_hash = record["binary_sha256"]
-        version = path.parent.name
+        version = record["version"]
         row = {
             "key": version + "-" + file_hash[:12],
             "version": version,
