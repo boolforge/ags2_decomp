@@ -88,6 +88,36 @@ class GameArchiveHarvestTests(unittest.TestCase):
             self.assertEqual(result["inputs"][0]["archive_id"], "archive-id")
             self.assertTrue((root / "out" / result["inputs"][0]["path"]).is_file())
 
+
+    def test_batch_keeps_ne_executable_when_coff_normalization_fails(self):
+        from unittest.mock import patch
+        from tools.game_archive_harvest import process_batch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            raw = bytearray(128)
+            raw[:2] = b"MZ"
+            raw[0x3C:0x40] = (64).to_bytes(4, "little")
+            raw[64:68] = b"NE\0\0"
+            raw.extend(b"ACI version 2.14.118")
+            record = {"drive_file_id": "archive-ne", "path": "games/ne.zip",
+                      "size_bytes": 100, "suffix": ".zip"}
+            def fake_extract(archive, suffix, destination, **kwargs):
+                destination = Path(destination)
+                destination.mkdir(parents=True, exist_ok=True)
+                exe = destination / "acwin.exe"
+                exe.write_bytes(raw)
+                return [exe]
+            with (
+                patch("tools.game_archive_harvest.download_drive_file", return_value=100),
+                patch("tools.game_archive_harvest.extract_executables", side_effect=fake_extract),
+                patch("tools.game_archive_harvest.unpack_one", side_effect=ValueError("no COFF")),
+            ):
+                result = process_batch([record], 0, 1, root / "out")
+            self.assertEqual(result["archives_failed"], 0)
+            self.assertEqual(result["pre250_unique_coff_inputs"], 1)
+            self.assertEqual(result["inputs"][0]["kind"], "ne")
+            self.assertEqual(result["inputs"][0]["version"], "2.14.118")
+
     def test_archive_member_path_traversal_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
