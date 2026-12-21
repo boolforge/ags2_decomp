@@ -251,7 +251,7 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
         "archives_selected": len(batch),
         "archives_processed": sum(row["status"] == "ok" for row in archive_rows),
         "archives_failed": sum(row["status"] != "ok" for row in archive_rows),
-        "pre250_unique_coff_inputs": len(unique),
+        "pre250_unique_inputs": len(unique),
         "archives": archive_rows,
         "inputs": sorted(unique.values(), key=lambda row: (row["version"], row["sha256"])),
     }
@@ -274,7 +274,7 @@ def main(argv=None):
     result = process_batch(records, args.offset, args.limit, args.output, args.upx, args.seven_zip)
     print(json.dumps({key: result[key] for key in (
         "offset", "archives_selected", "archives_processed", "archives_failed",
-        "pre250_unique_coff_inputs")}, sort_keys=True))
+        "pre250_unique_inputs")}, sort_keys=True))
     return 0 if result["archives_failed"] == 0 else 1
 
 
