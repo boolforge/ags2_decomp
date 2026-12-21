@@ -54,8 +54,11 @@ class RizinEvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             outputs = [
-                {"status": "ok", "returncode": 0, "stdout": "{}", "stderr": ""}
-                for _ in range(5)
+                {"status": "ok", "returncode": 0, "stdout": '{"bin":"i386"}', "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": '[{"name":".text"}]', "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": "[]", "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": "[]", "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": "[]", "stderr": ""},
             ]
             outputs += [
                 {"status": "ok", "returncode": 0,
@@ -74,8 +77,11 @@ class RizinEvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             outputs = [
-                {"status": "ok", "returncode": 0, "stdout": "{}", "stderr": ""}
-                for _ in range(5)
+                {"status": "ok", "returncode": 0, "stdout": '{"bin":"i386"}', "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": '[{"name":".text"}]', "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": "[]", "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": "[]", "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": "[]", "stderr": ""},
             ]
             outputs += [
                 {"status": "ok", "returncode": 0,
