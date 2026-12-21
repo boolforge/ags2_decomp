@@ -24,6 +24,12 @@ Every unique validated COFF input enters a separate matrix job and must produce:
 
 Each engine result is tied to the input SHA-256. A successful process exit without complete parseable evidence is a failure. A timeout, unsupported format, quarantined executable, empty matrix, duplicate key, missing source record, or hash mismatch must fail the required decompiler gate.
 
+## Game archive corpus
+
+The shared public Drive folder contains approximately 3,500 game archives in addition to the engine archive subtree. The new `.github/workflows/game-archive-inventory.yml` and `tools/game_archive_inventory.py` catalog archive IDs, paths, formats and crawl errors without downloading the large payloads. The catalog excludes the already inventoried `engines/` subtree and preserves duplicate Drive IDs as aliases.
+
+This is an inventory milestone only: those game archives have **not yet all been downloaded, extracted or decompiled**. The next stage must process them in bounded batches, identify every embedded DOS and Win32/PE engine/game executable, measure build strings and hashes, and feed newly recovered inputs into the same strict multi-engine analysis lane. A partial crawl or failed folder is not a complete catalog.
+
 ## Missing release slots
 
 The `missing/` tree has one directory per currently documented missing pre-2.50 release slot. These are explicit unresolved records, not fake binary placeholders. No decompilation is claimed until an actual binary is acquired and validated. In particular, 2.13 base and SR-1..SR-3 remain documented as absent in the existing archive sweep.
