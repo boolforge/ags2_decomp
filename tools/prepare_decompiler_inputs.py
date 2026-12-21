@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -19,6 +20,15 @@ def digest(path: Path) -> str:
     return h.hexdigest()
 
 
+def is_pre250_directory(name: str) -> bool:
+    """Keep the requested AGS 2.00–2.50 line; exclude later AGS 2.x and 3.x."""
+    engine = re.fullmatch(r"ags(\\d{3})", name, re.IGNORECASE)
+    if engine:
+        return 200 <= int(engine.group(1)) <= 250
+    build = re.match(r"^(\\d+)\\.(\\d+)(?:\\.|$)", name)
+    return bool(build and int(build.group(1)) == 2 and int(build.group(2)) <= 50)
+
+
 def stage_inputs(root: Path, output: Path):
     binaries = output / "binaries"
     coff = output / "coff"
@@ -30,8 +40,10 @@ def stage_inputs(root: Path, output: Path):
     recovered = root / "recovered"
     if recovered.exists():
         sources.extend((p, "recovered-executable") for p in sorted(recovered.rglob("*"))
-                       if p.is_file() and p.suffix.lower() == ".exe")
+                       if p.is_file() and p.suffix.lower() == ".exe" and is_pre250_directory(p.parent.name))
     for original_dir in sorted(root.glob("ags*/orig")):
+        if not is_pre250_directory(original_dir.parent.name):
+            continue
         sources.extend((p, "repository-executable") for p in sorted(original_dir.iterdir())
                        if p.is_file() and p.suffix.lower() == ".exe")
         original_coff = original_dir / "ac.coff"
