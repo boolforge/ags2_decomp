@@ -39,10 +39,10 @@ class GameArchiveInventoryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             snapshot = Path(tmp) / "drive.txt"
             snapshot.write_text(
-                "DIR\\tengines\\t0\\teng\\n"
-                "FILE\\tengines/ags_205.zip\\t100\\tengine-id\\n"
-                "FILE\\tgames/old.zip\\t1234\\tgame-id\\n"
-                "FILE\\tbicycle/installer.exe\\t456\\texe-id\\n",
+                "DIR\tengines\t0\teng\n"
+                "FILE\tengines/ags_205.zip\t100\tengine-id\n"
+                "FILE\tgames/old.zip\t1234\tgame-id\n"
+                "FILE\tbicycle/installer.exe\t456\texe-id\n",
                 encoding="utf-8")
             rows, errors, folders = collect_snapshot(snapshot)
             self.assertEqual({row["drive_file_id"] for row in rows}, {"game-id", "exe-id"})
