@@ -27,7 +27,8 @@ def machine_name(machine):
                 machine, f"machine-0x{machine:04x}")
 
 def detect_format(path):
-    data = path.read_bytes()[:4096]
+    with path.open("rb") as stream:
+        data = stream.read(4096)
     if data.startswith(b"MZ"):
         if len(data) >= 64:
             off = struct.unpack_from("<I", data, 0x3C)[0]
@@ -121,6 +122,38 @@ def inventory(root):
                 ("binary-only-or-partial" if related else "no-binary-input")})
 
     unclassified = [r["path"] for r in binary_rows if r["format"] == "unknown"]
+    catalog = None
+    catalog_path = root / "research" / "build_numbers.json"
+    if catalog_path.is_file():
+        catalog_rows = json.loads(catalog_path.read_text(encoding="utf-8")).get("binaries", [])
+        source_groups = {"bin", "orig", "recovered"}
+        expected = [r for r in catalog_rows if r.get("group") in source_groups]
+        present_hashes = {r["sha256"] for r in binary_rows}
+        missing = []
+        for row in expected:
+            if row.get("sha256") in present_hashes:
+                continue
+            match = re.match(r"^(\d+)\.(\d+)", row.get("build", ""))
+            pre250 = bool(match and int(match.group(1)) == 2 and int(match.group(2)) < 50)
+            missing.append({
+                "build": row.get("build"), "release": row.get("release"),
+                "file": row.get("file"), "group": row.get("group"),
+                "container": row.get("container"), "sha256": row.get("sha256"),
+                "catalog_path": row.get("path"), "pre250": pre250,
+            })
+        catalog = {
+            "catalog_path": "research/build_numbers.json",
+            "catalog_records": len(catalog_rows),
+            "expected_source_records": len(expected),
+            "source_records_present": len(expected) - len(missing),
+            "source_records_missing": len(missing),
+            "pre250_source_records_missing": sum(x["pre250"] for x in missing),
+            "missing_by_group": {
+                group: sum(x["group"] == group for x in missing)
+                for group in sorted(source_groups)
+            },
+            "missing_source_records": missing,
+        }
     return {"schema":1, "scope":"repository version directories and recovered executable/object files",
         "counts":{"version_directories":len(versions), "binary_files":len(binary_rows),
             "unique_binary_hashes":len(hashes), "duplicate_binary_aliases":len(aliases),
@@ -129,7 +162,7 @@ def inventory(root):
             "versions_with_binary_inputs":sum(v["binary_input_count"]>0 for v in versions),
             "platform_source_roots":len(ports)},
         "versions":versions, "binaries":binary_rows, "duplicate_aliases":aliases,
-        "platform_sources":ports, "unclassified":unclassified}
+        "platform_sources":ports, "unclassified":unclassified, "measured_catalog":catalog}
 
 def render_markdown(data):
     c = data["counts"]
