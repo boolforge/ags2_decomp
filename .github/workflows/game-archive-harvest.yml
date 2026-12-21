@@ -60,10 +60,12 @@ jobs:
       - name: Download archives and recover pre-2.50 executable candidates
         run: |
           set -euo pipefail
+          UPX_BIN="$(command -v upx || command -v upx-ucl)"
           python3 tools/game_archive_harvest.py \
             --manifest research/game_archive_inventory.tsv \
             --offset "${{ steps.batch.outputs.offset }}" \
             --limit "${{ steps.batch.outputs.limit }}" \
+            --upx "$UPX_BIN" \
             --output work/game-batch
       - id: matrix
         name: Build matrix from unique recovered pre-2.50 COFF inputs
@@ -144,8 +146,10 @@ jobs:
           INPUT_PATH: ${{ matrix.input.path }}
           INPUT_VERSION: ${{ matrix.input.version }}
           INPUT_KEY: ${{ matrix.input.key }}
+          INPUT_SHA256: ${{ matrix.input.sha256 }}
         run: |
           set -euo pipefail
+          echo "$INPUT_SHA256  work/game-batch/$INPUT_PATH" | sha256sum --check
           python3 tools/agentic_decompile.py \
             --version "$INPUT_VERSION" \
             --binary "work/game-batch/$INPUT_PATH" \
