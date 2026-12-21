@@ -1,80 +1,162 @@
 #!/usr/bin/env python3
-"""Stage every integrated AGS executable/COFF as immutable decompiler input."""
+"""Stage all AGS engine/game binaries without coercing native formats.
+
+DOS MZ/DJP executables are unpacked to validated i386 COFF. PE, ELF and COFF
+inputs are analyzed in their native format. Every source file is retained in
+the manifest; failures are quarantined and make strict preparation fail.
+"""
 from __future__ import annotations
-import argparse, hashlib, json, shutil, subprocess, sys
+import argparse, hashlib, json, re, shutil
 from pathlib import Path
 
-def digest(p):
- h=hashlib.sha256()
- with p.open("rb") as f:
-  for b in iter(lambda:f.read(1<<20),b""): h.update(b)
- return h.hexdigest()
+from tools.corpus_inventory import BINARY_SUFFIXES, detect_format, inventory
+from tools.harvest_unpack import unpack_one
 
-def main():
- ap=argparse.ArgumentParser()
- ap.add_argument("--repo-root",type=Path,default=Path.cwd())
- ap.add_argument("--output",type=Path,required=True)
- ap.add_argument("--upx",default="upx")
- a=ap.parse_args()
- root=a.repo_root.resolve(); out=a.output.resolve()
- bins=out/"binaries"; coff=out/"coff"
- shutil.rmtree(out,ignore_errors=True); bins.mkdir(parents=True); coff.mkdir()
- staged=[]
- # Preserve original executable bytes and path provenance; no input is modified.
- for base in (root/"recovered",):
-  if base.exists():
-   for src in sorted(base.rglob("*")):
-    if src.is_file() and src.suffix.lower()==".exe":
-     version=src.parent.name
-     dst=bins/version/src.name; dst.parent.mkdir(parents=True,exist_ok=True)
-     shutil.copy2(src,dst); staged.append({"version":version,"source":str(src.relative_to(root)),"staged":str(dst.relative_to(out)),"kind":"recovered-executable"})
- # Include executable originals stored alongside each engine version.
- for orig in sorted(root.glob("ags*/orig")):
-  version=orig.parent.name
-  for src in sorted(orig.iterdir()):
-   if src.is_file() and src.suffix.lower()==".exe":
-    dst=bins/version/src.name; dst.parent.mkdir(parents=True,exist_ok=True)
-    shutil.copy2(src,dst); staged.append({"version":version,"source":str(src.relative_to(root)),"staged":str(dst.relative_to(out)),"kind":"repository-executable"})
-  src=orig/"ac.coff"
-  if src.is_file():
-   dst=coff/version/"repository-orig.coff"; dst.parent.mkdir(parents=True,exist_ok=True)
-   shutil.copy2(src,dst); staged.append({"version":version,"source":str(src.relative_to(root)),"staged":str(dst.relative_to(out)),"kind":"repository-coff"})
- if not staged: raise SystemExit("no integrated AGS executable or COFF inputs found")
- exe_count=sum(x["kind"].endswith("executable") for x in staged)
- unpack_report=None
- if exe_count:
-  cmd=[sys.executable,str(root/"tools"/"harvest_unpack.py"),"--bin-dir",str(bins),
-       "--output",str(coff),"--upx",a.upx]
-  p=subprocess.run(cmd,capture_output=True,text=True,timeout=3600,check=False)
-  (out/"unpack.stdout.txt").write_text(p.stdout,encoding="utf-8")
-  (out/"unpack.stderr.txt").write_text(p.stderr,encoding="utf-8")
-  report=coff/"unpack_report.json"
-  if not report.is_file(): raise SystemExit("unpacker produced no report: "+p.stderr[-2000:])
-  unpack_report=json.loads(report.read_text(encoding="utf-8"))
- # Enumerate validated COFFs and content-deduplicate without losing provenance.
- rows=[]; seen={}; aliases=[]
- for path in sorted(coff.rglob("*.coff")):
-  if not path.is_file(): continue
-  rel=path.relative_to(out).as_posix()
-  data=path.read_bytes()
-  if len(data)<64 or data[:2]!=b"\x4c\x01":
-   continue
-  h=digest(path); version=path.parent.name
-  row={"key":version+"-"+h[:12],"version":version,"path":rel,"sha256":h,
-       "size":len(data),"kind":"coff"}
-  if h in seen:
-   row["duplicate_of"]=seen[h]
-   aliases.append(row)
-   continue
-  seen[h]=row["key"]; rows.append(row)
- if not rows: raise SystemExit("no normalized i386 COFF inputs were produced")
- inventory={"schema":1,"staged_inputs":len(staged),"executable_inputs":exe_count,
-  "unpacked_validated":(unpack_report or {}).get("validated",0),
-  "unpacked_quarantined":(unpack_report or {}).get("quarantined",0),
-  "unique_coff_inputs":len(rows),"inputs":rows,"duplicate_aliases":aliases,"provenance":staged}
- (out/"inputs.json").write_text(json.dumps(inventory,indent=2)+"\n",encoding="utf-8")
- print(json.dumps({"unique_coff_inputs":len(rows),"unpacked_quarantined":inventory["unpacked_quarantined"]}))
- # A bad executable is quarantined, but a valid set still proceeds. The inventory
- # carries all quarantines; the watchdog must not silently label them recovered.
- return 0
-if __name__=="__main__": raise SystemExit(main())
+
+def digest(path):
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def source_files(root):
+    found = []
+    for path in (root / "recovered").rglob("*") if (root / "recovered").exists() else ():
+        if path.is_file() and path.suffix.lower() in BINARY_SUFFIXES:
+            found.append(path)
+    for version in sorted(root.glob("ags[0-9][0-9][0-9]/orig")):
+        for path in version.rglob("*"):
+            if path.is_file() and path.suffix.lower() in BINARY_SUFFIXES:
+                found.append(path)
+    return sorted(set(found))
+
+
+def identity(root, path):
+    rel = path.relative_to(root)
+    if rel.parts[0] == "recovered":
+        build = rel.parts[1]
+        version = build
+        version_dir = None
+    else:
+        version_dir = rel.parts[0]
+        version = version_dir
+        build = None
+    return version, version_dir, build
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo-root", type=Path, default=Path.cwd())
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--upx", default="upx")
+    args = parser.parse_args(argv)
+    root = args.repo_root.resolve()
+    out = args.output.resolve()
+    if out == root or root in out.parents:
+        parser.error("output must be outside the repository source tree")
+    shutil.rmtree(out, ignore_errors=True)
+    raw_dir, normalized_dir = out / "raw", out / "normalized"
+    raw_dir.mkdir(parents=True)
+    normalized_dir.mkdir(parents=True)
+
+    source_rows, analysis_rows, aliases, quarantined = [], [], [], []
+    seen = {}
+    files = source_files(root)
+    if not files:
+        raise SystemExit("no AGS executable/object inputs found")
+    for source in files:
+        version, version_dir, build = identity(root, source)
+        source_rel = source.relative_to(root).as_posix()
+        raw_rel = Path("raw") / source_rel
+        raw_path = out / raw_rel
+        raw_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, raw_path)
+        raw_hash = digest(raw_path)
+        detected = detect_format(raw_path)
+        record = {
+            "source_path": source_rel, "raw_path": raw_rel.as_posix(),
+            "version": version, "version_directory": version_dir,
+            "build_directory": build, "raw_sha256": raw_hash,
+            "raw_size": raw_path.stat().st_size, **detected,
+        }
+        source_rows.append(record)
+
+        candidates = []
+        if detected["format"] == "dos-mz":
+            dest = normalized_dir / version / (source.stem + ".coff")
+            try:
+                result = unpack_one(raw_path, dest, args.upx)
+                candidates.append((dest, "dos-mz-normalized-coff", result))
+            except Exception as exc:
+                record["status"] = "quarantined"
+                record["error"] = repr(exc)
+                quarantined.append(record)
+                continue
+        elif detected["format"] in {"pe", "elf", "coff"}:
+            candidates.append((raw_path, "native-" + detected["format"], None))
+        else:
+            record["status"] = "quarantined"
+            record["error"] = "unsupported or unrecognized executable format"
+            quarantined.append(record)
+            continue
+
+        for candidate, lane, unpack in candidates:
+            candidate_format = detect_format(candidate)
+            if candidate_format["format"] not in {"pe", "elf", "coff"}:
+                record["status"] = "quarantined"
+                record["error"] = "normalization did not produce an analyzable native image"
+                quarantined.append(record)
+                continue
+            candidate_hash = digest(candidate)
+            candidate_rel = candidate.relative_to(out).as_posix()
+            item = {
+                "key": re.sub(r"[^A-Za-z0-9_.-]+", "-", version) + "-" + candidate_hash[:12],
+                "version": version, "version_directory": version_dir,
+                "build_directory": build, "source_path": source_rel,
+                "path": candidate_rel, "sha256": candidate_hash,
+                "size": candidate.stat().st_size, "analysis_lane": lane,
+                "format": candidate_format["format"],
+                "architecture": candidate_format["architecture"],
+                "machine": candidate_format["machine"],
+                "source_sha256": raw_hash,
+            }
+            if unpack:
+                item["unpack"] = unpack
+            if candidate_hash in seen:
+                aliases.append({**item, "duplicate_of": seen[candidate_hash]})
+            else:
+                seen[candidate_hash] = item["key"]
+                analysis_rows.append(item)
+            record["status"] = "staged"
+            record.setdefault("analysis_inputs", []).append(item["key"])
+
+    corpus = inventory(root)
+    manifest = {
+        "schema": 2, "staged_source_files": len(source_rows),
+        "unique_analysis_inputs": len(analysis_rows),
+        "duplicate_analysis_aliases": len(aliases),
+        "quarantined_source_files": len(quarantined),
+        "inputs": analysis_rows, "aliases": aliases,
+        "source_files": source_rows, "quarantined": quarantined,
+        "corpus_counts": corpus["counts"],
+    }
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "inputs.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+                                      encoding="utf-8")
+    (out / "corpus_inventory.json").write_text(json.dumps(corpus, indent=2, sort_keys=True) + "\n",
+                                               encoding="utf-8")
+    if quarantined:
+        print(json.dumps({"quarantined": len(quarantined),
+                          "examples": quarantined[:10]}, indent=2))
+        return 2
+    print(json.dumps({"staged_source_files": len(source_rows),
+                      "unique_analysis_inputs": len(analysis_rows),
+                      "duplicates": len(aliases),
+                      "formats": sorted({x["format"] for x in analysis_rows})}, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
