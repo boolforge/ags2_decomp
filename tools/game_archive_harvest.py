@@ -15,6 +15,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 from tools.harvest_unpack import unpack_one
+from tools.binary_formats import detect_binary_format
 
 EXECUTABLE_SUFFIXES = {".exe", ".dll", ".com", ".bin", ".elf", ".so", ".dylib", ".coff", ".obj"}
 ACI_RE = re.compile(rb"ACI version\s+([0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,4})", re.IGNORECASE)
@@ -184,29 +185,56 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
                         normalized = root / f"normalized-{member_index}.coff"
                         try:
                             unpack = unpack_one(executable, normalized, upx)
-                            normalized_data = normalized.read_bytes()
-                            build = pre250_version(raw) or pre250_version(normalized_data)
                             item["unpack"] = unpack
-                            item["build"] = build
-                            if build:
+                            normalized_data = normalized.read_bytes() if normalized.is_file() else b""
+                            build = pre250_version(raw) or pre250_version(normalized_data)
+                            if build and normalized_data:
                                 key = hashlib.sha256(normalized_data).hexdigest()
                                 staged = binaries / f"{key}.coff"
                                 shutil.copy2(normalized, staged)
                                 item["normalized_sha256"] = key
+                                item["build"] = build
                                 inputs.append({
-                                    "key": key[:24],
-                                    "version": build,
-                                    "path": f"binaries/{key}.coff",
-                                    "sha256": key,
-                                    "size": staged.stat().st_size,
-                                    "kind": "coff",
-                                    "archive_path": record["path"],
-                                    "archive_id": record["drive_file_id"],
-                                    "member": item["member"],
-                                    "executable_sha256": item["sha256"],
+                                    "key": key[:24], "version": build,
+                                    "path": f"binaries/{key}.coff", "sha256": key,
+                                    "size": staged.stat().st_size, "kind": "coff",
+                                    "archive_path": record["path"], "archive_id": record["drive_file_id"],
+                                    "member": item["member"], "executable_sha256": item["sha256"],
                                 })
+                            elif build:
+                                binary_format = detect_binary_format(executable)
+                                if binary_format in {"pe", "ne", "le", "lx", "mz"}:
+                                    key = item["sha256"]
+                                    staged = binaries / f"{key}{executable.suffix.lower()}"
+                                    shutil.copy2(executable, staged)
+                                    item["build"] = build
+                                    item["format"] = binary_format
+                                    inputs.append({
+                                        "key": key[:24], "version": build,
+                                        "path": f"binaries/{staged.name}", "sha256": key,
+                                        "size": staged.stat().st_size, "kind": binary_format,
+                                        "archive_path": record["path"], "archive_id": record["drive_file_id"],
+                                        "member": item["member"], "executable_sha256": item["sha256"],
+                                    })
                         except Exception as exc:
-                            item["unpack_error"] = f"{type(exc).__name__}: {exc}"
+                            binary_format = detect_binary_format(executable)
+                            build = pre250_version(raw)
+                            if build and binary_format in {"pe", "ne", "le", "lx", "mz"}:
+                                key = item["sha256"]
+                                staged = binaries / f"{key}{executable.suffix.lower()}"
+                                shutil.copy2(executable, staged)
+                                item["build"] = build
+                                item["format"] = binary_format
+                                item["unpack_error"] = f"native direct input: {type(exc).__name__}: {exc}"
+                                inputs.append({
+                                    "key": key[:24], "version": build,
+                                    "path": f"binaries/{staged.name}", "sha256": key,
+                                    "size": staged.stat().st_size, "kind": binary_format,
+                                    "archive_path": record["path"], "archive_id": record["drive_file_id"],
+                                    "member": item["member"], "executable_sha256": item["sha256"],
+                                })
+                            else:
+                                item["unpack_error"] = f"{type(exc).__name__}: {exc}"
                     archive_row["executables"].append(item)
                 archive_row["status"] = "ok"
         except Exception as exc:
