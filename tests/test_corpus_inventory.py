@@ -34,6 +34,17 @@ class BinaryFormatTests(unittest.TestCase):
         self.assertEqual(row["format"], "dos-mz")
         self.assertEqual(row["analysis_lane"], "dos-mz")
 
+    def test_legacy_windows_ne_le_and_lx_are_not_misclassified_as_dos(self):
+        for signature, expected in ((b"NE\\0\\0", "ne"), (b"LE\\0\\0", "le"), (b"LX\\0\\0", "lx")):
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "legacy.exe"
+                data = bytearray(128)
+                data[:2] = b"MZ"
+                struct.pack_into("<I", data, 0x3C, 64)
+                data[64:68] = signature
+                path.write_bytes(data)
+                self.assertEqual(target.detect_format(path)["format"], expected)
+
     def test_elf_and_coff_are_separate_native_formats(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
