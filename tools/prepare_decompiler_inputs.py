@@ -11,7 +11,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tools.binary_formats import detect_binary_format
+try:
+    from tools.binary_formats import detect_binary_format
+except ModuleNotFoundError:
+    from binary_formats import detect_binary_format
 
 
 def digest(path: Path) -> str:
