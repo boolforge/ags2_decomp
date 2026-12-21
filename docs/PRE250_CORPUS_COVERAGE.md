@@ -9,7 +9,7 @@ inputs required by the existing instruction-matching gate. It includes:
   source directories.
 - Every executable and object under `recovered/`.
 - Every binary under `agsNNN/orig/`.
-- Native DOS MZ, DJGPP COFF, Win32 PE, ELF and other recognized formats.
+- Native DOS MZ, DJGPP COFF, Win32 PE, legacy Windows NE/LE/LX, ELF and other recognized formats.
 - Every platform-specific dependency source root discovered below version
   trees (DOS/DJGPP, Linux, Windows, BeOS, Unix, X11, i386, etc.).
 
@@ -53,8 +53,9 @@ discovery path.
 9. angr partial output is not success. Empty or failed per-function
    pseudocode is recorded and fails the engine lane.
 10. The original input SHA-256 is checked again after analysis.
-11. Every matrix input must pass all three independent engine contracts before
-    `decompiler-required` succeeds.
+11. Every matrix input must pass every engine contract applicable to its format.
+    Legacy NE/LE/LX/plain-MZ inputs require Ghidra; Rizin and angr are recorded
+    as not applicable. PE/COFF/ELF inputs require all three engines.
 
 Rizin is an analysis/disassembly engine, not counted as a standalone C
 decompiler. Ghidra and angr are the two independent decompiler stacks in this
