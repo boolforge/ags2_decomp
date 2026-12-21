@@ -32,7 +32,7 @@ This is an inventory milestone only: those game archives have **not yet all been
 
 ## Missing release slots
 
-The `missing/` tree has one directory per currently documented missing pre-2.50 release slot. These are explicit unresolved records, not fake binary placeholders. No decompilation is claimed until an actual binary is acquired and validated. In particular, 2.13 base and SR-1..SR-3 remain documented as absent in the existing archive sweep.
+The `missing/` tree has one directory per currently documented missing pre-2.50 release slot. These are explicit unresolved records, not fake binary placeholders. No decompilation is claimed until an actual binary is acquired and validated. In particular, 2.13 base and SR-1..SR-3 are officially documented releases but remain unrecovered by the existing archive sweep.
 
 ## Source and execution
 
