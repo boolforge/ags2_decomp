@@ -42,9 +42,12 @@ class RizinEvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             with patch.object(target.shutil, "which", side_effect=lambda name: f"/fake/{name}"):
-                with patch.object(target, "run", return_value={
-                    "status": "ok", "returncode": 0, "stdout": "not-json", "stderr": ""
-                }):
+                outputs = [
+                    {"status": "ok", "returncode": 0, "stdout": "{}", "stderr": ""}
+                    for _ in range(5)
+                ]
+                outputs.append({"status": "ok", "returncode": 0, "stdout": "not-json", "stderr": ""})
+                with patch.object(target, "run", side_effect=outputs):
                     result = target.rizin(root / "input.coff", root / "out", 10)
             self.assertEqual(result["status"], "partial")
             self.assertTrue(any(x["name"] == "parse_functions" and x["status"] == "failed"
@@ -94,17 +97,17 @@ class GhidraExportCompletenessTests(unittest.TestCase):
     def write_export(self, root, functions, listing=None, xrefs=None, summary=None):
         root.mkdir(parents=True, exist_ok=True)
         (root / "functions.jsonl").write_text(
-            "".join(json.dumps(row) + "\\n" for row in functions), encoding="utf-8")
-        (root / "pseudocode.c").write_text("/* complete pseudocode */\\n", encoding="utf-8")
+            "".join(json.dumps(row) + "\n" for row in functions), encoding="utf-8")
+        (root / "pseudocode.c").write_text("/* complete pseudocode */\n", encoding="utf-8")
         (root / "listing.jsonl").write_text(
-            "".join(json.dumps(row) + "\\n" for row in (listing or [
+            "".join(json.dumps(row) + "\n" for row in (listing or [
                 {"address": "1000", "bytes": "5589e5", "mnemonic": "push ebp"}])), encoding="utf-8")
         (root / "xrefs.jsonl").write_text(
-            "".join(json.dumps(row) + "\\n" for row in (xrefs or [])), encoding="utf-8")
+            "".join(json.dumps(row) + "\n" for row in (xrefs or [])), encoding="utf-8")
         summary = summary or {"functions": str(len(functions)),
                               "pseudocode_nonempty": str(len(functions))}
         (root / "summary.txt").write_text(
-            "".join(f"{key}={value}\\n" for key, value in summary.items()), encoding="utf-8")
+            "".join(f"{key}={value}\n" for key, value in summary.items()), encoding="utf-8")
 
     def test_complete_ghidra_exports_pass_with_empty_xrefs_allowed(self):
         with tempfile.TemporaryDirectory() as tmp:
