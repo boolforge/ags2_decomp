@@ -13,7 +13,10 @@ of OpenAI-compatible third-party gateways.
   account's `GET /v1/models` response.
 - Optional repository variable: `OPENAI_BASE_URL` (defaults to
   `https://api.openai.com/v1`). Remote endpoints must use HTTPS; plain HTTP is
-  accepted only for loopback development gateways.
+  accepted only for loopback development gateways. If an override is set, the
+API key is sent to that host; configure only a gateway you explicitly trust and
+control. An HTTPS URL protects transport but does not establish that the remote
+operator is trustworthy.
 
 The credential is sent only as an HTTP Bearer header. It is not put in a URL,
 command-line argument, report, prompt, or artifact. Error messages redact the
