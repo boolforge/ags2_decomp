@@ -228,13 +228,16 @@ jobs:
       - id: aggregate
         name: Reconcile every expected input against exactly one immutable engine manifest
         if: always() && needs.prepare.result == 'success'
+        env:
+          REPORT_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           python3 tools/aggregate_decompiler_shards.py \
             --inputs work/decompiler-inputs/inputs.json \
             --results work/decompiler-shards \
             --output-json work/decompiler-report/matrix.json \
-            --output-markdown work/decompiler-report/matrix.md
+            --output-markdown work/decompiler-report/matrix.md \
+            --head-sha "$REPORT_HEAD_SHA"
       - name: Publish exact per-input engine matrix and failure evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
