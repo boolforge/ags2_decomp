@@ -1,0 +1,2 @@
+connector-smoke-test-v1
+This disposable file exists only on the isolated PR branch.
