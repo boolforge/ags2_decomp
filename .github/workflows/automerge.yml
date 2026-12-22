@@ -66,7 +66,7 @@ jobs:
           fi
 
           NEEDS_DECOMPILER=false
-          if grep -Eq '^\\.github/workflows/(agentic-decompiler|repo-ci|game-archive-harvest|game-archive-inventory)\\.yml$|^tools/(agentic_decompile|prepare_decompiler_inputs|task_ledger|corpus_inventory|run_decompiler_shard|game_archive_harvest|game_archive_inventory|harvest_unpack)\\.py$|^tools/ghidra_scripts/|^tests/test_(agentic_decompile|task_ledger|corpus_inventory|prepare_decompiler_inputs|run_decompiler_shard|game_archive_harvest|game_archive_inventory)\\.py$|^ags[^/]+/|^recovered/|^research/(build_numbers\\.json|version_inventory\\.md|drive_inventory_full\\.txt|game_archive_inventory\\.(tsv|md))$' <<<"$CHANGED_FILES"; thenn
+          if grep -Eq '^\.github/workflows/(agentic-decompiler|repo-ci|game-archive-harvest|game-archive-inventory)\.yml$|^tools/(agentic_decompile|prepare_decompiler_inputs|task_ledger|corpus_inventory|run_decompiler_shard|game_archive_harvest|game_archive_inventory|harvest_unpack)\.py$|^tools/ghidra_scripts/|^tests/test_(agentic_decompile|task_ledger|corpus_inventory|prepare_decompiler_inputs|run_decompiler_shard|game_archive_harvest|game_archive_inventory)\.py$|^ags[^/]+/|^recovered/|^research/(build_numbers\.json|version_inventory\.md|drive_inventory_full\.txt|game_archive_inventory\.(tsv|md))$' <<<"$CHANGED_FILES"; then
             NEEDS_DECOMPILER=true
           fi
           REQUIRED_CHECKS=0
