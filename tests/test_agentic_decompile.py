@@ -286,6 +286,7 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
             self.assertTrue(report["file_backed_bytes_preserved"])
             self.assertTrue(report["bss_zero_filled"])
             self.assertEqual(report["entry_point"], 0x10A8)
+            self.assertEqual(report["cfg_regions"], [[0x10A8, 0x10AC]])
             self.assertEqual(report["loader_options"], {
                 "backend": "blob", "arch": "i386", "base_addr": 0,
                 "entry_point": 0x10A8,
