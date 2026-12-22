@@ -66,6 +66,7 @@ class BinaryFormatTests(unittest.TestCase):
             path = Path(tmp) / "engine.com"
             path.write_bytes(b"\x90\x90\xc3")
             self.assertEqual(target.detect_format(path)["format"], "dos-com")
+        self.assertEqual(target.required_engines("dos-com"), ("ghidra",))
 
 
 class CorpusInventoryTests(unittest.TestCase):
