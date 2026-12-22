@@ -284,3 +284,33 @@ The generated inventory artifact `ags-corpus-inventory-51052818074` was download
 | Missing pre-2.50 source records | 26 |
 
 These are inventory/availability figures, not decompilation or bit-match success counts. The current matrix contains 16 analysis shards over the validated input set; the inventory has 75 binary paths but only 73 unique hashes, so future performance and coverage reporting must deduplicate by hash where the question is unique work, while preserving aliases for provenance.
+
+
+## Artifact-level decompiler matrix findings — 2026-12-22
+
+The corrected-interpreter run 51052818074 has now completed its 16 analysis shards. All eight shard summaries were downloaded and inspected; together they contain 28 per-input records. This is not a successful decompiler gate:
+
+| Measurement | Result |
+|---|---:|
+| Inputs in inspected shard artifacts | 28 |
+| Inputs whose original hash remained unchanged | 28 |
+| Shard records passed the strict all-engine gate | 0 |
+| Rizin ok | 28 |
+| Ghidra ok | 19 |
+| Ghidra failed | 9 |
+| angr unsupported_or_failed | 15 |
+| angr partial | 3 |
+| angr timeout | 10 |
+
+The failures are not one shared startup problem:
+
+- The configured angr child interpreter is proven by angr/runner.json argv to be $RUNNER_TEMP/angr-venv/bin/python; the original interpreter-selection defect is fixed.
+- COFF inputs trigger CLE parser errors including truncated string-table reads (unpack requires a buffer of 4 bytes) and non-ASCII section-name decoding. These are input/parser compatibility failures, not missing Python dependencies.
+- PE inputs frequently finish angr CFG/function recovery but produce partial pseudocode (examples include 406/893, 414/906 and 548/1,109 non-empty functions). The strict engine contract correctly does not label these complete.
+- Ten PE analyses hit the 600-second angr timeout. Increasing the global timeout alone is not an adequate fix; function-level bounded analysis or a better scheduling strategy needs measured evidence.
+- Nine Ghidra failures are export/import failures on malformed or incomplete COFF inputs. Ghidra's process runner can return zero while the import/export contract fails, so manifest.json export validation—not process return code alone—remains authoritative.
+- Rizin completed all 28 records, and all 28 preserved input hashes.
+
+Do not weaken the all-required-engine gate. Next work should isolate COFF parser incompatibility from actual corrupt/truncated source inputs, preserve originals, and if a derived normalization is justified, record its parent hash, transformation, and derivative hash. For PE, measure per-function angr timeouts and pseudocode coverage before changing the algorithm. Report the nine Ghidra export failures by exact input and validation reason.
+
+The artifact set took 14,405.5 aggregate input-seconds across parallel jobs (not wall-clock duration). This is a measured baseline for future optimization, not throughput success.
