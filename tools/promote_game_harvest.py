@@ -15,7 +15,7 @@ except ModuleNotFoundError:
     from corpus_inventory import detect_format
 
 ALLOWED_SUFFIXES = {".exe", ".dll", ".com", ".bin", ".elf", ".so",
-                    ".dylib", ".coff", ".obj"}
+                    ".dylib", ".macho", ".coff", ".obj", ".o"}
 MAX_BINARY_BYTES = 50 * 1024 * 1024
 
 
