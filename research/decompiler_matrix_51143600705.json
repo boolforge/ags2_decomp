@@ -504,5 +504,11 @@
         "nonempty_pseudocode_functions": 414
       }
     }
-  ]
+  ],
+  "expected_input_count": 52,
+  "missing_input_count_at_snapshot": 28,
+  "input_coverage_percent_at_snapshot": 46.15,
+  "staged_source_files": 54,
+  "duplicate_analysis_aliases": 2,
+  "quarantined_source_files": 0
 }
