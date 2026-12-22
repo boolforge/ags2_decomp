@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a lossless audit bundle of every remote branch's work unique to main."""
+"""Create a lossless audit bundle of every remote branch's work unique to the consolidation head."""
 from __future__ import annotations
 
 import json
@@ -21,7 +21,9 @@ def git(*args: str) -> str:
 def main() -> int:
     git("fetch", "origin", "+refs/heads/*:refs/remotes/origin/*")
     base_branch = os.environ.get("RESCUE_BASE_BRANCH", "main").strip()
-    if not base_branch or "/" in base_branch or ".." in base_branch:
+    if (not base_branch or base_branch.startswith("/") or base_branch.endswith("/")
+            or any(part in {"", ".", ".."} for part in base_branch.split("/"))
+            or not re.fullmatch(r"[A-Za-z0-9._/-]+", base_branch)):
         raise ValueError("invalid RESCUE_BASE_BRANCH")
     base_ref = f"refs/remotes/origin/{base_branch}"
     base = git("rev-parse", base_ref).strip()
@@ -52,8 +54,8 @@ def main() -> int:
         if result.returncode:
             raise RuntimeError(f"format-patch failed for {name}: {result.stderr[-2000:]}")
         (patch_dir / f"{safe}.mbox").write_text(result.stdout, encoding="utf-8")
-        records.append({"branch": name, "sha": sha, "ahead_of_main": ahead,
-                        "behind_main": behind, "relation": relation, "merge_base": common,
+        records.append({"branch": name, "sha": sha, "ahead_of_base": ahead,
+                        "behind_base": behind, "relation": relation, "merge_base": common,
                         "unique_changed_paths": files, "unique_path_count": len(files),
                         "unique_commit_count": ahead, "diff_patch": f"patches/{safe}.diff",
                         "commit_patch": f"patches/{safe}.mbox",
@@ -67,8 +69,8 @@ def main() -> int:
             if path.is_file():
                 archive.write(path, path.relative_to(root.parent))
     print(json.dumps({"base_sha": base, "branches": [
-        {"branch": x["branch"], "relation": x["relation"], "ahead": x["ahead_of_main"],
-         "behind": x["behind_main"], "unique_paths": x["unique_path_count"]}
+        {"branch": x["branch"], "relation": x["relation"], "ahead": x["ahead_of_base"],
+         "behind": x["behind_base"], "unique_paths": x["unique_path_count"]}
         for x in records]}, indent=2))
     print(f"Lossless branch recovery bundle against {base_branch} written: branch-rescue-bundle.zip")
     return 0
