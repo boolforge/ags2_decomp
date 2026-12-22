@@ -5,10 +5,10 @@ from pathlib import Path
 
 try:
  from tools.corpus_inventory import detect_format, required_engines
- from tools.angr_coff_compat import prepare_angr_coff
+ from tools.angr_coff_compat import prepare_angr_coff_blob
 except ModuleNotFoundError:
  from corpus_inventory import detect_format, required_engines
- from angr_coff_compat import prepare_angr_coff
+ from angr_coff_compat import prepare_angr_coff_blob
 
 def sha(path):
  h=hashlib.sha256()
@@ -168,15 +168,18 @@ def angr(binary,out,timeout):
  d=out/"angr"; d.mkdir(parents=True,exist_ok=True)
  analysis_binary=binary
  input_transform=None
+ loader_options_path=None
  if detect_format(binary)["format"]=="coff":
-  analysis_binary=d/"input"/binary.name
+  analysis_binary=d/"input"/(binary.name+".blob")
+  loader_options_path=d/"input"/"loader-options.json"
   try:
-   input_transform=prepare_angr_coff(binary,analysis_binary)
+   input_transform=prepare_angr_coff_blob(binary,analysis_binary)
    dump(d/"input-transform.json",input_transform)
+   dump(loader_options_path,input_transform["loader_options"])
   except Exception as exc:
    input_transform={"status":"failed","reason":repr(exc),"source_sha256":sha(binary)}
    dump(d/"input-transform.json",input_transform)
-   return {"status":"failed","reason":"angr-only COFF compatibility transform failed: "+repr(exc),
+   return {"status":"failed","reason":"angr-only COFF Blob preparation failed: "+repr(exc),
            "input_transform":input_transform}
  runner=Path(__file__).resolve().with_name("angr_runner.py")
  # Keep the checkpoint directory beside the final analysis so the workflow's
@@ -193,7 +196,10 @@ def angr(binary,out,timeout):
   # Split the total angr budget into bounded process slices. A timed-out
   # child is restarted against the same fsync'd checkpoint, never from zero.
   attempt_timeout=min(600,remaining)
-  r=run([angr_python,str(runner),str(analysis_binary),str(d/"analysis.json"),str(checkpoint)],attempt_timeout)
+  command=[angr_python,str(runner),str(analysis_binary),str(d/"analysis.json"),str(checkpoint)]
+  if loader_options_path is not None:
+   command.append(str(loader_options_path))
+  r=run(command,attempt_timeout)
   attempts.append({"status":r["status"],"elapsed_seconds":r.get("elapsed_seconds",0),
                    "timeout_seconds":attempt_timeout})
   if r["status"]=="timeout" and time.monotonic()<deadline:
