@@ -255,6 +255,8 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
             "schema": 1,
             "processed_archive_ids": sorted(processed),
             "processed_archive_count": len(processed),
+        "failed_archive_count": len(failed),
+        "next_offset": next_offset,
             "failed_archive_ids": sorted(failed),
             "failed_archive_count": len(failed),
             "next_offset": next_offset,
@@ -316,7 +318,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
         "processed_archive_count": len(processed),
         "repository_files_present": sum(
             (repo_root / row["repository_path"]).is_file() for row in records),
-        "new_or_updated_evidence": bool(records or newly_processed),
+        "new_or_updated_evidence": bool(records or archive_rows),
         "records": records,
         "rejected": rejected,
     }
@@ -331,8 +333,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     result = promote(args.batch_root, args.repo_root, args.evidence_root, args.run_id)
     print(json.dumps({key: result[key] for key in (
-        "run_id", "unique_verified_binaries", "rejected_candidates", "repository_files_present",
-        "new_or_updated_evidence")}, sort_keys=True))
+        "run_id", "unique_verified_binaries", "rejected_candidates", "archives_processed",
+        "processed_archive_count", "failed_archive_count", "next_offset",
+        "repository_files_present", "new_or_updated_evidence")}, sort_keys=True))
     return 0
 
 
