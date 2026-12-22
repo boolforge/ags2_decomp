@@ -89,7 +89,7 @@ All 24 manifests reported `input_immutable=true`. Function counts across engines
 - **Ghidra strict export gaps:** 2.21.158, 2.21.167, 2.22.171 and the repository `ags220` ACWIN sample each had one function without complete pseudocode. The runner returned zero, but export validation correctly rejected the result.
 - **angr timeout budget:** the 600-second run is not evidence against PR #44’s 1,800-second budget or PR #45’s checkpoints. Those changes require a fresh exact-head matrix.
 - **Coverage selector gap:** the inventory spans 75 binaries, but the current multi-format preparation selector is deliberately pre-2.50 and this run produced only 24 manifests. This is not a full 75-binary matrix and does not establish 2.50+ engine coverage.
-- **No per-version decompiler aggregate is currently committed:** shard artifacts contain the per-input truth, but the repository needs a durable aggregator that downloads all shard artifacts, validates completeness against `inputs.json`, and writes one exact-head JSON/Markdown report.
+- **Historical aggregation gap:** run #51143600705 had no complete aggregate across all 16 shards. PR #49 now adds a fail-closed artifact aggregator that reconciles every expected input against its shard summary and manifest, but it remains unvalidated and unmerged.
 
 ## Next validation gates
 
