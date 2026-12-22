@@ -10,6 +10,7 @@ import json
 import os
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 
 API_BASE = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
@@ -20,32 +21,50 @@ def configured_model() -> str:
     return os.environ.get("AGS_OPENAI_MODEL", "").strip() or DEFAULT_MODEL
 
 
+def _validated_api_base(api_base: str | None) -> str:
+    """Reject malformed or plaintext remote endpoints before sending a key."""
+    base = (api_base or API_BASE).rstrip("/")
+    parsed = urlsplit(base)
+    local_hosts = {"localhost", "127.0.0.1", "::1"}
+    local_http = parsed.scheme == "http" and parsed.hostname in local_hosts
+    if parsed.scheme != "https" and not local_http:
+        raise RuntimeError("OpenAI API endpoint must use HTTPS (HTTP is allowed only for localhost)")
+    if not parsed.netloc or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise RuntimeError("OpenAI API endpoint must be an absolute URL without userinfo, query, or fragment")
+    return base
+
+
 def _request(path: str, api_key: str, payload: dict | None = None, timeout: int = 120,
              api_base: str | None = None):
-    if not api_key:
+    key = api_key.strip() if isinstance(api_key, str) else ""
+    if not key:
         raise RuntimeError("OPENAI_API_KEY is not configured")
+    base = _validated_api_base(api_base)
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     headers = {
-        "Authorization": "Bearer " + api_key,
+        "Authorization": "Bearer " + key,
         "Accept": "application/json",
         "User-Agent": "ags2-decomp/phoenix-openai-provider",
     }
     if data is not None:
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request((api_base or API_BASE) + path, data=data, headers=headers)
+    req = urllib.request.Request(base + path, data=data, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as response:
             body = json.loads(response.read().decode("utf-8", "replace"))
             return body, dict(response.headers.items())
     except urllib.error.HTTPError as exc:
-        # Do not echo request headers or credential-bearing objects.
+        # Never echo request headers or credential-bearing response text.
         detail = exc.read(2048).decode("utf-8", "replace")
         try:
             parsed = json.loads(detail)
-            message = (parsed.get("error") or {}).get("message") or "request rejected"
+            error = parsed.get("error")
+            message = error.get("message") if isinstance(error, dict) else None
+            message = message or "request rejected"
         except (ValueError, AttributeError):
             message = "request rejected"
-        raise RuntimeError("OpenAI API HTTP %d: %s" % (exc.code, str(message)[:500])) from None
+        safe_message = str(message).replace(key, "[REDACTED]")[:500]
+        raise RuntimeError("OpenAI API HTTP %d: %s" % (exc.code, safe_message)) from None
 
 
 def list_models(api_key: str) -> list[str]:
@@ -94,6 +113,8 @@ def call_responses(base: str, model: str, api_key: str, prompt: str) -> str:
 
 def preflight(api_key: str, model: str | None = None) -> dict:
     selected = model or configured_model()
+    # Use one validated endpoint for both the catalog and inference checks.
+    endpoint = _validated_api_base(API_BASE)
     available = list_models(api_key)
     if selected not in available:
         raise RuntimeError("configured model is not present in the authenticated /v1/models catalog")
@@ -106,6 +127,7 @@ def preflight(api_key: str, model: str | None = None) -> dict:
             "store": False,
         },
         timeout=90,
+        api_base=endpoint,
     )
     text = extract_output_text(body)
     if text.strip() != "OPENAI_READY":
