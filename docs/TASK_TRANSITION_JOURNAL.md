@@ -51,12 +51,12 @@ provenance identifiers.
 
 ## Current boundary
 
-This module is tested independently but is not yet wired into
-`TaskLedger`, `phoenix_state.py`, or the worker lane. Therefore it does not
-yet provide automatic lifecycle coverage. The next integration step must add
-transactionally coupled events for enqueue, claim, heartbeat, checkpoint,
-retry, lease expiry, dead-letter, and completion, with tests proving that a
-state transition and its journal event commit or roll back together.
+The journal is now integrated into `TaskLedger` using the same SQLite
+database and caller-owned transactions. Enqueue, claim, heartbeat, checkpoint,
+retry, lease expiry, dead-letter, and completion append lifecycle events in
+the same transaction as the corresponding task-row mutation. A journal insert
+failure therefore rolls back the task mutation as well. Phoenix's separate
+JSON ledger and the decompiler worker lane are not yet integrated.
 
 Journal verification is an integrity check, not proof that an event's claim is
 true. Independent binary oracles remain authoritative for reconstruction
