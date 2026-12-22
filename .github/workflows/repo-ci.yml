@@ -18,6 +18,8 @@ jobs:
       engine_206_changed: ${{ steps.changed.outputs.engine_206_changed }}
       engine_versions: ${{ steps.changed.outputs.engine_versions }}
       decompiler_changed: ${{ steps.changed.outputs.decompiler_changed }}
+      decompiler_full: ${{ steps.changed.outputs.decompiler_full }}
+      decompiler_paths: ${{ steps.changed.outputs.decompiler_paths }}
     steps:
       - name: Checkout with history for change detection
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -146,6 +148,7 @@ jobs:
       version: ""
       timeout: "600"
       run_mode: "required"
+      input_paths: ${{ needs.detect.outputs.decompiler_paths }}
 
   decompiler-required:
     name: decompiler-required
