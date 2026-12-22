@@ -1,0 +1,48 @@
+import unittest
+
+from tools.provider_scheduler import AttemptLedger, order_providers
+
+
+class ProviderSchedulerTests(unittest.TestCase):
+    def setUp(self):
+        self.providers = [
+            ("ollama-local", "openai", "http://127.0.0.1:11434/v1", "qwen", ""),
+            ("minimax", "openai", "https://api.minimax.io/v1", "m3", "KEY"),
+            ("groq", "openai", "https://api.groq.com/openai/v1", "gpt", "KEY"),
+        ]
+
+    def test_explicit_free_tiers_precede_local_then_paid_unknown(self):
+        ordered = order_providers(self.providers, {"groq", "minimax"})
+        self.assertEqual([p[0] for p in ordered], ["groq", "minimax", "ollama-local"])
+
+    def test_local_is_preferred_to_unclassified_hosted_provider(self):
+        ordered = order_providers(self.providers)
+        self.assertEqual(ordered[0][0], "ollama-local")
+
+    def test_task_and_provider_attempt_caps_are_enforced(self):
+        ledger = AttemptLedger(max_per_task=2, max_per_provider_task=1)
+        self.assertTrue(ledger.reserve("f", "free"))
+        self.assertFalse(ledger.reserve("f", "free"))
+        self.assertTrue(ledger.reserve("f", "local"))
+        self.assertFalse(ledger.reserve("f", "paid"))
+
+    def test_run_wide_provider_cap_is_enforced(self):
+        ledger = AttemptLedger(max_per_task=4, max_per_provider_task=2,
+                               max_per_provider_run=1)
+        self.assertTrue(ledger.reserve("f1", "local"))
+        self.assertFalse(ledger.reserve("f2", "local"))
+
+    def test_usage_and_outcomes_are_accounted_without_inventing_tokens(self):
+        ledger = AttemptLedger()
+        ledger.record("free", 1.5, {"prompt_tokens": 12, "completion_tokens": 8},
+                      "draft_generated")
+        ledger.record("local", 0.5, {}, "provider_error")
+        rows = ledger.snapshot()
+        self.assertEqual(rows["free"]["total_tokens"], 20)
+        self.assertTrue(rows["free"]["token_usage_reported"])
+        self.assertFalse(rows["local"]["token_usage_reported"])
+        self.assertEqual(rows["local"]["failures"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
