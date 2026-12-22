@@ -7,6 +7,7 @@
 - Repository inventory: **30 version directories**, **75 binary files**, **73 unique SHA-256 values**, **2 duplicate aliases**, **0 unclassified binary files**. **25/30** version directories have a binary; **15/30** have all three prerequisites for source-to-binary instruction matching (`src/`, `orig/ac.coff`, `orig/ac_symbols.txt`).
 - The historical manual status table claims **2.00–2.05 complete**. The generated measurement report does not independently remeasure 2.00–2.05; it has tracked function-level instruction-match measurements for nine later versions.
 - The measured source-to-binary instruction matching is complete for **2.06.054 (299/299)**. The other eight measured versions remain partial.
+- The 15 trees with the matching prerequisites are **2.00–2.07, 2.10–2.12, 2.20–2.22 and 2.50**. The nine with actual function-level matching measurements are **2.06, 2.07, 2.10, 2.11, 2.12, 2.20, 2.21, 2.22 and 2.50**.
 - A separate modern static-analysis run has **52/52 input manifests** from **16/16 shard artifacts**, on old PR #43 head `d1278eb`. Ghidra accepted 47/52, Rizin 52/52, and angr accepted 0/52 as fully complete (3 partial, 22 timeouts, 27 COFF loader failures). All 52 input hashes, sizes and formats reconcile with the staged input manifest, and all 52 report `input_immutable=true`. The matrix artifacts are complete, but the workflow final-gate job was still queued at the snapshot. This run predates the 1,800-second budget, resumable checkpoints, and the corrected COFF handling.
 
 ## What “decompiled” means here
