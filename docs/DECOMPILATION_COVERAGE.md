@@ -15,7 +15,7 @@
 2. **Ghidra 12.2:** disassembly, function discovery, pseudocode export, listing and xrefs. A successful export is static-analysis output, not proof of source identity.
 3. **Rizin 0.9.1:** function discovery and per-function disassembly. It does not provide equivalent C pseudocode in this pipeline.
 4. **angr 9.2.147:** CFG/function analysis and decompiler pseudocode. In the captured run, no input reached `status=ok`.
-5. The recorded human/agent role attribution is not precise enough to name an individual author for every historical reconstruction. The current pipeline engines are attributable by tool/version above; the project README describes manual function-by-function instruction matching, with Ghidra-derived symbol exports.
+5. The repository does not provide a reliable per-version list of individual authors. Its `NOW.md` assigns roles rather than personal authorship: `PEER` owns engine sources, anchored symbol tables, sweeps and harvested binaries; `MCode` owns the machine-side tooling, CI, boards and deliveries. The README describes instruction matching as a manual per-function comparison using a diffing script. The current static-analysis outputs are attributable by tool/version above; they should not be confused with the historical source reconstruction.
 
 ## Source reconstruction and instruction matching
 
