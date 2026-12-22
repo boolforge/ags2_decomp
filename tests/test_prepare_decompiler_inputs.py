@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from tools import prepare_decompiler_inputs as target
+from tools.corpus_inventory import required_engines
 
 
 def make_dos_coff():
@@ -116,7 +117,7 @@ class PrepareNativeInputsTests(unittest.TestCase):
             manifest = json.loads((out / "inputs.json").read_text())
             self.assertEqual(manifest["inputs"][0]["format"], "dos-com")
             self.assertEqual(manifest["inputs"][0]["analysis_lane"], "native-dos-com")
-            self.assertEqual(manifest["inputs"][0]["required_engines"], ["ghidra"])
+            self.assertEqual(required_engines("dos-com"), ("ghidra",))
 
     def test_native_macho_is_preserved_and_enters_its_own_analysis_lane(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -129,6 +130,7 @@ class PrepareNativeInputsTests(unittest.TestCase):
             manifest = json.loads((out / "inputs.json").read_text())
             self.assertEqual(manifest["inputs"][0]["format"], "mach-o")
             self.assertEqual(manifest["inputs"][0]["analysis_lane"], "native-mach-o")
+            self.assertEqual(required_engines("mach-o"), ("ghidra", "rizin", "angr"))
             self.assertEqual(manifest["quarantined_source_files"], 0)
 
     def test_unknown_executable_is_quarantined_and_fails_closed(self):
