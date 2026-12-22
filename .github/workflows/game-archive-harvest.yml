@@ -11,7 +11,7 @@ on:
       limit:
         description: Number of archives to process (1..100)
         required: false
-        default: "50"
+        default: "100"
         type: string
   schedule:
     - cron: "11 4 * * *"
@@ -43,7 +43,7 @@ jobs:
         id: batch
         env:
           REQUESTED_OFFSET: ${{ github.event.inputs.offset }}
-          REQUESTED_LIMIT: ${{ github.event.inputs.limit || '50' }}
+          REQUESTED_LIMIT: ${{ github.event.inputs.limit || '100' }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
