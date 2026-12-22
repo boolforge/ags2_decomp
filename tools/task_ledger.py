@@ -10,6 +10,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from tools.task_transition_journal import TaskTransitionJournal
+
 
 def canonical(value: Any) -> bytes:
     # RFC 8259 JSON has no NaN or Infinity values. Reject them so task IDs
@@ -55,6 +57,9 @@ class TaskLedger:
                     relative_path TEXT NOT NULL, created_at REAL NOT NULL
                 );
             """)
+        # The journal shares this database so lifecycle events can commit
+        # atomically with task state mutations through the same connection.
+        self.journal = TaskTransitionJournal(self.database)
 
     def _connect(self):
         db = sqlite3.connect(self.database, timeout=30, isolation_level=None, factory=_ClosingConnection)
@@ -87,10 +92,16 @@ class TaskLedger:
         task_id = digest(encoded.encode("utf-8"))
         now = time.time()
         with self._connect() as db:
-            db.execute("""INSERT OR IGNORE INTO tasks
+            db.execute("BEGIN IMMEDIATE")
+            inserted = db.execute("""INSERT OR IGNORE INTO tasks
                 (task_id,spec_json,status,max_attempts,available_at,created_at,updated_at)
                 VALUES(?,?,'queued',?,?,?,?)""",
-                (task_id, encoded, max_attempts, now, now, now))
+                (task_id, encoded, max_attempts, now, now, now)).rowcount
+            if inserted:
+                self.journal.append_in_transaction(
+                    db, task_id, "queued", {"max_attempts": max_attempts}, now
+                )
+            db.commit()
         return task_id
 
     def claim(self, worker: str, lease_seconds: int = 120) -> dict | None:
@@ -106,14 +117,28 @@ class TaskLedger:
                 # an explicit failure, rather than immediately hot-looping.
                 exponent = min(max(item["attempts"] - 1, 0), 12)
                 delay = min(3600, 5 * (2 ** exponent))
-                db.execute("""UPDATE tasks SET status='queued',lease_owner=NULL,
+                changed = db.execute("""UPDATE tasks SET status='queued',lease_owner=NULL,
                     lease_token=NULL,lease_until=NULL,available_at=?,updated_at=?
                     WHERE task_id=? AND status='running' AND lease_until < ?""",
-                    (now + delay, now, item["task_id"], now))
-            db.execute("""UPDATE tasks SET status='dead',lease_owner=NULL,lease_token=NULL,
-                lease_until=NULL,last_error=COALESCE(last_error,'lease expired'),updated_at=?
+                    (now + delay, now, item["task_id"], now)).rowcount
+                if changed:
+                    self.journal.append_in_transaction(
+                        db, item["task_id"], "lease_expired",
+                        {"attempt": item["attempts"], "retry_delay_seconds": delay}, now
+                    )
+            dead = db.execute("""SELECT task_id,attempts FROM tasks
                 WHERE status='running' AND lease_until < ? AND attempts >= max_attempts""",
-                (now, now))
+                (now,)).fetchall()
+            for item in dead:
+                changed = db.execute("""UPDATE tasks SET status='dead',lease_owner=NULL,lease_token=NULL,
+                    lease_until=NULL,last_error=COALESCE(last_error,'lease expired'),updated_at=?
+                    WHERE task_id=? AND status='running' AND lease_until < ?""",
+                    (now, item["task_id"], now)).rowcount
+                if changed:
+                    self.journal.append_in_transaction(
+                        db, item["task_id"], "dead_lettered",
+                        {"attempt": item["attempts"], "reason": "lease_expired"}, now
+                    )
             row = db.execute("""SELECT * FROM tasks WHERE status='queued' AND available_at <= ?
                 ORDER BY created_at,task_id LIMIT 1""", (now,)).fetchone()
             if row is None:
@@ -127,6 +152,10 @@ class TaskLedger:
                 db.rollback()
                 return None
             claimed = db.execute("SELECT * FROM tasks WHERE task_id=?", (row["task_id"],)).fetchone()
+            self.journal.append_in_transaction(
+                db, row["task_id"], "claimed",
+                {"worker": worker, "attempt": claimed["attempts"]}, now
+            )
             db.commit()
             return self._row(claimed)
 
@@ -149,6 +178,9 @@ class TaskLedger:
                 (now + lease_seconds, now, task_id, worker, token, now)).rowcount
             if changed != 1:
                 raise RuntimeError("lease lost during heartbeat")
+            self.journal.append_in_transaction(
+                db, task_id, "heartbeat", {"worker": worker, "lease_seconds": lease_seconds}, now
+            )
             db.commit()
 
     def checkpoint(self, task_id: str, worker: str, token: str, checkpoint: dict):
@@ -164,6 +196,9 @@ class TaskLedger:
                 (encoded, now, task_id, worker, token, now)).rowcount
             if changed != 1:
                 raise RuntimeError("lease lost during checkpoint")
+            self.journal.append_in_transaction(
+                db, task_id, "checkpointed", {"checkpoint_sha256": digest(encoded.encode("utf-8"))}, now
+            )
             db.commit()
 
     def complete(self, task_id: str, worker: str, token: str, result: dict):
@@ -180,6 +215,9 @@ class TaskLedger:
                 (encoded, now, task_id, worker, token, now)).rowcount
             if changed != 1:
                 raise RuntimeError("lease lost during completion")
+            self.journal.append_in_transaction(
+                db, task_id, "completed", {"result_sha256": digest(encoded.encode("utf-8"))}, now
+            )
             db.commit()
 
     def fail(self, task_id: str, worker: str, token: str, error: str,
@@ -205,6 +243,12 @@ class TaskLedger:
                 (status, available, str(error)[:8000], now, task_id, worker, token, now)).rowcount
             if changed != 1:
                 raise RuntimeError("lease lost during failure transition")
+            event_type = "dead_lettered" if status == "dead" else "retry_scheduled"
+            self.journal.append_in_transaction(
+                db, task_id, event_type,
+                {"attempt": attempts, "error": str(error)[:8000],
+                 "retry_delay_seconds": delay if status == "queued" else None}, now
+            )
             db.commit()
             return status
 
