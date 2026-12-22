@@ -65,8 +65,10 @@ class TaskLedger:
 
     @staticmethod
     def _validate_lease(worker: str, lease_seconds: int):
-        if not worker or lease_seconds < 5:
-            raise ValueError("worker required and lease_seconds must be >= 5")
+        if (not isinstance(worker, str) or not worker.strip()
+                or isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int)
+                or lease_seconds < 5):
+            raise ValueError("worker must be non-empty and lease_seconds must be an integer >= 5")
 
     def enqueue(self, spec: dict, max_attempts: int = 4) -> str:
         if (not isinstance(spec, dict) or isinstance(max_attempts, bool)
@@ -133,6 +135,8 @@ class TaskLedger:
             db.commit()
 
     def checkpoint(self, task_id: str, worker: str, token: str, checkpoint: dict):
+        if not isinstance(checkpoint, dict):
+            raise ValueError("checkpoint must be a dict")
         now = time.time()
         encoded = canonical(checkpoint).decode("utf-8")
         with self._connect() as db:
@@ -146,6 +150,8 @@ class TaskLedger:
             db.commit()
 
     def complete(self, task_id: str, worker: str, token: str, result: dict):
+        if not isinstance(result, dict):
+            raise ValueError("result must be a dict")
         now = time.time()
         encoded = canonical(result).decode("utf-8")
         with self._connect() as db:
