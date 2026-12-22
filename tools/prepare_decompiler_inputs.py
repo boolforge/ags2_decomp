@@ -102,9 +102,9 @@ def main(argv=None):
         normalized = []
         invalid = []
         for value in requested:
-            candidate = value.replace("\\\\", "/")
+            candidate = value.replace(chr(92), "/")
             relative = Path(candidate)
-            if (relative.is_absolute() or "\\x00" in candidate
+            if (relative.is_absolute() or chr(0) in candidate
                     or ".." in relative.parts or candidate not in available):
                 invalid.append(value)
             else:
