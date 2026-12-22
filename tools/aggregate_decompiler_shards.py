@@ -125,6 +125,9 @@ def aggregate(inputs_path, results_root, output_json, output_markdown,
                 "failure_stage": engine.get("failure_stage"),
                 "error_type": engine.get("error_type"),
                 "error_message": engine.get("error_message"),
+                "reason": engine.get("reason"),
+                "errors": engine.get("errors"),
+                "input_transform": engine.get("input_transform"),
             }
             engine_totals[name][status] += 1
             if name in required and status != "ok":
