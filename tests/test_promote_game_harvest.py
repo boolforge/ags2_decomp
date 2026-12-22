@@ -106,6 +106,48 @@ class PromoteGameHarvestTests(unittest.TestCase):
             self.assertEqual(result["unique_verified_binaries"], 1)
             self.assertEqual(result["records"][0]["analysis_sha256"], normalized_hash)
 
+    def test_failed_engine_evidence_rejects_only_that_binary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            batch = root / "batch"
+            repo = root / "repo"
+            evidence_root = root / "evidence"
+            (batch / "raw").mkdir(parents=True)
+            artifact = evidence_root / "ags-game-decompiler-failed-127"
+            artifact.mkdir(parents=True)
+            raw = b"MZ" + bytes(80) + b"ACI version 2.14.118"
+            sha = hashlib.sha256(raw).hexdigest()
+            (batch / "raw" / (sha + ".exe")).write_bytes(raw)
+            (batch / "manifest.json").write_text(json.dumps({
+                "inputs": [{
+                    "sha256": sha, "path": "raw/" + sha + ".exe",
+                    "version": "2.14.118",
+                }],
+                "archives": [{
+                    "drive_file_id": "failed-archive",
+                    "path": "games/failed.zip",
+                    "executables": [{
+                        "build": "2.14.118",
+                        "raw_path": "raw/" + sha + ".exe",
+                        "raw_sha256": sha,
+                        "sha256": sha,
+                        "raw_format": "dos-mz",
+                        "member": "game/ac.exe",
+                    }],
+                }],
+            }), encoding="utf-8")
+            (artifact / "manifest.json").write_text(json.dumps({
+                "input_sha256": sha,
+                "input_sha256_after": sha,
+                "input_immutable": True,
+                "required_engines": ["ghidra"],
+                "engines": {"ghidra": {"status": "failed"}},
+            }), encoding="utf-8")
+            result = promote(batch, repo, evidence_root, "127")
+            self.assertEqual(result["unique_verified_binaries"], 0)
+            self.assertEqual(result["rejected_candidates"], 1)
+            self.assertFalse((repo / "recovered").exists())
+
     def test_rejects_250_and_newer_builds(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
