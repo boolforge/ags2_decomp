@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "id": "ags-legacy-archives-2.31",
+      "repository": "agscommunity/ags-legacy-archives",
+      "commit": "163105b6d2bce021f1876773503727403866b84d",
+      "path": "files/ags_231.zip",
+      "download_url": "https://raw.githubusercontent.com/agscommunity/ags-legacy-archives/163105b6d2bce021f1876773503727403866b84d/files/ags_231.zip",
+      "git_blob_sha1": "370c319982279ebfe16b789f39f1913feab9bc3e",
+      "size_bytes": 1917853,
+      "expected_builds": [
+        "2.31.246"
+      ],
+      "purpose": "Candidate archive for hash-verified recovery of AGS 2.31 DOS and Windows editor/runtime binaries.",
+      "status": "candidate-not-yet-verified"
+    }
+  ]
+}
