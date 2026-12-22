@@ -158,6 +158,12 @@ def aggregate(inputs_path, results_root, output_json, output_markdown,
             "status": status,
             "errors": errors,
             "required_engines": required,
+            "manifest_generated_utc": manifest.get("generated_utc") if manifest else None,
+            "manifest_tools": manifest.get("tools") if manifest else None,
+            "angr_timeout_seconds": manifest.get("angr_timeout_seconds") if manifest else None,
+            "shard_status": shard_result.get("status") if shard_result else None,
+            "shard_returncode": shard_result.get("returncode") if shard_result else None,
+            "shard_elapsed_seconds": shard_result.get("elapsed_seconds") if shard_result else None,
             "engines": engines,
         })
 
