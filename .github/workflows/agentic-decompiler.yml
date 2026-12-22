@@ -31,9 +31,14 @@ on:
         required: false
         type: string
       timeout:
-        description: Per-engine timeout in seconds
+        description: Ghidra and Rizin per-engine timeout in seconds
         required: false
         default: "600"
+        type: string
+      angr_timeout:
+        description: angr per-binary timeout in seconds
+        required: false
+        default: "1800"
         type: string
       run_mode:
         description: "required for every selected input; catalogue selects only changed binaries"
