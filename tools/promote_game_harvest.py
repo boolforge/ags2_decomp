@@ -211,13 +211,68 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
         record["sources"].sort(key=lambda row: (
             row.get("archive_path") or "", row.get("member") or ""))
 
-    if records:
+    state_path = repo_root / "research" / "game_archive_harvest_state.json"
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    if state_path.exists():
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+        if not isinstance(state, dict):
+            raise ValueError("archive harvest state must be a JSON object")
+    else:
+        state = {"schema": 1, "processed_archive_ids": []}
+    processed_ids = state.get("processed_archive_ids", [])
+    if not isinstance(processed_ids, list) or any(not isinstance(x, str) for x in processed_ids):
+        raise ValueError("archive harvest state has invalid processed_archive_ids")
+    processed = set(processed_ids)
+    newly_processed = sorted({
+        row["drive_file_id"] for row in manifest.get("archives", [])
+        if row.get("status") == "ok" and isinstance(row.get("drive_file_id"), str)
+    } - processed)
+    processed.update(newly_processed)
+
+    if newly_processed:
+        state.update({
+            "schema": 1,
+            "processed_archive_ids": sorted(processed),
+            "processed_archive_count": len(processed),
+            "last_run_id": str(run_id),
+            "last_batch": {
+                "offset": manifest.get("offset"),
+                "limit": manifest.get("limit"),
+                "archives_selected": manifest.get("archives_selected", 0),
+                "archives_skipped": manifest.get("archives_skipped", 0),
+                "archives_attempted": manifest.get("archives_attempted", 0),
+                "archives_processed": manifest.get("archives_processed", 0),
+                "archives_failed": manifest.get("archives_failed", 0),
+            },
+        })
+        state_path.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n",
+                              encoding="utf-8")
+
+    if records or newly_processed:
         evidence_dir = repo_root / "research" / "harvest_batches"
         evidence_dir.mkdir(parents=True, exist_ok=True)
         evidence_path = evidence_dir / (str(run_id) + ".json")
+        archive_results = [{
+            "drive_file_id": row.get("drive_file_id"),
+            "path": row.get("path"),
+            "status": row.get("status"),
+            "error": row.get("error"),
+            "archive_size": row.get("archive_size"),
+            "archive_sha256": row.get("archive_sha256"),
+            "executable_count": len(row.get("executables", [])),
+        } for row in manifest.get("archives", [])]
         payload = {
             "schema": 1,
             "run_id": str(run_id),
+            "offset": manifest.get("offset"),
+            "limit": manifest.get("limit"),
+            "archives_selected": manifest.get("archives_selected", 0),
+            "archives_skipped": manifest.get("archives_skipped", 0),
+            "archives_attempted": manifest.get("archives_attempted", 0),
+            "archives_processed": manifest.get("archives_processed", 0),
+            "archives_failed": manifest.get("archives_failed", 0),
+            "processed_archive_ids": newly_processed,
+            "archive_results": archive_results,
             "records": records,
             "rejected": rejected,
         }
@@ -228,9 +283,11 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
         "run_id": str(run_id),
         "unique_verified_binaries": len(records),
         "rejected_candidates": len(rejected),
+        "archives_processed": len(newly_processed),
+        "processed_archive_count": len(processed),
         "repository_files_present": sum(
             (repo_root / row["repository_path"]).is_file() for row in records),
-        "new_or_updated_evidence": bool(records),
+        "new_or_updated_evidence": bool(records or newly_processed),
         "records": records,
         "rejected": rejected,
     }
