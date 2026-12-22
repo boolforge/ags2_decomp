@@ -98,9 +98,10 @@ class DecompilerPathTests(unittest.TestCase):
             "tools/ghidra_scripts/ExportFunctions.py",
             ".github/workflows/agentic-decompiler.yml",
         ]
-        for path in paths:
-            with self.subTest(path=path):
-                self.assertTrue(decompiler_paths.requires_decompiler_gate([path]))
+        with patch("os.path.isfile", return_value=True):
+            for path in paths:
+                with self.subTest(path=path):
+                    self.assertTrue(decompiler_paths.requires_decompiler_gate([path]))
 
     def test_provider_and_general_ci_changes_skip_full_matrix(self):
         paths = [
