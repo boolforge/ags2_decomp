@@ -8,7 +8,7 @@ try:
  from tools.angr_coff_compat import prepare_angr_coff_blob
 except ModuleNotFoundError:
  from corpus_inventory import detect_format, required_engines
- from angr_coff_compat import prepare_angr_coff_blob_blob
+ from angr_coff_compat import prepare_angr_coff_blob
 
 def sha(path):
  h=hashlib.sha256()
@@ -192,7 +192,7 @@ def angr(binary,out,timeout):
   analysis_binary=d/"input"/(binary.name+".blob")
   loader_options_path=d/"input"/"loader-options.json"
   try:
-   input_transform=prepare_angr_coff_blob_blob(binary,analysis_binary)
+   input_transform=prepare_angr_coff_blob(binary,analysis_binary)
    dump(d/"input-transform.json",input_transform)
    dump(loader_options_path,input_transform["loader_options"])
   except Exception as exc:
