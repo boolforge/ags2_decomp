@@ -1,0 +1,54 @@
+name: Safe branch cleanup
+
+on:
+  workflow_dispatch:
+    inputs:
+      branches:
+        description: Exact JSON array of allowlisted branch names
+        required: true
+        default: "[]"
+        type: string
+      dry_run:
+        description: Verify eligibility without deleting refs
+        required: true
+        default: true
+        type: boolean
+      confirmation:
+        description: Required for deletion (DELETE_VERIFIED_BRANCHES)
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: safe-branch-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout reviewed cleanup policy
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify and optionally delete exact allowlisted branches
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REQUESTED_BRANCHES: ${{ inputs.branches }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          args=(--branches "$REQUESTED_BRANCHES")
+          if [[ "$DRY_RUN" == "true" ]]; then
+            args+=(--dry-run)
+          else
+            args+=(--confirmation "$CONFIRMATION")
+          fi
+          python tools/branch_cleanup.py "${args[@]}"
