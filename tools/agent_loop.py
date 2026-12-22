@@ -20,10 +20,12 @@ try:
     from . import parasite_ci as providers
     from . import openai_provider
     from .validate_agent_candidates import guard, locate_source, validate_one
+    from .provider_scheduler import AttemptLedger, order_providers
 except ImportError:  # direct script execution from tools/
     import parasite_ci as providers
     import openai_provider
     from validate_agent_candidates import guard, locate_source, validate_one
+    from provider_scheduler import AttemptLedger, order_providers
 
 
 CONTRACT = """\
@@ -41,7 +43,7 @@ The independent compiler and instruction oracle decide acceptance.
 
 
 def live_providers():
-    """Return configured providers, prioritizing official OpenAI when keyed."""
+    """Return keyed providers, prioritizing explicitly free tiers then local models."""
     found = []
     for pid, kind, base, model, keyenv, _extra in providers.PROVIDERS:
         if pid in ("ollama-local", "ollama-local-fallback"):
@@ -54,16 +56,18 @@ def live_providers():
             if keyenv and not key:
                 continue
         found.append((pid, kind, base, model, key))
-    # Prefer the official OpenAI endpoint as the primary hosted provider.
-    # This provider is independent of OpenAI-compatible third-party gateways.
     openai_key = os.environ.get("OPENAI_API_KEY") or os.environ.get("MEGADAEMON_LLM_OPENAI", "")
     if openai_key:
-        found.insert(0, (
+        found.append((
             "openai-official", "openai-responses",
             os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
             openai_provider.configured_model(), openai_key
         ))
-    return found
+    free_ids = {
+        value.strip() for value in os.environ.get("AGS_FREE_PROVIDER_IDS", "").split(",")
+        if value.strip()
+    }
+    return order_providers(found, free_ids)
 
 
 def has_usable_provider_output(task_reports):
@@ -118,16 +122,24 @@ def main(argv=None):
     p.add_argument("--toolchain", type=Path, required=True)
     p.add_argument("--dosbox", type=Path, required=True)
     p.add_argument("--budget", type=int, default=3600)
-    p.add_argument("--max-attempts", type=int, default=2)
+    p.add_argument("--max-attempts", type=int, default=3)
+    p.add_argument("--max-attempts-per-provider-task", type=int, default=1)
+    p.add_argument("--max-attempts-per-provider-run", type=int, default=0)
     a = p.parse_args(argv)
-    if a.budget < 60 or a.max_attempts < 1 or a.max_attempts > 3:
-        p.error("budget must be >=60 seconds and max-attempts must be 1..3")
+    if (a.budget < 60 or a.max_attempts < 1 or a.max_attempts > 3
+            or a.max_attempts_per_provider_task < 1
+            or a.max_attempts_per_provider_run < 0):
+        p.error("invalid budget or provider attempt limits")
     jobs = json.loads(a.manifest.read_text(encoding="utf-8"))
     if not isinstance(jobs, list):
         p.error("manifest must be a JSON array")
     live = live_providers()
     if not live:
         p.error("no free/keyed provider endpoints are available")
+    free_ids = sorted({
+        value.strip() for value in os.environ.get("AGS_FREE_PROVIDER_IDS", "").split(",")
+        if value.strip()
+    })
     a.out.mkdir(parents=True, exist_ok=True)
     data = a.coff.read_bytes()
     original_coff_sha256 = hashlib.sha256(data).hexdigest()
@@ -136,6 +148,11 @@ def main(argv=None):
     anchored_symbols_sha256 = hashlib.sha256(symbols_path.read_bytes()).hexdigest()
     sec = providers.sections(str(a.coff))
     breaker = providers.Breaker()
+    ledger = AttemptLedger(
+        max_per_task=a.max_attempts,
+        max_per_provider_task=a.max_attempts_per_provider_task,
+        max_per_provider_run=a.max_attempts_per_provider_run,
+    )
     deadline = time.monotonic() + a.budget
     task_reports = []
 
@@ -167,12 +184,11 @@ def main(argv=None):
             "existing_signature (body intentionally omitted):\n" + signature
         )
         feedback, attempts = [], []
-        prompt_bytes = 0
         accepted = False
         for pid, kind, base, model, key in live:
             if len(attempts) >= a.max_attempts or time.monotonic() >= deadline:
                 break
-            if not breaker.ok(pid):
+            if not breaker.ok(pid) or not ledger.reserve(name, pid):
                 continue
             prompt = make_prompt(base_evidence, feedback, source_context)
             if len(prompt.encode("utf-8")) > 100000:
@@ -180,77 +196,107 @@ def main(argv=None):
                 break
             prompt_bytes = len(prompt.encode("utf-8"))
             prompt_hash = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+            attempt_started = time.monotonic()
             try:
                 if kind == "gemini":
-                    raw = providers.call_gemini(base, model, key, prompt)
+                    raw, usage = providers.call_gemini(base, model, key, prompt)
                 elif kind == "openai-responses":
-                    raw = openai_provider.call_responses(base, model, key, prompt)
+                    raw, usage = openai_provider.call_responses(base, model, key, prompt)
                 else:
-                    raw = providers.call_openai(base, model, key, prompt)
+                    raw, usage = providers.call_openai(base, model, key, prompt)
+                elapsed = time.monotonic() - attempt_started
                 code = providers.extract_code(raw)
                 if not code:
+                    ledger.record(pid, elapsed, usage, "no_code")
                     breaker.note(pid, False)
                     feedback.append("Provider returned no complete C code fence.")
-                    attempts.append({"provider": pid, "model": model,
-                                     "status": "no_code", "prompt_sha256": prompt_hash,
-                                     "prompt_bytes": prompt_bytes})
+                    attempts.append({
+                        "provider": pid, "model": model, "status": "no_code",
+                        "accepted_by_oracle": None, "verification_status": "not_run",
+                        "elapsed_seconds": elapsed, "usage": usage,
+                        "prompt_sha256": prompt_hash, "prompt_bytes": prompt_bytes,
+                    })
                     continue
+                ledger.record(pid, elapsed, usage, "draft_generated")
                 breaker.note(pid, True)
                 candidate = a.out / "candidates" / pid / (name + ".c")
                 candidate.parent.mkdir(parents=True, exist_ok=True)
                 candidate.write_text(code.rstrip() + "\n", encoding="latin-1")
                 candidate_sha = hashlib.sha256(candidate.read_bytes()).hexdigest()
                 record_path = a.out / "accepted" / (name + ".json")
+                attempt_record = {
+                    "provider": pid, "model": model,
+                    "elapsed_seconds": elapsed, "usage": usage,
+                    "prompt_sha256": prompt_hash, "prompt_bytes": prompt_bytes,
+                    "candidate_sha256": candidate_sha,
+                }
                 try:
                     record = validate_one(a.repo_root.resolve(), a.version,
                                           candidate, a.toolchain, a.dosbox,
                                           record_path, a.baseline_report)
                     accepted = True
-                    attempts.append({"provider": pid, "model": model,
-                                     "status": "repeatable_exact_match",
-                                     "prompt_sha256": prompt_hash, "prompt_bytes": prompt_bytes,
-                                     "candidate_sha256": candidate_sha,
-                                     "acceptance_record": str(record_path)})
+                    attempt_record.update({
+                        "status": "repeatable_exact_match",
+                        "accepted_by_oracle": True,
+                        "verification_status": "accepted_repeatable_compiler_and_binary_match",
+                        "acceptance_record": str(record_path),
+                    })
+                    attempts.append(attempt_record)
                     break
                 except Exception as exc:
                     reason = str(exc)[:3500]
                     feedback.append(
                         "Independent verifier rejected the previous candidate: " + reason
                     )
-                    attempts.append({"provider": pid, "model": model,
-                                     "status": "rejected_or_inconclusive",
-                                     "reason": reason,
-                                     "prompt_sha256": prompt_hash, "prompt_bytes": prompt_bytes,
-                                     "candidate_sha256": candidate_sha})
+                    attempt_record.update({
+                        "status": "rejected_or_inconclusive",
+                        "accepted_by_oracle": False,
+                        "verification_status": "not_accepted_by_compiler_and_binary_oracle",
+                        "reason": reason,
+                    })
+                    attempts.append(attempt_record)
             except Exception as exc:
+                elapsed = time.monotonic() - attempt_started
+                ledger.record(pid, elapsed, {}, "provider_error")
                 breaker.note(pid, False)
                 reason = "%s: %s" % (type(exc).__name__, str(exc)[:500])
                 feedback.append("Provider/runtime failure: " + reason)
-                attempts.append({"provider": pid, "model": model,
-                                 "status": "provider_error", "reason": reason,
-                                 "prompt_sha256": prompt_hash, "prompt_bytes": prompt_bytes})
+                attempts.append({
+                    "provider": pid, "model": model, "status": "provider_error",
+                    "accepted_by_oracle": None, "verification_status": "not_run",
+                    "elapsed_seconds": elapsed, "usage": {},
+                    "reason": reason, "prompt_sha256": prompt_hash,
+                    "prompt_bytes": prompt_bytes,
+                })
         task_reports.append({
             "name": name, "start": start, "end": end,
             "source_file": source_file, "source_sha256": source_hash,
             "status": "accepted" if accepted else "unresolved",
+            "accepted_by_oracle": accepted,
             "attempts": attempts, "verifier_feedback_count": len(feedback),
         })
 
     report = {
-        "schema": 1, "version": a.version,
+        "schema": 2, "version": a.version,
         "provider_ids": [x[0] for x in live],
+        "provider_order": [x[0] for x in live],
+        "free_provider_ids_explicit": free_ids,
         "original_coff_sha256": original_coff_sha256,
         "anchored_symbols_sha256": anchored_symbols_sha256,
         "budget_seconds": a.budget,
+        "max_attempts_per_task": a.max_attempts,
+        "max_attempts_per_provider_task": a.max_attempts_per_provider_task,
+        "max_attempts_per_provider_run": a.max_attempts_per_provider_run,
         "elapsed_seconds": round(a.budget - max(0, deadline - time.monotonic()), 2),
+        "provider_usage": ledger.snapshot(),
         "tasks": task_reports,
     }
     accepted = sum(x.get("status") == "accepted" for x in task_reports)
-    attempts = [a for task in task_reports for a in task.get("attempts", [])]
-    provider_errors = sum(a.get("status") == "provider_error" for a in attempts)
+    attempts = [item for task in task_reports for item in task.get("attempts", [])]
+    provider_errors = sum(item.get("status") == "provider_error" for item in attempts)
     candidate_outputs = sum(
-        a.get("status") in ("rejected_or_inconclusive", "repeatable_exact_match")
-        for a in attempts
+        item.get("status") in ("rejected_or_inconclusive", "repeatable_exact_match")
+        for item in attempts
     )
     report["provider_errors"] = provider_errors
     report["candidate_outputs"] = candidate_outputs
