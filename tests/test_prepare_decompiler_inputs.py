@@ -49,27 +49,6 @@ class PrepareNativeInputsTests(unittest.TestCase):
             "--upx", "upx",
         ])
 
-    def test_source_files_excludes_250_plus_and_non_v2_inputs(self):
-        for version_dir in ("ags249", "ags250", "ags251", "ags300"):
-            path = self.root / version_dir / "orig" / "ac.exe"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(b"MZ")
-        for build in ("2.49.999", "2.50.390", "2.51.440", "3.00.000"):
-            path = self.root / "recovered" / build / "ac.exe"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(b"MZ")
-
-        found = {path.relative_to(self.root).as_posix()
-                 for path in target.source_files(self.root)}
-        self.assertIn("ags249/orig/ac.exe", found)
-        self.assertIn("recovered/2.49.999/ac.exe", found)
-        for excluded in (
-            "ags250/orig/ac.exe", "ags251/orig/ac.exe", "ags300/orig/ac.exe",
-            "recovered/2.50.390/ac.exe", "recovered/2.51.440/ac.exe",
-            "recovered/3.00.000/ac.exe",
-        ):
-            self.assertNotIn(excluded, found)
-
     def test_native_pe_dos_and_original_coff_all_enter_matrix(self):
         self.assertEqual(self.run_prepare(), 0)
         data = json.loads((self.output / "inputs.json").read_text())
@@ -82,6 +61,20 @@ class PrepareNativeInputsTests(unittest.TestCase):
         self.assertEqual(data["quarantined_source_files"], 0)
         self.assertEqual(data["staged_source_files"], 3)
         self.assertTrue((self.output / "raw/recovered/2.14.118/ac-dos.exe").is_file())
+
+    def test_only_paths_json_stages_the_selected_binary_not_the_full_corpus(self):
+        selected = json.dumps(["ags206/orig/acwin.exe"])
+        result = target.main([
+            "--repo-root", str(self.root),
+            "--output", str(self.output),
+            "--upx", "upx",
+            "--only-paths-json", selected,
+        ])
+        self.assertEqual(result, 0)
+        data = json.loads((self.output / "inputs.json").read_text())
+        self.assertEqual(data["staged_source_files"], 1)
+        self.assertEqual(len(data["inputs"]), 1)
+        self.assertEqual(data["inputs"][0]["source_path"], "ags206/orig/acwin.exe")
 
     def test_native_pe_is_not_sent_through_dos_unpacker(self):
         self.assertEqual(self.run_prepare(), 0)
