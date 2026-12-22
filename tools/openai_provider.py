@@ -18,6 +18,13 @@ API_BASE = (os.environ.get("OPENAI_BASE_URL") or DEFAULT_API_BASE).rstrip("/")
 DEFAULT_MODEL = "gpt-6.3-astra"
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Fail closed: never forward bearer credentials through HTTP redirects."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def configured_model() -> str:
     return os.environ.get("AGS_OPENAI_MODEL", "").strip() or DEFAULT_MODEL
 
@@ -50,8 +57,9 @@ def _request(path: str, api_key: str, payload: dict | None = None, timeout: int 
     if data is not None:
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(base + path, data=data, headers=headers)
+    opener = urllib.request.build_opener(_NoRedirectHandler)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as response:
+        with opener.open(req, timeout=timeout) as response:
             body = json.loads(response.read().decode("utf-8", "replace"))
             return body, dict(response.headers.items())
     except urllib.error.HTTPError as exc:
