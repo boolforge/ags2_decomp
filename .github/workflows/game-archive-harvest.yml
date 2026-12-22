@@ -38,11 +38,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Install archive and unpacking tools
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends 7zip innoextract upx-ucl
       - name: Select deterministic daily archive batch
         id: batch
         env:
@@ -95,6 +90,12 @@ jobs:
           fi
           echo "offset=$OFFSET" >> "$GITHUB_OUTPUT"
           echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
+      - name: Install archive and unpacking tools
+        if: steps.batch.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends 7zip innoextract upx-ucl
       - name: Download archives and recover pre-2.50 executable candidates
         if: steps.batch.outputs.skip != 'true'
         run: |
