@@ -68,7 +68,9 @@ class LedgerTests(unittest.TestCase):
         base = __import__("time").time() + 10
         with patch("tools.task_ledger.time.time", return_value=base):
             old = self.ledger.claim("old-worker", lease_seconds=5)
-        with patch("tools.task_ledger.time.time", return_value=base + 16):
+        with patch("tools.task_ledger.time.time", return_value=base + 6):
+            self.assertIsNone(self.ledger.claim("recovery-trigger"))
+        with patch("tools.task_ledger.time.time", return_value=base + 11):
             new = self.ledger.claim("new-worker", lease_seconds=30)
             self.assertEqual(new["task_id"], task_id)
             self.assertNotEqual(old["lease_token"], new["lease_token"])
