@@ -39,18 +39,35 @@ def safe_batch_path(root: Path, relative: str) -> Path:
     return path
 
 
-def build_is_pre250(build: str) -> bool:
-    match = re.fullmatch(r"2\.(\d{2})\.(\d+)", build)
-    return bool(match and int(match.group(1)) < 50)
+def pre250_version(data: bytes):
+    match = re.search(rb"ACI version\s+([0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,4})",
+                      data, re.IGNORECASE)
+    if not match:
+        return None
+    version = match.group(1).decode("ascii")
+    major, minor, _build = (int(part) for part in version.split("."))
+    return version if major == 2 and minor < 50 else None
 
 
 def promote(batch_root: Path, repo_root: Path, run_id: str) -> dict:
     batch_root = batch_root.resolve()
     repo_root = repo_root.resolve()
-    manifest_path = batch_root / "manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    by_hash = {}
+    manifest = json.loads((batch_root / "manifest.json").read_text(encoding="utf-8"))
 
+    # Every promoted raw file must map to an input that the preceding matrix
+    # actually analyzed. Recheck the staged analysis bytes, not just its name.
+    analyzed = {}
+    for row in manifest.get("inputs", []):
+        analysis_hash = row.get("sha256")
+        analysis_rel = row.get("path")
+        if not analysis_hash or not analysis_rel:
+            raise ValueError("analysis input is missing path or SHA-256")
+        analysis_path = safe_batch_path(batch_root, analysis_rel)
+        if not analysis_path.is_file() or digest(analysis_path) != analysis_hash:
+            raise ValueError("analysis input SHA-256 mismatch: " + analysis_rel)
+        analyzed.setdefault(analysis_hash, row)
+
+    by_hash = {}
     for archive in manifest.get("archives", []):
         for item in archive.get("executables", []):
             build = item.get("build")
@@ -58,10 +75,10 @@ def promote(batch_root: Path, repo_root: Path, run_id: str) -> dict:
             raw_hash = item.get("raw_sha256")
             if not build or not raw_rel or not raw_hash:
                 continue
-            if not build_is_pre250(build):
+            if not pre250_version(build.encode("ascii", "strict")):
                 raise ValueError("refusing non-pre-2.50 build: " + str(build))
             source = safe_batch_path(batch_root, raw_rel)
-            if not source.is_file() or source.is_symlink():
+            if not source.is_file():
                 raise ValueError("raw candidate is not a regular file: " + raw_rel)
             size = source.stat().st_size
             if size < 1 or size > MAX_BINARY_BYTES:
@@ -76,6 +93,21 @@ def promote(batch_root: Path, repo_root: Path, run_id: str) -> dict:
             if suffix not in ALLOWED_SUFFIXES:
                 raise ValueError("unsupported raw suffix: " + suffix)
 
+            analysis_hash = item.get("normalized_sha256") or actual_hash
+            analysis_row = analyzed.get(analysis_hash)
+            if analysis_row is None:
+                raise ValueError("raw candidate has no successfully staged analysis input: " + raw_rel)
+
+            observed_build = pre250_version(source.read_bytes())
+            if observed_build is None and item.get("normalized_sha256"):
+                normalized_rel = analysis_row.get("path")
+                normalized = safe_batch_path(batch_root, normalized_rel)
+                if digest(normalized) != item["normalized_sha256"]:
+                    raise ValueError("normalized candidate SHA-256 mismatch: " + normalized_rel)
+                observed_build = pre250_version(normalized.read_bytes())
+            if observed_build != build:
+                raise ValueError("ACI build evidence does not match manifest: " + raw_rel)
+
             destination_rel = Path("recovered") / build / (actual_hash + suffix)
             destination = repo_root / destination_rel
             if destination.exists() and digest(destination) != actual_hash:
@@ -89,6 +121,7 @@ def promote(batch_root: Path, repo_root: Path, run_id: str) -> dict:
                 "bytes": size,
                 "sha256": actual_hash,
                 "format": detected["format"],
+                "analysis_sha256": analysis_hash,
                 "repository_path": destination_rel.as_posix(),
                 "sources": [],
             })
