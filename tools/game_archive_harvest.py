@@ -66,7 +66,8 @@ def pre250_version(data):
 def safe_member(root, member):
     name = str(member).replace("\\", "/")
     path = PurePosixPath(name)
-    if path.is_absolute() or any(part in ("..", "") for part in path.parts):
+    if (path.is_absolute() or name.startswith("//") or re.match(r"^[A-Za-z]:", name)
+            or any(part in ("..", "") for part in path.parts)):
         raise ValueError("archive member path escapes extraction root: " + name)
     target = (Path(root) / Path(*path.parts)).resolve()
     if Path(root).resolve() not in target.parents:
@@ -142,8 +143,19 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
         result = subprocess.run(["innoextract", "-d", str(destination), str(archive)],
                                 capture_output=True, text=True, timeout=600, check=False)
         if result.returncode == 0:
-            return [p for p in sorted(destination.rglob("*"))
-                    if p.is_file() and p.suffix.lower() in EXECUTABLE_SUFFIXES]
+            found = []
+            for path in sorted(destination.rglob("*")):
+                if not path.is_file() or path.suffix.lower() not in EXECUTABLE_SUFFIXES:
+                    continue
+                resolved = path.resolve()
+                if destination.resolve() not in resolved.parents or path.is_symlink():
+                    raise ValueError("Inno Setup member escaped extraction root")
+                if path.stat().st_size > 1_000_000_000:
+                    raise ValueError("Inno Setup executable exceeds safety limit")
+                found.append(path)
+            if len(found) > max_members:
+                raise ValueError("Inno Setup executable count exceeds safety limit")
+            return found
     if not shutil.which(seven_zip):
         raise RuntimeError("7-Zip executable not found: " + seven_zip)
     listing = subprocess.run([seven_zip, "l", "-slt", str(archive)],
@@ -153,6 +165,17 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
     sizes = [int(value) for value in re.findall(r"^Size = (\d+)$", listing.stdout, re.MULTILINE)]
     if len(sizes) > max_members or sum(sizes) > 2_000_000_000:
         raise ValueError("archive member count or uncompressed size exceeds safety limit")
+    for block in re.split(r"(?m)^-{5,}\\s*$", listing.stdout):
+        match = re.search(r"^Path = (.+)$", block, re.MULTILINE)
+        if not match:
+            continue
+        member = match.group(1).strip()
+        if member in {str(Path(archive)), str(Path(archive).resolve()),
+                      Path(archive).name}:
+            continue
+        safe_member(destination, member)
+        if re.search(r"^(?:Symbolic Link|Hard Link) = ", block, re.MULTILINE):
+            raise ValueError("archive links are not accepted: " + member)
     command = [seven_zip, "x", "-y", f"-o{destination}", str(archive),
                "*.exe", "*.dll", "*.com", "*.bin", "*.elf", "*.so", "*.dylib", "*.coff", "*.obj"]
     result = subprocess.run(command, capture_output=True, text=True, timeout=900, check=False)
@@ -161,8 +184,8 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
     for path in sorted(destination.rglob("*")):
         if path.is_file() and path.suffix.lower() in EXECUTABLE_SUFFIXES:
             resolved = path.resolve()
-            if destination.resolve() not in resolved.parents:
-                raise ValueError("extracted executable escaped temporary root")
+            if destination.resolve() not in resolved.parents or path.is_symlink():
+                raise ValueError("extracted executable escaped temporary root or is a link")
             found.append(path)
     if len(found) > max_members:
         raise ValueError("extracted executable count exceeds safety limit")
