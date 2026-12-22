@@ -141,12 +141,16 @@ def _looks_like_executable_member(package, info):
 
 def _scan_native_tree(destination, max_members):
     found = []
+    scanned = 0
     root = Path(destination).resolve()
     for path in sorted(Path(destination).rglob("*")):
         if path.is_symlink():
             raise ValueError("extracted archive contains a symbolic link")
         if not path.is_file():
             continue
+        scanned += 1
+        if scanned > max_members:
+            raise ValueError("extracted member count exceeds safety limit")
         resolved = path.resolve()
         if root not in resolved.parents:
             raise ValueError("extracted member escaped temporary root")
