@@ -223,6 +223,8 @@ jobs:
         with:
           fetch-depth: 0
       - name: Snapshot every remote branch's unique commits and tree delta
+        env:
+          RESCUE_BASE_BRANCH: ${{ github.head_ref || 'main' }}
         run: python3 tools/branch_rescue_audit.py
       - name: Publish lossless rescue bundle
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
