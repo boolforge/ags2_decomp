@@ -6,7 +6,7 @@ on:
       offset:
         description: Starting row in research/game_archive_inventory.tsv
         required: false
-        default: "0"
+        default: ""
         type: string
       limit:
         description: Number of archives to process (1..100)
@@ -52,17 +52,26 @@ jobs:
             echo "limit must be an integer in 1..100" >&2
             exit 2
           }
-          if [[ -z "$REQUESTED_OFFSET" ]]; then
-            TOTAL="$(($(wc -l < research/game_archive_inventory.tsv)-1))"
-            BATCHES="$(( (TOTAL + LIMIT - 1) / LIMIT ))"
-            SLOT_NUMBER="$(( $(date -u +%s) / 21600 ))"
-            OFFSET="$(( (SLOT_NUMBER % BATCHES) * LIMIT ))"
-          else
+          if [[ -n "$REQUESTED_OFFSET" ]]; then
             [[ "$REQUESTED_OFFSET" =~ ^[0-9]+$ ]] || {
               echo "offset must be a non-negative integer" >&2
               exit 2
             }
             OFFSET="$REQUESTED_OFFSET"
+          else
+            OFFSET="$(python3 - <<'PY'
+          import csv, json
+          from pathlib import Path
+          with Path("research/game_archive_inventory.tsv").open(encoding="utf-8", newline="") as stream:
+              total = sum(1 for _ in csv.DictReader(stream, delimiter="\\t"))
+          state_path = Path("research/game_archive_harvest_state.json")
+          state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
+          value = state.get("next_offset", 0)
+          if not isinstance(value, int) or value < 0:
+              raise SystemExit("invalid next_offset in archive harvest state")
+          print(0 if total == 0 or value >= total else value)
+          PY
+          )"
           fi
           echo "offset=$OFFSET" >> "$GITHUB_OUTPUT"
           echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
