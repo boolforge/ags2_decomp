@@ -30,6 +30,8 @@ class AggregateDecompilerShardTests(unittest.TestCase):
         statuses = engine_status or {"ghidra": "ok", "rizin": "ok", "angr": "ok"}
         if include_manifest:
             manifest = {
+                "version": "ags206",
+                "input": "ac.coff",
                 "input_sha256": input_sha or digest,
                 "input_size": 128,
                 "binary_format": "coff",
