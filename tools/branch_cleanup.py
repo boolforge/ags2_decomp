@@ -105,6 +105,7 @@ def verify_candidate(api: GitHub, repository: str, branch: str, entry: dict, prs
             pr.get("state") == "closed"
             and pr.get("merged_at")
             and (pr.get("head") or {}).get("ref") == branch
+            and (pr.get("head") or {}).get("sha") == actual_sha
             and ((pr.get("head") or {}).get("repo") or {}).get("full_name") == repository
             for pr in prs
         )
