@@ -14,6 +14,10 @@ on:
         required: false
         type: string
         default: "required"
+      input_paths:
+        required: false
+        type: string
+        default: "[]"
   schedule:
     - cron: "41 2 * * 1"
   workflow_dispatch:
@@ -26,6 +30,16 @@ on:
         description: Per-engine timeout in seconds
         required: false
         default: "600"
+        type: string
+      run_mode:
+        description: "required for strict full-corpus gates; catalogue for best-effort binary-only checks"
+        required: false
+        default: "required"
+        type: string
+      input_paths:
+        description: Optional JSON array of changed binary paths; empty means full corpus
+        required: false
+        default: "[]"
         type: string
 permissions:
   contents: read
@@ -46,11 +60,18 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends upx-ucl
-      - name: Stage every engine/game binary; normalize DOS MZ only, preserve PE/ELF/COFF
+      - name: Stage every or selected engine/game binary without coercing native formats
+        env:
+          REQUESTED_PATHS: ${{ inputs.input_paths || github.event.inputs.input_paths || '[]' }}
         run: |
           set -euo pipefail
           UPX_BIN="$(command -v upx || command -v upx-ucl)"
-          python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs --upx "$UPX_BIN"
+          if [[ -n "$REQUESTED_PATHS" && "$REQUESTED_PATHS" != "[]" ]]; then
+            python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs \
+              --upx "$UPX_BIN" --only-paths-json "$REQUESTED_PATHS"
+          else
+            python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs --upx "$UPX_BIN"
+          fi
       - id: matrix
         name: Partition the complete input set into bounded toolchain shards
         env:
@@ -139,6 +160,7 @@ jobs:
           unzip -q /tmp/ghidra.zip -d "$RUNNER_TEMP/ghidra"
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
       - name: Run every input in this shard through all engines
+        continue-on-error: ${{ inputs.run_mode == 'catalogue' || github.event.inputs.run_mode == 'catalogue' }}
         env:
           SHARD_JSON: ${{ toJSON(matrix.shard.inputs) }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
