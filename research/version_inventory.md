@@ -70,7 +70,7 @@ under `recovered/` in this repo (provenance, hashes and method: `research/missin
 | 2.03 | 2.03.039 (ags-203) | - |
 | 2.04 | 2.04.042 (ags-204) | - |
 | 2.05 | 2.05.046 SR-2 (ags-205) | **2.05 base, 2.05 SR-1** (the base-2.05 "gap" of §4 is a false gap) |
-| 2.06 | 2.06.053 base (recovered), 2.06.054 SR-1 (ags-206) | - |
+| 2.06 | 2.06.053 base Win32 demo (recovered), 2.06.054 SR-1 (ags-206) | **2.06 base package** |
 | 2.07 | 2.07.064 base (recovered), 2.07.069 SR-2 (recovered), 2.07.070 SR-3 (recovered), 2.07.073 SR-4 (ags207) | **2.07 SR-1** |
 | 2.10 | 2.10.087 base demo engine (recovered), 2.10.088 base DOS engine (ags-210) | - |
 | 2.11 | 2.11.089 base (ags-211), 2.11.090 SR-2 (recovered) | **2.11 SR-1** |
