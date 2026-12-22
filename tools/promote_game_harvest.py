@@ -222,6 +222,8 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
                 "analysis_status": analysis_status,
                 "input_immutable": verdict.get("input_immutable") if verdict else None,
                 "analysis_reason": verdict.get("reason") if verdict else None,
+                "analysis_stdout_tail": verdict.get("stdout_tail") if verdict else None,
+                "analysis_stderr_tail": verdict.get("stderr_tail") if verdict else None,
                 "required_engines": verdict.get("required_engines", []) if verdict else [],
                 "passed_engines": verdict.get("passed_engines", []) if verdict else [],
                 "engine_statuses": {
