@@ -245,7 +245,8 @@ jobs:
           git config user.email "ags-archive-harvester@users.noreply.github.com"
           branch="agent/recovered-batch-${GITHUB_RUN_ID}"
           git switch -c "$branch"
-          git add -f recovered research/harvest_batches research/game_archive_harvest_state.json
+          git add -f research/harvest_batches research/game_archive_harvest_state.json
+          if [[ -d recovered ]]; then git add -f recovered; fi
           git diff --cached --check
           git commit -m "corpus: preserve verified AGS binaries from archive batch ${GITHUB_RUN_ID}"
           gh auth setup-git
