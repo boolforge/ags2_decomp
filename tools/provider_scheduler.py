@@ -73,7 +73,8 @@ def order_providers(providers, free_provider_ids=()):
     def rank(provider):
         pid = provider[0]
         base = provider[2]
-        if pid in free:
+        model = str(provider[3] or "").lower()
+        if pid in free or model.endswith(":free"):
             tier = 0
         elif "127.0.0.1" in base or "localhost" in base:
             tier = 1
