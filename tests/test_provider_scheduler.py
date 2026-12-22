@@ -15,6 +15,15 @@ class ProviderSchedulerTests(unittest.TestCase):
         ordered = order_providers(self.providers, {"groq", "minimax"})
         self.assertEqual([p[0] for p in ordered], ["groq", "minimax", "ollama-local"])
 
+    def test_model_explicitly_labelled_free_precedes_local_without_price_guessing(self):
+        providers = [
+            ("ollama-local", "openai", "http://127.0.0.1:11434/v1", "qwen", ""),
+            ("openrouter", "openai", "https://openrouter.ai/api/v1",
+             "z-ai/glm-5.3:free", "KEY"),
+        ]
+        ordered = order_providers(providers)
+        self.assertEqual([p[0] for p in ordered], ["openrouter", "ollama-local"])
+
     def test_local_is_preferred_to_unclassified_hosted_provider(self):
         ordered = order_providers(self.providers)
         self.assertEqual(ordered[0][0], "ollama-local")
