@@ -70,13 +70,13 @@ jobs:
             OFFSET="$(python3 tools/select_archive_batch.py \
             --inventory research/game_archive_inventory.tsv \
             --state research/game_archive_harvest_state.json)"
-          if [[ "$OFFSET" == "COMPLETE" ]]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "offset=0" >> "$GITHUB_OUTPUT"
-            echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
-            echo "::notice::All archive IDs are processed; waiting for new inventory entries."
-            exit 0
-          fi
+            if [[ "$OFFSET" == "COMPLETE" ]]; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "offset=0" >> "$GITHUB_OUTPUT"
+              echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
+              echo "::notice::All archive IDs are processed; waiting for new inventory entries."
+              exit 0
+            fi
           fi
           echo "offset=$OFFSET" >> "$GITHUB_OUTPUT"
           echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
