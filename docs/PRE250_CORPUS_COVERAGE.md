@@ -58,10 +58,10 @@ discovery path.
     recorded as not applicable. PE/COFF/ELF/Mach-O inputs require all three
     engines.
 
-The 2.06.053 `DEMO/ACWIN.EXE` carried inside the 2.06 SR-1 package is an NE
-input, not proof that the 2.06 base-release binary has been recovered. Its lack
-of an embedded COFF object is not grounds to discard it or relabel it as the
-base release. The unresolved 2.06 base slot is tracked separately in
+The 2.06.053 `DEMO/ACWIN.EXE` is a recovered Win32 demo executable shipped
+inside the 2.06 base package and found in the SR-1 archive. It is valid measured
+binary evidence for build 2.06.053, but it does not establish recovery of the
+complete original base package. The package gap is tracked separately in
 [`missing/2.06-base/`](../missing/2.06-base/README.md).
 
 Rizin is an analysis/disassembly engine, not counted as a standalone C
@@ -102,7 +102,7 @@ hash-verified before being staged into the repository.
 
 The version-history research distinguishes two classes:
 
-- **Known pre-2.50 release gaps:** 2.05 base/SR-1; 2.06 base; 2.07 SR-1;
+- **Known pre-2.50 release gaps:** 2.05 base/SR-1; 2.06 base package; 2.07 SR-1;
   2.11 SR-1; 2.13 base/SR-1/SR-2/SR-3; 2.14 SR-1/SR-2; and 2.15 SR-1.
   Explicit unresolved slots are tracked under [`missing/`](../missing/README.md).
   Reconcile against the latest `research/version_inventory.md`; older tables
