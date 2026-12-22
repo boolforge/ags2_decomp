@@ -146,6 +146,16 @@ explicitly defined semantic-equivalence oracle passes.
 
 These states must never be collapsed into one green check.
 
+After a batch passes every applicable decompiler engine contract, a separate
+promotion job rechecks the SHA-256 and format of each preserved **raw**
+executable, rejects builds at or after 2.50, and opens a PR adding the binary
+under `recovered/<ACI-build>/`. The PR also records archive ID, archive path,
+member path, format, size and SHA-256 under `research/harvest_batches/`.
+The promotion job does not execute archive payloads. Because PRs created with
+the workflow token do not automatically trigger pull-request workflows, it
+explicitly dispatches `repo-ci` and the independent security review against
+the exact new branch before that PR is eligible for integration.
+
 
 ## Game archive corpus
 
