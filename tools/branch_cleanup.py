@@ -80,8 +80,9 @@ def verify_candidate(api: GitHub, repository: str, branch: str, entry: dict, prs
     if not current:
         raise ValueError(f"{branch}: branch no longer exists")
     actual_sha = current["commit"]["sha"]
-    if actual_sha != entry["expected_sha"]:
-        raise ValueError(f"{branch}: SHA changed (expected {entry['expected_sha']}, got {actual_sha})")
+    expected_sha = entry.get("expected_sha")
+    if expected_sha is not None and actual_sha != expected_sha:
+        raise ValueError(f"{branch}: SHA changed (expected {expected_sha}, got {actual_sha})")
     if current.get("protected"):
         raise ValueError(f"{branch}: branch is protected")
 
