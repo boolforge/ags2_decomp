@@ -264,7 +264,7 @@ def call_openai(base, model, key, prompt):
     content = msg.get('content')
     if not content:
         raise RuntimeError('empty content in response (reasoning budget exhausted?)')
-    return content
+    return content, body.get('usage') or {}
 
 
 def call_gemini(base, model, key, prompt):
@@ -279,7 +279,7 @@ def call_gemini(base, model, key, prompt):
     with urllib.request.urlopen(req, timeout=120) as r:
         body = json.loads(r.read().decode('utf-8', 'replace'))
     parts = body['candidates'][0]['content']['parts']
-    return ''.join(p.get('text', '') for p in parts)
+    return ''.join(p.get('text', '') for p in parts), body.get('usageMetadata') or {}
 
 
 class Breaker:
@@ -302,6 +302,11 @@ class Breaker:
 
 
 def main():
+    try:
+        from tools.provider_scheduler import AttemptLedger, order_providers
+    except ModuleNotFoundError:
+        from provider_scheduler import AttemptLedger, order_providers
+
     ap = argparse.ArgumentParser()
     ap.add_argument('--coff', required=True)
     ap.add_argument('--version', default='2.06')
@@ -310,6 +315,9 @@ def main():
     ap.add_argument('--budget', type=float, default=1500)
     ap.add_argument('--workers', type=int, default=4)
     ap.add_argument('--limit', type=int, default=0)
+    ap.add_argument('--max-attempts-per-task', type=int, default=3)
+    ap.add_argument('--max-attempts-per-provider-task', type=int, default=1)
+    ap.add_argument('--max-attempts-per-provider-run', type=int, default=0)
     a = ap.parse_args()
 
     os.makedirs(a.out, exist_ok=True)
@@ -325,11 +333,20 @@ def main():
         if keyenv and not key:
             continue
         live.append((pid, kind, base, model, key))
-    print('available providers: %s' % ', '.join(p[0] for p in live))
+    free_ids = {value.strip() for value in
+                os.environ.get('AGS_FREE_PROVIDER_IDS', '').split(',')
+                if value.strip()}
+    live = order_providers(live, free_ids)
+    print('provider order (explicit free tier, local, other): %s'
+          % ', '.join(p[0] for p in live))
     if not live:
         raise SystemExit('no provider key present - nothing to do')
 
     breaker = Breaker()
+    ledger = AttemptLedger(
+        max_per_task=a.max_attempts_per_task,
+        max_per_provider_task=a.max_attempts_per_provider_task,
+        max_per_provider_run=a.max_attempts_per_provider_run)
     state = {'i': 0, 'done': 0, 'fail': 0}
     lock = threading.Lock()
     t0 = time.time()
@@ -346,20 +363,34 @@ def main():
             prompt = build_prompt(a.coff, name, s, e, data, secs, version=a.version)
             got = None
             used = None
+            attempts = []
             for pid, kind, base, model, key in live:
-                if not breaker.ok(pid):
+                if not breaker.ok(pid) or not ledger.reserve(name, pid):
                     continue
+                attempt_started = time.time()
                 try:
-                    txt = (call_gemini(base, model, key, prompt)
-                           if kind == 'gemini'
-                           else call_openai(base, model, key, prompt))
+                    txt, usage = (call_gemini(base, model, key, prompt)
+                                  if kind == 'gemini'
+                                  else call_openai(base, model, key, prompt))
                     code = extract_code(txt)
+                    elapsed = time.time() - attempt_started
+                    status = 'draft_generated' if code else 'no_code'
+                    ledger.record(pid, elapsed, usage, status)
+                    attempts.append({'provider': pid, 'model': model,
+                                     'status': status, 'elapsed_seconds': elapsed,
+                                     'usage': usage})
                     if code:
                         got, used = code, pid
                         breaker.note(pid, True)
                         break
                     breaker.note(pid, False)
                 except Exception as exc:
+                    elapsed = time.time() - attempt_started
+                    ledger.record(pid, elapsed, {}, 'provider_error')
+                    attempts.append({'provider': pid, 'model': model,
+                                     'status': 'provider_error',
+                                     'elapsed_seconds': elapsed,
+                                     'error': str(exc)[:180]})
                     breaker.note(pid, False)
                     with lock:
                         print('  %-14s failed on %s: %s'
@@ -368,13 +399,24 @@ def main():
             with lock:
                 if got:
                     state['done'] += 1
-                    open(os.path.join(a.out, name + '.c'), 'w').write(got + '\n')
+                    with open(os.path.join(a.out, name + '.c'), 'w') as stream:
+                        stream.write(got + '\n')
                     report.append({'name': name, 'provider': used,
-                                   'start': hex(s), 'end': hex(e)})
+                                   'start': hex(s), 'end': hex(e),
+                                   'attempts': attempts,
+                                   'candidate_status': 'draft_generated',
+                                   'accepted_by_oracle': None,
+                                   'verification_status':
+                                       'pending_external_compiler_and_binary_oracle'})
                 else:
                     state['fail'] += 1
                     report.append({'name': name, 'provider': None,
-                                   'start': hex(s), 'end': hex(e)})
+                                   'start': hex(s), 'end': hex(e),
+                                   'attempts': attempts,
+                                   'candidate_status': 'no_candidate',
+                                   'accepted_by_oracle': None,
+                                   'verification_status':
+                                       'pending_external_compiler_and_binary_oracle'})
                 el = time.time() - t0
                 print('[%4d/%d] %-28s %-14s elapsed=%.0fs'
                       % (state['i'], len(jobs), name, used or 'FAILED', el))
@@ -385,7 +427,12 @@ def main():
 
     el = time.time() - t0
     json.dump({'drafted': state['done'], 'failed': state['fail'],
-               'elapsed': el, 'providers': [p[0] for p in live],
+               'elapsed': el, 'provider_order': [p[0] for p in live],
+               'free_provider_ids_explicit': sorted(free_ids),
+               'free_model_ids_detected': [p[0] for p in live if str(p[3] or '').lower().endswith(':free')],
+               'provider_usage': ledger.snapshot(),
+               'acceptance_authority':
+                   'external compiler and exact binary comparator only',
                'items': report},
               open(os.path.join(a.out, 'report.json'), 'w'), indent=1)
     print('DONE drafted=%d failed=%d elapsed=%.0fs rate=%.1f/min'
