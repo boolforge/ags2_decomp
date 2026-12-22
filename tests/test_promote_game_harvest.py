@@ -18,6 +18,10 @@ class PromoteGameHarvestTests(unittest.TestCase):
             sha = hashlib.sha256(raw).hexdigest()
             (batch / "raw" / (sha + ".exe")).write_bytes(raw)
             (batch / "manifest.json").write_text(json.dumps({
+                "inputs": [{
+                    "sha256": sha, "path": "raw/" + sha + ".exe",
+                    "version": "2.14.118",
+                }],
                 "archives": [{
                     "drive_file_id": "drive-id",
                     "path": "games/old-game.zip",
