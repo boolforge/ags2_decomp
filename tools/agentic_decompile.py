@@ -5,8 +5,10 @@ from pathlib import Path
 
 try:
  from tools.corpus_inventory import detect_format, required_engines
+ from tools.angr_coff_compat import prepare_angr_coff
 except ModuleNotFoundError:
  from corpus_inventory import detect_format, required_engines
+ from angr_coff_compat import prepare_angr_coff
 
 def sha(path):
  h=hashlib.sha256()
@@ -164,6 +166,12 @@ def rizin(binary,out,timeout):
 
 def angr(binary,out,timeout):
  d=out/"angr"; d.mkdir(parents=True,exist_ok=True)
+ analysis_binary=binary
+ input_transform=None
+ if detect_format(binary)["format"]=="coff":
+  analysis_binary=d/"input"/binary.name
+  input_transform=prepare_angr_coff(binary,analysis_binary)
+  dump(d/"input-transform.json",input_transform)
  runner=Path(__file__).resolve().with_name("angr_runner.py")
  # Keep the checkpoint directory beside the final analysis so the workflow's
  # always() artifact upload preserves completed functions even on timeout.
@@ -179,7 +187,7 @@ def angr(binary,out,timeout):
   # Split the total angr budget into bounded process slices. A timed-out
   # child is restarted against the same fsync'd checkpoint, never from zero.
   attempt_timeout=min(600,remaining)
-  r=run([angr_python,str(runner),str(binary),str(d/"analysis.json"),str(checkpoint)],attempt_timeout)
+  r=run([angr_python,str(runner),str(analysis_binary),str(d/"analysis.json"),str(checkpoint)],attempt_timeout)
   attempts.append({"status":r["status"],"elapsed_seconds":r.get("elapsed_seconds",0),
                    "timeout_seconds":attempt_timeout})
   if r["status"]=="timeout" and time.monotonic()<deadline:
@@ -192,7 +200,8 @@ def angr(binary,out,timeout):
   completed=sum(bool(row.get("pseudocode","").strip()) and not row.get("decompiler_errors")
                 for row in checkpoint_by_address.values())
   return {"status":r["status"],"reason":r.get("stderr","")[-3000:],
-          "checkpoint_functions":completed,"attempts":attempts}
+          "checkpoint_functions":completed,"attempts":attempts,
+          "input_transform":input_transform}
  try:
   data=json.loads((d/"analysis.json").read_text(encoding="utf-8")); rows=data.pop("functions",[])
   edges=data.pop("cfg_edges",[])
@@ -201,6 +210,7 @@ def angr(binary,out,timeout):
   with (d/"functions.jsonl").open("w",encoding="utf-8") as f:
    for row in rows: f.write(json.dumps(row,sort_keys=True)+"\n")
   data["function_count"]=len(rows)
+  data["input_transform"]=input_transform
   data["pseudocode_nonempty"]=sum(bool(x.get("pseudocode","").strip()) for x in rows)
   data["pseudocode_failed_or_empty"]=len(rows)-data["pseudocode_nonempty"]
   if not rows or not data["pseudocode_nonempty"]: data["status"]="unsupported_or_failed"
