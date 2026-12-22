@@ -1,2 +1,0 @@
-connector-smoke-test-v2
-Sequential update test passed.
