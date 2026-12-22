@@ -33,7 +33,7 @@ def make_malformed_coff():
         "<8sIIIIIIHHI", b".text", 4, 0x1000, 4, 60, 0, 64, 0, 2, 0x20
     )
     data[20:60] = section
-    data[60:64] = b"\\x90\\x90\\xc3\\x90"
+    data[60:64] = b"\x90\x90\xc3\x90"
     return bytes(data)
 
 
@@ -137,7 +137,7 @@ class PrepareNativeInputsTests(unittest.TestCase):
         data = bytearray(128)
         data[:2] = b"MZ"
         struct.pack_into("<I", data, 0x3C, 64)
-        data[64:68] = b"NE\\0\\0"
+        data[64:68] = b"NE\0\0"
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "repo"
             (root / "ags206/orig").mkdir(parents=True)
