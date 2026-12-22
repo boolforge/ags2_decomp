@@ -212,3 +212,22 @@ jobs:
             echo "Full multi-format decompiler gate failed or was cancelled: $DECOMPILER_RESULT"
             exit 1
           }
+
+  branch-rescue-audit:
+    name: lossless divergent-branch rescue bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout with complete history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Snapshot every remote branch's unique commits and tree delta
+        run: python3 tools/branch_rescue_audit.py
+      - name: Publish lossless rescue bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: branch-rescue-bundle-${{ github.run_id }}
+          path: branch-rescue-bundle.zip
+          if-no-files-found: error
+          retention-days: 90
