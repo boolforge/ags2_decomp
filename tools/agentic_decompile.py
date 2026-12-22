@@ -171,7 +171,7 @@ def angr(binary,out,timeout):
  angr_python=os.environ.get("AGS2_ANGR_PYTHON") or sys.executable
  r=run([angr_python,str(runner),str(binary),str(d/"analysis.json"),str(checkpoint)],timeout)
  dump(d/"runner.json",r)
- if r["status"]!="ok" or not (d/"analysis.json").exists():
+ if r["status"] in {"timeout","unavailable"} or not (d/"analysis.json").exists():
   return {"status":r["status"],"reason":r["stderr"][-3000:],
           "checkpoint_functions":sum(1 for line in (checkpoint/"functions.jsonl").open(encoding="utf-8")
                                      if line.strip()) if (checkpoint/"functions.jsonl").is_file() else 0}
