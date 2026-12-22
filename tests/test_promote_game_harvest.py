@@ -125,7 +125,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                 }],
                 "archives": [{
                     "drive_file_id": "failed-archive",
-                    "path": "games/failed.zip",
+                    "path": "games/failed.zip", "status": "ok",
                     "executables": [{
                         "build": "2.14.118",
                         "raw_path": "raw/" + sha + ".exe",
@@ -148,6 +148,8 @@ class PromoteGameHarvestTests(unittest.TestCase):
             self.assertEqual(result["rejected_candidates"], 0)
             self.assertEqual(result["records"][0]["analysis_status"], "failed")
             self.assertTrue((repo / "recovered" / "2.14.118" / (sha + ".exe")).is_file())
+            state = json.loads((repo / "research" / "game_archive_harvest_state.json").read_text())
+            self.assertEqual(state["processed_archive_ids"], ["failed-archive"])
 
     def test_rejects_250_and_newer_builds(self):
         with tempfile.TemporaryDirectory() as tmp:
