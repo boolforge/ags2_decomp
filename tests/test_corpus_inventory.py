@@ -110,7 +110,7 @@ class CorpusInventoryTests(unittest.TestCase):
     def test_native_elf_and_macho_library_suffixes_are_inventoried(self):
         recovered = self.root / "recovered/2.14.118"
         (recovered / "engine.elf").write_bytes(
-            b"\\x7fELF" + bytes(12) + struct.pack("<H", 3) + bytes(64)
+            b"\x7fELF" + bytes(12) + struct.pack("<H", 3) + bytes(64)
         )
         (recovered / "engine.dylib").write_bytes(
             bytes((0xFE, 0xED, 0xFA, 0xCE)) + bytes(64)
