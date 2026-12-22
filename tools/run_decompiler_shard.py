@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -116,8 +117,10 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
         ]
         started = time.monotonic()
         try:
+            angr_timeout = int(os.environ.get("AGS2_ANGR_TIMEOUT", str(timeout)))
+            outer_timeout = (timeout * 5) + 600 + max(0, angr_timeout - timeout)
             completed = runner(argv, cwd=repo_root, capture_output=True, text=True,
-                               timeout=(timeout * 5) + 600, check=False)
+                               timeout=outer_timeout, check=False)
             rc = completed.returncode
             manifest_path = out / "manifest.json"
             manifest = None
