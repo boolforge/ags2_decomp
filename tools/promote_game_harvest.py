@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""Promote hash-verified pre-2.50 engine binaries from a completed harvest batch."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+from pathlib import Path, PurePosixPath
+
+try:
+    from tools.corpus_inventory import detect_format
+except ModuleNotFoundError:
+    from corpus_inventory import detect_format
+
+ALLOWED_SUFFIXES = {".exe", ".dll", ".com", ".bin", ".elf", ".so",
+                    ".dylib", ".macho", ".coff", ".obj", ".o"}
+MAX_BINARY_BYTES = 50 * 1024 * 1024
+
+
+def digest(path: Path) -> str:
+    value = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            value.update(chunk)
+    return value.hexdigest()
+
+
+def safe_batch_path(root: Path, relative: str) -> Path:
+    member = PurePosixPath(relative)
+    if member.is_absolute() or any(part in ("", ".", "..") for part in member.parts):
+        raise ValueError("unsafe batch path: " + relative)
+    path = (root / Path(*member.parts)).resolve()
+    try:
+        path.relative_to(root.resolve())
+    except ValueError as exc:
+        raise ValueError("batch path escapes artifact root: " + relative) from exc
+    return path
+
+
+def build_is_pre250(build: str) -> bool:
+    match = re.fullmatch(r"2\.(\d{1,2})\.(\d+)", build)
+    return bool(match and int(match.group(1)) < 50)
+
+
+def pre250_version(data: bytes):
+    match = re.search(rb"ACI version\s+([0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,4})",
+                      data, re.IGNORECASE)
+    if not match:
+        return None
+    version = match.group(1).decode("ascii")
+    major, minor, _build = (int(part) for part in version.split("."))
+    return version if major == 2 and minor < 50 else None
+
+
+def load_analysis_evidence(evidence_root: Path) -> dict:
+    evidence = {}
+    if not evidence_root.exists():
+        return evidence
+    for path in sorted(evidence_root.glob("ags-game-decompiler-*/manifest.json")):
+        try:
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        input_hash = manifest.get("input_sha256")
+        if not isinstance(input_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", input_hash):
+            continue
+        required = manifest.get("required_engines")
+        engines = manifest.get("engines")
+        required = required if isinstance(required, list) else []
+        engines = engines if isinstance(engines, dict) else {}
+        passed = [name for name in required
+                  if isinstance(engines.get(name), dict)
+                  and engines[name].get("status") == "ok"]
+        immutable = (
+            manifest.get("input_immutable") is True
+            and manifest.get("input_sha256_after") == input_hash
+        )
+        status = (
+            "passed" if immutable and required and len(passed) == len(required)
+            else "partial" if immutable and passed
+            else "failed" if immutable
+            else "input_mutated"
+        )
+        evidence[input_hash] = {
+            "status": status,
+            "input_immutable": immutable,
+            "required_engines": required,
+            "engines": engines,
+            "passed_engines": passed,
+            "manifest_path": path.as_posix(),
+        }
+    return evidence
+
+
+def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str) -> dict:
+    batch_root = batch_root.resolve()
+    repo_root = repo_root.resolve()
+    evidence_root = evidence_root.resolve()
+    manifest = json.loads((batch_root / "manifest.json").read_text(encoding="utf-8"))
+
+    # Recheck the staged analysis bytes, but never let a single unsupported
+    # decompiler engine discard an otherwise hash-verified pre-2.50 binary.
+    analyzed = {}
+    for row in manifest.get("inputs", []):
+        analysis_hash = row.get("sha256")
+        analysis_rel = row.get("path")
+        if not analysis_hash or not analysis_rel:
+            raise ValueError("analysis input is missing path or SHA-256")
+        analysis_path = safe_batch_path(batch_root, analysis_rel)
+        if not analysis_path.is_file() or digest(analysis_path) != analysis_hash:
+            raise ValueError("analysis input SHA-256 mismatch: " + analysis_rel)
+        analyzed.setdefault(analysis_hash, row)
+    verdicts = load_analysis_evidence(evidence_root)
+
+    by_hash = {}
+    rejected = []
+    for archive in manifest.get("archives", []):
+        for item in archive.get("executables", []):
+            build = item.get("build")
+            raw_rel = item.get("raw_path")
+            raw_hash = item.get("raw_sha256")
+            if not build or not raw_rel or not raw_hash:
+                continue
+            if not build_is_pre250(build):
+                raise ValueError("refusing non-pre-2.50 build: " + str(build))
+            source = safe_batch_path(batch_root, raw_rel)
+            if not source.is_file():
+                raise ValueError("raw candidate is not a regular file: " + raw_rel)
+            size = source.stat().st_size
+            if size < 1 or size > MAX_BINARY_BYTES:
+                raise ValueError("raw candidate outside size limit: " + raw_rel)
+            actual_hash = digest(source)
+            if actual_hash != raw_hash or actual_hash != item.get("sha256"):
+                raise ValueError("raw candidate SHA-256 mismatch: " + raw_rel)
+            detected = detect_format(source)
+            if detected["format"] != item.get("raw_format"):
+                raise ValueError("raw format mismatch: " + raw_rel)
+            suffix = source.suffix.lower() or ".bin"
+            if suffix not in ALLOWED_SUFFIXES:
+                raise ValueError("unsupported raw suffix: " + suffix)
+
+            analysis_hash = item.get("normalized_sha256") or actual_hash
+            analysis_row = analyzed.get(analysis_hash)
+            observed_build = pre250_version(source.read_bytes())
+            if observed_build is None and item.get("normalized_sha256") and analysis_row:
+                normalized_rel = analysis_row.get("path")
+                normalized = safe_batch_path(batch_root, normalized_rel)
+                if digest(normalized) != item["normalized_sha256"]:
+                    raise ValueError("normalized candidate SHA-256 mismatch: " + normalized_rel)
+                observed_build = pre250_version(normalized.read_bytes())
+            if observed_build != build:
+                rejected.append({
+                    "build": build,
+                    "sha256": actual_hash,
+                    "reason": "ACI build evidence does not match manifest",
+                    "archive_id": archive.get("drive_file_id"),
+                    "archive_path": archive.get("path"),
+                    "member": item.get("member"),
+                })
+                continue
+
+            verdict = verdicts.get(analysis_hash)
+            if analysis_row is None:
+                analysis_status = "not_staged"
+            elif verdict is None:
+                analysis_status = "missing_evidence"
+            else:
+                analysis_status = verdict["status"]
+
+            destination_rel = Path("recovered") / build / (actual_hash + suffix)
+            destination = repo_root / destination_rel
+            if destination.exists() and digest(destination) != actual_hash:
+                raise ValueError("destination collision with different bytes: " + str(destination_rel))
+            if not destination.exists():
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, destination)
+
+            record = by_hash.setdefault(actual_hash, {
+                "build": build,
+                "bytes": size,
+                "sha256": actual_hash,
+                "format": detected["format"],
+                "analysis_sha256": analysis_hash,
+                "analysis_status": analysis_status,
+                "input_immutable": verdict.get("input_immutable") if verdict else None,
+                "required_engines": verdict.get("required_engines", []) if verdict else [],
+                "passed_engines": verdict.get("passed_engines", []) if verdict else [],
+                "engine_statuses": {
+                    name: value.get("status", "unknown")
+                    for name, value in (verdict.get("engines", {}) if verdict else {}).items()
+                    if isinstance(value, dict)
+                },
+                "repository_path": destination_rel.as_posix(),
+                "sources": [],
+            })
+            if record["build"] != build:
+                raise ValueError("one binary hash mapped to conflicting AGS builds")
+            source_record = {
+                "archive_id": archive.get("drive_file_id"),
+                "archive_path": archive.get("path"),
+                "member": item.get("member"),
+            }
+            if source_record not in record["sources"]:
+                record["sources"].append(source_record)
+
+    records = sorted(by_hash.values(), key=lambda row: (row["build"], row["sha256"]))
+    rejected.sort(key=lambda row: (row["build"], row["sha256"], row.get("archive_path") or ""))
+    for record in records:
+        record["sources"].sort(key=lambda row: (
+            row.get("archive_path") or "", row.get("member") or ""))
+
+    if records:
+        evidence_dir = repo_root / "research" / "harvest_batches"
+        evidence_dir.mkdir(parents=True, exist_ok=True)
+        evidence_path = evidence_dir / (str(run_id) + ".json")
+        payload = {
+            "schema": 1,
+            "run_id": str(run_id),
+            "records": records,
+            "rejected": rejected,
+        }
+        evidence_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n",
+                                 encoding="utf-8")
+
+    return {
+        "run_id": str(run_id),
+        "unique_verified_binaries": len(records),
+        "rejected_candidates": len(rejected),
+        "repository_files_present": sum(
+            (repo_root / row["repository_path"]).is_file() for row in records),
+        "new_or_updated_evidence": bool(records),
+        "records": records,
+        "rejected": rejected,
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--batch-root", type=Path, required=True)
+    parser.add_argument("--repo-root", type=Path, default=Path.cwd())
+    parser.add_argument("--evidence-root", type=Path, required=True)
+    parser.add_argument("--run-id", required=True)
+    args = parser.parse_args(argv)
+    result = promote(args.batch_root, args.repo_root, args.evidence_root, args.run_id)
+    print(json.dumps({key: result[key] for key in (
+        "run_id", "unique_verified_binaries", "rejected_candidates", "repository_files_present",
+        "new_or_updated_evidence")}, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
