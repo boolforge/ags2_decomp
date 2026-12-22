@@ -24,6 +24,8 @@ def prepare_angr_coff(source: Path, destination: Path) -> dict:
     """
     source = Path(source)
     destination = Path(destination)
+    if source.resolve() == destination.resolve():
+        raise ValueError("angr COFF destination must not overwrite the source")
     original_hash = sha256(source)
     data = bytearray(source.read_bytes())
     if len(data) < 20:
