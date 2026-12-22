@@ -175,3 +175,22 @@ A work item is done only when:
 4. Rebase #38 onto the validated #26 head and prove full fallback behavior.
 5. Rebase #37 onto the stable manifest/gate contract and test hostile archive inputs.
 6. Re-run independent review and required CI on exact PR heads.
+
+
+## Verified CI snapshot (2026-12-22)
+
+This is a point-in-time observation, not a permanent status:
+
+- **PR #26**, head `5041ef07c6eef500e7836c91e129d005939cba58`: `repo-ci` run `51045883162` was pending with no jobs visible; independent security review `51045883267` was queued. The new `pycparser==2.22` pin has therefore not yet been validated by that run.
+- **PR #37**, head `4026c120dbf2a233558edcc7bbe0abf5469ebbe1`: focused tests, syntax, workflow lint, measured report consistency, and the exact DOSBox instruction gates completed successfully in run `51040075697`. Multiple decompiler analysis shards failed with non-zero exit status. The job summary reported 3/3, 4/4, etc. inputs failed in affected shards. The available job log confirms the failure occurred in `tools/run_decompiler_shard.py`; it does not expose the per-input root cause. Treat the cause as **unresolved** until the shard artifacts are inspected.
+- **PR #38**, head `6fbbf79584591b912b2f330eb156f1d2df0894c1`: path/gate checks, syntax, focused tests, workflow lint, and DOSBox instruction gates passed in run `51040336943`; multiple full decompiler analysis shards failed in the same execution stage. Do not mark the matrix green.
+- **PR #39**, head `b9d47648ebb69bd10feaaadeaa0ab57f747c1ca1`: independent security review `51044410212` succeeded; repository CI `51044410450` was still queued/incomplete when inspected.
+- **PR #40** is this planning-only draft; no CI run was present at snapshot time.
+
+### Required diagnostic follow-up
+
+1. Retrieve and inspect the decompiler shard artifacts for #37/#38, including per-input JSON result records and stderr/stdout files.
+2. Identify whether failures are common tool/runtime errors, input-specific parser failures, Ghidra/Rizin/angr disagreement, or expected rejection of malformed inputs.
+3. Separate infrastructure/tool failures from corpus-invalid outcomes. A malformed input should be classified, not silently counted as successful decompilation.
+4. Re-run only after a concrete fix or classification change, and verify on the new exact head SHA.
+5. Confirm the #26 dependency pin is actually installed as `pycparser==2.22` in CI; the earlier #37/#38 runs installed `pycparser==3.12`, so they do not validate that fix.
