@@ -22,6 +22,15 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+class _ClosingConnection(sqlite3.Connection):
+    """Make sqlite3's context-manager form release its file descriptor."""
+    def __exit__(self, exc_type, exc_value, traceback):
+        try:
+            return super().__exit__(exc_type, exc_value, traceback)
+        finally:
+            self.close()
+
+
 class TaskLedger:
     def __init__(self, database: str | Path, evidence_dir: str | Path):
         self.database = str(database)
@@ -48,7 +57,7 @@ class TaskLedger:
             """)
 
     def _connect(self):
-        db = sqlite3.connect(self.database, timeout=30, isolation_level=None)
+        db = sqlite3.connect(self.database, timeout=30, isolation_level=None, factory=_ClosingConnection)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA busy_timeout=30000")
         return db
