@@ -14,10 +14,12 @@ DECOMPILER_TOOLS = {
     "tools/game_archive_harvest.py",
     "tools/promote_game_harvest.py",
     "tools/harvest_unpack.py",
+    "tools/harvest_versions.py",
 }
 DECOMPILER_WORKFLOWS = {
     ".github/workflows/agentic-decompiler.yml",
     ".github/workflows/game-archive-harvest.yml",
+    ".github/workflows/harvest-versions.yml",
 }
 BINARY_SUFFIXES = {
     ".exe", ".dll", ".com", ".bin", ".elf", ".so", ".dylib", ".macho",
