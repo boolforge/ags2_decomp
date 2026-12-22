@@ -192,25 +192,26 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ghidra"
           unzip -q /tmp/ghidra.zip -d "$RUNNER_TEMP/ghidra"
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
-      - name: Analyze recovered game binary with format-appropriate engines
+      - name: Run every input in this bounded shard through all required engines
         continue-on-error: true
         env:
           SHARD_JSON: ${{ toJSON(matrix.shard.inputs) }}
           ANALYSIS_TIMEOUT: "600"
         run: |
           set -euo pipefail
-          echo "$INPUT_SHA256  work/game-batch/$INPUT_PATH" | sha256sum --check
-          python3 tools/agentic_decompile.py \
-            --version "$INPUT_VERSION" \
-            --binary "work/game-batch/$INPUT_PATH" \
+          printf '%s' "$SHARD_JSON" > work/shard-inputs.json
+          python3 tools/run_decompiler_shard.py \
+            --inputs-json work/shard-inputs.json \
+            --input-root work/game-batch \
+            --output-root work/game-decompiler \
             --ghidra "$GHIDRA_HOME" \
-            --out "work/game-decompiler/$INPUT_KEY"
+            --timeout "$ANALYSIS_TIMEOUT"
       - name: Preserve decompiler evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ags-game-decompiler-${{ matrix.input.key }}-${{ github.run_id }}
-          path: work/game-decompiler/${{ matrix.input.key }}/
+          name: ags-game-decompiler-shard-${{ matrix.shard.id }}-${{ github.run_id }}
+          path: work/game-decompiler/
           if-no-files-found: warn
           retention-days: 30
 
