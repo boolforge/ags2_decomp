@@ -88,12 +88,13 @@ def main(argv: list[str] | None = None) -> int:
     rows_path = checkpoint_dir / "functions.jsonl"
     edges_path = checkpoint_dir / "cfg_edges.jsonl"
     result = {"status": "started", "functions": [], "errors": []}
-    stage = "import_angr"
+    stage = "hash_input"
     input_sha256 = None
     try:
+        input_sha256 = sha256(binary)
+        stage = "import_angr"
         import angr
 
-        input_sha256 = sha256(binary)
         stage = "load_project"
         project = angr.Project(str(binary), auto_load_libs=False)
         cfg_options = {"normalize": True, "data_references": True}
@@ -101,7 +102,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg = project.analyses.CFGFast(**cfg_options)
         identity = {
             "schema": 1,
-            "binary_sha256": sha256(binary),
+            "binary_sha256": input_sha256,
             "angr_version": str(getattr(angr, "__version__", "unknown")),
             "architecture": project.arch.name,
             "bits": project.arch.bits,
