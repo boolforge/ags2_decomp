@@ -158,8 +158,10 @@ class AngrCompletenessTests(unittest.TestCase):
                     ], "cfg_edges": [], "errors": [],
                 }), encoding="utf-8")
                 return {"status": "ok", "returncode": 0, "stdout": "", "stderr": ""}
-            with patch.object(target, "run", side_effect=fake_run):
-                result = target.angr(binary, root / "out", 10)
+            with patch.dict(target.os.environ, {"AGS2_ANGR_PYTHON": "/fake/angr-venv/bin/python"}):
+                with patch.object(target, "run", side_effect=fake_run) as run_mock:
+                    result = target.angr(binary, root / "out", 10)
+            self.assertEqual(run_mock.call_args.args[0][0], "/fake/angr-venv/bin/python")
         self.assertEqual(result["status"], "partial")
         self.assertEqual(result["function_count"], 2)
         self.assertEqual(result["pseudocode_failed_or_empty"], 1)
