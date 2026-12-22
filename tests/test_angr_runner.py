@@ -50,6 +50,8 @@ class Function:
         self.addr, self.name, self.size, self.blocks = addr, "f_" + str(addr), 4, [1]
 class Project:
     def __init__(self, binary, auto_load_libs=False):
+        if os.environ.get("ANGR_FAIL_COFF_LOADER") == "1":
+            raise UnicodeDecodeError("ascii", b"\\xf8", 0, 1, "ordinal not in range(128)")
         self.arch = SimpleNamespace(name="X86", bits=32)
         self.entry = 1
         self.loader = SimpleNamespace(main_object="fake")
@@ -105,5 +107,28 @@ class Project:
             self.assertEqual(data["function_count"], 2)
 
 
+    def test_coff_loader_unicode_failure_is_structured_and_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_fake_angr(root)
+            binary = root / "legacy.obj"
+            binary.write_bytes(b"COFF" + bytes(124))
+            output, checkpoint = root / "analysis.json", root / "checkpoint"
+            env = dict(os.environ)
+            env["PYTHONPATH"] = str(root) + os.pathsep + env.get("PYTHONPATH", "")
+            env["ANGR_FAIL_COFF_LOADER"] = "1"
+            failed = subprocess.run(
+                [sys.executable, str(Path(angr_runner.__file__)), str(binary),
+                 str(output), str(checkpoint)],
+                env=env, capture_output=True, text=True, timeout=20, check=False,
+            )
+            self.assertEqual(failed.returncode, 2)
+            data = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(data["status"], "unsupported_or_failed")
+            self.assertEqual(data["failure_stage"], "load_project")
+            self.assertEqual(data["error_type"], "UnicodeDecodeError")
+            self.assertIn("ordinal not in range", data["error_message"])
+            self.assertEqual(data["input_sha256"], angr_runner.sha256(binary))
+            self.assertFalse((checkpoint / "functions.jsonl").exists())
 if __name__ == "__main__":
     unittest.main()
