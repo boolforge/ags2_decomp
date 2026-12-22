@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import time
@@ -12,19 +13,42 @@ from pathlib import Path
 
 
 def partition_inputs(rows, shard_count):
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("decompiler input set is empty or malformed")
     if shard_count < 1:
         raise ValueError("shard_count must be positive")
-    if not rows:
-        raise ValueError("cannot shard an empty input set")
-    count = min(shard_count, len(rows))
-    shards = [[] for _ in range(count)]
+    allowed_kinds = {
+        "coff", "pe", "ne", "le", "lx", "mz", "dos-mz",
+        "dos-com", "elf", "mach-o",
+    }
+    keys = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("decompiler input is not an object")
+        required = ("key", "version", "path", "sha256", "size", "kind")
+        if any(field not in row or row[field] in (None, "") for field in required):
+            raise ValueError("decompiler input lacks required identity fields")
+        key = row["key"]
+        if not isinstance(key, str) or not key or key in keys:
+            raise ValueError("duplicate or invalid decompiler matrix key: " + str(key))
+        keys.add(key)
+        if not isinstance(row["version"], str) or not row["version"]:
+            raise ValueError("invalid decompiler input version: " + key)
+        relative = Path(row["path"])
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("decompiler input path escapes staging root: " + str(row["path"]))
+        digest = row["sha256"]
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError("invalid SHA-256 for decompiler input: " + key)
+        size = row["size"]
+        if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
+            raise ValueError("invalid size for decompiler input: " + key)
+        if row["kind"] not in allowed_kinds:
+            raise ValueError("unsupported decompiler input kind: " + str(row["kind"]))
+    buckets = [[] for _ in range(min(shard_count, len(rows)))]
     for index, row in enumerate(rows):
-        shards[index % count].append(row)
-    flattened = [row["key"] for shard in shards for row in shard]
-    expected = [row["key"] for row in rows]
-    if sorted(flattened) != sorted(expected) or len(flattened) != len(set(flattened)):
-        raise ValueError("sharding lost or duplicated an input")
-    return shards
+        buckets[index % len(buckets)].append(row)
+    return buckets
 
 
 def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=subprocess.run):
@@ -40,6 +64,13 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
         source = (input_root / row["path"]).resolve()
         if input_root not in source.parents or not source.is_file():
             results.append({"key": key, "status": "failed", "reason": "missing or out-of-root input"})
+            continue
+        expected_size = row.get("size")
+        if expected_size is not None and source.stat().st_size != expected_size:
+            results.append({"key": key, "status": "failed",
+                            "reason": "staged input size mismatch",
+                            "expected_size": expected_size,
+                            "actual_size": source.stat().st_size})
             continue
         expected_sha256 = row.get("sha256")
         if expected_sha256:
