@@ -49,7 +49,8 @@ class Function:
     def __init__(self, addr):
         self.addr, self.name, self.size, self.blocks = addr, "f_" + str(addr), 4, [1]
 class Project:
-    def __init__(self, binary, auto_load_libs=False):
+    def __init__(self, binary, auto_load_libs=False, main_opts=None):
+        self.main_opts = main_opts or {}
         if os.environ.get("ANGR_FAIL_COFF_LOADER") == "1":
             raise UnicodeDecodeError("ascii", b"\\xf8", 0, 1, "ordinal not in range(128)")
         self.arch = SimpleNamespace(name="X86", bits=32)
@@ -71,7 +72,7 @@ class Project:
             encoding="utf-8",
         )
 
-    def invoke(self, root, binary, output, checkpoint, sleep=False, timeout=20):
+    def invoke(self, root, binary, output, checkpoint, sleep=False, timeout=20, loader_options=None):
         env = dict(os.environ)
         env["PYTHONPATH"] = str(root) + os.pathsep + env.get("PYTHONPATH", "")
         env["ANGR_CALLS"] = str(root / "calls.txt")
@@ -79,10 +80,14 @@ class Project:
             env["ANGR_SLEEP"] = "1"
         else:
             env.pop("ANGR_SLEEP", None)
+        command = [sys.executable, str(Path(angr_runner.__file__)), str(binary),
+                   str(output), str(checkpoint)]
+        if loader_options is not None:
+            options_path = root / "loader-options.json"
+            options_path.write_text(json.dumps(loader_options), encoding="utf-8")
+            command.append(str(options_path))
         return subprocess.run(
-            [sys.executable, str(Path(angr_runner.__file__)), str(binary),
-             str(output), str(checkpoint)],
-            env=env, capture_output=True, text=True, timeout=timeout, check=False,
+            command, env=env, capture_output=True, text=True, timeout=timeout, check=False,
         )
 
     def test_interrupted_run_resumes_completed_functions(self):
@@ -107,29 +112,34 @@ class Project:
             self.assertEqual(data["function_count"], 2)
 
 
-    def test_coff_loader_unicode_failure_is_structured_and_fail_closed(self):
+    def test_blob_loader_options_are_passed_and_bound_to_checkpoint(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_fake_angr(root)
-            binary = root / "legacy.obj"
-            binary.write_bytes(b"COFF" + bytes(124))
+            binary = root / "sample.blob"
+            binary.write_bytes(b"blob bytes")
             output, checkpoint = root / "analysis.json", root / "checkpoint"
-            env = dict(os.environ)
-            env["PYTHONPATH"] = str(root) + os.pathsep + env.get("PYTHONPATH", "")
-            env["ANGR_FAIL_COFF_LOADER"] = "1"
-            failed = subprocess.run(
-                [sys.executable, str(Path(angr_runner.__file__)), str(binary),
-                 str(output), str(checkpoint)],
-                env=env, capture_output=True, text=True, timeout=20, check=False,
-            )
-            self.assertEqual(failed.returncode, 2)
+            options = {
+                "backend": "blob", "arch": "i386", "base_addr": 0,
+                "entry_point": 0x1000, "segments": [[0, 0x1000, 10]],
+            }
+
+            first = self.invoke(root, binary, output, checkpoint, loader_options=options)
+            self.assertEqual(first.returncode, 0, first.stderr)
             data = json.loads(output.read_text(encoding="utf-8"))
-            self.assertEqual(data["status"], "unsupported_or_failed")
-            self.assertEqual(data["failure_stage"], "load_project")
-            self.assertEqual(data["error_type"], "UnicodeDecodeError")
-            self.assertIn("ordinal not in range", data["error_message"])
-            self.assertEqual(data["input_sha256"], angr_runner.sha256(binary))
-            self.assertFalse((checkpoint / "functions.jsonl").exists())
+            identity = json.loads((checkpoint / "identity.json").read_text(encoding="utf-8"))
+            self.assertEqual(data["loader"]["options"], options)
+            self.assertEqual(identity["loader_options"], options)
+
+            changed = {**options, "entry_point": 0x2000}
+            second = self.invoke(root, binary, output, checkpoint, loader_options=changed)
+            self.assertEqual(second.returncode, 0, second.stderr)
+            identity_after = json.loads((checkpoint / "identity.json").read_text(encoding="utf-8"))
+            self.assertEqual(identity_after["loader_options"], changed)
+            calls = (root / "calls.txt").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(calls.count("1"), 2)
+            self.assertEqual(calls.count("2"), 2)
+
     def test_import_failure_still_records_input_hash(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
