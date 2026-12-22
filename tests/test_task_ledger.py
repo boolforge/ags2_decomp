@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -15,6 +16,12 @@ class LedgerTests(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def test_connection_context_manager_closes_database(self):
+        with self.ledger._connect() as db:
+            self.assertEqual(db.execute("SELECT 1").fetchone()[0], 1)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            db.execute("SELECT 1")
 
     def test_enqueue_is_idempotent_and_canonical(self):
         first = self.ledger.enqueue({"b": 2, "a": 1})
@@ -62,6 +69,8 @@ class LedgerTests(unittest.TestCase):
         with patch("tools.task_ledger.time.time", return_value=base):
             old = self.ledger.claim("old-worker", lease_seconds=5)
         with patch("tools.task_ledger.time.time", return_value=base + 6):
+            self.assertIsNone(self.ledger.claim("recovery-trigger"))
+        with patch("tools.task_ledger.time.time", return_value=base + 11):
             new = self.ledger.claim("new-worker", lease_seconds=30)
             self.assertEqual(new["task_id"], task_id)
             self.assertNotEqual(old["lease_token"], new["lease_token"])
@@ -83,12 +92,48 @@ class LedgerTests(unittest.TestCase):
             self.assertIsNone(self.ledger.claim("other"))
         self.assertEqual(self.ledger.get(task_id)["status"], "dead")
 
+    def test_expired_leases_use_bounded_exponential_backoff(self):
+        task_id = self.ledger.enqueue({"work": "crash-recovery"})
+        base = __import__("time").time() + 10
+        with patch("tools.task_ledger.time.time", return_value=base):
+            first = self.ledger.claim("worker-a", lease_seconds=5)
+        self.assertEqual(first["attempts"], 1)
+
+        # First crashed attempt: retry is delayed by five seconds.
+        with patch("tools.task_ledger.time.time", return_value=base + 6):
+            self.assertIsNone(self.ledger.claim("worker-b"))
+        self.assertAlmostEqual(self.ledger.get(task_id)["available_at"], base + 11, delta=1e-5)
+
+        # Second attempt starts after the delay; its crashed lease backs off to ten seconds.
+        with patch("tools.task_ledger.time.time", return_value=base + 11):
+            second = self.ledger.claim("worker-b")
+        self.assertEqual(second["attempts"], 2)
+        with patch("tools.task_ledger.time.time", return_value=base + 132):
+            self.assertIsNone(self.ledger.claim("worker-c"))
+        self.assertAlmostEqual(self.ledger.get(task_id)["available_at"], base + 142, delta=1e-5)
+
     def test_heartbeat_extends_only_current_lease(self):
         task_id = self.ledger.enqueue({"work": 3})
         task = self.ledger.claim("worker", lease_seconds=5)
         self.ledger.heartbeat(task_id, "worker", task["lease_token"], lease_seconds=60)
         with self.assertRaises(ValueError):
             self.ledger.heartbeat(task_id, "worker", task["lease_token"], lease_seconds=1)
+
+    def test_lease_duration_and_worker_types_are_strict(self):
+        for worker, lease_seconds in (("", 5), ("  ", 5), (None, 5),
+                                      ("worker", True), ("worker", 5.0),
+                                      ("worker", "5"), ("worker", 4)):
+            with self.assertRaises(ValueError):
+                self.ledger.claim(worker, lease_seconds=lease_seconds)
+
+    def test_checkpoint_and_result_require_objects(self):
+        task_id = self.ledger.enqueue({"work": "object-contract"})
+        task = self.ledger.claim("worker")
+        with self.assertRaises(ValueError):
+            self.ledger.checkpoint(task_id, "worker", task["lease_token"], ["not", "an", "object"])
+        with self.assertRaises(ValueError):
+            self.ledger.complete(task_id, "worker", task["lease_token"], ["not", "an", "object"])
+        self.assertEqual(self.ledger.get(task_id)["status"], "running")
 
     def test_retry_is_bounded_and_dead_lettered(self):
         task_id = self.ledger.enqueue({"work": 4}, max_attempts=1)
@@ -98,11 +143,36 @@ class LedgerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.ledger.fail(task_id, "worker", task["lease_token"], "bad", base_delay=5, max_delay=1)
 
+    def test_retry_backoff_caps_exponent_for_large_attempt_counts(self):
+        task_id = self.ledger.enqueue({"work": "bounded-backoff"}, max_attempts=1_000_000_001)
+        task = self.ledger.claim("worker")
+        with self.ledger._connect() as db:
+            db.execute("UPDATE tasks SET attempts=? WHERE task_id=?", (1_000_000_000, task_id))
+        with patch("tools.task_ledger.time.time", return_value=100):
+            self.assertEqual(
+                self.ledger.fail(task_id, "worker", task["lease_token"], "retry"),
+                "queued",
+            )
+        # The default 3,600-second cap is applied without constructing 2**1e9.
+        self.assertEqual(self.ledger.get(task_id)["available_at"], 3700)
+
+    def test_retry_delays_reject_boolean_and_float_values(self):
+        task_id = self.ledger.enqueue({"work": "invalid-delay"})
+        task = self.ledger.claim("worker")
+        for base_delay, max_delay in ((True, 5), (1.5, 5), (1, False), (1, 5.5)):
+            with self.assertRaises(ValueError):
+                self.ledger.fail(
+                    task_id, "worker", task["lease_token"], "retry",
+                    base_delay=base_delay, max_delay=max_delay,
+                )
+
     def test_evidence_is_content_addressed_and_durable(self):
         a = self.ledger.put_evidence(b"immutable bytes")
         b = self.ledger.put_evidence(b"immutable bytes")
         self.assertEqual(a["sha256"], b["sha256"])
         self.assertEqual(Path(a["path"]).read_bytes(), b"immutable bytes")
+        import stat
+        self.assertEqual(stat.S_IMODE(Path(a["path"]).stat().st_mode), 0o444)
         with self.assertRaises(TypeError):
             self.ledger.put_evidence("not bytes")
 
