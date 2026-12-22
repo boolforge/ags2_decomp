@@ -123,6 +123,8 @@ class AgentLoopPromptTests(unittest.TestCase):
                              "accepted_repeatable_compiler_and_binary_match")
             self.assertEqual(attempt["model"], "model-test")
             self.assertEqual(attempt["usage"]["total_tokens"], 26)
+            self.assertEqual(report["provider_usage"]["groq"]["prompt_tokens"], 17)
+            self.assertEqual(report["provider_usage"]["groq"]["completion_tokens"], 9)
             self.assertEqual(report["provider_usage"]["groq"]["total_tokens"], 26)
             self.assertEqual(report["provider_usage"]["groq"]["drafts_generated"], 1)
 
