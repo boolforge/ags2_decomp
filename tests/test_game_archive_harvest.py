@@ -175,6 +175,9 @@ class GameArchiveHarvestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             raw = b"\x90\x90\xc3ACI version 2.40.321"
+            def fake_download(_file_id, destination, expected_size):
+                Path(destination).write_bytes(b"archive-fixture")
+                return expected_size
             record = {"drive_file_id": "archive-com", "path": "games/com.zip",
                       "size_bytes": 100, "suffix": ".zip"}
             def fake_extract(archive, suffix, destination, **kwargs):
