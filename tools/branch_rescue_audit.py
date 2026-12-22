@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import zipfile
@@ -19,7 +20,10 @@ def git(*args: str) -> str:
 
 def main() -> int:
     git("fetch", "origin", "+refs/heads/*:refs/remotes/origin/*")
-    base_ref = "refs/remotes/origin/main"
+    base_branch = os.environ.get("RESCUE_BASE_BRANCH", "main").strip()
+    if not base_branch or "/" in base_branch or ".." in base_branch:
+        raise ValueError("invalid RESCUE_BASE_BRANCH")
+    base_ref = f"refs/remotes/origin/{base_branch}"
     base = git("rev-parse", base_ref).strip()
     refs = [r for r in git("for-each-ref", "--format=%(refname)", "refs/remotes/origin").splitlines()
             if r not in {"refs/remotes/origin/HEAD", base_ref}]
@@ -54,7 +58,7 @@ def main() -> int:
                         "unique_commit_count": ahead, "diff_patch": f"patches/{safe}.diff",
                         "commit_patch": f"patches/{safe}.mbox",
                         "commit_list": f"commits/{safe}.tsv"})
-    manifest = {"schema_version": 1, "base_branch": "main", "base_sha": base,
+    manifest = {"schema_version": 1, "base_branch": base_branch, "base_sha": base,
                 "branch_count": len(records), "branches": records}
     (root / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n",
                                         encoding="utf-8")
@@ -66,7 +70,7 @@ def main() -> int:
         {"branch": x["branch"], "relation": x["relation"], "ahead": x["ahead_of_main"],
          "behind": x["behind_main"], "unique_paths": x["unique_path_count"]}
         for x in records]}, indent=2))
-    print("Lossless branch recovery bundle written: branch-rescue-bundle.zip")
+    print(f"Lossless branch recovery bundle against {base_branch} written: branch-rescue-bundle.zip")
     return 0
 
 
