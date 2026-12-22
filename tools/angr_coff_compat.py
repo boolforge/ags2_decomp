@@ -40,7 +40,7 @@ def prepare_angr_coff(source: Path, destination: Path) -> dict:
     used_names = set()
     for index in range(section_count):
         start = section_table + index * 40
-        raw = bytes(data[start:start + 8]).rstrip(b"\\x00")
+        raw = bytes(data[start:start + 8]).rstrip(bytes([0]))
         try:
             used_names.add(raw.decode("ascii"))
         except UnicodeDecodeError:
@@ -50,7 +50,7 @@ def prepare_angr_coff(source: Path, destination: Path) -> dict:
     for index in range(section_count):
         start = section_table + index * 40
         raw_field = bytes(data[start:start + 8])
-        raw_name = raw_field.rstrip(b"\\x00")
+        raw_name = raw_field.rstrip(bytes([0]))
         try:
             raw_name.decode("ascii")
             continue
