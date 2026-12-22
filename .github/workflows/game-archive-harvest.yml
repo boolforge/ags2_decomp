@@ -70,13 +70,16 @@ jobs:
         run: |
           set -euo pipefail
           UPX_BIN="$(command -v upx || command -v upx-ucl)"
-          python3 tools/game_archive_harvest.py \
+          SUMMARY="$(python3 tools/game_archive_harvest.py \
             --manifest research/game_archive_inventory.tsv \
             --offset "${{ steps.batch.outputs.offset }}" \
             --limit "${{ steps.batch.outputs.limit }}" \
             --upx "$UPX_BIN" \
             --processed-state research/game_archive_harvest_state.json \
-            --output work/game-batch
+            --output work/game-batch)"
+          echo "$SUMMARY"
+          echo "### Archive harvest batch" >> "$GITHUB_STEP_SUMMARY"
+          echo "`$SUMMARY`" >> "$GITHUB_STEP_SUMMARY"
       - id: matrix
         name: Build matrix from unique recovered pre-2.50 binary inputs
         run: |
