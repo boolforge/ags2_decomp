@@ -121,10 +121,14 @@ jobs:
           find "$RUNNER_TEMP/rizin" -type f -name rz-bin -executable -printf '%h\n' | head -n1 >> "$GITHUB_PATH"
           java -version
           "$RIZIN_BIN" -v
+      - name: Set up Python 3.12 for angr compatibility
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
       - name: Install independent angr analysis engine
         run: |
           set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/angr-venv"
+          python -m venv "$RUNNER_TEMP/angr-venv"
           "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147"
           echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
       - name: Install pinned Ghidra 12.2
