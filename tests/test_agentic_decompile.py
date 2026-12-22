@@ -186,7 +186,7 @@ class AngrCompletenessTests(unittest.TestCase):
             binary = root / "input.exe"
             binary.write_bytes(b"MZ" + bytes(126))
             def fake_run(argv, timeout):
-                output = Path(argv[-1])
+                output = Path(argv[-2])
                 output.write_text(json.dumps({
                     "status": "ok", "functions": [
                         {"address": 4096, "name": "good", "size": 4, "blocks": 1,
