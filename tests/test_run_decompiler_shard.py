@@ -19,6 +19,17 @@ class ShardPartitionTests(unittest.TestCase):
         sizes = [len(shard) for shard in first]
         self.assertLessEqual(max(sizes) - min(sizes), 1)
 
+    def test_partition_uses_lpt_to_reduce_large_binary_shard_skew(self):
+        sizes = [100, 90, 80, 10, 9, 8]
+        rows = [{"key": f"v-{i}", "path": f"raw/{i}.exe", "version": "2.06",
+                 "sha256": "a" * 64, "size": size, "kind": "coff"}
+                for i, size in enumerate(sizes)]
+        shards = target.partition_inputs(rows, 3)
+        loads = [sum(row["size"] for row in shard) for shard in shards]
+        self.assertEqual(sorted(loads), [90, 99, 108])
+        self.assertLess(max(loads) - min(loads), 22)
+        self.assertEqual(shards, target.partition_inputs(rows, 3))
+
     def test_duplicate_keys_and_unsupported_formats_are_rejected(self):
         base = {"key": "same", "path": "raw/a.exe", "version": "2.06",
                 "sha256": "a" * 64, "size": 10, "kind": "coff"}
