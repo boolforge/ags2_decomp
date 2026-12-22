@@ -205,5 +205,40 @@ class AngrCompletenessTests(unittest.TestCase):
         self.assertEqual(result["pseudocode_failed_or_empty"], 1)
 
 
+    def test_angr_retries_timeout_against_the_same_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            binary = root / "input.exe"
+            binary.write_bytes(b"MZ" + bytes(126))
+            calls = []
+
+            def fake_run(argv, timeout):
+                calls.append((argv, timeout))
+                if len(calls) == 1:
+                    return {"status": "timeout", "stderr": "slice expired",
+                            "elapsed_seconds": timeout}
+                output = Path(argv[-2])
+                output.write_text(json.dumps({
+                    "status": "ok",
+                    "functions": [{
+                        "address": 4096, "name": "entry", "size": 4, "blocks": 1,
+                        "pseudocode": "int entry(void) { return 0; }",
+                        "decompiler_errors": [],
+                    }],
+                    "cfg_edges": [],
+                }), encoding="utf-8")
+                return {"status": "ok", "stderr": "", "elapsed_seconds": 1}
+
+            with patch.object(target, "run", side_effect=fake_run):
+                result = target.angr(binary, root / "out", 1200)
+
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0][1], 600)
+        self.assertEqual(calls[1][1], 600)
+        self.assertEqual(calls[0][0][-1], calls[1][0][-1])
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["function_count"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
