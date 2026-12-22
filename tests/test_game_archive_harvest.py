@@ -159,6 +159,10 @@ class GameArchiveHarvestTests(unittest.TestCase):
                 safe_member(root, "../escape.exe")
             with self.assertRaisesRegex(ValueError, "escapes"):
                 safe_member(root, "/absolute/game.exe")
+            with self.assertRaisesRegex(ValueError, "escapes"):
+                safe_member(root, r"C:\outside.exe")
+            with self.assertRaisesRegex(ValueError, "escapes"):
+                safe_member(root, r"\\server\share\outside.exe")
 
 
 if __name__ == "__main__":
