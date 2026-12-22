@@ -116,6 +116,10 @@ jobs:
         with:
           pattern: ags-game-decompiler-*-${{ github.run_id }}
           path: work/decompiler-evidence
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: ags-game-decompiler-*-${{ github.run_id }}
+          path: work/decompiler-evidence
       - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
         with:
           distribution: temurin
