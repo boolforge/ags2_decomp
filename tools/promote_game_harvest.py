@@ -108,8 +108,9 @@ def load_analysis_evidence(evidence_root: Path) -> dict:
                 for name, status in raw_engines.items()
                 if isinstance(name, str) and isinstance(status, str)
             }
+            raw_status = row.get("status", "failed")
             by_key[key] = {
-                "status": row.get("status", "failed"),
+                "status": "passed" if raw_status == "ok" else raw_status,
                 "input_immutable": row.get("input_immutable"),
                 "required_engines": [],
                 "engines": engines,
