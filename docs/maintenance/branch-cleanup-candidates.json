@@ -106,6 +106,10 @@
       "expected_sha": "10bd8c008d68f385372667a4db550e537f24f469",
       "mode": "behind_main",
       "reason": "Zero commits ahead of main; no unique work."
+    },
+    "agent/task-transition-journal-20261222": {
+      "mode": "behind_main",
+      "reason": "Consolidation PR #42 head branch. Deletion is allowed only after a merge-commit merge proves this exact current head is an ancestor of main; squash/rebase merges will fail the ancestry check."
     }
   }
 }
