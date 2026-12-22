@@ -124,6 +124,8 @@ class LedgerTests(unittest.TestCase):
         b = self.ledger.put_evidence(b"immutable bytes")
         self.assertEqual(a["sha256"], b["sha256"])
         self.assertEqual(Path(a["path"]).read_bytes(), b"immutable bytes")
+        import stat
+        self.assertEqual(stat.S_IMODE(Path(a["path"]).stat().st_mode), 0o444)
         with self.assertRaises(TypeError):
             self.ledger.put_evidence("not bytes")
 
