@@ -124,6 +124,10 @@ def main(argv=None):
         shutil.copy2(source, raw_path)
         raw_hash = digest(raw_path)
         detected = detect_format(raw_path)
+        # DOS .COM files have no executable header; the extension is the
+        # format discriminator, while the original bytes remain immutable.
+        if source.suffix.lower() == ".com":
+            detected = {"format": "dos-com", "architecture": "x86-16", "machine": None}
         record = {
             "source_path": source_rel, "raw_path": raw_rel.as_posix(),
             "version": version, "version_directory": version_dir,
@@ -160,7 +164,7 @@ def main(argv=None):
                 "source_sha256": raw_hash,
                 "normalized_sha256": digest(dest),
             }))
-        elif detected["format"] in {"pe", "elf", "ne", "le", "lx"}:
+        elif detected["format"] in {"pe", "elf", "ne", "le", "lx", "mach-o", "dos-com"}:
             candidates.append((raw_path, "native-" + detected["format"], None))
         else:
             record["status"] = "quarantined"
@@ -170,7 +174,7 @@ def main(argv=None):
 
         for candidate, lane, unpack in candidates:
             candidate_format = detect_format(candidate)
-            if candidate_format["format"] not in {"pe", "elf", "coff", "ne", "le", "lx"}:
+            if candidate_format["format"] not in {"pe", "elf", "coff", "ne", "le", "lx", "mach-o", "dos-com"}:
                 record["status"] = "quarantined"
                 record["error"] = "normalization did not produce an analyzable native image"
                 quarantined.append(record)
