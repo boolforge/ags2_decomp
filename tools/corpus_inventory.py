@@ -75,7 +75,7 @@ def detect_format(path):
 def required_engines(binary_format):
     if binary_format in {"pe", "elf", "coff", "mach-o"}:
         return ("ghidra", "rizin", "angr")
-    if binary_format in {"dos-mz", "ne", "le", "lx"}:
+    if binary_format in {"dos-mz", "dos-com", "ne", "le", "lx"}:
         return ("ghidra",)
     return ()
 
