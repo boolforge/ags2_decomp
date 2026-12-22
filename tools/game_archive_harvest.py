@@ -139,10 +139,50 @@ def _looks_like_executable_member(package, info):
     }
 
 
+def _scan_native_tree(destination, max_members):
+    found = []
+    root = Path(destination).resolve()
+    for path in sorted(Path(destination).rglob("*")):
+        if path.is_symlink():
+            raise ValueError("extracted archive contains a symbolic link")
+        if not path.is_file():
+            continue
+        resolved = path.resolve()
+        if root not in resolved.parents:
+            raise ValueError("extracted member escaped temporary root")
+        if path.stat().st_size > 1_000_000_000:
+            raise ValueError("extracted member exceeds safety limit")
+        if len(found) >= max_members:
+            raise ValueError("extracted executable count exceeds safety limit")
+        # Inspect content as well as filename: old installers often rename
+        # ACWIN/engine payloads to data-like or extensionless member names.
+        with path.open("rb") as stream:
+            prefix = stream.read(4)
+        if (path.suffix.lower() in EXECUTABLE_SUFFIXES
+                or prefix.startswith((b"MZ", bytes((0x7f,)) + b"ELF"))
+                or _looks_like_native_magic(prefix)):
+            found.append(path)
+    return found
+
+
+def _looks_like_native_magic(prefix):
+    if prefix in {
+        bytes.fromhex(value) for value in (
+            "feedface", "cefaedfe", "feedfacf", "cffaedfe",
+            "cafebabe", "bebafeca",
+        )
+    }:
+        return True
+    return prefix[:2] in {
+        bytes.fromhex(value) for value in (
+            "4c01", "6486", "c001", "c0aa", "aa64", "c401", "f001",
+        )
+    }
+
+
 def extract_executables(archive, suffix, destination, seven_zip="7zz", max_members=20000):
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
-    found = []
     if suffix == ".zip":
         with zipfile.ZipFile(archive) as package:
             members = package.infolist()
@@ -163,25 +203,14 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
                     shutil.copyfileobj(source, out, length=1 << 20)
                 if target.stat().st_size != info.file_size:
                     raise ValueError("extracted member size mismatch: " + info.filename)
-                found.append(target)
-        return found
+        return _scan_native_tree(destination, max_members)
+
     if suffix == ".exe" and shutil.which("innoextract"):
-        result = subprocess.run(["innoextract", "-d", str(destination), str(archive)],
+        result = subprocess.run([ "innoextract", "-d", str(destination), str(archive)],
                                 capture_output=True, text=True, timeout=600, check=False)
         if result.returncode == 0:
-            found = []
-            for path in sorted(destination.rglob("*")):
-                if not path.is_file() or path.suffix.lower() not in EXECUTABLE_SUFFIXES:
-                    continue
-                resolved = path.resolve()
-                if destination.resolve() not in resolved.parents or path.is_symlink():
-                    raise ValueError("Inno Setup member escaped extraction root")
-                if path.stat().st_size > 1_000_000_000:
-                    raise ValueError("Inno Setup executable exceeds safety limit")
-                found.append(path)
-            if len(found) > max_members:
-                raise ValueError("Inno Setup executable count exceeds safety limit")
-            return found
+            return _scan_native_tree(destination, max_members)
+
     if not shutil.which(seven_zip):
         raise RuntimeError("7-Zip executable not found: " + seven_zip)
     listing = subprocess.run([seven_zip, "l", "-slt", str(archive)],
@@ -196,27 +225,18 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
         if not match:
             continue
         member = match.group(1).strip()
-        if member in {str(Path(archive)), str(Path(archive).resolve()),
-                      Path(archive).name}:
+        if member in {str(Path(archive)), str(Path(archive).resolve()), Path(archive).name}:
             continue
         safe_member(destination, member)
         if re.search(r"^(?:Symbolic Link|Hard Link) = ", block, re.MULTILINE):
             raise ValueError("archive links are not accepted: " + member)
-    command = [seven_zip, "x", "-y", f"-o{destination}", str(archive),
-               "*.exe", "*.dll", "*.com", "*.bin", "*.elf", "*.so", "*.dylib", "*.macho", "*.coff", "*.obj", "*.o"]
-    result = subprocess.run(command, capture_output=True, text=True, timeout=900, check=False)
+    # Extract the bounded archive rather than extension-filtering it: the
+    # latter silently misses renamed/extensionless AGS executables.
+    result = subprocess.run([seven_zip, "x", "-y", f"-o{destination}", str(archive)],
+                            capture_output=True, text=True, timeout=900, check=False)
     if result.returncode:
         raise RuntimeError("7-Zip extraction failed: " + result.stderr[-2000:])
-    for path in sorted(destination.rglob("*")):
-        if path.is_file() and path.suffix.lower() in EXECUTABLE_SUFFIXES:
-            resolved = path.resolve()
-            if destination.resolve() not in resolved.parents or path.is_symlink():
-                raise ValueError("extracted executable escaped temporary root or is a link")
-            found.append(path)
-    if len(found) > max_members:
-        raise ValueError("extracted executable count exceeds safety limit")
-    return found
-
+    return _scan_native_tree(destination, max_members)
 
 def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz",
                   processed_ids=None, retry_after=None, now=None):
