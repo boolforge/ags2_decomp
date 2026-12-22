@@ -165,7 +165,7 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
     sizes = [int(value) for value in re.findall(r"^Size = (\d+)$", listing.stdout, re.MULTILINE)]
     if len(sizes) > max_members or sum(sizes) > 2_000_000_000:
         raise ValueError("archive member count or uncompressed size exceeds safety limit")
-    for block in re.split(r"(?m)^-{5,}\\s*$", listing.stdout):
+    for block in re.split(r"(?m)^-{5,}\s*$", listing.stdout):
         match = re.search(r"^Path = (.+)$", block, re.MULTILINE)
         if not match:
             continue
