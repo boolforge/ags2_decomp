@@ -44,7 +44,7 @@
 
 ## Multi-engine matrix: exact historical run
 
-Run: [#51143600705](https://github.com/boolforge/ags2_decomp/actions/runs/51143600705), PR #43, head `d1278eb8455b55ddd0b615390f678e7e9bca042c`. At the snapshot it was still `in_progress`; 9/16 shard artifacts were available and contained 24 binary manifests. The run used 600-second analysis slices. It predates PR #44 (independent 1,800-second angr budget), #45 (resumable checkpoints), #46 (structured loader diagnostics), and #47 (angr-only COFF compatibility).
+Run: [#51143600705](https://github.com/boolforge/ags2_decomp/actions/runs/51143600705), PR #43, head `d1278eb8455b55ddd0b615390f678e7e9bca042c`. The staged `inputs.json` records 54 source files, 52 unique analysis inputs, 2 duplicate aliases and 0 quarantined files. At the snapshot the run was still `in_progress`; 9/16 shard artifacts were available and contained 24 of the 52 expected binary manifests (28 missing). The run used 600-second analysis slices. It predates PR #44 (independent 1,800-second angr budget), #45 (resumable checkpoints), #46 (structured loader diagnostics), and #47 (angr-only COFF compatibility).
 
 | Engine | Successful | Partial / failed | Key result |
 |---|---:|---:|---|
