@@ -17,6 +17,33 @@ class LedgerTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_lifecycle_events_are_transactionally_journaled(self):
+        task_id = self.ledger.enqueue({"work": "journal-integration"})
+        claimed = self.ledger.claim("worker", lease_seconds=60)
+        self.ledger.heartbeat(task_id, "worker", claimed["lease_token"], lease_seconds=90)
+        self.ledger.checkpoint(
+            task_id, "worker", claimed["lease_token"], {"phase": "ghidra"}
+        )
+        self.ledger.complete(
+            task_id, "worker", claimed["lease_token"], {"accepted": True}
+        )
+        events = self.ledger.journal.read(task_id)
+        self.assertEqual(
+            [event["event_type"] for event in events],
+            ["queued", "claimed", "heartbeat", "checkpointed", "completed"],
+        )
+        self.assertTrue(self.ledger.journal.verify(task_id)["valid"])
+
+    def test_task_mutation_rolls_back_if_journal_append_fails(self):
+        task_id = self.ledger.enqueue({"work": "atomicity"})
+        claimed = self.ledger.claim("worker")
+        with self.ledger._connect() as db:
+            db.execute("""
+                CREATE TRIGGER reject_completion_event
+                BEFORE INSERT ON task_events
+                WHEN NEW.task_id = OLD.task_id
+                BEGIN SELECT RAISE(ABORT, 'injected journal failure'); END
+            """)
     def test_connection_context_manager_closes_database(self):
         with self.ledger._connect() as db:
             self.assertEqual(db.execute("SELECT 1").fetchone()[0], 1)
