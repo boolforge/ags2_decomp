@@ -362,7 +362,7 @@ def main():
             used = None
             attempts = []
             for pid, kind, base, model, key in live:
-                if not ledger.reserve(name, pid) or not breaker.ok(pid):
+                if not breaker.ok(pid) or not ledger.reserve(name, pid):
                     continue
                 attempt_started = time.time()
                 try:
