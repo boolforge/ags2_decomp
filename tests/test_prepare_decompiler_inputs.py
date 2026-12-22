@@ -62,6 +62,20 @@ class PrepareNativeInputsTests(unittest.TestCase):
         self.assertEqual(data["staged_source_files"], 3)
         self.assertTrue((self.output / "raw/recovered/2.14.118/ac-dos.exe").is_file())
 
+    def test_only_paths_json_stages_the_selected_binary_not_the_full_corpus(self):
+        selected = json.dumps(["ags206/orig/acwin.exe"])
+        result = target.main([
+            "--repo-root", str(self.root),
+            "--output", str(self.output),
+            "--upx", "upx",
+            "--only-paths-json", selected,
+        ])
+        self.assertEqual(result, 0)
+        data = json.loads((self.output / "inputs.json").read_text())
+        self.assertEqual(data["staged_source_files"], 1)
+        self.assertEqual(len(data["inputs"]), 1)
+        self.assertEqual(data["inputs"][0]["source_path"], "ags206/orig/acwin.exe")
+
     def test_native_pe_is_not_sent_through_dos_unpacker(self):
         self.assertEqual(self.run_prepare(), 0)
         data = json.loads((self.output / "inputs.json").read_text())
