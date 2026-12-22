@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -15,6 +16,12 @@ class LedgerTests(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def test_connection_context_manager_closes_database(self):
+        with self.ledger._connect() as db:
+            self.assertEqual(db.execute("SELECT 1").fetchone()[0], 1)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            db.execute("SELECT 1")
 
     def test_enqueue_is_idempotent_and_canonical(self):
         first = self.ledger.enqueue({"b": 2, "a": 1})
