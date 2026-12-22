@@ -205,6 +205,10 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz",
     selected = list(enumerate(select_batch(records, offset, limit), offset))
     processed_ids = set(processed_ids or ())
     retry_after = retry_after or {}
+    if not isinstance(retry_after, dict) or any(
+            not isinstance(key, str) or not isinstance(value, (int, float))
+            for key, value in retry_after.items()):
+        raise ValueError("archive retry state must map IDs to numeric timestamps")
     current_time = time.time() if now is None else float(now)
     deferred = [(index, row) for index, row in selected
                 if row["drive_file_id"] not in processed_ids
@@ -356,6 +360,7 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz",
         "archives_selected": len(selected),
         "archives_skipped": sum(row["drive_file_id"] in processed_ids for _, row in selected),
         "archives_deferred": len(deferred),
+        "deferred_archive_ids": sorted(deferred_ids),
         "archives_attempted": len(archive_rows),
         "archives_processed": sum(row["status"] == "ok" for row in archive_rows),
         "archives_failed": sum(row["status"] != "ok" for row in archive_rows),
