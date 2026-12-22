@@ -31,6 +31,11 @@ on:
         required: false
         default: "600"
         type: string
+      run_mode:
+        description: "required for strict full-corpus gates; catalogue for best-effort binary-only checks"
+        required: false
+        default: "required"
+        type: string
       input_paths:
         description: Optional JSON array of changed binary paths; empty means full corpus
         required: false
