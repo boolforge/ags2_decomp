@@ -9,7 +9,8 @@ from tools import run_decompiler_shard as target
 
 class ShardPartitionTests(unittest.TestCase):
     def test_partition_is_balanced_lossless_and_deterministic(self):
-        rows = [{"key": f"v-{i}", "path": f"raw/{i}.exe", "version": "2.06"} for i in range(19)]
+        rows = [{"key": f"v-{i}", "path": f"raw/{i}.exe", "version": "2.06",
+                 "sha256": "a" * 64, "size": 1, "kind": "coff"} for i in range(19)]
         first = target.partition_inputs(rows, 8)
         second = target.partition_inputs(rows, 8)
         self.assertEqual(first, second)
@@ -17,6 +18,15 @@ class ShardPartitionTests(unittest.TestCase):
                          sorted(row["key"] for row in rows))
         sizes = [len(shard) for shard in first]
         self.assertLessEqual(max(sizes) - min(sizes), 1)
+
+    def test_duplicate_keys_and_unsupported_formats_are_rejected(self):
+        base = {"key": "same", "path": "raw/a.exe", "version": "2.06",
+                "sha256": "a" * 64, "size": 10, "kind": "coff"}
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            target.partition_inputs([base, dict(base)], 2)
+        invalid = dict(base, key="other", kind="unknown")
+        with self.assertRaisesRegex(ValueError, "unsupported"):
+            target.partition_inputs([invalid], 2)
 
     def test_empty_input_set_is_rejected(self):
         with self.assertRaises(ValueError):
@@ -99,6 +109,42 @@ class ShardPartitionTests(unittest.TestCase):
             self.assertEqual(result, 1)
             summary = json.loads((root / "outputs/shard-summary.json").read_text())
             self.assertEqual(summary["failed"], 1)
+
+    def test_expected_size_is_verified_before_runner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "tools/agentic_decompile.py").write_text("# fixture")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            (inputs / "one.exe").write_bytes(b"MZ")
+            rows = [{"key": "one", "path": "one.exe", "version": "2.06",
+                     "size": 99}]
+            result = target.run_shard(
+                rows, root, inputs, root / "outputs", root / "ghidra", 60,
+                runner=lambda *a, **k: self.fail("size-mismatched input must not run"),
+            )
+            self.assertEqual(result, 1)
+            summary = json.loads((root / "outputs/shard-summary.json").read_text())
+            self.assertIn("size mismatch", summary["results"][0]["reason"])
+
+    def test_expected_sha256_is_verified_before_runner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "tools/agentic_decompile.py").write_text("# fixture")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            (inputs / "one.exe").write_bytes(b"MZ")
+            rows = [{"key": "one", "path": "one.exe", "version": "2.06",
+                     "sha256": "0" * 64}]
+            result = target.run_shard(
+                rows, root, inputs, root / "outputs", root / "ghidra", 60,
+                runner=lambda *a, **k: self.fail("hash-mismatched input must not run"),
+            )
+            self.assertEqual(result, 1)
+            summary = json.loads((root / "outputs/shard-summary.json").read_text())
+            self.assertIn("SHA-256 mismatch", summary["results"][0]["reason"])
 
     def test_input_path_cannot_escape_staging_root(self):
         with tempfile.TemporaryDirectory() as tmp:
