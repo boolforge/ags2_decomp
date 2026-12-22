@@ -27,6 +27,7 @@ class GameArchiveHarvestTests(unittest.TestCase):
                       "size_bytes": 100, "suffix": ".zip"}
             result = process_batch([record], 0, 1, Path(tmp) / "out",
                                    processed_ids={"already-done"})
+            self.assertEqual(result["total_archive_count"], 1)
             self.assertEqual(result["archives_selected"], 1)
             self.assertEqual(result["archives_skipped"], 1)
             self.assertEqual(result["archives_attempted"], 0)
