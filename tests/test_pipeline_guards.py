@@ -111,8 +111,6 @@ class DecompilerPathTests(unittest.TestCase):
             "tools/parasite_ci.py",
             "tools/openai_provider.py",
             "tools/ci_gate_paths.py",
-            "tools/ci_decompiler_paths.py",
-            ".github/workflows/repo-ci.yml",
             "tests/test_provider_scheduler.py",
             "docs/PRE250_CORPUS_COVERAGE.md",
         ]
@@ -131,10 +129,9 @@ class DecompilerPathTests(unittest.TestCase):
             "recovered/2.14.118/ac.exe",
         ])
 
-    def test_tool_changes_force_full_matrix_and_deleted_binary_skips(self):
+    def test_gate_detector_changes_and_deleted_binary_require_full_matrix(self):
         required, full, selected = decompiler_paths.select_decompiler_inputs([
             "tools/agentic_decompile.py",
-            "recovered/2.14.118/deleted.exe",
         ])
         self.assertTrue(required)
         self.assertTrue(full)
@@ -143,8 +140,8 @@ class DecompilerPathTests(unittest.TestCase):
             required, full, selected = decompiler_paths.select_decompiler_inputs([
                 "recovered/2.14.118/deleted.exe",
             ])
-        self.assertFalse(required)
-        self.assertFalse(full)
+        self.assertTrue(required)
+        self.assertTrue(full)
         self.assertEqual(selected, [])
 
     def test_nul_delimited_cli_emits_boolean_output(self):
