@@ -7,7 +7,7 @@ All probes below were run on 2026-12-20 unless stated otherwise.
 ## 0. Bottom line
 
 - Authority says 43 releases exist between 2.00 and 2.50 inclusive (base releases, service releases, and the 2.4/2.4a/2.4b and 2.0x naming variants).
-- We held 29 of the 43 at the start of this turn. A parallel sweep produced 2.11.090 (2.11 SR-2) during this turn, so coverage is now 30 of 43.
+- We held 29 of the 43 at the start of this report. A parallel sweep recovered 2.11.090 (2.11 SR-2), bringing coverage to 30 of 43; the later recovery of 2.14.115 (2.14 SR-3) brings the current measured total to 31 of 43.
 - NEW builds downloaded by this turn: 0.
 - Still missing: 13 (2.05 base, 2.05 SR-1, 2.06 base, 2.07 SR-1, 2.11 SR-1, 2.13 base, 2.13 SR-1, 2.13 SR-2, 2.13 SR-3, 2.14 SR-1, 2.14 SR-2, 2.14 SR-3, 2.15 SR-1). Or 14 if the parallel 2.11.090 find is not counted.
 - Correction, later on 2026-12-20: 2.14 SR-3 was recovered after this report was written, as
@@ -209,8 +209,8 @@ Held before this turn: 29 of 43. Missing before this turn: 14.
 13. 2.14 SR-3 (2001-02-04) - RECOVERED after this report was written, as build 2.14.115 (compiled Feb 4 2001 14:45:57), held under `recovered/2.14.115/`.
 14. 2.15 SR-1 (2001-02-28)
 
-After the parallel recovery of 2.11 SR-2, 13 remain missing (12 after the later recovery of
-2.14 SR-3). Note that three of them (2.05 base, 2.06 base, 2.11 SR-1) were not on the owner's original known-missing list; they were added by this diff.
+After the parallel recovery of 2.11 SR-2 and the later recovery of 2.14 SR-3, 12 of the 43
+release slots remain unresolved. Note that three of them (2.05 base, 2.06 base, 2.11 SR-1) were not on the owner's original known-missing list; they were added by this diff.
 
 ### 2.4 On the "2.13 absent" claim
 

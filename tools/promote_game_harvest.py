@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""Promote hash-verified pre-2.50 engine binaries from a completed harvest batch."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import time
+from pathlib import Path, PurePosixPath
+
+try:
+    from tools.corpus_inventory import detect_format
+except ModuleNotFoundError:
+    from corpus_inventory import detect_format
+
+ALLOWED_SUFFIXES = {".exe", ".dll", ".com", ".bin", ".elf", ".so",
+                    ".dylib", ".macho", ".coff", ".obj", ".o"}
+MAX_BINARY_BYTES = 50 * 1024 * 1024
+
+
+def digest(path: Path) -> str:
+    value = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            value.update(chunk)
+    return value.hexdigest()
+
+
+def safe_batch_path(root: Path, relative: str) -> Path:
+    member = PurePosixPath(relative)
+    if member.is_absolute() or any(part in ("", ".", "..") for part in member.parts):
+        raise ValueError("unsafe batch path: " + relative)
+    path = (root / Path(*member.parts)).resolve()
+    try:
+        path.relative_to(root.resolve())
+    except ValueError as exc:
+        raise ValueError("batch path escapes artifact root: " + relative) from exc
+    return path
+
+
+def build_is_pre250(build: str) -> bool:
+    match = re.fullmatch(r"2\.(\d{1,2})\.(\d+)", build)
+    return bool(match and int(match.group(1)) < 50)
+
+
+def pre250_version(data: bytes):
+    match = re.search(rb"ACI version\s+([0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,4})",
+                      data, re.IGNORECASE)
+    if not match:
+        return None
+    version = match.group(1).decode("ascii")
+    major, minor, _build = (int(part) for part in version.split("."))
+    return version if major == 2 and minor < 50 else None
+
+
+def load_analysis_evidence(evidence_root: Path) -> dict:
+    by_hash = {}
+    by_key = {}
+    if not evidence_root.exists():
+        return {"by_hash": by_hash, "by_key": by_key}
+    for path in sorted(evidence_root.rglob("manifest.json")):
+        try:
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(manifest, dict):
+            continue
+        input_hash = manifest.get("input_sha256")
+        if not isinstance(input_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", input_hash):
+            continue
+        required = manifest.get("required_engines")
+        engines = manifest.get("engines")
+        required = required if isinstance(required, list) else []
+        engines = engines if isinstance(engines, dict) else {}
+        passed = [name for name in required
+                  if isinstance(engines.get(name), dict)
+                  and engines[name].get("status") == "ok"]
+        immutable = (
+            manifest.get("input_immutable") is True
+            and manifest.get("input_sha256_after") == input_hash
+        )
+        status = (
+            "passed" if immutable and required and len(passed) == len(required)
+            else "partial" if immutable and passed
+            else "failed" if immutable
+            else "input_mutated"
+        )
+        by_hash[input_hash] = {
+            "status": status,
+            "input_immutable": immutable,
+            "required_engines": required,
+            "engines": engines,
+            "passed_engines": passed,
+            "manifest_path": path.as_posix(),
+        }
+    for path in sorted(evidence_root.rglob("shard-summary.json")):
+        try:
+            summary = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(summary, dict):
+            continue
+        for row in summary.get("results", []):
+            key = row.get("key") if isinstance(row, dict) else None
+            if not isinstance(key, str) or not key:
+                continue
+            raw_engines = row.get("engine_status")
+            raw_engines = raw_engines if isinstance(raw_engines, dict) else {}
+            engines = {
+                name: {"status": status}
+                for name, status in raw_engines.items()
+                if isinstance(name, str) and isinstance(status, str)
+            }
+            raw_status = row.get("status", "failed")
+            by_key[key] = {
+                "status": "passed" if raw_status == "ok" else raw_status,
+                "input_immutable": row.get("input_immutable"),
+                "required_engines": [],
+                "engines": engines,
+                "passed_engines": [
+                    name for name, value in engines.items()
+                    if value.get("status") == "ok"
+                ],
+                "reason": row.get("reason"),
+                "stdout_tail": row.get("stdout_tail"),
+                "stderr_tail": row.get("stderr_tail"),
+                "summary_path": path.as_posix(),
+            }
+    return {"by_hash": by_hash, "by_key": by_key}
+
+
+def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str) -> dict:
+    batch_root = batch_root.resolve()
+    repo_root = repo_root.resolve()
+    evidence_root = evidence_root.resolve()
+    manifest = json.loads((batch_root / "manifest.json").read_text(encoding="utf-8"))
+
+    # Recheck the staged analysis bytes, but never let a single unsupported
+    # decompiler engine discard an otherwise hash-verified pre-2.50 binary.
+    analyzed = {}
+    for row in manifest.get("inputs", []):
+        analysis_hash = row.get("sha256")
+        analysis_rel = row.get("path")
+        if not analysis_hash or not analysis_rel:
+            raise ValueError("analysis input is missing path or SHA-256")
+        analysis_path = safe_batch_path(batch_root, analysis_rel)
+        if not analysis_path.is_file() or digest(analysis_path) != analysis_hash:
+            raise ValueError("analysis input SHA-256 mismatch: " + analysis_rel)
+        analyzed.setdefault(analysis_hash, row)
+    analysis_evidence = load_analysis_evidence(evidence_root)
+    verdicts = analysis_evidence["by_hash"]
+    verdicts_by_key = analysis_evidence["by_key"]
+
+    by_hash = {}
+    rejected = []
+    for archive in manifest.get("archives", []):
+        for item in archive.get("executables", []):
+            build = item.get("build")
+            raw_rel = item.get("raw_path")
+            raw_hash = item.get("raw_sha256")
+            if not build or not raw_rel or not raw_hash:
+                continue
+            if not build_is_pre250(build):
+                raise ValueError("refusing non-pre-2.50 build: " + str(build))
+            source = safe_batch_path(batch_root, raw_rel)
+            if not source.is_file():
+                raise ValueError("raw candidate is not a regular file: " + raw_rel)
+            size = source.stat().st_size
+            if size < 1 or size > MAX_BINARY_BYTES:
+                raise ValueError("raw candidate outside size limit: " + raw_rel)
+            actual_hash = digest(source)
+            if actual_hash != raw_hash or actual_hash != item.get("sha256"):
+                raise ValueError("raw candidate SHA-256 mismatch: " + raw_rel)
+            detected = detect_format(source)
+            if detected["format"] != item.get("raw_format"):
+                raise ValueError("raw format mismatch: " + raw_rel)
+            suffix = source.suffix.lower() or ".bin"
+            if suffix not in ALLOWED_SUFFIXES:
+                raise ValueError("unsupported raw suffix: " + suffix)
+
+            analysis_hash = item.get("normalized_sha256") or actual_hash
+            analysis_row = analyzed.get(analysis_hash)
+            observed_build = pre250_version(source.read_bytes())
+            if observed_build is None and item.get("normalized_sha256") and analysis_row:
+                normalized_rel = analysis_row.get("path")
+                normalized = safe_batch_path(batch_root, normalized_rel)
+                if digest(normalized) != item["normalized_sha256"]:
+                    raise ValueError("normalized candidate SHA-256 mismatch: " + normalized_rel)
+                observed_build = pre250_version(normalized.read_bytes())
+            if observed_build != build:
+                rejected.append({
+                    "build": build,
+                    "sha256": actual_hash,
+                    "reason": "ACI build evidence does not match manifest",
+                    "archive_id": archive.get("drive_file_id"),
+                    "archive_path": archive.get("path"),
+                    "member": item.get("member"),
+                })
+                continue
+
+            verdict = verdicts.get(analysis_hash)
+            if analysis_row is not None:
+                shard_verdict = verdicts_by_key.get(analysis_row.get("key"))
+                if shard_verdict is not None and (
+                        verdict is None or
+                        (verdict.get("status") == "passed" and shard_verdict.get("status") != "passed")):
+                    verdict = shard_verdict
+            if analysis_row is None:
+                analysis_status = "not_staged"
+            elif verdict is None:
+                analysis_status = "missing_evidence"
+            else:
+                analysis_status = verdict["status"]
+
+            destination_rel = Path("recovered") / build / (actual_hash + suffix)
+            destination = repo_root / destination_rel
+            if destination.exists() and digest(destination) != actual_hash:
+                raise ValueError("destination collision with different bytes: " + str(destination_rel))
+            if not destination.exists():
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, destination)
+
+            record = by_hash.setdefault(actual_hash, {
+                "build": build,
+                "bytes": size,
+                "sha256": actual_hash,
+                "format": detected["format"],
+                "analysis_sha256": analysis_hash,
+                "analysis_status": analysis_status,
+                "input_immutable": verdict.get("input_immutable") if verdict else None,
+                "analysis_reason": verdict.get("reason") if verdict else None,
+                "analysis_stdout_tail": verdict.get("stdout_tail") if verdict else None,
+                "analysis_stderr_tail": verdict.get("stderr_tail") if verdict else None,
+                "analysis_summary_path": verdict.get("summary_path") if verdict else None,
+                "required_engines": verdict.get("required_engines", []) if verdict else [],
+                "passed_engines": verdict.get("passed_engines", []) if verdict else [],
+                "engine_statuses": {
+                    name: value.get("status", "unknown")
+                    for name, value in (verdict.get("engines", {}) if verdict else {}).items()
+                    if isinstance(value, dict)
+                },
+                "repository_path": destination_rel.as_posix(),
+                "sources": [],
+            })
+            if record["build"] != build:
+                raise ValueError("one binary hash mapped to conflicting AGS builds")
+            source_record = {
+                "archive_id": archive.get("drive_file_id"),
+                "archive_path": archive.get("path"),
+                "member": item.get("member"),
+            }
+            if source_record not in record["sources"]:
+                record["sources"].append(source_record)
+
+    records = sorted(by_hash.values(), key=lambda row: (row["build"], row["sha256"]))
+    rejected.sort(key=lambda row: (row["build"], row["sha256"], row.get("archive_path") or ""))
+    for record in records:
+        record["sources"].sort(key=lambda row: (
+            row.get("archive_path") or "", row.get("member") or ""))
+
+    state_path = repo_root / "research" / "game_archive_harvest_state.json"
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    if state_path.exists():
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+        if not isinstance(state, dict):
+            raise ValueError("archive harvest state must be a JSON object")
+    else:
+        state = {"schema": 1, "processed_archive_ids": []}
+    processed_ids = state.get("processed_archive_ids", [])
+    failed_ids = state.get("failed_archive_ids", [])
+    if not isinstance(processed_ids, list) or any(not isinstance(x, str) for x in processed_ids):
+        raise ValueError("archive harvest state has invalid processed_archive_ids")
+    if not isinstance(failed_ids, list) or any(not isinstance(x, str) for x in failed_ids):
+        raise ValueError("archive harvest state has invalid failed_archive_ids")
+    processed = set(processed_ids)
+    failed = set(failed_ids)
+    retry_after = state.get("archive_retry_after", {})
+    if not isinstance(retry_after, dict):
+        raise ValueError("archive harvest state has invalid archive_retry_after")
+    for archive_id, retry_at in retry_after.items():
+        if not isinstance(archive_id, str) or not isinstance(retry_at, (int, float)):
+            raise ValueError("archive harvest state has invalid retry timestamp")
+    retry_after = dict(retry_after)
+    archive_rows = manifest.get("archives", [])
+    successful_ids = {
+        row["drive_file_id"] for row in archive_rows
+        if row.get("status") == "ok" and isinstance(row.get("drive_file_id"), str)
+    }
+    current_failed_ids = {
+        row["drive_file_id"] for row in archive_rows
+        if row.get("status") != "ok" and isinstance(row.get("drive_file_id"), str)
+    }
+    newly_processed = sorted(successful_ids - processed)
+    processed.update(successful_ids)
+    failed.update(current_failed_ids)
+    failed.difference_update(processed)
+    retry_at = int(time.time()) + 6 * 60 * 60
+    for archive_id in current_failed_ids:
+        retry_after[archive_id] = retry_at
+    for archive_id in successful_ids:
+        retry_after.pop(archive_id, None)
+    retry_after = {archive_id: value for archive_id, value in retry_after.items()
+                   if archive_id in failed}
+
+    total = manifest.get("total_archive_count")
+    offset = manifest.get("offset")
+    limit = manifest.get("limit")
+    if (isinstance(total, int) and total > 0 and isinstance(offset, int)
+            and isinstance(limit, int) and limit > 0):
+        next_offset = 0 if offset + limit >= total else offset + limit
+    else:
+        next_offset = state.get("next_offset", 0)
+
+    if records or archive_rows:
+        state.update({
+            "schema": 1,
+            "processed_archive_ids": sorted(processed),
+            "processed_archive_count": len(processed),
+        "failed_archive_count": len(failed),
+        "next_offset": next_offset,
+            "failed_archive_ids": sorted(failed),
+            "failed_archive_count": len(failed),
+            "archive_retry_after": retry_after,
+            "next_offset": next_offset,
+            "total_archive_count": total or state.get("total_archive_count"),
+            "last_run_id": str(run_id),
+            "last_batch": {
+                "offset": offset,
+                "limit": limit,
+                "next_offset": next_offset,
+                "archives_selected": manifest.get("archives_selected", 0),
+                "archives_skipped": manifest.get("archives_skipped", 0),
+                "archives_attempted": manifest.get("archives_attempted", 0),
+                "archives_processed": manifest.get("archives_processed", 0),
+                "archives_failed": manifest.get("archives_failed", 0),
+            },
+        })
+        state_path.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n",
+                              encoding="utf-8")
+
+    if records or archive_rows:
+        evidence_dir = repo_root / "research" / "harvest_batches"
+        evidence_dir.mkdir(parents=True, exist_ok=True)
+        evidence_path = evidence_dir / (str(run_id) + ".json")
+        archive_results = [{
+            "drive_file_id": row.get("drive_file_id"),
+            "path": row.get("path"),
+            "status": row.get("status"),
+            "error": row.get("error"),
+            "archive_size": row.get("archive_size"),
+            "archive_sha256": row.get("archive_sha256"),
+            "executable_count": len(row.get("executables", [])),
+        } for row in archive_rows]
+        payload = {
+            "schema": 1,
+            "run_id": str(run_id),
+            "total_archive_count": total,
+            "offset": offset,
+            "limit": limit,
+            "next_offset": next_offset,
+            "archives_selected": manifest.get("archives_selected", 0),
+            "archives_skipped": manifest.get("archives_skipped", 0),
+            "archives_attempted": manifest.get("archives_attempted", 0),
+            "archives_processed": manifest.get("archives_processed", 0),
+            "archives_failed": manifest.get("archives_failed", 0),
+            "processed_archive_ids": newly_processed,
+            "failed_archive_ids": sorted(current_failed_ids),
+            "archive_retry_after": {key: retry_after[key] for key in current_failed_ids if key in retry_after},
+            "deferred_archive_ids": manifest.get("deferred_archive_ids", []),
+            "archive_results": archive_results,
+            "records": records,
+            "rejected": rejected,
+        }
+        evidence_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n",
+                                 encoding="utf-8")
+
+    return {
+        "run_id": str(run_id),
+        "unique_verified_binaries": len(records),
+        "rejected_candidates": len(rejected),
+        "archives_processed": len(newly_processed),
+        "processed_archive_count": len(processed),
+        "repository_files_present": sum(
+            (repo_root / row["repository_path"]).is_file() for row in records),
+        "new_or_updated_evidence": bool(records or archive_rows),
+        "records": records,
+        "rejected": rejected,
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--batch-root", type=Path, required=True)
+    parser.add_argument("--repo-root", type=Path, default=Path.cwd())
+    parser.add_argument("--evidence-root", type=Path, required=True)
+    parser.add_argument("--run-id", required=True)
+    args = parser.parse_args(argv)
+    result = promote(args.batch_root, args.repo_root, args.evidence_root, args.run_id)
+    print(json.dumps({key: result[key] for key in (
+        "run_id", "unique_verified_binaries", "rejected_candidates", "archives_processed",
+        "processed_archive_count", "failed_archive_count", "next_offset",
+        "repository_files_present", "new_or_updated_evidence")}, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -114,7 +114,7 @@ def main(argv=None):
                 record["error"] = repr(exc)
                 quarantined.append(record)
                 continue
-        elif detected["format"] in {"pe", "elf", "coff", "ne", "le", "lx"}:
+        elif detected["format"] in {"pe", "elf", "coff", "dos-com", "ne", "le", "lx", "mach-o"}:
             candidates.append((raw_path, "native-" + detected["format"], None))
         else:
             record["status"] = "quarantined"
@@ -124,7 +124,7 @@ def main(argv=None):
 
         for candidate, lane, unpack in candidates:
             candidate_format = detect_format(candidate)
-            if candidate_format["format"] not in {"pe", "elf", "coff", "ne", "le", "lx"}:
+            if candidate_format["format"] not in {"pe", "elf", "coff", "dos-com", "ne", "le", "lx", "mach-o"}:
                 record["status"] = "quarantined"
                 record["error"] = "normalization did not produce an analyzable native image"
                 quarantined.append(record)

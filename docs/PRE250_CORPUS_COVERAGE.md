@@ -28,8 +28,8 @@ native Win32 PE binaries: they must be analyzed as PE, not silently discarded
 or coerced into a DOS COFF lane.
 
 The migrated workflow now stages all source binaries, preserves raw bytes and
-provenance, normalizes DOS MZ/DJP images to validated COFF, and sends PE/ELF/
-COFF directly to the engines. PR validation runs the full discovered matrix,
+provenance, normalizes DOS MZ/DJP images to validated COFF, and sends DOS COM, PE,
+NE/LE/LX, ELF, Mach-O and COFF directly to the engines. PR validation runs the full discovered matrix,
 not a hard-coded 2.06-only sample. The weekly and manual runs use the same
 discovery path.
 
@@ -53,9 +53,16 @@ discovery path.
 9. angr partial output is not success. Empty or failed per-function
    pseudocode is recorded and fails the engine lane.
 10. The original input SHA-256 is checked again after analysis.
-11. Every matrix input must pass every engine contract applicable to its format.
-    Legacy NE/LE/LX/plain-MZ inputs require Ghidra; Rizin and angr are recorded
-    as not applicable. PE/COFF/ELF inputs require all three engines.
+11. Every strict matrix input must pass every engine contract applicable to its
+    format. Legacy NE/LE/LX/plain-MZ inputs require Ghidra; Rizin and angr are
+    recorded as not applicable. PE/COFF/ELF/Mach-O inputs require all three
+    engines.
+
+The 2.06.053 `DEMO/ACWIN.EXE` is a recovered Win32 demo executable shipped
+inside the 2.06 base package and found in the SR-1 archive. It is valid measured
+binary evidence for build 2.06.053, but it does not establish recovery of the
+complete original base package. The package gap is tracked separately in
+[`missing/2.06-base/`](../missing/2.06-base/README.md).
 
 Rizin is an analysis/disassembly engine, not counted as a standalone C
 decompiler. Ghidra and angr are the two independent decompiler stacks in this
@@ -95,10 +102,14 @@ hash-verified before being staged into the repository.
 
 The version-history research distinguishes two classes:
 
-- **Known release/build gaps:** releases whose exact binary has not yet been
-  found, including 2.05 base/SR-1, 2.07 SR-1, 2.11 SR-1, 2.13 and its service
-  releases, 2.14 SR-1/SR-2, 2.15 SR-1, 2.5a, and 2.6 SP-1. Reconcile against
-  the latest `research/version_inventory.md`; older tables may be stale.
+- **Known pre-2.50 release gaps:** 2.05 base/SR-1; 2.06 base package; 2.07 SR-1;
+  2.11 SR-1; 2.13 base/SR-1/SR-2/SR-3; 2.14 SR-1/SR-2; and 2.15 SR-1.
+  Explicit unresolved slots are tracked under [`missing/`](../missing/README.md).
+  Reconcile against the latest `research/version_inventory.md`; older tables
+  may be stale.
+- **Adjacent out-of-scope releases:** 2.5a (2.50 line) and 2.60 SP-1 are
+  documented in `research/version_history.md`, but are not pre-2.50 targets.
+  Do not count them as missing pre-2.50 releases.
 - **Known binary bytes outside this repository:** measured binaries still
   represented in `research/build_numbers.json` but absent from the Git tree.
   These may be recoverable from the prior `/workspace/bin/` collection even
@@ -145,3 +156,20 @@ It is **accepted** only after the independent instruction/bit-matching or
 explicitly defined semantic-equivalence oracle passes.
 
 These states must never be collapsed into one green check.
+
+After a batch passes every applicable decompiler engine contract, a separate
+promotion job rechecks the SHA-256 and format of each preserved **raw**
+executable, rejects builds at or after 2.50, and opens a PR adding the binary
+under `recovered/<ACI-build>/`. The PR also records archive ID, archive path,
+member path, format, size and SHA-256 under `research/harvest_batches/`.
+The archive inventory contains 3,867 candidates. The scheduled harvester processes 50 archives per run every two hours, advancing a committed sequential cursor (78 batches, about 6.5 days at full cadence; actual throughput follows runner and PR availability); a manual offset overrides the next start and the promoted batch advances the same cursor.
+
+The promotion job consumes each binary's own decompiler manifest and records the status of every required engine. Archival promotion is based on verified pre-2.50 ACI build evidence, recognized format and the original raw SHA-256; a single unsupported or failing decompiler engine does not discard an otherwise valid binary. Engine failures remain visible in the per-batch provenance record. The promotion job does not execute archive payloads. Because PRs created with
+the workflow token do not automatically trigger pull-request workflows, it
+explicitly dispatches `repo-ci` and the independent security review against
+the exact new branch before that PR is eligible for integration.
+
+
+## Game archive corpus
+
+The committed public Drive snapshot inventories **3,867 unique archive/installer candidates** (57,590,157,399 declared bytes, approximately 57.59 GB), excluding the engine subtree. The TSV preserves paths, byte sizes, Drive IDs and formats. A separate bounded workflow processes 50 archives every two hours, skips previously completed archive IDs, extracts executable/object members with traversal and expansion limits, identifies embedded pre-2.50 ACI build strings, and feeds verified raw DOS MZ/COM, normalized COFF, and native PE/NE/LE/LX/ELF/Mach-O inputs into the format-aware decompiler lane. Per-engine failures are retained as evidence and do not discard a hash-verified pre-2.50 candidate. This corpus is catalogued, not yet fully harvested; coverage is only claimed for completed batches with retained evidence.
