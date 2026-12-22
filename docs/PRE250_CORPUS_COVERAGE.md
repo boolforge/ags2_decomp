@@ -53,9 +53,16 @@ discovery path.
 9. angr partial output is not success. Empty or failed per-function
    pseudocode is recorded and fails the engine lane.
 10. The original input SHA-256 is checked again after analysis.
-11. Every matrix input must pass every engine contract applicable to its format.
-    Legacy NE/LE/LX/plain-MZ inputs require Ghidra; Rizin and angr are recorded
-    as not applicable. PE/COFF/ELF inputs require all three engines.
+11. Every strict matrix input must pass every engine contract applicable to its
+    format. Legacy NE/LE/LX/plain-MZ inputs require Ghidra; Rizin and angr are
+    recorded as not applicable. PE/COFF/ELF/Mach-O inputs require all three
+    engines.
+
+The 2.06.053 `DEMO/ACWIN.EXE` carried inside the 2.06 SR-1 package is an NE
+input, not proof that the 2.06 base-release binary has been recovered. Its lack
+of an embedded COFF object is not grounds to discard it or relabel it as the
+base release. The unresolved 2.06 base slot is tracked separately in
+[`missing/2.06-base/`](../missing/2.06-base/README.md).
 
 Rizin is an analysis/disassembly engine, not counted as a standalone C
 decompiler. Ghidra and angr are the two independent decompiler stacks in this
@@ -95,10 +102,14 @@ hash-verified before being staged into the repository.
 
 The version-history research distinguishes two classes:
 
-- **Known release/build gaps:** releases whose exact binary has not yet been
-  found, including 2.05 base/SR-1, 2.07 SR-1, 2.11 SR-1, 2.13 and its service
-  releases, 2.14 SR-1/SR-2, 2.15 SR-1, 2.5a, and 2.6 SP-1. Reconcile against
-  the latest `research/version_inventory.md`; older tables may be stale.
+- **Known pre-2.50 release gaps:** 2.05 base/SR-1; 2.06 base; 2.07 SR-1;
+  2.11 SR-1; 2.13 base/SR-1/SR-2/SR-3; 2.14 SR-1/SR-2; and 2.15 SR-1.
+  Explicit unresolved slots are tracked under [`missing/`](../missing/README.md).
+  Reconcile against the latest `research/version_inventory.md`; older tables
+  may be stale.
+- **Adjacent out-of-scope releases:** 2.5a (2.50 line) and 2.60 SP-1 are
+  documented in `research/version_history.md`, but are not pre-2.50 targets.
+  Do not count them as missing pre-2.50 releases.
 - **Known binary bytes outside this repository:** measured binaries still
   represented in `research/build_numbers.json` but absent from the Git tree.
   These may be recoverable from the prior `/workspace/bin/` collection even
