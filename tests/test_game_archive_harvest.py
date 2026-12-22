@@ -92,6 +92,10 @@ class GameArchiveHarvestTests(unittest.TestCase):
             self.assertEqual(result["inputs"][0]["version"], "2.50.395")
             self.assertEqual(result["inputs"][0]["archive_id"], "archive-id")
             self.assertTrue((root / "out" / result["inputs"][0]["path"]).is_file())
+            raw_path = result["archives"][0]["executables"][0]["raw_path"]
+            self.assertEqual((root / "out" / raw_path).read_bytes(), raw)
+            self.assertEqual(result["inputs"][0]["raw_sha256"],
+                             result["inputs"][0]["executable_sha256"])
 
 
     def test_batch_keeps_ne_executable_when_coff_normalization_fails(self):
