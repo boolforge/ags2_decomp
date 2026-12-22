@@ -15,11 +15,15 @@ DECOMPILER_TOOLS = {
     "tools/promote_game_harvest.py",
     "tools/harvest_unpack.py",
     "tools/harvest_versions.py",
+    "tools/ci_decompiler_paths.py",
+    "tests/test_pipeline_guards.py",
 }
 DECOMPILER_WORKFLOWS = {
     ".github/workflows/agentic-decompiler.yml",
     ".github/workflows/game-archive-harvest.yml",
     ".github/workflows/harvest-versions.yml",
+    ".github/workflows/repo-ci.yml",
+    ".github/workflows/automerge.yml",
 }
 BINARY_SUFFIXES = {
     ".exe", ".dll", ".com", ".bin", ".elf", ".so", ".dylib", ".macho",
@@ -42,8 +46,13 @@ def select_decompiler_inputs(paths):
             full_matrix = True
             continue
         if path.startswith("recovered/") or re.match(r"^ags[0-9]{3}/orig/", path):
-            if os.path.splitext(path)[1].lower() in BINARY_SUFFIXES and os.path.isfile(path):
-                binaries.add(path)
+            if os.path.splitext(path)[1].lower() in BINARY_SUFFIXES:
+                if os.path.isfile(path):
+                    binaries.add(path)
+                else:
+                    # Deleting an input changes corpus coverage; force a full
+                    # inventory/decompiler pass rather than silently skipping it.
+                    full_matrix = True
     if full_matrix:
         return True, True, []
     selected = sorted(binaries)
