@@ -89,6 +89,10 @@ def aggregate(inputs_path, results_root, output_json, output_markdown,
                 errors.append("manifest input SHA-256 differs from staged input")
             if manifest.get("input_size") != source["size"]:
                 errors.append("manifest input size differs from staged input")
+            if manifest.get("version") != source.get("version"):
+                errors.append("manifest version differs from staged input")
+            if Path(source["path"]).name != manifest.get("input"):
+                errors.append("manifest input name differs from staged input path")
             if manifest.get("binary_format") != source.get("format"):
                 errors.append("manifest binary format differs from staged input")
             if manifest.get("input_immutable") is not True:
