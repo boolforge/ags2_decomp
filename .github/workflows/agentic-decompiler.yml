@@ -163,6 +163,7 @@ jobs:
           "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr, bitstring, pycparser; from bitstring import ConstBitStream; print("angr", angr.__version__, "bitstring", bitstring.__version__, "pycparser", pycparser.__version__, "imports: OK")'
           echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
       - name: Verify the real CLE COFF loader compatibility path
+        if: matrix.shard.id == 0
         run: |
           set -euo pipefail
           "$RUNNER_TEMP/angr-venv/bin/python" -m unittest discover -s tests -p test_angr_coff_loader_integration.py -v
