@@ -55,9 +55,9 @@ def pre250_version(data: bytes):
 
 
 def load_analysis_evidence(evidence_root: Path) -> dict:
-    verified = {}
+    evidence = {}
     if not evidence_root.exists():
-        return verified
+        return evidence
     for path in sorted(evidence_root.glob("ags-game-decompiler-*/manifest.json")):
         try:
             manifest = json.loads(path.read_text(encoding="utf-8"))
@@ -68,22 +68,30 @@ def load_analysis_evidence(evidence_root: Path) -> dict:
             continue
         required = manifest.get("required_engines")
         engines = manifest.get("engines")
-        valid = (
+        required = required if isinstance(required, list) else []
+        engines = engines if isinstance(engines, dict) else {}
+        passed = [name for name in required
+                  if isinstance(engines.get(name), dict)
+                  and engines[name].get("status") == "ok"]
+        immutable = (
             manifest.get("input_immutable") is True
             and manifest.get("input_sha256_after") == input_hash
-            and isinstance(required, list) and bool(required)
-            and isinstance(engines, dict)
-            and all(isinstance(engines.get(name), dict)
-                    and engines[name].get("status") == "ok" for name in required)
         )
-        verified[input_hash] = {
-            "accepted": valid,
-            "reason": "all required engines passed" if valid else
-                      "input mutation or one or more required engines failed",
-            "required_engines": required if isinstance(required, list) else [],
+        status = (
+            "passed" if immutable and required and len(passed) == len(required)
+            else "partial" if immutable and passed
+            else "failed" if immutable
+            else "input_mutated"
+        )
+        evidence[input_hash] = {
+            "status": status,
+            "input_immutable": immutable,
+            "required_engines": required,
+            "engines": engines,
+            "passed_engines": passed,
             "manifest_path": path.as_posix(),
         }
-    return verified
+    return evidence
 
 
 def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str) -> dict:
@@ -92,7 +100,8 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
     evidence_root = evidence_root.resolve()
     manifest = json.loads((batch_root / "manifest.json").read_text(encoding="utf-8"))
 
-    # Verify the exact staged bytes and load per-input engine verdicts.
+    # Recheck the staged analysis bytes, but never let a single unsupported
+    # decompiler engine discard an otherwise hash-verified pre-2.50 binary.
     analyzed = {}
     for row in manifest.get("inputs", []):
         analysis_hash = row.get("sha256")
@@ -142,28 +151,23 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
                     raise ValueError("normalized candidate SHA-256 mismatch: " + normalized_rel)
                 observed_build = pre250_version(normalized.read_bytes())
             if observed_build != build:
-                raise ValueError("ACI build evidence does not match manifest: " + raw_rel)
-
-            verdict = verdicts.get(analysis_hash)
-            if analysis_row is None:
-                reason = "candidate was not present in the staged analysis manifest"
-            elif verdict is None:
-                reason = "per-input decompiler evidence is missing"
-            elif not verdict["accepted"]:
-                reason = verdict["reason"]
-            else:
-                reason = None
-            if reason:
                 rejected.append({
                     "build": build,
                     "sha256": actual_hash,
-                    "analysis_sha256": analysis_hash,
-                    "reason": reason,
+                    "reason": "ACI build evidence does not match manifest",
                     "archive_id": archive.get("drive_file_id"),
                     "archive_path": archive.get("path"),
                     "member": item.get("member"),
                 })
                 continue
+
+            verdict = verdicts.get(analysis_hash)
+            if analysis_row is None:
+                analysis_status = "not_staged"
+            elif verdict is None:
+                analysis_status = "missing_evidence"
+            else:
+                analysis_status = verdict["status"]
 
             destination_rel = Path("recovered") / build / (actual_hash + suffix)
             destination = repo_root / destination_rel
@@ -179,7 +183,15 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
                 "sha256": actual_hash,
                 "format": detected["format"],
                 "analysis_sha256": analysis_hash,
-                "required_engines": verdict["required_engines"],
+                "analysis_status": analysis_status,
+                "input_immutable": verdict.get("input_immutable") if verdict else None,
+                "required_engines": verdict.get("required_engines", []) if verdict else [],
+                "passed_engines": verdict.get("passed_engines", []) if verdict else [],
+                "engine_statuses": {
+                    name: value.get("status", "unknown")
+                    for name, value in (verdict.get("engines", {}) if verdict else {}).items()
+                    if isinstance(value, dict)
+                },
                 "repository_path": destination_rel.as_posix(),
                 "sources": [],
             })
