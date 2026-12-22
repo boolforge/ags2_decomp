@@ -43,9 +43,12 @@ def main() -> int:
         relation = ("identical" if not ahead and not behind else "behind" if not ahead
                     else "ahead" if not behind else "diverged")
         safe = re.sub(r"[^A-Za-z0-9._-]+", "__", name)
-        files = [p for p in git("diff", "--name-only", base_ref, ref).splitlines() if p]
-        diff = git("diff", "--binary", "--full-index", base_ref, ref)
-        (patch_dir / f"{safe}.diff").write_text(diff, encoding="utf-8")
+        branch_files = [p for p in git("diff", "--name-only", common, ref).splitlines() if p]
+        tree_files = [p for p in git("diff", "--name-only", base_ref, ref).splitlines() if p]
+        branch_diff = git("diff", "--binary", "--full-index", common, ref)
+        tree_diff = git("diff", "--binary", "--full-index", base_ref, ref)
+        (patch_dir / f"{safe}.branch-delta.diff").write_text(branch_diff, encoding="utf-8")
+        (patch_dir / f"{safe}.tree-delta.diff").write_text(tree_diff, encoding="utf-8")
         commits = git("log", "--reverse", "--format=%H%x09%P%x09%s", f"{base_ref}..{ref}")
         (commit_dir / f"{safe}.tsv").write_text(commits, encoding="utf-8")
         result = subprocess.run(["git", "format-patch", "--stdout", "--binary",
@@ -56,8 +59,11 @@ def main() -> int:
         (patch_dir / f"{safe}.mbox").write_text(result.stdout, encoding="utf-8")
         records.append({"branch": name, "sha": sha, "ahead_of_base": ahead,
                         "behind_base": behind, "relation": relation, "merge_base": common,
-                        "unique_changed_paths": files, "unique_path_count": len(files),
-                        "unique_commit_count": ahead, "diff_patch": f"patches/{safe}.diff",
+                        "branch_unique_paths": branch_files, "branch_unique_path_count": len(branch_files),
+                        "tree_difference_paths": tree_files, "tree_difference_path_count": len(tree_files),
+                        "unique_commit_count": ahead,
+                        "branch_delta_patch": f"patches/{safe}.branch-delta.diff",
+                        "tree_delta_patch": f"patches/{safe}.tree-delta.diff",
                         "commit_patch": f"patches/{safe}.mbox",
                         "commit_list": f"commits/{safe}.tsv"})
     manifest = {"schema_version": 1, "base_branch": base_branch, "base_sha": base,
@@ -70,7 +76,8 @@ def main() -> int:
                 archive.write(path, path.relative_to(root.parent))
     print(json.dumps({"base_sha": base, "branches": [
         {"branch": x["branch"], "relation": x["relation"], "ahead": x["ahead_of_base"],
-         "behind": x["behind_base"], "unique_paths": x["unique_path_count"]}
+         "behind": x["behind_base"], "branch_unique_paths": x["branch_unique_path_count"],
+         "tree_difference_paths": x["tree_difference_path_count"]}
         for x in records]}, indent=2))
     print(f"Lossless branch recovery bundle against {base_branch} written: branch-rescue-bundle.zip")
     return 0
