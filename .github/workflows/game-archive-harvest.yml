@@ -74,7 +74,7 @@ jobs:
               echo "skip=true" >> "$GITHUB_OUTPUT"
               echo "offset=0" >> "$GITHUB_OUTPUT"
               echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
-              echo "::notice::All archive IDs are processed; waiting for new inventory entries."
+              echo "::notice::No archive is currently eligible; waiting for retry backoff or new inventory entries."
               exit 0
             fi
           fi
