@@ -96,9 +96,11 @@ def prepare_angr_coff(source: Path, destination: Path) -> dict:
                 raise ValueError(f"section {index} line-number table is out of bounds")
             line_number_offsets.append(line_pointer)
 
+    if symbol_pointer and (symbol_pointer < destination_table_end or symbol_pointer > len(data)):
+        raise ValueError("COFF symbol/string table pointer overlaps relocated headers or exceeds file bounds")
     if symbol_count:
         symbol_end = symbol_pointer + symbol_count * COFF_SYMBOL_SIZE
-        if symbol_pointer < destination_table_end or symbol_end > len(data):
+        if symbol_end > len(data):
             raise ValueError("COFF symbol table is out of bounds")
 
     if optional_size:
