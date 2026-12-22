@@ -12,6 +12,7 @@ DECOMPILER_TOOLS = {
     "tools/decompiler_matrix.py",
     "tools/prepare_decompiler_inputs.py",
     "tools/run_decompiler_shard.py",
+    "tools/aggregate_decompiler_shards.py",
     "tools/corpus_inventory.py",
     "tools/game_archive_harvest.py",
     "tools/promote_game_harvest.py",
@@ -21,6 +22,8 @@ DECOMPILER_TOOLS = {
     "tests/test_pipeline_guards.py",
     "tests/test_decompiler_inventory.py",
     "tests/test_binary_formats.py",
+    "tests/test_aggregate_decompiler_shards.py",
+    "tests/test_angr_coff_loader_integration.py",
 }
 DECOMPILER_WORKFLOWS = {
     ".github/workflows/agentic-decompiler.yml",
