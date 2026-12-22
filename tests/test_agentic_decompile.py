@@ -140,6 +140,44 @@ class GhidraExportContractTests(unittest.TestCase):
         self.assertEqual(result["status"], "failed")
         self.assertIn("count disagrees", result["reason"])
 
+    def test_duplicate_function_entries_fail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_exports(root)
+            row = json.loads((root / "functions.jsonl").read_text(encoding="utf-8"))
+            (root / "functions.jsonl").write_text(
+                json.dumps(row) + "\\n" + json.dumps(row) + "\\n", encoding="utf-8")
+            (root / "summary.txt").write_text(
+                "functions=2\\nfunctions_total=2\\npseudocode_nonempty=2\\ninstructions=1\\ncancelled=false\\n",
+                encoding="utf-8")
+            result = target.validate_ghidra_exports(root)
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("missing or duplicated", result["reason"])
+
+    def test_duplicate_instruction_addresses_fail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_exports(root)
+            row = {"address": "0x1000", "bytes": "90", "mnemonic": "NOP"}
+            (root / "listing.jsonl").write_text(
+                json.dumps(row) + "\\n" + json.dumps(row) + "\\n", encoding="utf-8")
+            (root / "summary.txt").write_text(
+                "functions=1\\nfunctions_total=1\\npseudocode_nonempty=1\\ninstructions=2\\ncancelled=false\\n",
+                encoding="utf-8")
+            result = target.validate_ghidra_exports(root)
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("addresses are duplicated", result["reason"])
+
+    def test_malformed_cross_reference_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_exports(root)
+            (root / "xrefs.jsonl").write_text(json.dumps({"from": "0x1000"}) + "\\n",
+                                               encoding="utf-8")
+            result = target.validate_ghidra_exports(root)
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("xref record lacks", result["reason"])
+
 
 class AngrCompletenessTests(unittest.TestCase):
     def test_partial_function_decompilation_is_not_success(self):
