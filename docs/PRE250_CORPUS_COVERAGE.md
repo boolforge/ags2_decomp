@@ -18,6 +18,12 @@ matching eligibility*. A version with a recovered game executable but no
 source tree can still be decompiled. It must not be excluded because it lacks
 `src/`, `ac.coff`, or anchored symbols.
 
+A recovered executable can therefore contribute to decompiler coverage even
+when it cannot contribute to the narrower exact source/COFF/symbol matching
+gate. Keep these denominators separate in every report: binary discovery,
+validated staging, per-engine analysis, source matching and final bit-match
+acceptance are distinct states.
+
 ## What was wrong with the first Agentic Decompiler workflow
 
 The first PR #14 implementation was not integrated into `main`. Its pull
@@ -180,3 +186,20 @@ Mach-O inputs into the format-aware decompiler lane. Per-engine failures are
 retained as evidence and do not discard a hash-verified pre-2.50 candidate.
 This corpus is catalogued, not yet fully harvested; coverage is only claimed
 for completed batches with retained evidence.
+
+## Archive batch promotion and durable progress
+
+The archive inventory is a catalogue, not proof that every archive has been
+downloaded or analyzed. The scheduled harvester selects bounded batches using
+the persistent harvest-state ledger, records successful and failed attempts,
+and preserves archive IDs and member provenance. It must not repeatedly spend
+runner time on completed archives; retry eligibility and backoff are stateful.
+
+Promotion is a separate step from extraction and analysis. It revalidates the
+original raw binary hash, embedded pre-2.50 ACI build identity and recognized
+native format, then records the raw executable and archive/member provenance
+in a reviewable recovery PR. Engine failures remain explicit per-engine
+evidence and cannot be relabelled as successful analysis. A hash-verified
+candidate may be retained for later analysis, but that does not make its
+decompiler gate pass. PRs created with the workflow token require their
+required checks to be dispatched against the exact generated branch head.
