@@ -66,8 +66,12 @@ class RizinEvidenceTests(unittest.TestCase):
                 {"status": "ok", "returncode": 0, "stdout": '{"ops":[{"offset":16}]}', "stderr": ""},
             ]
             with patch.object(target.shutil, "which", side_effect=lambda name: f"/fake/{name}"):
-                with patch.object(target, "run", side_effect=outputs):
+                with patch.object(target, "run", side_effect=outputs) as run_mock:
                     result = target.rizin(root / "input.coff", root / "out", 10)
+            function_argv = run_mock.call_args_list[-1].args[0]
+            self.assertNotIn("-A", function_argv)
+            self.assertIn("af @ 0x10", function_argv)
+            self.assertIn("pdfj @ 0x10", function_argv)
             self.assertEqual(result["status"], "ok")
             self.assertEqual(result["function_count"], 1)
             self.assertEqual(result["function_disassemblies"], 1)
