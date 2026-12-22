@@ -33,6 +33,28 @@ class GameArchiveHarvestTests(unittest.TestCase):
             self.assertEqual(result["archives_attempted"], 0)
             self.assertEqual(result["archives"], [])
 
+    def test_archive_in_retry_backoff_is_deferred_without_download(self):
+        from unittest.mock import patch
+        from tools.game_archive_harvest import process_batch
+        with tempfile.TemporaryDirectory() as tmp:
+            rows = [
+                {"drive_file_id": "eligible", "path": "games/eligible.zip",
+                 "size_bytes": 100, "suffix": ".zip"},
+                {"drive_file_id": "backoff", "path": "games/backoff.zip",
+                 "size_bytes": 100, "suffix": ".zip"},
+            ]
+            with (
+                patch("tools.game_archive_harvest.download_drive_file", side_effect=fake_download) as download,
+                patch("tools.game_archive_harvest.extract_executables", return_value=[]),
+            ):
+                result = process_batch(rows, 0, 2, Path(tmp) / "out",
+                                       retry_after={"backoff": 200}, now=100)
+            self.assertEqual(download.call_count, 1)
+            self.assertEqual(result["archives_attempted"], 1)
+            self.assertEqual(result["archives_deferred"], 1)
+            self.assertEqual(result["deferred_archive_ids"], ["backoff"])
+            self.assertEqual(result["archives"][0]["drive_file_id"], "eligible")
+
     def test_one_archive_failure_does_not_discard_successful_batch_members(self):
         from unittest.mock import patch
         from tools.game_archive_harvest import process_batch
