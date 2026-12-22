@@ -22,6 +22,15 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+class _ClosingConnection(sqlite3.Connection):
+    """Make sqlite3's context-manager form release its file descriptor."""
+    def __exit__(self, exc_type, exc_value, traceback):
+        try:
+            return super().__exit__(exc_type, exc_value, traceback)
+        finally:
+            self.close()
+
+
 class TaskLedger:
     def __init__(self, database: str | Path, evidence_dir: str | Path):
         self.database = str(database)
@@ -48,7 +57,7 @@ class TaskLedger:
             """)
 
     def _connect(self):
-        db = sqlite3.connect(self.database, timeout=30, isolation_level=None)
+        db = sqlite3.connect(self.database, timeout=30, isolation_level=None, factory=_ClosingConnection)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA busy_timeout=30000")
         return db
@@ -65,8 +74,10 @@ class TaskLedger:
 
     @staticmethod
     def _validate_lease(worker: str, lease_seconds: int):
-        if not worker or lease_seconds < 5:
-            raise ValueError("worker required and lease_seconds must be >= 5")
+        if (not isinstance(worker, str) or not worker.strip()
+                or isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int)
+                or lease_seconds < 5):
+            raise ValueError("worker must be non-empty and lease_seconds must be an integer >= 5")
 
     def enqueue(self, spec: dict, max_attempts: int = 4) -> str:
         if (not isinstance(spec, dict) or isinstance(max_attempts, bool)
@@ -87,10 +98,18 @@ class TaskLedger:
         now, token = time.time(), os.urandom(24).hex()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("""UPDATE tasks SET status='queued',lease_owner=NULL,lease_token=NULL,
-                lease_until=NULL,available_at=?,updated_at=?
+            expired = db.execute("""SELECT task_id,attempts FROM tasks
                 WHERE status='running' AND lease_until < ? AND attempts < max_attempts""",
-                (now, now, now))
+                (now,)).fetchall()
+            for item in expired:
+                # A worker crash must follow the same bounded backoff policy as
+                # an explicit failure, rather than immediately hot-looping.
+                exponent = min(max(item["attempts"] - 1, 0), 12)
+                delay = min(3600, 5 * (2 ** exponent))
+                db.execute("""UPDATE tasks SET status='queued',lease_owner=NULL,
+                    lease_token=NULL,lease_until=NULL,available_at=?,updated_at=?
+                    WHERE task_id=? AND status='running' AND lease_until < ?""",
+                    (now + delay, now, item["task_id"], now))
             db.execute("""UPDATE tasks SET status='dead',lease_owner=NULL,lease_token=NULL,
                 lease_until=NULL,last_error=COALESCE(last_error,'lease expired'),updated_at=?
                 WHERE status='running' AND lease_until < ? AND attempts >= max_attempts""",
@@ -133,6 +152,8 @@ class TaskLedger:
             db.commit()
 
     def checkpoint(self, task_id: str, worker: str, token: str, checkpoint: dict):
+        if not isinstance(checkpoint, dict):
+            raise ValueError("checkpoint must be a dict")
         now = time.time()
         encoded = canonical(checkpoint).decode("utf-8")
         with self._connect() as db:
@@ -146,6 +167,8 @@ class TaskLedger:
             db.commit()
 
     def complete(self, task_id: str, worker: str, token: str, result: dict):
+        if not isinstance(result, dict):
+            raise ValueError("result must be a dict")
         now = time.time()
         encoded = canonical(result).decode("utf-8")
         with self._connect() as db:
@@ -161,15 +184,21 @@ class TaskLedger:
 
     def fail(self, task_id: str, worker: str, token: str, error: str,
              base_delay: int = 5, max_delay: int = 3600):
-        if base_delay < 0 or max_delay < base_delay:
-            raise ValueError("retry delays must satisfy 0 <= base_delay <= max_delay")
+        if (isinstance(base_delay, bool) or not isinstance(base_delay, int)
+                or isinstance(max_delay, bool) or not isinstance(max_delay, int)
+                or base_delay < 0 or max_delay < base_delay):
+            raise ValueError("retry delays must be integers satisfying 0 <= base_delay <= max_delay")
         now = time.time()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             row = self._owned(db, task_id, worker, token, now)
             attempts = row["attempts"]
             status = "dead" if attempts >= row["max_attempts"] else "queued"
-            available = now if status == "dead" else now + min(max_delay, base_delay * (2 ** (attempts - 1)))
+            # Cap the exponent before constructing the power. A corrupt or
+            # unusually large attempt counter must not allocate an enormous int.
+            exponent = 0 if base_delay == 0 else min(attempts - 1, max_delay.bit_length())
+            delay = min(max_delay, base_delay * (2 ** exponent))
+            available = now if status == "dead" else now + delay
             changed = db.execute("""UPDATE tasks SET status=?,available_at=?,last_error=?,
                 lease_owner=NULL,lease_token=NULL,lease_until=NULL,updated_at=? WHERE task_id=?
                 AND status='running' AND lease_owner=? AND lease_token=? AND lease_until >= ?""",
@@ -201,6 +230,9 @@ class TaskLedger:
                 except FileExistsError:
                     if digest(target.read_bytes()) != sha:
                         raise RuntimeError("content-address collision or corrupted evidence")
+                # Make accidental in-place edits fail for ordinary callers.
+                # Hash verification remains the integrity authority.
+                os.chmod(target, 0o444)
                 dir_fd = os.open(target.parent, os.O_RDONLY)
                 try:
                     os.fsync(dir_fd)
@@ -208,6 +240,9 @@ class TaskLedger:
                     os.close(dir_fd)
             finally:
                 temp.unlink(missing_ok=True)
+        # Reapply on deduplicated writes too; an existing object may have
+        # been created by an older process with permissive mode bits.
+        os.chmod(target, 0o444)
         with self._connect() as db:
             db.execute("INSERT OR IGNORE INTO evidence VALUES(?,?,?,?)",
                        (sha, len(data), relative.as_posix(), time.time()))
