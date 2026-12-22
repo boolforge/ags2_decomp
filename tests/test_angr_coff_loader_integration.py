@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the installed CLE COFF loader against the angr-only alias path."""
+import hashlib
 import struct
 import tempfile
 import unittest
@@ -37,12 +38,8 @@ class CleCoffLoaderIntegrationTests(unittest.TestCase):
 
             self.assertIn(alias, names)
             self.assertEqual(source.read_bytes(), original)
-            self.assertEqual(report["source_sha256"], prepare_angr_coff(
-                source, root / "second-copy.obj"
-            )["source_sha256"])
-            self.assertEqual(report["analysis_sha256"], __import__("hashlib").sha256(
-                derived.read_bytes()
-            ).hexdigest())
+            self.assertEqual(report["source_sha256"], hashlib.sha256(original).hexdigest())
+            self.assertEqual(report["analysis_sha256"], hashlib.sha256(derived.read_bytes()).hexdigest())
 
 
 if __name__ == "__main__":
