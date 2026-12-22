@@ -199,7 +199,7 @@ jobs:
           fi
 
   promote:
-    if: needs.prepare.outputs.input_count != '0' && needs.analyze.result == 'success' && needs.required.result == 'success'
+    if: needs.prepare.outputs.archive_count != '0' && needs.analyze.result == 'success' && needs.required.result == 'success'
     needs: [prepare, analyze, required]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -229,7 +229,7 @@ jobs:
             --evidence-root work/decompiler-evidence \
             --repo-root "$GITHUB_WORKSPACE" \
             --run-id "$GITHUB_RUN_ID"
-          if [[ -n "$(git status --porcelain -- recovered research/harvest_batches)" ]]; then
+          if [[ -n "$(git status --porcelain -- recovered research/harvest_batches research/game_archive_harvest_state.json)" ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -245,14 +245,14 @@ jobs:
           git config user.email "ags-archive-harvester@users.noreply.github.com"
           branch="agent/recovered-batch-${GITHUB_RUN_ID}"
           git switch -c "$branch"
-          git add -f recovered research/harvest_batches
+          git add -f recovered research/harvest_batches research/game_archive_harvest_state.json
           git diff --cached --check
           git commit -m "corpus: preserve verified AGS binaries from archive batch ${GITHUB_RUN_ID}"
           gh auth setup-git
           git push origin "$branch"
           gh pr create --base main --head "$branch" \
             --title "Preserve verified AGS binaries from archive batch ${GITHUB_RUN_ID}" \
-            --body "This PR contains raw AGS engine candidates with independently rechecked pre-2.50 ACI build evidence, recognized binary format and original SHA-256. Each binary is stored under recovered/<build>/ and linked to its public archive ID/path/member in research/harvest_batches/${GITHUB_RUN_ID}.json. Per-binary Ghidra/Rizin/angr outcomes are recorded; a tool failure does not discard an otherwise hash-verified candidate. No archive payload is executed."
+            --body "This PR advances the persistent archive-harvest cursor and records the completed archive IDs. Any recovered AGS engine candidates have independently rechecked pre-2.50 ACI build evidence, recognized format and original SHA-256; binaries are stored under recovered/<build>/ with public archive ID/path/member provenance in research/harvest_batches/${GITHUB_RUN_ID}.json. Per-binary Ghidra/Rizin/angr outcomes are recorded; a tool failure does not discard an otherwise hash-verified candidate. No archive payload is executed."
           # GITHUB_TOKEN-created PRs do not automatically trigger pull_request workflows.
           # Dispatch the same required checks explicitly on the exact new branch head.
           gh api --silent --method POST "repos/$REPOSITORY/actions/workflows/repo-ci.yml/dispatches" -f ref="$branch"
