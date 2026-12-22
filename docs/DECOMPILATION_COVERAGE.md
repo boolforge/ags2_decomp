@@ -61,27 +61,27 @@ All 24 manifests reported `input_immutable=true`. Function counts across engines
 | 2.41.350 / exile.exe | pe | ok | 2266 | ok | 1886 | timeout | — |
 | 2.21.162 / WTII-3f57a33c7830.coff | coff | ok | 1709 | ok | 1261 | unsupported_or_failed | 0 |
 | 2.40.282 / LJE.exe | pe | ok | 2169 | ok | 1815 | timeout | — |
-| 2.06.054 / ac-dc3bfde4efcb.coff | coff | ok | 1578 | ok | 1307 | unsupported_or_failed | 0 |
+| ags206 / ac-dc3bfde4efcb.coff | coff | ok | 1578 | ok | 1307 | unsupported_or_failed | 0 |
 | 2.07.069 / larryvtd-41a270141593.coff | coff | ok | 1641 | ok | 1328 | unsupported_or_failed | 0 |
 | 2.22.171 / ACWIN.EXE | pe | failed | — | ok | 1544 | timeout | — |
 | 2.40.291 / Firewall DEMO.exe | pe | ok | 2198 | ok | 1832 | timeout | — |
 | 2.06.053 / ACWIN.EXE | pe | ok | 492 | ok | 471 | partial | 548 |
 | 2.40.297 / sq2vgademo.exe | pe | ok | 2196 | ok | 1834 | timeout | — |
-| 2.03.039 / acwin.exe | pe | ok | 426 | ok | 411 | partial | 406 |
+| ags203 / acwin.exe | pe | ok | 426 | ok | 411 | partial | 406 |
 | 2.21.158 / Calsoon.exe | pe | failed | — | ok | 1518 | timeout | — |
 | 2.30.216 / acwin.exe | pe | ok | 1665 | ok | 1341 | timeout | — |
-| 2.07.073 / ac-166e84ed5307.coff | coff | ok | 1642 | ok | 1326 | unsupported_or_failed | 0 |
+| ags207 / ac-166e84ed5307.coff | coff | ok | 1642 | ok | 1326 | unsupported_or_failed | 0 |
 | 2.14.118 / acwin.exe | pe | ok | 1717 | ok | 1480 | timeout | — |
 | 2.40.321 / mags.exe | pe | ok | 2223 | ok | 1855 | timeout | — |
-| 2.21.168 / ac-9ad905b77bf1.coff | coff | ok | 1674 | ok | 1263 | unsupported_or_failed | 0 |
+| ags221 / ac-9ad905b77bf1.coff | coff | ok | 1674 | ok | 1263 | unsupported_or_failed | 0 |
 | 2.21.167 / HMPP.exe | pe | failed | — | ok | 1540 | timeout | — |
-| 2.20.154 / acwin.exe | pe | failed | — | ok | 1515 | timeout | — |
+| ags220 / acwin.exe | pe | failed | — | ok | 1515 | timeout | — |
 | 2.07.064 / ac-aee7b3837a4f.coff | coff | ok | 1640 | ok | 1327 | unsupported_or_failed | 0 |
 | 2.14.110 / dirk1-20fd8b1e793b.coff | coff | ok | 1784 | ok | 1370 | unsupported_or_failed | 0 |
 | 2.40.311 / peninsula.exe | pe | ok | 2217 | ok | 1851 | timeout | — |
 | 2.10.088 / ACWIN.EXE | pe | ok | 640 | ok | 608 | timeout | — |
 | 2.41.332 / PD.exe | pe | ok | 2228 | ok | 1857 | timeout | — |
-| 2.04.042 / acwin.exe | pe | ok | 430 | ok | 415 | partial | 414 |
+| ags204 / acwin.exe | pe | ok | 430 | ok | 415 | partial | 414 |
 
 ## Root causes and current work
 
