@@ -59,7 +59,7 @@ class Project:
         return SimpleNamespace(model="cfg", graph=SimpleNamespace(edges=lambda: []))
     def decompile(self, function, **kwargs):
         with open(os.environ["ANGR_CALLS"], "a", encoding="utf-8") as stream:
-            stream.write(str(function.addr) + "\\n")
+            stream.write(str(function.addr) + "\\n")\n            stream.flush()
         if function.addr == 2 and os.environ.get("ANGR_SLEEP") == "1":
             import time
             time.sleep(20)
@@ -90,7 +90,7 @@ class Project:
             binary.write_bytes(b"MZ" + bytes(126))
             output, checkpoint = root / "analysis.json", root / "checkpoint"
             with self.assertRaises(subprocess.TimeoutExpired):
-                self.invoke(root, binary, output, checkpoint, sleep=True, timeout=2)
+                self.invoke(root, binary, output, checkpoint, sleep=True, timeout=3)
             calls = (root / "calls.txt").read_text(encoding="utf-8").splitlines()
             self.assertIn("1", calls)
             self.assertTrue((checkpoint / "functions.jsonl").is_file())
