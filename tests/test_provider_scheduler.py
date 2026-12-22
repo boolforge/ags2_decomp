@@ -24,6 +24,13 @@ class ProviderSchedulerTests(unittest.TestCase):
         ordered = order_providers(providers)
         self.assertEqual([p[0] for p in ordered], ["openrouter", "ollama-local"])
 
+    def test_free_model_suffix_is_prioritized_without_pricing_guess(self):
+        providers = [
+            ("paid-unknown", "openai", "https://api.example.test/v1", "model-x", "KEY"),
+            ("router-free", "openai", "https://openrouter.ai/api/v1", "qwen:free", "KEY"),
+        ]
+        self.assertEqual(order_providers(providers)[0][0], "router-free")
+
     def test_local_is_preferred_to_unclassified_hosted_provider(self):
         ordered = order_providers(self.providers)
         self.assertEqual(ordered[0][0], "ollama-local")
@@ -40,6 +47,17 @@ class ProviderSchedulerTests(unittest.TestCase):
                                max_per_provider_run=1)
         self.assertTrue(ledger.reserve("f1", "local"))
         self.assertFalse(ledger.reserve("f2", "local"))
+
+    def test_responses_api_usage_fields_are_counted(self):
+        ledger = AttemptLedger()
+        ledger.record("openai-official", 0.2,
+                      {"input_tokens": 11, "output_tokens": 7, "total_tokens": 18},
+                      "draft_generated")
+        row = ledger.snapshot()["openai-official"]
+        self.assertEqual(row["prompt_tokens"], 11)
+        self.assertEqual(row["completion_tokens"], 7)
+        self.assertEqual(row["total_tokens"], 18)
+        self.assertTrue(row["token_usage_reported"])
 
     def test_usage_and_outcomes_are_accounted_without_inventing_tokens(self):
         ledger = AttemptLedger()
