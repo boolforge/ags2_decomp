@@ -198,6 +198,8 @@ def main(argv=None):
             prompt_bytes = len(prompt.encode("utf-8"))
             prompt_hash = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
             attempt_started = time.monotonic()
+            usage = {}
+            ledger_recorded = False
             try:
                 if kind == "gemini":
                     raw, usage = providers.call_gemini(base, model, key, prompt)
@@ -209,6 +211,7 @@ def main(argv=None):
                 code = providers.extract_code(raw)
                 if not code:
                     ledger.record(pid, elapsed, usage, "no_code")
+                    ledger_recorded = True
                     breaker.note(pid, False)
                     feedback.append("Provider returned no complete C code fence.")
                     attempts.append({
@@ -219,6 +222,7 @@ def main(argv=None):
                     })
                     continue
                 ledger.record(pid, elapsed, usage, "draft_generated")
+                ledger_recorded = True
                 breaker.note(pid, True)
                 candidate = a.out / "candidates" / pid / (name + ".c")
                 candidate.parent.mkdir(parents=True, exist_ok=True)
@@ -259,14 +263,15 @@ def main(argv=None):
                     attempts.append(attempt_record)
             except Exception as exc:
                 elapsed = time.monotonic() - attempt_started
-                ledger.record(pid, elapsed, {}, "provider_error")
+                if not ledger_recorded:
+                    ledger.record(pid, elapsed, usage, "provider_error")
                 breaker.note(pid, False)
                 reason = "%s: %s" % (type(exc).__name__, str(exc)[:500])
                 feedback.append("Provider/runtime failure: " + reason)
                 attempts.append({
                     "provider": pid, "model": model, "status": "provider_error",
                     "accepted_by_oracle": None, "verification_status": "not_run",
-                    "elapsed_seconds": elapsed, "usage": {},
+                    "elapsed_seconds": elapsed, "usage": usage,
                     "reason": reason, "prompt_sha256": prompt_hash,
                     "prompt_bytes": prompt_bytes,
                 })
