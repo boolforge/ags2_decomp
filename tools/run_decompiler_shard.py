@@ -51,9 +51,18 @@ def partition_inputs(rows, shard_count):
             raise ValueError("invalid size for decompiler input: " + key)
         if kind not in allowed_kinds:
             raise ValueError("unsupported decompiler input kind/format: " + str(kind))
-    buckets = [[] for _ in range(min(shard_count, len(rows)))]
-    for index, row in enumerate(rows):
-        buckets[index % len(buckets)].append(row)
+    # Longest-processing-time-first (LPT) scheduling using binary size as a
+    # deterministic cost proxy. Round-robin partitioning can put the largest
+    # executables in the same shard and leave other runners idle for hours.
+    # Assign each input to the currently lightest shard; ties use shard index.
+    bucket_count = min(shard_count, len(rows))
+    buckets = [[] for _ in range(bucket_count)]
+    loads = [0] * bucket_count
+    ordered = sorted(rows, key=lambda row: (-row["size"], row["key"]))
+    for row in ordered:
+        index = min(range(bucket_count), key=lambda i: (loads[i], i))
+        buckets[index].append(row)
+        loads[index] += row["size"]
     return buckets
 
 
