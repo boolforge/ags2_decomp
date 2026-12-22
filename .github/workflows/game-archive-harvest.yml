@@ -67,33 +67,16 @@ jobs:
             }
             OFFSET="$REQUESTED_OFFSET"
           else
-            OFFSET="$(python3 - <<'PY'
-          import csv, json
-          from pathlib import Path
-          with Path("research/game_archive_inventory.tsv").open(encoding="utf-8", newline="") as stream:
-              rows = list(csv.DictReader(stream, delimiter="\t"))
-          state_path = Path("research/game_archive_harvest_state.json")
-          state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
-          value = state.get("next_offset", 0)
-          processed_ids = state.get("processed_archive_ids", [])
-          if not isinstance(value, int) or value < 0:
-              raise SystemExit("invalid next_offset in archive harvest state")
-          if not isinstance(processed_ids, list) or any(not isinstance(x, str) for x in processed_ids):
-              raise SystemExit("invalid processed_archive_ids in archive harvest state")
-          start = value if rows and value < len(rows) else 0
-          scan = list(range(start, len(rows))) + list(range(0, start))
-          processed = set(processed_ids)
-          offset = next((i for i in scan if rows[i]["drive_file_id"] not in processed), None)
-          print("COMPLETE" if offset is None else offset)
-          PY
-          )"
-            if [[ "$OFFSET" == "COMPLETE" ]]; then
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-              echo "offset=0" >> "$GITHUB_OUTPUT"
-              echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
-              echo "::notice::All archive IDs are processed; waiting for new inventory entries."
-              exit 0
-            fi
+            OFFSET="$(python3 tools/select_archive_batch.py \
+            --inventory research/game_archive_inventory.tsv \
+            --state research/game_archive_harvest_state.json)"
+          if [[ "$OFFSET" == "COMPLETE" ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "offset=0" >> "$GITHUB_OUTPUT"
+            echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
+            echo "::notice::All archive IDs are processed; waiting for new inventory entries."
+            exit 0
+          fi
           fi
           echo "offset=$OFFSET" >> "$GITHUB_OUTPUT"
           echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
