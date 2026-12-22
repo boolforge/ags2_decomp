@@ -153,7 +153,7 @@ class PrepareNativeInputsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "repo"
             (root / "recovered/2.14.118").mkdir(parents=True)
-            (root / "recovered/2.14.118/game.com").write_bytes(b"\\x90\\x90\\xc3")
+            (root / "recovered/2.14.118/game.com").write_bytes(b"\x90\x90\xc3")
             out = Path(tmp) / "out"
             self.assertEqual(target.main(["--repo-root", str(root), "--output", str(out)]), 0)
             manifest = json.loads((out / "inputs.json").read_text())
