@@ -242,10 +242,6 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
                                     "size": staged.stat().st_size, "kind": "coff",
                                     "archive_path": record["path"], "archive_id": record["drive_file_id"],
                                     "member": item["member"], "executable_sha256": item["sha256"],
-                                "raw_path": item["raw_path"], "raw_sha256": item["raw_sha256"],
-                                "raw_format": item["raw_format"],
-                                    "raw_path": item["raw_path"], "raw_sha256": item["raw_sha256"],
-                                    "raw_format": item["raw_format"],
                                     "raw_path": item["raw_path"], "raw_sha256": item["raw_sha256"],
                                     "raw_format": item["raw_format"],
                                 })
