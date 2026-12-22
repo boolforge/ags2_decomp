@@ -314,3 +314,8 @@ The failures are not one shared startup problem:
 Do not weaken the all-required-engine gate. Next work should isolate COFF parser incompatibility from actual corrupt/truncated source inputs, preserve originals, and if a derived normalization is justified, record its parent hash, transformation, and derivative hash. For PE, measure per-function angr timeouts and pseudocode coverage before changing the algorithm. Report the nine Ghidra export failures by exact input and validation reason.
 
 The artifact set took 14,405.5 aggregate input-seconds across parallel jobs (not wall-clock duration). This is a measured baseline for future optimization, not throughput success.
+
+
+### Ghidra import-failure classification
+
+Inspection of all nine failed Ghidra manifests in the eight shard artifacts shows eight failures with the same loader symptom: `java.io.IOException: Invalid index: N`, followed by `ERROR REPORT: Import failed`. The affected files are recovered executable inputs across 2.07.064, 2.22.174, 2.11.090, 2.07.070, 2.14.110, 2.07.069, 2.30.216 and 2.22.171 (Hermit.exe). These are not merely empty pseudocode exports; Ghidra failed to import the input. The ninth failure is different: 2.22.171 ACWIN.EXE imported and exported, but validation found 1 of 1,797 functions without complete pseudocode. Keep these two failure classes separate in the next report and investigation.
