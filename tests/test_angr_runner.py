@@ -78,6 +78,7 @@ class Project:
         env["PYTHONPATH"] = str(root) + os.pathsep + env.get("PYTHONPATH", "")
         env["ANGR_CALLS"] = str(root / "calls.txt")
         env["ANGR_MAIN_OPTS"] = str(root / "main-opts.json")
+        env["ANGR_CFG_OPTS"] = str(root / "cfg-opts.json")
         if sleep:
             env["ANGR_SLEEP"] = "1"
         else:
@@ -121,25 +122,33 @@ class Project:
             binary = root / "sample.blob"
             binary.write_bytes(b"blob bytes")
             output, checkpoint = root / "analysis.json", root / "checkpoint"
-            options = {
-                "backend": "blob", "arch": "i386", "base_addr": 0,
-                "entry_point": 0x1000, "segments": [[0, 0x1000, 10]],
+            config = {
+                "main_opts": {
+                    "backend": "blob", "arch": "i386", "base_addr": 0,
+                    "entry_point": 0x1000, "segments": [[0, 0x1000, 10]],
+                },
+                "cfg_options": {"regions": [[0x1000, 0x100A]]},
             }
 
-            first = self.invoke(root, binary, output, checkpoint, loader_options=options)
+            first = self.invoke(root, binary, output, checkpoint, loader_options=config)
             self.assertEqual(first.returncode, 0, first.stderr)
             data = json.loads(output.read_text(encoding="utf-8"))
             identity = json.loads((checkpoint / "identity.json").read_text(encoding="utf-8"))
-            self.assertEqual(data["loader"]["options"], options)
-            self.assertEqual(identity["loader_options"], options)
-            self.assertEqual(json.loads((root / "main-opts.json").read_text(encoding="utf-8")), options)
+            self.assertEqual(data["loader"]["options"], config)
+            self.assertEqual(identity["loader_config"], config)
+            self.assertEqual(json.loads((root / "main-opts.json").read_text(encoding="utf-8")), config["main_opts"])
+            self.assertEqual(json.loads((root / "cfg-opts.json").read_text(encoding="utf-8"))["regions"], config["cfg_options"]["regions"])
 
-            changed = {**options, "entry_point": 0x2000}
+            changed = {
+                "main_opts": {**config["main_opts"], "entry_point": 0x2000},
+                "cfg_options": {"regions": [[0x2000, 0x200A]]},
+            }
             second = self.invoke(root, binary, output, checkpoint, loader_options=changed)
             self.assertEqual(second.returncode, 0, second.stderr)
             identity_after = json.loads((checkpoint / "identity.json").read_text(encoding="utf-8"))
-            self.assertEqual(identity_after["loader_options"], changed)
-            self.assertEqual(json.loads((root / "main-opts.json").read_text(encoding="utf-8")), changed)
+            self.assertEqual(identity_after["loader_config"], changed)
+            self.assertEqual(json.loads((root / "main-opts.json").read_text(encoding="utf-8")), changed["main_opts"])
+            self.assertEqual(json.loads((root / "cfg-opts.json").read_text(encoding="utf-8"))["regions"], changed["cfg_options"]["regions"])
             calls = (root / "calls.txt").read_text(encoding="utf-8").splitlines()
             self.assertEqual(calls.count("1"), 2)
             self.assertEqual(calls.count("2"), 2)
