@@ -43,8 +43,8 @@ def main() -> int:
         relation = ("identical" if not ahead and not behind else "behind" if not ahead
                     else "ahead" if not behind else "diverged")
         safe = re.sub(r"[^A-Za-z0-9._-]+", "__", name)
-        files = [p for p in git("diff", "--name-only", f"{common}..{ref}").splitlines() if p]
-        diff = git("diff", "--binary", "--full-index", f"{common}..{ref}")
+        files = [p for p in git("diff", "--name-only", base_ref, ref).splitlines() if p]
+        diff = git("diff", "--binary", "--full-index", base_ref, ref)
         (patch_dir / f"{safe}.diff").write_text(diff, encoding="utf-8")
         commits = git("log", "--reverse", "--format=%H%x09%P%x09%s", f"{base_ref}..{ref}")
         (commit_dir / f"{safe}.tsv").write_text(commits, encoding="utf-8")
