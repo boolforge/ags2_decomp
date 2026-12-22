@@ -99,6 +99,23 @@ class TaskTransitionJournalTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.journal.read("task", after_sequence=True)
 
+    def test_append_can_share_and_rollback_a_caller_transaction(self):
+        with sqlite3.connect(self.database, isolation_level=None) as db:
+            db.execute("BEGIN IMMEDIATE")
+            event = self.journal.append_in_transaction(
+                db, "task-a", "checkpointed", {"phase": "ghidra"}, 10
+            )
+            self.assertEqual(event["sequence"], 1)
+            db.rollback()
+
+        self.assertEqual(self.journal.read("task-a"), [])
+        self.assertTrue(self.journal.verify("task-a")["valid"])
+
+    def test_transactional_append_requires_an_active_transaction(self):
+        with sqlite3.connect(self.database, isolation_level=None) as db:
+            with self.assertRaises(RuntimeError):
+                self.journal.append_in_transaction(db, "task-a", "queued", {})
+
     def test_empty_journal_verifies(self):
         self.assertEqual(
             self.journal.verify("not-created"),
