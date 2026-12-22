@@ -245,7 +245,10 @@ def main():
  else:
   manifest["engines"]["rizin"]={"status":"not_applicable","reason":"legacy 16-bit format"}
  if "angr" in required:
-  manifest["engines"]["angr"]=angr(binary,out,a.timeout)
+  angr_timeout=int(os.environ.get("AGS2_ANGR_TIMEOUT",str(a.timeout)))
+  if not 60<=angr_timeout<=7200: p.error("AGS2_ANGR_TIMEOUT must be 60..7200 seconds")
+  manifest["engines"]["angr_timeout_seconds"]=angr_timeout
+  manifest["engines"]["angr"]=angr(binary,out,angr_timeout)
  else:
   manifest["engines"]["angr"]={"status":"not_applicable","reason":"legacy 16-bit format"}
  manifest["tools"]={}
