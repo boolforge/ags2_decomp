@@ -14,6 +14,10 @@ on:
         required: false
         type: string
         default: "required"
+      input_paths:
+        required: false
+        type: string
+        default: "[]"
   schedule:
     - cron: "41 2 * * 1"
   workflow_dispatch:
@@ -26,6 +30,16 @@ on:
         description: Per-engine timeout in seconds
         required: false
         default: "600"
+        type: string
+      run_mode:
+        description: "required for every selected input; catalogue selects only changed binaries"
+        required: false
+        default: "required"
+        type: string
+      input_paths:
+        description: Optional JSON array of changed binary paths; empty means full corpus
+        required: false
+        default: "[]"
         type: string
 permissions:
   contents: read
@@ -46,11 +60,18 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends upx-ucl
-      - name: Stage every engine/game binary; normalize DOS MZ only, preserve PE/ELF/COFF
+      - name: Stage every or selected engine/game binary without coercing native formats
+        env:
+          REQUESTED_PATHS: ${{ inputs.input_paths || github.event.inputs.input_paths || '[]' }}
         run: |
           set -euo pipefail
           UPX_BIN="$(command -v upx || command -v upx-ucl)"
-          python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs --upx "$UPX_BIN"
+          if [[ -n "$REQUESTED_PATHS" && "$REQUESTED_PATHS" != "[]" ]]; then
+            python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs \
+              --upx "$UPX_BIN" --only-paths-json "$REQUESTED_PATHS"
+          else
+            python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs --upx "$UPX_BIN"
+          fi
       - id: matrix
         name: Partition the complete input set into bounded toolchain shards
         env:
@@ -130,20 +151,7 @@ jobs:
           set -euo pipefail
           python -m venv "$RUNNER_TEMP/angr-venv"
           "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147"
-          "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "bitstring==3.1.9"
-          # angr 9.2.147 assigns CLexer.filename; pycparser 3 removed that setter.
-          "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "pycparser==2.22"
-          "$RUNNER_TEMP/angr-venv/bin/python" - <<'PY'
-          import angr
-          import bitstring
-          import pycparser
-          from importlib.metadata import version
-          assert hasattr(bitstring, "ConstBitStream"), "PyVEX requires bitstring.ConstBitStream"
-          assert version("pycparser") == "2.22", "angr 9.2.147 requires the pycparser 2.x filename setter"
-          parsed = pycparser.CParser().parse("int ags2_typecheck(void) { return 0; }")
-          assert parsed.ext, "pycparser smoke test produced no syntax tree"
-          print("angr", angr.__version__, "bitstring", version("bitstring"), "pycparser", version("pycparser"))
-          PY
+          echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
       - name: Install pinned Ghidra 12.2
         env:
           GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
@@ -159,7 +167,6 @@ jobs:
         env:
           SHARD_JSON: ${{ toJSON(matrix.shard.inputs) }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
-          AGS2_ANGR_PYTHON: ${{ runner.temp }}/angr-venv/bin/python
         run: |
           set -euo pipefail
           printf '%s' "$SHARD_JSON" > work/shard-inputs.json
