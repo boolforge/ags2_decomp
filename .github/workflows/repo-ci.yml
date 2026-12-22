@@ -147,7 +147,7 @@ jobs:
     with:
       version: ""
       timeout: "600"
-      run_mode: "required"
+      run_mode: ${{ needs.detect.outputs.decompiler_full == 'true' && 'required' || 'catalogue' }}
       input_paths: ${{ needs.detect.outputs.decompiler_paths }}
 
   decompiler-required:
