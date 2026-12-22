@@ -25,12 +25,28 @@ def digest(path):
     return h.hexdigest()
 
 
+def is_pre250_version_dir(version_dir):
+    match = re.fullmatch(r"ags(?P<major>\\d+)(?P<minor>\\d{2})", str(version_dir or ""))
+    return bool(match and int(match.group("major")) == 2
+                and int(match.group("minor")) < 50)
+
+
 def source_files(root):
     found = []
-    for path in (root / "recovered").rglob("*") if (root / "recovered").exists() else ():
-        if path.is_file() and path.suffix.lower() in BINARY_SUFFIXES:
-            found.append(path)
+    recovered = root / "recovered"
+    if recovered.exists():
+        for path in recovered.rglob("*"):
+            if not path.is_file() or path.suffix.lower() not in BINARY_SUFFIXES:
+                continue
+            relative = path.relative_to(recovered)
+            if not relative.parts:
+                continue
+            version_dir = build_to_version(relative.parts[0])
+            if is_pre250_version_dir(version_dir):
+                found.append(path)
     for version in sorted(root.glob("ags[0-9][0-9][0-9]/orig")):
+        if not is_pre250_version_dir(version.parent.name):
+            continue
         for path in version.rglob("*"):
             if path.is_file() and path.suffix.lower() in BINARY_SUFFIXES:
                 found.append(path)
