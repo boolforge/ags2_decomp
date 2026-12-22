@@ -242,3 +242,23 @@ Measured performance observations from the failed shards: each shard processed
 required engine statuses were not all `ok`. This is a useful baseline, not a
 throughput success. Optimizations must be measured against the same input set
 and preserve engine/evidence acceptance.
+
+
+## Live execution update — 2026-12-22 13:08 Europe/Madrid
+
+This section supersedes earlier status statements above where they conflict.
+
+- **PR #39 is merged** into `main` (merged at 2026-12-22T11:43:14Z; merge commit `4a6ca266febf3faa0f98a3adfa14cf02f3b6df9a`). The safe-cleanup implementation is integrated; this does not mean any branch was deleted. The workflow remains manual and dry-run-first.
+- **PR #26 corrected head:** `999082b4d048ae2afa71dc4c8362e4b9471e4612`. Independent security review run `51052818087` completed successfully (job: OpenQodex independent scanners).
+- **PR #26 repo-ci:** run `51052818074` was observed in progress. Workflow lint, gate detection, focused pipeline tests, measured corpus report consistency, Python/shell syntax, input preparation, and the 2.00–2.07 DOSBox instruction gates completed successfully. The full multi-format decompiler analysis shards were still running or queued; therefore the overall decompiler matrix and required gate remain unproven.
+- The corrected run has begun executing the configured angr virtual-environment installation and the engine stage on multiple native COFF/PE inputs. Do not infer angr success from dependency-install success; inspect each completed shard's `manifest.json`, `angr/runner.json`, and output counts.
+- **PR #37 and #38 remain stacked on PR #26's branch** (`agent/pre250-corpus-audit`). Do not rebase them while the #26 head is under active validation. Once #26 is green, rebase #38 first and #37 second, then re-run their full required checks.
+- No branch deletion was performed. No PR was merged by this run other than the previously merged #39.
+
+### Immediate execution gate
+
+1. Poll run `51052818074` until all 16 analysis shards and the final decompiler gate complete.
+2. Download and inspect shard artifacts. For every input, record Ghidra/Rizin/angr status, input SHA before/after, function counts, pseudocode counts, elapsed time, and exact failure reason.
+3. Confirm the interpreter fix by checking the actual child-process argv in `angr/runner.json` points to `$RUNNER_TEMP/angr-venv/bin/python`, and that at least one supported native input has `angr.status=ok` with nonzero recovered functions.
+4. Keep Ghidra incomplete-pseudocode failures distinct from tool startup failures; do not weaken completeness criteria.
+5. Update throughput and coverage from measured artifact data, not job counts alone.
