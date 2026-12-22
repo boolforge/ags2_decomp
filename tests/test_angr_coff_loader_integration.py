@@ -6,12 +6,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import cle
+try:
+    import cle
+except ImportError:  # The regular unit-test job does not install angr/CLE.
+    cle = None
 
 from tools.angr_coff_compat import prepare_angr_coff
 
 
 class CleCoffLoaderIntegrationTests(unittest.TestCase):
+    @unittest.skipIf(cle is None, "CLE is installed only in the isolated angr workflow environment")
     def test_non_ascii_section_name_loads_after_angr_aliasing(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
