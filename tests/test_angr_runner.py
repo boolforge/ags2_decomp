@@ -130,5 +130,26 @@ class Project:
             self.assertIn("ordinal not in range", data["error_message"])
             self.assertEqual(data["input_sha256"], angr_runner.sha256(binary))
             self.assertFalse((checkpoint / "functions.jsonl").exists())
+    def test_import_failure_still_records_input_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "angr.py").write_text("raise ImportError('engine unavailable')\n", encoding="utf-8")
+            binary = root / "sample.exe"
+            binary.write_bytes(b"MZ" + bytes(126))
+            output, checkpoint = root / "analysis.json", root / "checkpoint"
+            env = dict(os.environ)
+            env["PYTHONPATH"] = str(root) + os.pathsep + env.get("PYTHONPATH", "")
+            failed = subprocess.run(
+                [sys.executable, str(Path(angr_runner.__file__)), str(binary),
+                 str(output), str(checkpoint)],
+                env=env, capture_output=True, text=True, timeout=20, check=False,
+            )
+            self.assertEqual(failed.returncode, 2)
+            data = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(data["failure_stage"], "import_angr")
+            self.assertEqual(data["error_type"], "ImportError")
+            self.assertEqual(data["input_sha256"], angr_runner.sha256(binary))
+
+
 if __name__ == "__main__":
     unittest.main()
