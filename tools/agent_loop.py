@@ -61,7 +61,7 @@ def live_providers():
         found.insert(0, (
             "openai-official", "openai-responses",
             os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
-            openai_provider.configured_model(), openai_key, None
+            openai_provider.configured_model(), openai_key
         ))
     return found
 
