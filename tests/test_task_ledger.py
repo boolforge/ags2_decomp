@@ -53,6 +53,49 @@ class LedgerTests(unittest.TestCase):
             [event["event_type"] for event in self.ledger.journal.read(task_id)],
             ["queued", "claimed"],
         )
+    def test_retry_and_dead_letter_transitions_are_journaled(self):
+        retry_id = self.ledger.enqueue({"work": "retry"})
+        first = self.ledger.claim("worker", lease_seconds=60)
+        self.assertEqual(
+            self.ledger.fail(retry_id, "worker", first["lease_token"], "transient"),
+            "queued",
+        )
+        retry_events = self.ledger.journal.read(retry_id)
+        self.assertEqual(
+            [event["event_type"] for event in retry_events],
+            ["queued", "claimed", "retry_scheduled"],
+        )
+        self.assertTrue(self.ledger.journal.verify(retry_id)["valid"])
+
+        dead_id = self.ledger.enqueue({"work": "dead"}, max_attempts=1)
+        dead = self.ledger.claim("worker", lease_seconds=60)
+        self.assertEqual(
+            self.ledger.fail(dead_id, "worker", dead["lease_token"], "permanent"),
+            "dead",
+        )
+        dead_events = self.ledger.journal.read(dead_id)
+        self.assertEqual(
+            [event["event_type"] for event in dead_events],
+            ["queued", "claimed", "dead_lettered"],
+        )
+        self.assertTrue(self.ledger.journal.verify(dead_id)["valid"])
+
+    def test_lease_expiry_and_recovery_are_journaled(self):
+        task_id = self.ledger.enqueue({"work": "lease-expiry"})
+        base = __import__("time").time() + 10
+        with patch("tools.task_ledger.time.time", return_value=base):
+            first = self.ledger.claim("worker-a", lease_seconds=5)
+        with patch("tools.task_ledger.time.time", return_value=base + 6):
+            self.assertIsNone(self.ledger.claim("reaper"))
+        with patch("tools.task_ledger.time.time", return_value=base + 11):
+            second = self.ledger.claim("worker-b", lease_seconds=30)
+        self.assertNotEqual(first["lease_token"], second["lease_token"])
+        self.assertEqual(
+            [event["event_type"] for event in self.ledger.journal.read(task_id)],
+            ["queued", "claimed", "lease_expired", "claimed"],
+        )
+        self.assertTrue(self.ledger.journal.verify(task_id)["valid"])
+
     def test_connection_context_manager_closes_database(self):
         with self.ledger._connect() as db:
             self.assertEqual(db.execute("SELECT 1").fetchone()[0], 1)
