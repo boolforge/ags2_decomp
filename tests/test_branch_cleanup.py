@@ -27,7 +27,7 @@ class FakeGitHub:
     def __init__(self, branch=None, protection=None, comparison=None):
         self.branch = branch or {"commit": {"sha": "abc123"}, "protected": False}
         self.protection = protection
-        self.comparison = comparison or {"ahead_by": 0}
+        self.comparison = comparison or {"ahead_by": 0, "status": "behind"}
 
     def request(self, method, path):
         if path.startswith("branches/") and path.endswith("/protection"):
@@ -65,17 +65,35 @@ class BranchCleanupSafetyTests(unittest.TestCase):
         api = FakeGitHub()
         prs = [{"state": "closed", "merged_at": "2026-12-22T00:00:00Z",
                 "head": {"ref": "agent/old", "sha": "different",
-                         "repo": {"full_name": "boolforge/ags2_decomp"}}}]
+                         "repo": {"full_name": "boolforge/ags2_decomp"}},
+                "base": {"ref": "main"}}]
         with self.assertRaisesRegex(ValueError, "no merged PR"):
             verify_candidate(api, "boolforge/ags2_decomp", "agent/old",
                              {"expected_sha": "abc123", "mode": "merged_pr"}, prs, "main")
 
     def test_behind_main_requires_zero_ahead_commits(self):
-        api = FakeGitHub(comparison={"ahead_by": 1})
-        with self.assertRaisesRegex(ValueError, "zero commits ahead"):
+        api = FakeGitHub(comparison={"ahead_by": 1, "status": "ahead"})
+        with self.assertRaisesRegex(ValueError, "identical to or behind"):
             verify_candidate(api, "boolforge/ags2_decomp", "agent/old",
                              {"expected_sha": "abc123", "mode": "behind_main"}, [], "main")
 
+
+
+    def test_behind_main_rejects_diverged_even_when_ahead_count_is_zero(self):
+        api = FakeGitHub(comparison={"ahead_by": 0, "status": "diverged"})
+        with self.assertRaisesRegex(ValueError, "identical to or behind"):
+            verify_candidate(api, "boolforge/ags2_decomp", "agent/old",
+                             {"expected_sha": "abc123", "mode": "behind_main"}, [], "main")
+
+    def test_merged_pr_must_target_default_branch(self):
+        api = FakeGitHub()
+        prs = [{"state": "closed", "merged_at": "2026-12-22T00:00:00Z",
+                "head": {"ref": "agent/old", "sha": "abc123",
+                         "repo": {"full_name": "boolforge/ags2_decomp"}},
+                "base": {"ref": "release"}}]
+        with self.assertRaisesRegex(ValueError, "no merged PR"):
+            verify_candidate(api, "boolforge/ags2_decomp", "agent/old",
+                             {"expected_sha": "abc123", "mode": "merged_pr"}, prs, "main")
 
 if __name__ == "__main__":
     unittest.main()
