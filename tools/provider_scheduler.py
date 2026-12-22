@@ -44,13 +44,13 @@ class AttemptLedger:
         usage = usage or {}
         with self._lock:
             row = self._usage.setdefault(provider_id, {
-                "attempts": 0, "successes": 0, "failures": 0,
+                "attempts": 0, "drafts_generated": 0, "failures": 0,
                 "elapsed_seconds": 0.0, "prompt_tokens": 0,
                 "completion_tokens": 0, "total_tokens": 0,
                 "token_usage_reported": False,
             })
             row["attempts"] += 1
-            row["successes" if status == "draft_generated" else "failures"] += 1
+            row["drafts_generated" if status == "draft_generated" else "failures"] += 1
             row["elapsed_seconds"] += max(0.0, float(elapsed_seconds))
             prompt = usage.get("prompt_tokens", usage.get("promptTokenCount"))
             completion = usage.get("completion_tokens", usage.get("candidatesTokenCount"))
