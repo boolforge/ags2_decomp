@@ -199,7 +199,7 @@ jobs:
           fi
 
   promote:
-    if: needs.prepare.outputs.archive_count != '0' && needs.analyze.result == 'success' && needs.required.result == 'success'
+    if: needs.prepare.outputs.archive_count != '0' && (needs.analyze.result == 'success' || needs.analyze.result == 'skipped') && needs.required.result == 'success'
     needs: [prepare, analyze, required]
     runs-on: ubuntu-latest
     timeout-minutes: 15
