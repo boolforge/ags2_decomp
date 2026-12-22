@@ -56,7 +56,9 @@ class Project:
             json.dump(self.main_opts, stream)
         self.arch = SimpleNamespace(name="X86", bits=32)
         self.entry = 1
-        self.loader = SimpleNamespace(main_object="fake")
+        self.loader = SimpleNamespace(main_object=SimpleNamespace(
+            contains_addr=lambda address: 0x1000 <= address < 0x3000
+        ))
         self.kb = SimpleNamespace(functions={1: Function(1), 2: Function(2)})
         self.analyses = SimpleNamespace(CFGFast=self.cfg, Decompiler=self.decompile)
     def cfg(self, **kwargs):
