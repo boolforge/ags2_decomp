@@ -90,6 +90,22 @@ class LedgerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.ledger.heartbeat(task_id, "worker", task["lease_token"], lease_seconds=1)
 
+    def test_lease_duration_and_worker_types_are_strict(self):
+        for worker, lease_seconds in (("", 5), ("  ", 5), (None, 5),
+                                      ("worker", True), ("worker", 5.0),
+                                      ("worker", "5"), ("worker", 4)):
+            with self.assertRaises(ValueError):
+                self.ledger.claim(worker, lease_seconds=lease_seconds)
+
+    def test_checkpoint_and_result_require_objects(self):
+        task_id = self.ledger.enqueue({"work": "object-contract"})
+        task = self.ledger.claim("worker")
+        with self.assertRaises(ValueError):
+            self.ledger.checkpoint(task_id, "worker", task["lease_token"], ["not", "an", "object"])
+        with self.assertRaises(ValueError):
+            self.ledger.complete(task_id, "worker", task["lease_token"], ["not", "an", "object"])
+        self.assertEqual(self.ledger.get(task_id)["status"], "running")
+
     def test_retry_is_bounded_and_dead_lettered(self):
         task_id = self.ledger.enqueue({"work": 4}, max_attempts=1)
         task = self.ledger.claim("worker")
