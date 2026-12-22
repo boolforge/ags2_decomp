@@ -319,3 +319,8 @@ The artifact set took 14,405.5 aggregate input-seconds across parallel jobs (not
 ### Ghidra import-failure classification
 
 Inspection of all nine failed Ghidra manifests in the eight shard artifacts shows eight failures with the same loader symptom: `java.io.IOException: Invalid index: N`, followed by `ERROR REPORT: Import failed`. The affected files are recovered executable inputs across 2.07.064, 2.22.174, 2.11.090, 2.07.070, 2.14.110, 2.07.069, 2.30.216 and 2.22.171 (Hermit.exe). These are not merely empty pseudocode exports; Ghidra failed to import the input. The ninth failure is different: 2.22.171 ACWIN.EXE imported and exported, but validation found 1 of 1,797 functions without complete pseudocode. Keep these two failure classes separate in the next report and investigation.
+
+
+### Ghidra single-function export gap
+
+The one PE export-validation failure (2.22.171 ACWIN.EXE, SHA-256 `a640fb8775f12807dd57d17859d105e3c7f4e7b5763c5ce2bdd9cdb2230feed0`) is precisely `FUN_00479922`, entry/body minimum `00479922`, body maximum `0048171a`, with `decompile_completed=false` and empty pseudocode. The exporter currently calls `decompileFunction(f, 90, monitor)` but writes no per-function elapsed time, timeout flag, or `DecompileResults.getErrorMessage()` when code is empty. Therefore the exact cause (timeout vs decompiler error) is not yet established. Add those per-function diagnostics to AGSExport and preserve the strict pseudocode completeness check; do not infer a timeout from the 90-second argument alone.
