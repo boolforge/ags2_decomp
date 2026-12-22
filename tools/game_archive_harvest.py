@@ -200,9 +200,10 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz", pr
     raw_dir.mkdir(parents=True, exist_ok=True)
     archive_rows = []
     inputs = []
-    selected = select_batch(records, offset, limit)
+    selected = list(enumerate(select_batch(records, offset, limit), offset))
     processed_ids = set(processed_ids or ())
-    batch = [row for row in selected if row["drive_file_id"] not in processed_ids]
+    batch = [(index, row) for index, row in selected
+             if row["drive_file_id"] not in processed_ids]
 
     def preserve_raw(executable, item, build):
         if not build:
@@ -219,7 +220,7 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz", pr
         item["raw_sha256"] = item["sha256"]
         item["raw_format"] = raw_format
         return item["raw_path"]
-    for index, record in enumerate(batch, offset):
+    for index, record in batch:
         archive_row = {
             "index": index,
             "drive_file_id": record["drive_file_id"],
