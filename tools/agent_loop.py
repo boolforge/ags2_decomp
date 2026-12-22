@@ -185,6 +185,7 @@ def main(argv=None):
         )
         feedback, attempts = [], []
         accepted = False
+        oracle_attempted = False
         for pid, kind, base, model, key in live:
             if len(attempts) >= a.max_attempts or time.monotonic() >= deadline:
                 break
@@ -231,6 +232,7 @@ def main(argv=None):
                     "candidate_sha256": candidate_sha,
                 }
                 try:
+                    oracle_attempted = True
                     record = validate_one(a.repo_root.resolve(), a.version,
                                           candidate, a.toolchain, a.dosbox,
                                           record_path, a.baseline_report)
@@ -272,7 +274,10 @@ def main(argv=None):
             "name": name, "start": start, "end": end,
             "source_file": source_file, "source_sha256": source_hash,
             "status": "accepted" if accepted else "unresolved",
-            "accepted_by_oracle": accepted,
+            "accepted_by_oracle": (True if accepted else False if oracle_attempted else None),
+            "verification_status": ("accepted_repeatable_compiler_and_binary_match" if accepted
+                                    else "not_accepted_by_compiler_and_binary_oracle" if oracle_attempted
+                                    else "not_run"),
             "attempts": attempts, "verifier_feedback_count": len(feedback),
         })
 
