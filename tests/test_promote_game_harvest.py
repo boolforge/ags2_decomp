@@ -106,7 +106,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
             self.assertEqual(result["unique_verified_binaries"], 1)
             self.assertEqual(result["records"][0]["analysis_sha256"], normalized_hash)
 
-    def test_failed_engine_evidence_rejects_only_that_binary(self):
+    def test_failed_engine_evidence_is_recorded_without_blocking_binary_catalogue(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             batch = root / "batch"
@@ -144,9 +144,10 @@ class PromoteGameHarvestTests(unittest.TestCase):
                 "engines": {"ghidra": {"status": "failed"}},
             }), encoding="utf-8")
             result = promote(batch, repo, evidence_root, "127")
-            self.assertEqual(result["unique_verified_binaries"], 0)
-            self.assertEqual(result["rejected_candidates"], 1)
-            self.assertFalse((repo / "recovered").exists())
+            self.assertEqual(result["unique_verified_binaries"], 1)
+            self.assertEqual(result["rejected_candidates"], 0)
+            self.assertEqual(result["records"][0]["analysis_status"], "failed")
+            self.assertTrue((repo / "recovered" / "2.14.118" / (sha + ".exe")).is_file())
 
     def test_rejects_250_and_newer_builds(self):
         with tempfile.TemporaryDirectory() as tmp:
