@@ -51,7 +51,7 @@ jobs:
             echo "limit must be an integer in 1..100" >&2
             exit 2
           }
-          PENDING="$(gh pr list --state open --base main --json headRefName --jq '[.[] | select(.headRefName | startswith("agent/recovered-batch-"))] | length')"
+          PENDING="$(gh pr list --state open --base main --limit 100 --json headRefName --jq '[.[] | select(.headRefName | startswith("agent/recovered-batch-"))] | length')"
           if [[ "$PENDING" != "0" ]]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "offset=0" >> "$GITHUB_OUTPUT"
