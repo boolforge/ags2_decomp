@@ -11,10 +11,10 @@ on:
       limit:
         description: Number of archives to process (1..100)
         required: false
-        default: "100"
+        default: "50"
         type: string
   schedule:
-    - cron: "11 2,14 * * *"
+    - cron: "11 2,8,14,20 * * *"
 
 permissions:
   contents: read
@@ -44,7 +44,7 @@ jobs:
         id: batch
         env:
           REQUESTED_OFFSET: ${{ github.event.inputs.offset }}
-          REQUESTED_LIMIT: ${{ github.event.inputs.limit || '100' }}
+          REQUESTED_LIMIT: ${{ github.event.inputs.limit || '50' }}
         run: |
           set -euo pipefail
           LIMIT="$REQUESTED_LIMIT"
@@ -55,7 +55,7 @@ jobs:
           if [[ -z "$REQUESTED_OFFSET" ]]; then
             TOTAL="$(($(wc -l < research/game_archive_inventory.tsv)-1))"
             BATCHES="$(( (TOTAL + LIMIT - 1) / LIMIT ))"
-            SLOT_NUMBER="$(( $(date -u +%s) / 43200 ))"
+            SLOT_NUMBER="$(( $(date -u +%s) / 21600 ))"
             OFFSET="$(( (SLOT_NUMBER % BATCHES) * LIMIT ))"
           else
             [[ "$REQUESTED_OFFSET" =~ ^[0-9]+$ ]] || {
