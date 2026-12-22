@@ -20,6 +20,18 @@ class GameArchiveHarvestTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             select_batch(rows, 0, 101)
 
+    def test_completed_archive_ids_are_skipped_without_redownload(self):
+        from tools.game_archive_harvest import process_batch
+        with tempfile.TemporaryDirectory() as tmp:
+            record = {"drive_file_id": "already-done", "path": "games/done.zip",
+                      "size_bytes": 100, "suffix": ".zip"}
+            result = process_batch([record], 0, 1, Path(tmp) / "out",
+                                   processed_ids={"already-done"})
+            self.assertEqual(result["archives_selected"], 1)
+            self.assertEqual(result["archives_skipped"], 1)
+            self.assertEqual(result["archives_attempted"], 0)
+            self.assertEqual(result["archives"], [])
+
     def test_only_ags_versions_strictly_before_2_50_are_pre250(self):
         self.assertEqual(pre250_version(b"ACI version 2.00.028"), "2.00.028")
         self.assertIsNone(pre250_version(b"ACI version 2.50.395"))
