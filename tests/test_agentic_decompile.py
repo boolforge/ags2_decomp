@@ -109,7 +109,10 @@ class GhidraInputStagingTests(unittest.TestCase):
             source.write_bytes(b"AGS2 input bytes")
             original = source.read_bytes()
             staged, metadata = target.stage_ghidra_input(source, root / "staging")
+            staged_again, metadata_again = target.stage_ghidra_input(source, root / "staging-again")
 
+            self.assertEqual(staged_again.name, staged.name)
+            self.assertEqual(metadata_again["sha256"], metadata["sha256"])
             self.assertNotIn("'", staged.name)
             self.assertTrue(staged.name.startswith("input-"))
             self.assertEqual(staged.suffix, ".exe")
