@@ -1,0 +1,508 @@
+{
+  "schema": 1,
+  "evidence_class": "historical_partial_artifact_snapshot",
+  "workflow_run": 51143600705,
+  "workflow_run_url": "https://github.com/boolforge/ags2_decomp/actions/runs/51143600705",
+  "pull_request": 43,
+  "head_sha": "d1278eb8455b55ddd0b615390f678e7e9bca042c",
+  "snapshot_run_status": "in_progress",
+  "expected_shards": 16,
+  "shard_artifacts_available": 9,
+  "available_shard_ids": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "toolchain": {
+    "ghidra": "12.2",
+    "rizin": "0.9.1",
+    "angr": "9.2.147",
+    "bitstring": "4.2.3",
+    "pycparser": "2.22"
+  },
+  "timeout_seconds": 600,
+  "totals": {
+    "inputs": 24,
+    "immutable_inputs": 24,
+    "ghidra": {
+      "ok": 20,
+      "strict_export_failed": 4,
+      "complete_pseudocode_functions": 32535
+    },
+    "rizin": {
+      "ok": 24,
+      "nonempty_function_disassemblies": 32955
+    },
+    "angr": {
+      "ok": 0,
+      "partial": 3,
+      "timeout": 14,
+      "unsupported_or_failed": 7,
+      "partial_nonempty_pseudocode_functions": 1368
+    }
+  },
+  "inputs": [
+    {
+      "version": "2.41.350",
+      "input": "exile.exe",
+      "format": "pe",
+      "sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 2266
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1886
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
+    },
+    {
+      "version": "2.21.162",
+      "input": "WTII-3f57a33c7830.coff",
+      "format": "coff",
+      "sha256": "4497399d52b5238e1c0d319bf735dee7f78f687810ec3edfa39a0d75d15be737",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1709
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1261
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
+    },
+    {
+      "version": "2.40.282",
+      "input": "LJE.exe",
+      "format": "pe",
+      "sha256": "19a5221d6afc8ebe51dce327b77f4079d6eec2f81d480b41057e339165f47e0c",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 2169
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1815
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
+    },
+    {
+      "version": "2.06.054",
+      "input": "ac-dc3bfde4efcb.coff",
+      "format": "coff",
+      "sha256": "cb1ed1ff5882732e23ca8a842eee4163e218766ec6230f4474936f17d4391d4e",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1578
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1307
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
+    },
+    {
+      "version": "2.07.069",
+      "input": "larryvtd-41a270141593.coff",
+      "format": "coff",
+      "sha256": "d84ee1d0da9683c414dca771336e9bb261bd8c7c5c2c6053ff1245ccb27b2274",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1641
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1328
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
+    },
+    {
+      "version": "2.22.171",
+      "input": "ACWIN.EXE",
+      "format": "pe",
+      "sha256": "a640fb8775f12807dd57d17859d105e3c7f4e7b5763c5ce2bdd9cdb2230feed0",
+      "immutable": true,
+      "ghidra": {
+        "status": "failed",
+        "complete_pseudocode_functions": null
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1544
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
+    },
+    {
+      "version": "2.40.291",
+      "input": "Firewall DEMO.exe",
+      "format": "pe",
+      "sha256": "18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 2198
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1832
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
+    },
+    {
+      "version": "2.06.053",
+      "input": "ACWIN.EXE",
+      "format": "pe",
+      "sha256": "4ffcb1356c49459926b5869be14cd963f96c407f408e6da411ac0ef070d29562",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 492
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 471
+      },
+      "angr": {
+        "status": "partial",
+        "nonempty_pseudocode_functions": 548
+      }
+    },
+    {
+      "version": "2.40.297",
+      "input": "sq2vgademo.exe",
+      "format": "pe",
+      "sha256": "b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 2196
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1834
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
+    },
+    {
+      "version": "2.03.039",
+      "input": "acwin.exe",
+      "format": "pe",
+      "sha256": "fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 426
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 411
+      },
+      "angr": {
+        "status": "partial",
+        "nonempty_pseudocode_functions": 406
+      }
+    },
+    {
+      "version": "2.21.158",
+      "input": "Calsoon.exe",
+      "format": "pe",
+      "sha256": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
+      "immutable": true,
+      "ghidra": {
+        "status": "failed",
+        "complete_pseudocode_functions": null
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1518
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
+    },
+    {
+      "version": "2.30.216",
+      "input": "acwin.exe",
+      "format": "pe",
+      "sha256": "26fe3cf1313d4ce33f8300c4cddb8ead33dee357e493d5fd34e20d1516041bd9",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1665
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1341
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
+    },
+    {
+      "version": "2.07.073",
+      "input": "ac-166e84ed5307.coff",
+      "format": "coff",
+      "sha256": "7480971410a6d28894dbbecf32b46be279dd65ce70e953d9d9c7568a318517f5",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1642
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1326
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
+    },
+    {
+      "version": "2.14.118",
+      "input": "acwin.exe",
+      "format": "pe",
+      "sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1717
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1480
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
+    },
+    {
+      "version": "2.40.321",
+      "input": "mags.exe",
+      "format": "pe",
+      "sha256": "22031966762ce4df58fae49d091178aa85869f80caf50dbb9c0f62b6d66400cd",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 2223
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1855
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
+    },
+    {
+      "version": "2.21.168",
+      "input": "ac-9ad905b77bf1.coff",
+      "format": "coff",
+      "sha256": "4fd8c70d6f6b2fd0d73cd72a25ac3eb9b7c183a55778e52dd6225dd793cb731a",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1674
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1263
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
+    },
+    {
+      "version": "2.21.167",
+      "input": "HMPP.exe",
+      "format": "pe",
+      "sha256": "7289b19122e365b2584960cfa06f3e875d2c39915dc6f7428c334d93882193ae",
+      "immutable": true,
+      "ghidra": {
+        "status": "failed",
+        "complete_pseudocode_functions": null
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1540
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
+    },
+    {
+      "version": "2.20.154",
+      "input": "acwin.exe",
+      "format": "pe",
+      "sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
+      "immutable": true,
+      "ghidra": {
+        "status": "failed",
+        "complete_pseudocode_functions": null
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1515
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
+    },
+    {
+      "version": "2.07.064",
+      "input": "ac-aee7b3837a4f.coff",
+      "format": "coff",
+      "sha256": "276965a83bc5ced7cca5163fb9ca1667ccf2bf46e2d7df74891fabcc72243868",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1640
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1327
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
+    },
+    {
+      "version": "2.14.110",
+      "input": "dirk1-20fd8b1e793b.coff",
+      "format": "coff",
+      "sha256": "978ffa0ec6eab73ca9268bae499ac6460a5afe8a7fc5e14ba8e1b4c0568c81fe",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1784
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1370
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
+    },
+    {
+      "version": "2.40.311",
+      "input": "peninsula.exe",
+      "format": "pe",
+      "sha256": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 2217
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1851
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
+    },
+    {
+      "version": "2.10.088",
+      "input": "ACWIN.EXE",
+      "format": "pe",
+      "sha256": "cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 640
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 608
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
+    },
+    {
+      "version": "2.41.332",
+      "input": "PD.exe",
+      "format": "pe",
+      "sha256": "94e10d1241acbfd3b83c717534e8a4eae23690cbad502d74992fa5b030e9d442",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 2228
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1857
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
+    },
+    {
+      "version": "2.04.042",
+      "input": "acwin.exe",
+      "format": "pe",
+      "sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 430
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 415
+      },
+      "angr": {
+        "status": "partial",
+        "nonempty_pseudocode_functions": 414
+      }
+    }
+  ]
+}
