@@ -107,6 +107,23 @@ class CorpusInventoryTests(unittest.TestCase):
         self.assertEqual({row["format"] for row in recovered}, {"dos-mz", "pe"})
         self.assertTrue(all(row["version_directory"] == "ags214" for row in recovered))
 
+    def test_native_elf_and_macho_library_suffixes_are_inventoried(self):
+        recovered = self.root / "recovered/2.14.118"
+        (recovered / "engine.elf").write_bytes(
+            b"\\x7fELF" + bytes(12) + struct.pack("<H", 3) + bytes(64)
+        )
+        (recovered / "engine.dylib").write_bytes(
+            bytes((0xFE, 0xED, 0xFA, 0xCE)) + bytes(64)
+        )
+        (recovered / "engine.macho").write_bytes(
+            bytes((0xFE, 0xED, 0xFA, 0xCE)) + bytes(64)
+        )
+        data = target.inventory(self.root)
+        rows = [row for row in data["binaries"]
+                if row["path"].startswith("recovered/")]
+        self.assertIn("elf", {row["format"] for row in rows})
+        self.assertEqual(sum(row["format"] == "mach-o" for row in rows), 2)
+
     def test_duplicate_hashes_keep_all_provenance_aliases(self):
         data = target.inventory(self.root)
         self.assertEqual(data["counts"]["binary_files"], 4)
