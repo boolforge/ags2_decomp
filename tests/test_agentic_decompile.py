@@ -286,6 +286,7 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
             self.assertTrue(report["file_backed_bytes_preserved"])
             self.assertTrue(report["bss_zero_filled"])
             self.assertEqual(report["entry_point"], 0x10A8)
+            self.assertEqual(report["cfg_regions"], [[0x10A8, 0x10AC]])
             self.assertEqual(report["loader_options"], {
                 "backend": "blob", "arch": "i386", "base_addr": 0,
                 "entry_point": 0x10A8,
@@ -344,8 +345,9 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
             self.assertNotEqual(blob_path, source)
             self.assertEqual(blob_path.read_bytes()[:len(original)], original)
             self.assertEqual(blob_path.read_bytes()[len(original):], bytes(3))
-            self.assertEqual(options["backend"], "blob")
-            self.assertEqual(options["entry_point"], 0x10A8)
+            self.assertEqual(options["main_opts"]["backend"], "blob")
+            self.assertEqual(options["main_opts"]["entry_point"], 0x10A8)
+            self.assertEqual(options["cfg_options"]["regions"], [[0x10A8, 0x10AC]])
             self.assertEqual(source.read_bytes(), original)
             self.assertEqual(result["input_transform"]["source_sha256"], target.sha(source))
             self.assertEqual(result["input_transform"]["analysis_sha256"], target.sha(blob_path))

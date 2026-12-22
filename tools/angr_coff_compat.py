@@ -176,6 +176,7 @@ def prepare_angr_coff_blob(source: Path, destination: Path) -> dict:
         "bss_zero_filled": blob_data[len(original):] == bytes(bss["raw_size"]),
         "virtual_layout_validated": True,
         "loader_options": loader_options,
+        "cfg_regions": [[text["virtual_address"], text["virtual_address"] + text["raw_size"]]],
     }
     if not report["file_backed_bytes_preserved"] or not report["bss_zero_filled"]:
         raise AssertionError("AGS2 COFF Blob construction changed section contents")
