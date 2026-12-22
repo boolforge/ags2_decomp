@@ -159,6 +159,28 @@ class Project:
             self.assertEqual(calls.count("1"), 2)
             self.assertEqual(calls.count("2"), 2)
 
+    def test_blob_cfg_region_outside_mapped_memory_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_fake_angr(root)
+            binary = root / "sample.blob"
+            binary.write_bytes(b"blob bytes")
+            output, checkpoint = root / "analysis.json", root / "checkpoint"
+            config = {
+                "main_opts": {
+                    "backend": "blob", "arch": "i386", "base_addr": 0,
+                    "entry_point": 0x1000, "segments": [[0, 0x1000, 10]],
+                },
+                "cfg_options": {"regions": [[0x3000, 0x3010]]},
+            }
+            result = self.invoke(root, binary, output, checkpoint, loader_options=config)
+            self.assertEqual(result.returncode, 2)
+            data = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(data["failure_stage"], "validate_cfg_options")
+            self.assertIn("outside the mapped main object", data["error_message"])
+            self.assertFalse((root / "cfg-opts.json").exists())
+
+
     def test_import_failure_still_records_input_hash(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
