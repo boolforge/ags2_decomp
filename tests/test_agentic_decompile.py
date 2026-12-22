@@ -247,7 +247,7 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
         header[0:2] = (0x14C).to_bytes(2, "little")
         header[2:4] = (1).to_bytes(2, "little")
         header[16:18] = optional_size.to_bytes(2, "little")
-        optional_header = (bytes([255]) + bytes(max(0, optional_size - 1)))
+        optional_header = (bytes([255]) + bytes(optional_size - 1)) if optional_size else b""
         section_offset = 20 + optional_size
         raw_pointer = section_offset + 40
         section = bytearray(40)
