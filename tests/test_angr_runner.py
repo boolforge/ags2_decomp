@@ -140,6 +140,7 @@ class Project:
             identity = json.loads((checkpoint / "identity.json").read_text(encoding="utf-8"))
             self.assertEqual(data["loader"]["options"], config)
             self.assertEqual(identity["loader_config"], config)
+            self.assertEqual(identity["cfg_options"]["regions"], [[0x1000, 0x100A]])
             self.assertEqual(json.loads((root / "main-opts.json").read_text(encoding="utf-8")), config["main_opts"])
             self.assertEqual(json.loads((root / "cfg-opts.json").read_text(encoding="utf-8"))["regions"], config["cfg_options"]["regions"])
 
@@ -151,6 +152,7 @@ class Project:
             self.assertEqual(second.returncode, 0, second.stderr)
             identity_after = json.loads((checkpoint / "identity.json").read_text(encoding="utf-8"))
             self.assertEqual(identity_after["loader_config"], changed)
+            self.assertEqual(identity_after["cfg_options"]["regions"], [[0x2000, 0x200A]])
             self.assertEqual(json.loads((root / "main-opts.json").read_text(encoding="utf-8")), changed["main_opts"])
             self.assertEqual(json.loads((root / "cfg-opts.json").read_text(encoding="utf-8"))["regions"], changed["cfg_options"]["regions"])
             calls = (root / "calls.txt").read_text(encoding="utf-8").splitlines()
