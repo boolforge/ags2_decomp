@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import time
 import urllib.request
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -192,7 +193,8 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
     return found
 
 
-def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz", processed_ids=None):
+def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz",
+                  processed_ids=None, retry_after=None, now=None):
     output = Path(output)
     binaries = output / "binaries"
     raw_dir = output / "raw"
@@ -202,8 +204,15 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz", pr
     inputs = []
     selected = list(enumerate(select_batch(records, offset, limit), offset))
     processed_ids = set(processed_ids or ())
+    retry_after = retry_after or {}
+    current_time = time.time() if now is None else float(now)
+    deferred = [(index, row) for index, row in selected
+                if row["drive_file_id"] not in processed_ids
+                and retry_after.get(row["drive_file_id"], 0) > current_time]
+    deferred_ids = {row["drive_file_id"] for _, row in deferred}
     batch = [(index, row) for index, row in selected
-             if row["drive_file_id"] not in processed_ids]
+             if row["drive_file_id"] not in processed_ids
+             and row["drive_file_id"] not in deferred_ids]
 
     def preserve_raw(executable, item, build):
         if not build:
@@ -345,7 +354,8 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz", pr
         "offset": offset,
         "limit": limit,
         "archives_selected": len(selected),
-        "archives_skipped": len(selected) - len(batch),
+        "archives_skipped": sum(row["drive_file_id"] in processed_ids for _, row in selected),
+        "archives_deferred": len(deferred),
         "archives_attempted": len(archive_rows),
         "archives_processed": sum(row["status"] == "ok" for row in archive_rows),
         "archives_failed": sum(row["status"] != "ok" for row in archive_rows),
@@ -379,11 +389,18 @@ def main(argv=None):
         saved_ids = state.get("processed_archive_ids", [])
         if not isinstance(saved_ids, list) or any(not isinstance(value, str) for value in saved_ids):
             raise ValueError("archive harvest state has invalid processed_archive_ids")
+        retry_after = state.get("archive_retry_after", {})
+        if not isinstance(retry_after, dict) or any(
+                not isinstance(key, str) or not isinstance(value, (int, float))
+                for key, value in retry_after.items()):
+            raise ValueError("archive harvest state has invalid archive_retry_after")
         processed_ids = set(saved_ids)
+    else:
+        retry_after = {}
     result = process_batch(records, args.offset, args.limit, args.output,
-                           args.upx, args.seven_zip, processed_ids)
+                           args.upx, args.seven_zip, processed_ids, retry_after)
     print(json.dumps({key: result[key] for key in (
-        "offset", "archives_selected", "archives_skipped", "archives_attempted",
+        "offset", "archives_selected", "archives_skipped", "archives_deferred", "archives_attempted",
         "archives_processed", "archives_failed", "pre250_unique_inputs")}, sort_keys=True))
     # Per-archive download/extraction failures are recorded in the manifest and
     # retried in a later cycle; they must not discard successful archives.
