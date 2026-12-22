@@ -85,6 +85,19 @@ class PrepareNativeInputsTests(unittest.TestCase):
             self.assertEqual(manifest["inputs"][0]["format"], "ne")
             self.assertEqual(manifest["inputs"][0]["analysis_lane"], "native-ne")
 
+    def test_native_macho_is_preserved_and_enters_its_own_analysis_lane(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            (root / "recovered/2.14.118").mkdir(parents=True)
+            macho = bytes((0xFE, 0xED, 0xFA, 0xCE)) + bytes(64)
+            (root / "recovered/2.14.118/game.bin").write_bytes(macho)
+            out = Path(tmp) / "out"
+            self.assertEqual(target.main(["--repo-root", str(root), "--output", str(out)]), 0)
+            manifest = json.loads((out / "inputs.json").read_text())
+            self.assertEqual(manifest["inputs"][0]["format"], "mach-o")
+            self.assertEqual(manifest["inputs"][0]["analysis_lane"], "native-mach-o")
+            self.assertEqual(manifest["quarantined_source_files"], 0)
+
     def test_unknown_executable_is_quarantined_and_fails_closed(self):
         (self.root / "recovered/2.14.118/broken.exe").write_bytes(b"not-an-image")
         self.assertEqual(self.run_prepare(), 2)
