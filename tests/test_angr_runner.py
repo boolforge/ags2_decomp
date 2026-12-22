@@ -42,6 +42,7 @@ class AngrRunnerResumeTests(unittest.TestCase):
     def write_fake_angr(self, root):
         (root / "angr.py").write_text(
             """
+import json
 import os
 from types import SimpleNamespace
 __version__ = "9.2.test"
@@ -51,6 +52,8 @@ class Function:
 class Project:
     def __init__(self, binary, auto_load_libs=False, main_opts=None):
         self.main_opts = main_opts or {}
+        with open(os.environ["ANGR_MAIN_OPTS"], "w", encoding="utf-8") as stream:
+            json.dump(self.main_opts, stream)
         self.arch = SimpleNamespace(name="X86", bits=32)
         self.entry = 1
         self.loader = SimpleNamespace(main_object="fake")
@@ -74,6 +77,7 @@ class Project:
         env = dict(os.environ)
         env["PYTHONPATH"] = str(root) + os.pathsep + env.get("PYTHONPATH", "")
         env["ANGR_CALLS"] = str(root / "calls.txt")
+        env["ANGR_MAIN_OPTS"] = str(root / "main-opts.json")
         if sleep:
             env["ANGR_SLEEP"] = "1"
         else:
@@ -128,12 +132,14 @@ class Project:
             identity = json.loads((checkpoint / "identity.json").read_text(encoding="utf-8"))
             self.assertEqual(data["loader"]["options"], options)
             self.assertEqual(identity["loader_options"], options)
+            self.assertEqual(json.loads((root / "main-opts.json").read_text(encoding="utf-8")), options)
 
             changed = {**options, "entry_point": 0x2000}
             second = self.invoke(root, binary, output, checkpoint, loader_options=changed)
             self.assertEqual(second.returncode, 0, second.stderr)
             identity_after = json.loads((checkpoint / "identity.json").read_text(encoding="utf-8"))
             self.assertEqual(identity_after["loader_options"], changed)
+            self.assertEqual(json.loads((root / "main-opts.json").read_text(encoding="utf-8")), changed)
             calls = (root / "calls.txt").read_text(encoding="utf-8").splitlines()
             self.assertEqual(calls.count("1"), 2)
             self.assertEqual(calls.count("2"), 2)
