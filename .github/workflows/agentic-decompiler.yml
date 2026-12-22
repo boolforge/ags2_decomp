@@ -155,6 +155,7 @@ jobs:
           unzip -q /tmp/ghidra.zip -d "$RUNNER_TEMP/ghidra"
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
       - name: Run every input in this shard through all engines
+        continue-on-error: ${{ inputs.run_mode == 'catalogue' || github.event.inputs.run_mode == 'catalogue' }}
         env:
           SHARD_JSON: ${{ toJSON(matrix.shard.inputs) }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
