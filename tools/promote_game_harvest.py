@@ -382,6 +382,8 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
         "rejected_candidates": len(rejected),
         "archives_processed": len(newly_processed),
         "processed_archive_count": len(processed),
+        "failed_archive_count": len(failed),
+        "next_offset": next_offset,
         "repository_files_present": sum(
             (repo_root / row["repository_path"]).is_file() for row in records),
         "new_or_updated_evidence": bool(records or archive_rows),
