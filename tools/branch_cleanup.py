@@ -107,6 +107,7 @@ def verify_candidate(api: GitHub, repository: str, branch: str, entry: dict, prs
             and (pr.get("head") or {}).get("ref") == branch
             and (pr.get("head") or {}).get("sha") == actual_sha
             and ((pr.get("head") or {}).get("repo") or {}).get("full_name") == repository
+            and (pr.get("base") or {}).get("ref") == default_branch
             for pr in prs
         )
         if not merged:
@@ -116,8 +117,12 @@ def verify_candidate(api: GitHub, repository: str, branch: str, entry: dict, prs
             "GET",
             f"compare/{urllib.parse.quote(default_branch, safe='')}...{urllib.parse.quote(branch, safe='')}",
         )
-        if comparison is None or comparison.get("ahead_by") != 0:
-            raise ValueError(f"{branch}: branch is not proven to have zero commits ahead of {default_branch}")
+        if (
+            comparison is None
+            or comparison.get("ahead_by") != 0
+            or comparison.get("status") not in {"behind", "identical"}
+        ):
+            raise ValueError(f"{branch}: branch is not proven to be identical to or behind {default_branch}")
     else:
         raise ValueError(f"{branch}: unsupported cleanup mode {mode!r}")
 
