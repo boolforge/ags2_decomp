@@ -13,7 +13,8 @@ import urllib.request
 from urllib.parse import urlsplit
 
 
-API_BASE = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+DEFAULT_API_BASE = "https://api.openai.com/v1"
+API_BASE = (os.environ.get("OPENAI_BASE_URL") or DEFAULT_API_BASE).rstrip("/")
 DEFAULT_MODEL = "gpt-6.3-astra"
 
 
@@ -23,7 +24,7 @@ def configured_model() -> str:
 
 def _validated_api_base(api_base: str | None) -> str:
     """Reject malformed or plaintext remote endpoints before sending a key."""
-    base = (api_base or API_BASE).rstrip("/")
+    base = (api_base or API_BASE or DEFAULT_API_BASE).rstrip("/")
     parsed = urlsplit(base)
     local_hosts = {"localhost", "127.0.0.1", "::1"}
     local_http = parsed.scheme == "http" and parsed.hostname in local_hosts
