@@ -106,7 +106,7 @@
       }
     },
     {
-      "version": "2.06.054",
+      "version": "ags206",
       "input": "ac-dc3bfde4efcb.coff",
       "format": "coff",
       "sha256": "cb1ed1ff5882732e23ca8a842eee4163e218766ec6230f4474936f17d4391d4e",
@@ -220,7 +220,7 @@
       }
     },
     {
-      "version": "2.03.039",
+      "version": "ags203",
       "input": "acwin.exe",
       "format": "pe",
       "sha256": "fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8",
@@ -277,7 +277,7 @@
       }
     },
     {
-      "version": "2.07.073",
+      "version": "ags207",
       "input": "ac-166e84ed5307.coff",
       "format": "coff",
       "sha256": "7480971410a6d28894dbbecf32b46be279dd65ce70e953d9d9c7568a318517f5",
@@ -334,7 +334,7 @@
       }
     },
     {
-      "version": "2.21.168",
+      "version": "ags221",
       "input": "ac-9ad905b77bf1.coff",
       "format": "coff",
       "sha256": "4fd8c70d6f6b2fd0d73cd72a25ac3eb9b7c183a55778e52dd6225dd793cb731a",
@@ -372,7 +372,7 @@
       }
     },
     {
-      "version": "2.20.154",
+      "version": "ags220",
       "input": "acwin.exe",
       "format": "pe",
       "sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
@@ -486,7 +486,7 @@
       }
     },
     {
-      "version": "2.04.042",
+      "version": "ags204",
       "input": "acwin.exe",
       "format": "pe",
       "sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
