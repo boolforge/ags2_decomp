@@ -136,9 +136,8 @@ class GhidraExportContractTests(unittest.TestCase):
             result = target.validate_ghidra_exports(root)
         self.assertEqual(result["status"], "failed")
         self.assertIn("lack complete pseudocode", result["reason"])
-        self.assertIn("0x1000", result["reason"])
-        self.assertIn("synthetic decompiler failure", result["reason"])
         self.assertEqual(result["incomplete_functions"][0]["name"], "entry")
+        self.assertEqual(result["incomplete_functions"][0]["entry"], "0x1000")
         self.assertEqual(result["incomplete_functions"][0]["decompile_error"], "synthetic decompiler failure")
         self.assertTrue(result["incomplete_functions"][0]["decompile_timed_out"])
 
