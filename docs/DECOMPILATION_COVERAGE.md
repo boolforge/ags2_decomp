@@ -17,6 +17,15 @@
 4. **angr 9.2.147:** CFG/function analysis and decompiler pseudocode. In the captured run, no input reached `status=ok`.
 5. The repository does not provide a reliable per-version list of individual authors. Its `NOW.md` assigns roles rather than personal authorship: `PEER` owns engine sources, anchored symbol tables, sweeps and harvested binaries; `MCode` owns the machine-side tooling, CI, boards and deliveries. The README describes instruction matching as a manual per-function comparison using a diffing script. The current static-analysis outputs are attributable by tool/version above; they should not be confused with the historical source reconstruction.
 
+The Git commit history gives a more concrete, but still path-level, attribution:
+
+- **2.00–2.05:** commits touching `ags200/src` through `ags205/src` are authored by GitHub user `adm244` (Adam Worgen); the messages include the version implementation and matching fixes.
+- **2.06, 2.07, 2.20 and 2.50:** mixed commits from `boolforge` and the local commit identity `Mavis` (`mavis@localhost`, with no linked GitHub login). The version-tree scaffold for 2.07/2.50 is credited to `Mavis`; later measurement, build and matching work is credited to `boolforge`.
+- **2.10, 2.11, 2.12, 2.21 and 2.22:** the commits touching those source trees are credited to `boolforge`, including the shared scaffold/sweep commit `bd5e6335`.
+- **Other binary-only versions:** no `src/` tree exists in this repository snapshot, so there is no source-reconstruction author to attribute there.
+
+This is commit metadata, not proof that every line was originally written by the committer. `Mavis` is a local author string, not an independently verified person. Do not equate `Mavis`, `PEER` or `MCode` without further evidence. Ghidra/Rizin/angr results are generated artifacts, not human-authored decompilation commits.
+
 ## Source reconstruction and instruction matching
 
 | Version/build | Engine functions | Matched | Mismatched | Match rate | Evidence classification |
