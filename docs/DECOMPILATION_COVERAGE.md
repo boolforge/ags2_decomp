@@ -124,7 +124,7 @@ All 52 manifests reported `input_immutable=true`. The staged inventory contains 
 1. Run the new real-CLE COFF integration test in the angr venv; do not treat mocked tests as proof that the actual loader accepts the derivative.
 2. Run the complete 16-shard matrix on the current PR head with the 1,800-second angr budget and resumable checkpoints.
 3. Run the new aggregator on the current head; then extend the selector beyond the 52 pre-2.50 inputs to the full 75-binary inventory, preserving per-input SHA-256 and per-engine status.
-4. Fix the four Ghidra single-function export gaps without relaxing the completeness validator.
+4. Resolve the four incomplete Ghidra functions and the apostrophe-filename import failure without relaxing the completeness validator.
 5. Expand or explicitly scope the input selector so 2.50+ and AGS 3.x are covered by their own format lanes or explicitly marked out of scope.
 6. Preserve the source-to-binary matching table separately from Ghidra/Rizin/angr static-analysis status.
 
