@@ -25,9 +25,15 @@ def partition_inputs(rows, shard_count):
     for row in rows:
         if not isinstance(row, dict):
             raise ValueError("decompiler input is not an object")
-        required = ("key", "version", "path", "sha256", "size", "kind")
+        required = ("key", "version", "path", "sha256", "size")
         if any(field not in row or row[field] in (None, "") for field in required):
             raise ValueError("decompiler input lacks required identity fields")
+        # prepare_decompiler_inputs.py emits the detected format as `format`;
+        # older manifests and external callers may use `kind`. Accept either
+        # spelling while validating the same closed set of executable formats.
+        kind = row.get("kind") or row.get("format")
+        if kind in (None, ""):
+            raise ValueError("decompiler input lacks required identity fields: kind/format")
         key = row["key"]
         if not isinstance(key, str) or not key or key in keys:
             raise ValueError("duplicate or invalid decompiler matrix key: " + str(key))
@@ -43,8 +49,8 @@ def partition_inputs(rows, shard_count):
         size = row["size"]
         if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
             raise ValueError("invalid size for decompiler input: " + key)
-        if row["kind"] not in allowed_kinds:
-            raise ValueError("unsupported decompiler input kind: " + str(row["kind"]))
+        if kind not in allowed_kinds:
+            raise ValueError("unsupported decompiler input kind/format: " + str(kind))
     buckets = [[] for _ in range(min(shard_count, len(rows)))]
     for index, row in enumerate(rows):
         buckets[index % len(buckets)].append(row)
