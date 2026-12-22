@@ -25,6 +25,9 @@ concurrency:
 
 jobs:
   prepare:
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 360
     outputs:
@@ -45,6 +48,7 @@ jobs:
         env:
           REQUESTED_OFFSET: ${{ github.event.inputs.offset }}
           REQUESTED_LIMIT: ${{ github.event.inputs.limit || '50' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           LIMIT="$REQUESTED_LIMIT"
@@ -52,6 +56,15 @@ jobs:
             echo "limit must be an integer in 1..100" >&2
             exit 2
           }
+          PENDING="$(gh pr list --state open --base main --json headRefName --jq '[.[] | select(.headRefName | startswith("agent/recovered-batch-"))] | length')"
+          if [[ "$PENDING" != "0" ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "offset=0" >> "$GITHUB_OUTPUT"
+            echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping archive batch because a previous harvest promotion PR is still open."
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
           if [[ -n "$REQUESTED_OFFSET" ]]; then
             [[ "$REQUESTED_OFFSET" =~ ^[0-9]+$ ]] || {
               echo "offset must be a non-negative integer" >&2
@@ -83,6 +96,7 @@ jobs:
           echo "offset=$OFFSET" >> "$GITHUB_OUTPUT"
           echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
       - name: Download archives and recover pre-2.50 executable candidates
+        if: steps.batch.outputs.skip != 'true'
         run: |
           set -euo pipefail
           UPX_BIN="$(command -v upx || command -v upx-ucl)"
@@ -99,6 +113,12 @@ jobs:
       - id: matrix
         name: Build matrix from unique recovered pre-2.50 binary inputs
         run: |
+          if [[ "\${{ steps.batch.outputs.skip }}" == "true" ]]; then
+            echo 'inputs=[]' >> "$GITHUB_OUTPUT"
+            echo 'input_count=0' >> "$GITHUB_OUTPUT"
+            echo 'archive_count=0' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           from pathlib import Path
