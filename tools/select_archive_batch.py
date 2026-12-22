@@ -14,7 +14,7 @@ def select_next_offset(rows, processed_ids=(), next_offset=0,
     if type(next_offset) is not int or next_offset < 0:
         raise ValueError("next_offset must be a non-negative integer")
     processed = set(processed_ids)
-    retry_after = failed_retry_after or {}
+    retry_after = {} if failed_retry_after is None else failed_retry_after
     if not isinstance(retry_after, dict):
         raise ValueError("failed_retry_after must be an object")
     current_time = time.time() if now is None else float(now)
