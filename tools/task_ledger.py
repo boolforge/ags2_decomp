@@ -217,6 +217,9 @@ class TaskLedger:
                     os.close(dir_fd)
             finally:
                 temp.unlink(missing_ok=True)
+        # Reapply on deduplicated writes too; an existing object may have
+        # been created by an older process with permissive mode bits.
+        os.chmod(target, 0o444)
         with self._connect() as db:
             db.execute("INSERT OR IGNORE INTO evidence VALUES(?,?,?,?)",
                        (sha, len(data), relative.as_posix(), time.time()))
