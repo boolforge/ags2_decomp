@@ -210,11 +210,11 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: ags-game-batch-\${{ github.run_id }}
+          name: ags-game-batch-${{ github.run_id }}
           path: work/game-batch
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          pattern: ags-game-decompiler-*-\${{ github.run_id }}
+          pattern: ags-game-decompiler-*-${{ github.run_id }}
           path: work/decompiler-evidence
       - name: Validate hashes and stage only fully analyzed raw engine binaries
         id: stage
@@ -233,22 +233,22 @@ jobs:
       - name: Create durable corpus PR and start exact-branch checks
         if: steps.stage.outputs.changed == 'true'
         env:
-          GH_TOKEN: \${{ github.token }}
-          REPOSITORY: \${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           git config user.name "ags-archive-harvester"
           git config user.email "ags-archive-harvester@users.noreply.github.com"
-          branch="agent/recovered-batch-\${GITHUB_RUN_ID}"
+          branch="agent/recovered-batch-${GITHUB_RUN_ID}"
           git switch -c "$branch"
           git add -f recovered research/harvest_batches
           git diff --cached --check
-          git commit -m "corpus: preserve verified AGS binaries from archive batch \${GITHUB_RUN_ID}"
+          git commit -m "corpus: preserve verified AGS binaries from archive batch ${GITHUB_RUN_ID}"
           gh auth setup-git
           git push origin "$branch"
           gh pr create --base main --head "$branch" \
-            --title "Preserve verified AGS binaries from archive batch \${GITHUB_RUN_ID}" \
-            --body "This PR contains only raw AGS engine binaries whose embedded ACI build is strictly earlier than 2.50, whose original SHA-256 was rechecked, and whose required format-appropriate decompiler engines all passed in the originating archive-harvest run. Each binary is stored under recovered/<build>/ and linked to its public archive ID/path/member in research/harvest_batches/\${GITHUB_RUN_ID}.json. Failed per-binary analyses are excluded. No archive payload is executed."
+            --title "Preserve verified AGS binaries from archive batch ${GITHUB_RUN_ID}" \
+            --body "This PR contains only raw AGS engine binaries whose embedded ACI build is strictly earlier than 2.50, whose original SHA-256 was rechecked, and whose required format-appropriate decompiler engines all passed in the originating archive-harvest run. Each binary is stored under recovered/<build>/ and linked to its public archive ID/path/member in research/harvest_batches/${GITHUB_RUN_ID}.json. Failed per-binary analyses are excluded. No archive payload is executed."
           # GITHUB_TOKEN-created PRs do not automatically trigger pull_request workflows.
           # Dispatch the same required checks explicitly on the exact new branch head.
           gh api --silent --method POST "repos/$REPOSITORY/actions/workflows/repo-ci.yml/dispatches" -f ref="$branch"
