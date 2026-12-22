@@ -20,32 +20,45 @@ DECOMPILER_WORKFLOWS = {
     ".github/workflows/game-archive-harvest.yml",
 }
 BINARY_SUFFIXES = {
-    ".exe", ".dll", ".com", ".bin", ".elf", ".so", ".dylib",
+    ".exe", ".dll", ".com", ".bin", ".elf", ".so", ".dylib", ".macho",
     ".o", ".obj", ".coff",
 }
 
 
-def requires_decompiler_gate(paths) -> bool:
+def select_decompiler_inputs(paths):
+    """Return (required, full_matrix, changed_existing_binary_paths)."""
+    binaries = set()
+    full_matrix = False
     for raw in paths:
         path = os.fsdecode(raw).replace("\\", "/")
         if path.startswith("./"):
             path = path[2:]
         if path in DECOMPILER_TOOLS or path in DECOMPILER_WORKFLOWS:
-            return True
+            full_matrix = True
+            continue
         if path.startswith("tools/ghidra_scripts/"):
-            return True
-        if path.startswith(("recovered/",)):
-            if os.path.splitext(path)[1].lower() in BINARY_SUFFIXES:
-                return True
-        if re.match(r"^ags[0-9]{3}/orig/", path):
-            if os.path.splitext(path)[1].lower() in BINARY_SUFFIXES:
-                return True
-    return False
+            full_matrix = True
+            continue
+        if path.startswith("recovered/") or re.match(r"^ags[0-9]{3}/orig/", path):
+            if os.path.splitext(path)[1].lower() in BINARY_SUFFIXES and os.path.isfile(path):
+                binaries.add(path)
+    if full_matrix:
+        return True, True, []
+    selected = sorted(binaries)
+    return bool(selected), False, selected
+
+
+def requires_decompiler_gate(paths) -> bool:
+    return select_decompiler_inputs(paths)[0]
 
 
 def main():
     paths = [path for path in sys.stdin.buffer.read().split(b"\0") if path]
-    print("decompiler_changed=" + ("true" if requires_decompiler_gate(paths) else "false"))
+    required, full_matrix, selected = select_decompiler_inputs(paths)
+    print("decompiler_changed=" + ("true" if required else "false"))
+    print("decompiler_full=" + ("true" if full_matrix else "false"))
+    import json
+    print("decompiler_paths=" + json.dumps(selected, separators=(",", ":")))
     return 0
 
 
