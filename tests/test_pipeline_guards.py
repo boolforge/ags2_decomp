@@ -22,6 +22,9 @@ gate_report = load_module(
 gate_paths = load_module(
     "ci_gate_paths", ROOT / "tools" / "ci_gate_paths.py"
 )
+decompiler_paths = load_module(
+    "ci_decompiler_paths", ROOT / "tools" / "ci_decompiler_paths.py"
+)
 parasite_bulk = load_module(
     "parasite_bulk", ROOT / "tools" / "parasite_bulk.py"
 )
