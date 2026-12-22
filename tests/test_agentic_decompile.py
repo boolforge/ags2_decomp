@@ -105,6 +105,7 @@ class GhidraExportContractTests(unittest.TestCase):
         (root / "functions.jsonl").write_text(json.dumps({
             "name": "entry", "entry": "0x1000", "decompile_completed": completed,
             "pseudocode": "int entry(void) { return 0; }" if completed else "",
+            "decompile_error": None if completed else "synthetic decompiler failure",
         }) + "\n", encoding="utf-8")
         (root / "pseudocode.c").write_text("int entry(void) { return 0; }\n", encoding="utf-8")
         (root / "listing.jsonl").write_text(json.dumps({
@@ -132,6 +133,8 @@ class GhidraExportContractTests(unittest.TestCase):
             result = target.validate_ghidra_exports(root)
         self.assertEqual(result["status"], "failed")
         self.assertIn("lack complete pseudocode", result["reason"])
+        self.assertIn("0x1000", result["reason"])
+        self.assertIn("synthetic decompiler failure", result["reason"])
 
     def test_summary_count_mismatch_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
