@@ -83,6 +83,26 @@ class LedgerTests(unittest.TestCase):
             self.assertIsNone(self.ledger.claim("other"))
         self.assertEqual(self.ledger.get(task_id)["status"], "dead")
 
+    def test_expired_leases_use_bounded_exponential_backoff(self):
+        task_id = self.ledger.enqueue({"work": "crash-recovery"})
+        base = __import__("time").time() + 10
+        with patch("tools.task_ledger.time.time", return_value=base):
+            first = self.ledger.claim("worker-a", lease_seconds=5)
+        self.assertEqual(first["attempts"], 1)
+
+        # First crashed attempt: retry is delayed by five seconds.
+        with patch("tools.task_ledger.time.time", return_value=base + 6):
+            self.assertIsNone(self.ledger.claim("worker-b"))
+        self.assertEqual(self.ledger.get(task_id)["available_at"], base + 11)
+
+        # Second attempt starts after the delay; its crashed lease backs off to ten seconds.
+        with patch("tools.task_ledger.time.time", return_value=base + 11):
+            second = self.ledger.claim("worker-b")
+        self.assertEqual(second["attempts"], 2)
+        with patch("tools.task_ledger.time.time", return_value=base + 132):
+            self.assertIsNone(self.ledger.claim("worker-c"))
+        self.assertEqual(self.ledger.get(task_id)["available_at"], base + 142)
+
     def test_heartbeat_extends_only_current_lease(self):
         task_id = self.ledger.enqueue({"work": 3})
         task = self.ledger.claim("worker", lease_seconds=5)
