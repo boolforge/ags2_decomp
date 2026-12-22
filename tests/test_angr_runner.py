@@ -59,7 +59,8 @@ class Project:
         return SimpleNamespace(model="cfg", graph=SimpleNamespace(edges=lambda: []))
     def decompile(self, function, **kwargs):
         with open(os.environ["ANGR_CALLS"], "a", encoding="utf-8") as stream:
-            stream.write(str(function.addr) + "\\n")\n            stream.flush()
+            stream.write(str(function.addr) + "\\n")
+            stream.flush()
         if function.addr == 2 and os.environ.get("ANGR_SLEEP") == "1":
             import time
             time.sleep(20)
