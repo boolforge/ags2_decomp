@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "policy": "Exact-SHA allowlist. Only merged-PR branches or branches proven to be behind the default branch with zero unique commits are eligible.",
+  "candidates": {
+    "agent/all-version-ci-foundation": {
+      "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
+      "mode": "merged_pr",
+      "reason": "PR #5 merged into main"
+    },
+    "agent/automerge-decompiler-scope": {
+      "expected_sha": "42609664fdd9251e517dd79376e0b1e67aef69fd",
+      "mode": "merged_pr",
+      "reason": "PR #28 merged into main"
+    },
+    "agent/ci-gate-path-coverage": {
+      "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
+      "mode": "merged_pr",
+      "reason": "PR #4 merged into main"
+    },
+    "agent/local-model-fallback": {
+      "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
+      "mode": "behind_main",
+      "reason": "Zero commits ahead of main; no open PR references this branch"
+    },
+    "agent/pre250-missing-binary-manifests": {
+      "expected_sha": "863f10a917ed5197a6a63dfd6a152d3b54c5653f",
+      "mode": "merged_pr",
+      "reason": "PR #27 merged into main"
+    },
+    "copilot/recover-uploaded-ags2-work": {
+      "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
+      "mode": "merged_pr",
+      "reason": "PRs #1 and #3 merged into main"
+    },
+    "copilot/strict-ci-pipeline": {
+      "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
+      "mode": "merged_pr",
+      "reason": "PR #2 merged into main"
+    },
+    "pre250": {
+      "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
+      "mode": "behind_main",
+      "reason": "Zero commits ahead of main; no open PR references this branch"
+    },
+    "worker/ci": {
+      "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
+      "mode": "behind_main",
+      "reason": "Zero commits ahead of main; no open PR references this branch"
+    }
+  }
+}
