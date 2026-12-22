@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "build_directory": "2.22.181",
+  "engine_version_directory": "ags222",
+  "status": "missing-from-repository",
+  "source_catalog": "research/build_numbers.json",
+  "catalog_group": "bin",
+  "note": "Expected binary hashes are known, but the corresponding bytes are not present in the repository. Do not synthesize or substitute a different build.",
+  "expected_files": [
+    {
+      "filename": "acdos.exe",
+      "container": "djp (LZO1X-unpacked DJGPP-COFF)",
+      "expected_sha256": "5d65c72e5b08f68f843c983ac04e87772e8a2335e83262c3b38c5c32bad0bf61",
+      "historical_workspace_path": "/workspace/bin/ags-222/acdos.exe",
+      "analysis_lane": "dos-mz-djp-unpack-to-coff",
+      "status": "missing-from-repository"
+    },
+    {
+      "filename": "acwin.exe",
+      "container": "pe (win32)",
+      "expected_sha256": "d42f872fa77b05508ff676127defa3e71f6e67c66a668a2ffff232308fa0a63a",
+      "historical_workspace_path": "/workspace/bin/ags-222/acwin.exe",
+      "analysis_lane": "native-pe",
+      "status": "missing-from-repository"
+    }
+  ]
+}
