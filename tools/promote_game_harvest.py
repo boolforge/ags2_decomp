@@ -121,7 +121,7 @@ def load_analysis_evidence(evidence_root: Path) -> dict:
                 "reason": row.get("reason"),
                 "stdout_tail": row.get("stdout_tail"),
                 "stderr_tail": row.get("stderr_tail"),
-                "manifest_path": path.as_posix(),
+                "summary_path": path.as_posix(),
             }
     return {"by_hash": by_hash, "by_key": by_key}
 
@@ -228,6 +228,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
                 "analysis_reason": verdict.get("reason") if verdict else None,
                 "analysis_stdout_tail": verdict.get("stdout_tail") if verdict else None,
                 "analysis_stderr_tail": verdict.get("stderr_tail") if verdict else None,
+                "analysis_summary_path": verdict.get("summary_path") if verdict else None,
                 "required_engines": verdict.get("required_engines", []) if verdict else [],
                 "passed_engines": verdict.get("passed_engines", []) if verdict else [],
                 "engine_statuses": {
