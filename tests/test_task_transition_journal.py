@@ -58,9 +58,23 @@ class TaskTransitionJournalTests(unittest.TestCase):
         self.assertEqual(sorted(row["sequence"] for row in results), list(range(1, 9)))
         self.assertTrue(self.journal.verify("shared")["valid"])
 
+    def test_database_rejects_update_and_delete(self):
+        self.journal.append("task-a", "queued", {"immutable": True}, 1)
+        with sqlite3.connect(self.database) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute(
+                    "UPDATE task_events SET event_type='rewritten' WHERE task_id='task-a'"
+                )
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM task_events WHERE task_id='task-a'")
+        self.assertTrue(self.journal.verify("task-a")["valid"])
+
     def test_payload_tampering_is_detected_and_blocks_future_append(self):
         self.journal.append("task-a", "queued", {"immutable": True}, 1)
         with sqlite3.connect(self.database) as db:
+            # Simulate out-of-band database tampering after bypassing the
+            # application-level append-only guard.
+            db.execute("DROP TRIGGER task_events_no_update")
             db.execute(
                 "UPDATE task_events SET payload_json=? WHERE task_id=? AND sequence=1",
                 ('{"immutable":false}', "task-a"),
