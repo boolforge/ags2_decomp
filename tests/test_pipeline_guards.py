@@ -22,6 +22,9 @@ gate_report = load_module(
 gate_paths = load_module(
     "ci_gate_paths", ROOT / "tools" / "ci_gate_paths.py"
 )
+decompiler_paths = load_module(
+    "ci_decompiler_paths", ROOT / "tools" / "ci_decompiler_paths.py"
+)
 parasite_bulk = load_module(
     "parasite_bulk", ROOT / "tools" / "parasite_bulk.py"
 )
@@ -80,6 +83,47 @@ class GatePathTests(unittest.TestCase):
         self.assertEqual(gate_paths.version_label("206"), "2.06")
         self.assertEqual(gate_paths.version_label("220"), "2.20")
         self.assertEqual(gate_paths.version_label("250"), "2.50")
+
+
+class DecompilerPathTests(unittest.TestCase):
+    def test_binary_and_decompiler_tool_changes_require_full_matrix(self):
+        paths = [
+            "recovered/2.14.118/ac.exe",
+            "ags214/orig/ac.coff",
+            "tools/agentic_decompile.py",
+            "tools/prepare_decompiler_inputs.py",
+            "tools/run_decompiler_shard.py",
+            "tools/corpus_inventory.py",
+            "tools/game_archive_harvest.py",
+            "tools/ghidra_scripts/ExportFunctions.py",
+            ".github/workflows/agentic-decompiler.yml",
+        ]
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertTrue(decompiler_paths.requires_decompiler_gate([path]))
+
+    def test_provider_and_general_ci_changes_skip_full_matrix(self):
+        paths = [
+            "tools/provider_scheduler.py",
+            "tools/parasite_ci.py",
+            "tools/openai_provider.py",
+            "tools/ci_gate_paths.py",
+            "tools/ci_decompiler_paths.py",
+            ".github/workflows/repo-ci.yml",
+            "tests/test_provider_scheduler.py",
+            "docs/PRE250_CORPUS_COVERAGE.md",
+        ]
+        self.assertFalse(decompiler_paths.requires_decompiler_gate(paths))
+
+    def test_nul_delimited_cli_emits_boolean_output(self):
+        import subprocess
+        result = subprocess.run(
+            ["python3", str(ROOT / "tools" / "ci_decompiler_paths.py")],
+            input=b"README.md\\0recovered/2.14.118/ac.exe\\0",
+            capture_output=True,
+            check=True,
+        )
+        self.assertIn("decompiler_changed=true", result.stdout.decode())
 
 
 class DraftTaskFreshnessTests(unittest.TestCase):
