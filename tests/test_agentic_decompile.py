@@ -288,6 +288,18 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
             self.assertEqual(report["modified_section_count"], 0)
             self.assertEqual(source.read_bytes(), derived.read_bytes())
 
+    def test_malformed_coff_transform_fails_closed_with_source_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "broken.obj"
+            source.write_bytes(b"short")
+            with patch.object(target, "detect_format", return_value={"format": "coff"}):
+                result = target.angr(source, root / "out", 60)
+            self.assertEqual(result["status"], "failed")
+            self.assertIn("transform failed", result["reason"])
+            self.assertEqual(result["input_transform"]["source_sha256"], target.sha(source))
+            self.assertTrue((root / "out" / "angr" / "input-transform.json").is_file())
+
     def test_angr_uses_private_derivative_and_records_mapping(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
