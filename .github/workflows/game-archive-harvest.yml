@@ -112,6 +112,10 @@ jobs:
         with:
           name: ags-game-batch-${{ github.run_id }}
           path: work/game-batch
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: ags-game-decompiler-*-${{ github.run_id }}
+          path: work/decompiler-evidence
       - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
         with:
           distribution: temurin
@@ -152,6 +156,7 @@ jobs:
           unzip -q /tmp/ghidra.zip -d "$RUNNER_TEMP/ghidra"
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
       - name: Analyze recovered game binary with format-appropriate engines
+        continue-on-error: true
         env:
           INPUT_PATH: ${{ matrix.input.path }}
           INPUT_VERSION: ${{ matrix.input.version }}
@@ -211,12 +216,13 @@ jobs:
         with:
           name: ags-game-batch-${{ github.run_id }}
           path: work/game-batch
-      - name: Validate hashes and stage durable raw engine binaries
+      - name: Validate hashes and stage only fully analyzed raw engine binaries
         id: stage
         run: |
           set -euo pipefail
           python3 tools/promote_game_harvest.py \
             --batch-root work/game-batch \
+            --evidence-root work/decompiler-evidence \
             --repo-root "$GITHUB_WORKSPACE" \
             --run-id "$GITHUB_RUN_ID"
           if [[ -n "$(git status --porcelain -- recovered research/harvest_batches)" ]]; then
