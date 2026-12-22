@@ -138,7 +138,9 @@ class GhidraExportContractTests(unittest.TestCase):
         self.assertIn("lack complete pseudocode", result["reason"])
         self.assertIn("0x1000", result["reason"])
         self.assertIn("synthetic decompiler failure", result["reason"])
-        self.assertIn("decompile_timed_out", result["reason"])
+        self.assertEqual(result["incomplete_functions"][0]["name"], "entry")
+        self.assertEqual(result["incomplete_functions"][0]["decompile_error"], "synthetic decompiler failure")
+        self.assertTrue(result["incomplete_functions"][0]["decompile_timed_out"])
 
     def test_summary_count_mismatch_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
