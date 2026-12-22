@@ -25,6 +25,18 @@ def make_pe():
     return bytes(data)
 
 
+def make_malformed_coff():
+    # Valid .text bytes, but stale symbol/line-table pointers beyond EOF.
+    data = bytearray(64)
+    struct.pack_into("<HHIIIHH", data, 0, 0x014C, 1, 0, 1000, 2, 0, 0x0103)
+    section = struct.pack(
+        "<8sIIIIIIHHI", b".text", 4, 0x1000, 4, 60, 0, 64, 0, 2, 0x20
+    )
+    data[20:60] = section
+    data[60:64] = b"\\x90\\x90\\xc3\\x90"
+    return bytes(data)
+
+
 class PrepareNativeInputsTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -82,6 +94,36 @@ class PrepareNativeInputsTests(unittest.TestCase):
         self.assertEqual(data["quarantined_source_files"], 0)
         self.assertEqual(data["staged_source_files"], 3)
         self.assertTrue((self.output / "raw/recovered/2.14.118/ac-dos.exe").is_file())
+
+    def test_malformed_native_coff_is_repaired_only_in_derived_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            source = root / "ags206/orig/ac.coff"
+            source.parent.mkdir(parents=True)
+            original = make_malformed_coff()
+            source.write_bytes(original)
+            output = Path(tmp) / "staged"
+
+            self.assertEqual(target.main([
+                "--repo-root", str(root), "--output", str(output),
+            ]), 0)
+            manifest = json.loads((output / "inputs.json").read_text())
+            self.assertEqual(len(manifest["inputs"]), 1)
+            row = manifest["inputs"][0]
+            self.assertEqual(row["analysis_lane"], "native-coff")
+            self.assertEqual(source.read_bytes(), original)
+            raw = output / "raw/ags206/orig/ac.coff"
+            self.assertEqual(raw.read_bytes(), original)
+            normalized = output / row["path"]
+            self.assertTrue(row["path"].startswith("normalized/"))
+            repaired = normalized.read_bytes()
+            self.assertNotEqual(repaired, original)
+            self.assertEqual(struct.unpack_from("<II", repaired, 8), (0, 0))
+            section = 20
+            self.assertEqual(struct.unpack_from("<I", repaired, section + 28)[0], 0)
+            self.assertEqual(struct.unpack_from("<H", repaired, section + 34)[0], 0)
+            self.assertEqual(row["normalization"]["source_sha256"], row["source_sha256"])
+            self.assertEqual(row["normalization"]["normalized_sha256"], row["sha256"])
 
     def test_native_pe_is_not_sent_through_dos_unpacker(self):
         self.assertEqual(self.run_prepare(), 0)
