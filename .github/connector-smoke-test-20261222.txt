@@ -1,2 +1,2 @@
-connector-smoke-test-v1
-This disposable file exists only on the isolated PR branch.
+connector-smoke-test-v2
+Sequential update test passed.
