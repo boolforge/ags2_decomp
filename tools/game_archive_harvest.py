@@ -341,6 +341,7 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz", pr
         unique.setdefault(row["sha256"], row)
     manifest = {
         "schema": 1,
+        "total_archive_count": len(records),
         "offset": offset,
         "limit": limit,
         "archives_selected": len(selected),
