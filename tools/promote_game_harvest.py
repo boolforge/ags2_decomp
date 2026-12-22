@@ -368,6 +368,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
             "processed_archive_ids": newly_processed,
             "failed_archive_ids": sorted(current_failed_ids),
             "archive_retry_after": {key: retry_after[key] for key in current_failed_ids if key in retry_after},
+            "deferred_archive_ids": manifest.get("deferred_archive_ids", []),
             "archive_results": archive_results,
             "records": records,
             "rejected": rejected,
