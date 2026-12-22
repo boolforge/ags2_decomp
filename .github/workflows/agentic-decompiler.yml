@@ -162,6 +162,10 @@ jobs:
           "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147" "bitstring==4.2.3" "pycparser==2.22"
           "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr, bitstring, pycparser; from bitstring import ConstBitStream; print("angr", angr.__version__, "bitstring", bitstring.__version__, "pycparser", pycparser.__version__, "imports: OK")'
           echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
+      - name: Verify the real CLE COFF loader compatibility path
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/angr-venv/bin/python" -m unittest discover -s tests -p test_angr_coff_loader_integration.py -v
       - name: Install pinned Ghidra 12.2
         env:
           GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
