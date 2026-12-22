@@ -39,6 +39,15 @@ class ShardPartitionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unsupported"):
             target.partition_inputs([invalid], 2)
 
+    def test_unsafe_keys_and_boolean_shard_counts_are_rejected(self):
+        base = {"key": "../escape", "path": "raw/a.exe", "version": "2.06",
+                "sha256": "a" * 64, "size": 10, "kind": "coff"}
+        with self.assertRaisesRegex(ValueError, "unsafe"):
+            target.partition_inputs([base], 2)
+        safe = dict(base, key="valid-key")
+        with self.assertRaisesRegex(ValueError, "positive integer"):
+            target.partition_inputs([safe], True)
+
     def test_empty_input_set_is_rejected(self):
         with self.assertRaises(ValueError):
             target.partition_inputs([], 8)
