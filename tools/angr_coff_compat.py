@@ -12,14 +12,6 @@ COFF_SECTION_HEADER_SIZE = 40
 IMAGE_SCN_CNT_UNINITIALIZED_DATA = 0x80
 
 
-def sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def prepare_angr_coff_blob(source: Path, destination: Path) -> dict:
     """Create a Blob-backed memory image using COFF virtual addresses.
 
