@@ -129,7 +129,7 @@ def rizin(binary,out,timeout):
  dis.mkdir(exist_ok=True)
  for i,fn in enumerate(funcs):
   off=fn["offset"]
-  result=bounded_run([rz,"-A","-q","-c",f"pdfj @ {off:#x}","-c","q",str(binary)])
+  result=bounded_run([rz,"-q","-c",f"af @ {off:#x}","-c",f"pdfj @ {off:#x}","-c","q",str(binary)])
   name=str(fn.get("name") or f"sub_{off:x}")
   safe="".join(c if c.isalnum() or c in "_-." else "_" for c in name)[:80]
   parsed=None
