@@ -229,7 +229,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
     } - processed)
     processed.update(newly_processed)
 
-    if newly_processed:
+    if records or newly_processed:
         state.update({
             "schema": 1,
             "processed_archive_ids": sorted(processed),
