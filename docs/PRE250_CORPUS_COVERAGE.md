@@ -28,8 +28,8 @@ native Win32 PE binaries: they must be analyzed as PE, not silently discarded
 or coerced into a DOS COFF lane.
 
 The migrated workflow now stages all source binaries, preserves raw bytes and
-provenance, normalizes DOS MZ/DJP images to validated COFF, and sends PE/ELF/
-COFF directly to the engines. PR validation runs the full discovered matrix,
+provenance, normalizes DOS MZ/DJP images to validated COFF, and sends DOS COM, PE,
+NE/LE/LX, ELF, Mach-O and COFF directly to the engines. PR validation runs the full discovered matrix,
 not a hard-coded 2.06-only sample. The weekly and manual runs use the same
 discovery path.
 
