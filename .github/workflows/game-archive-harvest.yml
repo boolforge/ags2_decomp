@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Select deterministic daily archive batch
+      - name: Select next unprocessed archive batch
         id: batch
         env:
           REQUESTED_OFFSET: ${{ github.event.inputs.offset }}
