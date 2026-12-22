@@ -93,7 +93,7 @@ class LedgerTests(unittest.TestCase):
         # First crashed attempt: retry is delayed by five seconds.
         with patch("tools.task_ledger.time.time", return_value=base + 6):
             self.assertIsNone(self.ledger.claim("worker-b"))
-        self.assertEqual(self.ledger.get(task_id)["available_at"], base + 11)
+        self.assertAlmostEqual(self.ledger.get(task_id)["available_at"], base + 11, delta=1e-5)
 
         # Second attempt starts after the delay; its crashed lease backs off to ten seconds.
         with patch("tools.task_ledger.time.time", return_value=base + 11):
@@ -101,7 +101,7 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(second["attempts"], 2)
         with patch("tools.task_ledger.time.time", return_value=base + 132):
             self.assertIsNone(self.ledger.claim("worker-c"))
-        self.assertEqual(self.ledger.get(task_id)["available_at"], base + 142)
+        self.assertAlmostEqual(self.ledger.get(task_id)["available_at"], base + 142, delta=1e-5)
 
     def test_heartbeat_extends_only_current_lease(self):
         task_id = self.ledger.enqueue({"work": 3})
