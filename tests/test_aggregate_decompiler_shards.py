@@ -54,7 +54,7 @@ class AggregateDecompilerShardTests(unittest.TestCase):
             "schema": 1,
             "input_count": 1,
             "passed": int(all(value == "ok" for value in statuses.values())),
-            "failed": int(not all(statuses[name] == "ok" for name in statuses.values())),
+            "failed": int(not all(value == "ok" for value in statuses.values())),
             "results": [{"key": inputs["inputs"][0]["key"],
                          "status": "ok" if all(value == "ok" for value in statuses.values())
                          else "failed"}],
