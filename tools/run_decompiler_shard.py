@@ -67,6 +67,14 @@ def partition_inputs(rows, shard_count):
     return buckets
 
 
+def file_sha256(path, chunk_size=1 << 20):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda: stream.read(chunk_size), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=subprocess.run):
     if not rows:
         raise ValueError("empty shard is not valid work")
@@ -90,7 +98,7 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
             continue
         expected_sha256 = row.get("sha256")
         if expected_sha256:
-            actual_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            actual_sha256 = file_sha256(source)
             if actual_sha256 != expected_sha256:
                 results.append({"key": key, "status": "failed",
                                 "reason": "staged input SHA-256 mismatch",
