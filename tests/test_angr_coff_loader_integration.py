@@ -44,8 +44,9 @@ class CleCoffLoaderIntegrationTests(unittest.TestCase):
             self.assertEqual(report["source_section_table_offset"], 48)
             self.assertEqual(report["analysis_section_table_offset"], 20)
             self.assertEqual(source.read_bytes(), original)
-            self.assertEqual(derived.read_bytes()[20:60], original[48:88])
+            self.assertEqual(derived.read_bytes()[20:100], original[48:128])
             self.assertEqual(derived.read_bytes()[raw_pointer:raw_pointer + 4], code)
+            self.assertEqual(report["uninitialized_sections"][0]["section_index"], 1)
 
             # This invokes the installed CLE COFF parser, not a mock. Without
             # the relocation it would decode optional-header bytes as Name.
@@ -53,6 +54,7 @@ class CleCoffLoaderIntegrationTests(unittest.TestCase):
             names = [section.name for section in loader.main_object.sections]
 
             self.assertIn(".text", names)
+            self.assertIn(".bss", names)
             self.assertEqual(report["source_sha256"], hashlib.sha256(original).hexdigest())
             self.assertEqual(report["analysis_sha256"], hashlib.sha256(
                 derived.read_bytes()
