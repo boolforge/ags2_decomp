@@ -85,6 +85,20 @@ class BranchCleanupSafetyTests(unittest.TestCase):
             verify_candidate(api, "boolforge/ags2_decomp", "agent/old",
                              {"expected_sha": "abc123", "mode": "behind_main"}, [], "main")
 
+    def test_behind_main_can_prove_consolidation_branch_without_static_sha(self):
+        api = FakeGitHub(comparison={"ahead_by": 0, "status": "behind"})
+        self.assertEqual(
+            verify_candidate(api, "boolforge/ags2_decomp", "agent/consolidation",
+                             {"mode": "behind_main"}, [], "main"),
+            "abc123",
+        )
+
+    def test_behind_main_without_static_sha_still_rejects_unique_commits(self):
+        api = FakeGitHub(comparison={"ahead_by": 1, "status": "ahead"})
+        with self.assertRaisesRegex(ValueError, "identical to or behind"):
+            verify_candidate(api, "boolforge/ags2_decomp", "agent/consolidation",
+                             {"mode": "behind_main"}, [], "main")
+
     def test_merged_pr_must_target_default_branch(self):
         api = FakeGitHub()
         prs = [{"state": "closed", "merged_at": "2026-12-22T00:00:00Z",
