@@ -184,3 +184,58 @@ jobs:
           else
             test "$ANALYZE" = success
           fi
+
+  promote:
+    if: needs.prepare.outputs.input_count != '0' && needs.analyze.result == 'success' && needs.required.result == 'success'
+    needs: [prepare, analyze, required]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ags-game-batch-${{ github.run_id }}
+          path: work/game-batch
+      - name: Validate hashes and stage durable raw engine binaries
+        id: stage
+        run: |
+          set -euo pipefail
+          python3 tools/promote_game_harvest.py \\
+            --batch-root work/game-batch \\
+            --repo-root "$GITHUB_WORKSPACE" \\
+            --run-id "$GITHUB_RUN_ID"
+          if [[ -n "$(git status --porcelain -- recovered research/harvest_batches)" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Create durable corpus PR and start exact-branch checks
+        if: steps.stage.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git config user.name "ags-archive-harvester"
+          git config user.email "ags-archive-harvester@users.noreply.github.com"
+          branch="agent/recovered-batch-${GITHUB_RUN_ID}"
+          git switch -c "$branch"
+          git add -f recovered research/harvest_batches
+          git diff --cached --check
+          git commit -m "corpus: preserve verified AGS binaries from archive batch ${GITHUB_RUN_ID}"
+          gh auth setup-git
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \\
+            --title "Preserve verified AGS binaries from archive batch ${GITHUB_RUN_ID}" \\
+            --body "This PR contains only raw AGS engine binaries whose embedded ACI build is strictly earlier than 2.50, whose original SHA-256 was rechecked, and whose format-appropriate Ghidra/Rizin/angr analysis completed successfully in the originating archive-harvest run. Each binary is stored under recovered/<build>/ and linked to its public archive ID/path/member in research/harvest_batches/${GITHUB_RUN_ID}.json. No archive payload is executed."
+          # GITHUB_TOKEN-created PRs do not automatically trigger pull_request workflows.
+          # Dispatch the same required checks explicitly on the exact new branch head.
+          gh api --silent --method POST "repos/$REPOSITORY/actions/workflows/repo-ci.yml/dispatches" -f ref="$branch"
+          gh api --silent --method POST "repos/$REPOSITORY/actions/workflows/independent-security-review.yml/dispatches" -f ref="$branch"
