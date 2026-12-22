@@ -104,7 +104,7 @@ jobs:
       - id: matrix
         name: Build matrix from unique recovered pre-2.50 binary inputs
         run: |
-          if [[ "\${{ steps.batch.outputs.skip }}" == "true" ]]; then
+          if [[ "${{ steps.batch.outputs.skip }}" == "true" ]]; then
             echo 'shards=[]' >> "$GITHUB_OUTPUT"
             echo 'input_count=0' >> "$GITHUB_OUTPUT"
             echo 'archive_count=0' >> "$GITHUB_OUTPUT"
@@ -220,7 +220,7 @@ jobs:
     needs: [prepare, analyze]
     runs-on: ubuntu-latest
     steps:
-      - name: Fail closed on preparation or analysis infrastructure errors
+      - name: Require archive preparation and preserve partial-analysis failures as evidence
         env:
           PREPARE: ${{ needs.prepare.result }}
           ANALYZE: ${{ needs.analyze.result }}
@@ -230,12 +230,12 @@ jobs:
           test "$PREPARE" = success
           if [[ "$INPUT_COUNT" == "0" ]]; then
             test "$ANALYZE" = skipped
-          else
-            test "$ANALYZE" = success
+          elif [[ "$ANALYZE" != "success" ]]; then
+            echo "::warning::Decompiler infrastructure failed; raw verified binaries will still be catalogued with missing analysis evidence."
           fi
 
   promote:
-    if: always() && needs.prepare.outputs.archive_count != '0' && (needs.analyze.result == 'success' || needs.analyze.result == 'skipped') && needs.required.result == 'success'
+    if: always() && needs.prepare.outputs.archive_count != '0' && needs.required.result == 'success'
     needs: [prepare, analyze, required]
     runs-on: ubuntu-latest
     timeout-minutes: 15
