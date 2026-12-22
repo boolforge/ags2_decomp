@@ -44,6 +44,11 @@ class ProviderSchedulerTests(unittest.TestCase):
         self.assertTrue(rows["free"]["token_usage_reported"])
         self.assertFalse(rows["local"]["token_usage_reported"])
         self.assertEqual(rows["local"]["failures"], 1)
+        ledger.record("responses", 0.1, {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15}, "draft_generated")
+        responses = ledger.snapshot()["responses"]
+        self.assertEqual(responses["prompt_tokens"], 10)
+        self.assertEqual(responses["completion_tokens"], 5)
+        self.assertEqual(responses["total_tokens"], 15)
 
 
 if __name__ == "__main__":
