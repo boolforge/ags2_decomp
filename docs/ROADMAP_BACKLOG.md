@@ -194,3 +194,51 @@ This is a point-in-time observation, not a permanent status:
 3. Separate infrastructure/tool failures from corpus-invalid outcomes. A malformed input should be classified, not silently counted as successful decompilation.
 4. Re-run only after a concrete fix or classification change, and verify on the new exact head SHA.
 5. Confirm the #26 dependency pin is actually installed as `pycparser==2.22` in CI; the earlier #37/#38 runs installed `pycparser==3.12`, so they do not validate that fix.
+
+
+## CI root-cause update — 2026-12-22
+
+Artifact-level inspection of run `51040075697` (PR #37, head
+`4026c120dbf2a233558edcc7bbe0abf5469ebbe1`) and run `51040336943` (PR #38,
+head `6fbbf79584591b912b2f330eb156f1d2df0894c1`) exposed a concrete shared
+failure in the decompiler harness:
+
+- `tools/agentic_decompile.py` launched the generated angr runner with
+  `sys.executable`. The outer orchestration process uses the system Python;
+  installing angr, bitstring and pycparser into `$RUNNER_TEMP/angr-venv` and
+  appending that directory to `GITHUB_PATH` does not change the already-running
+  interpreter's `sys.executable`.
+- The preserved per-input manifests show the actual import failure:
+  `AttributeError: module 'bitstring' has no attribute 'ConstBitStream'`.
+  This is therefore an interpreter-selection defect, not evidence that the
+  pinned venv packages themselves are incompatible.
+- Affected shard summary entries consistently show angr
+  `unsupported_or_failed`; Rizin is `ok`. Ghidra generally completes, but one
+  inspected PE input (`2.22.171`, SHA-256
+  `a640fb8775f1...`) failed the strict export contract because one of 1,797
+  functions (`FUN_00479922`, entry `00479922`) had empty pseudocode. This
+  second issue remains unresolved; it must not be hidden by weakening the
+  completeness gate.
+
+A targeted fix was committed to PR #26:
+- `01dc0ad3b9da968f6b67c2d82fef8a83f6e5e439`: use explicit
+  `AGS2_ANGR_PYTHON` for the child process, falling back to
+  `sys.executable` only outside the configured workflow.
+- `cc03cfda9604cf17d5581c35e9eddaf38d3f1f64`: test that the configured
+  interpreter is actually used.
+- `999082b4d048ae2afa71dc4c8362e4b9471e4612`: pass the venv interpreter
+  explicitly from the workflow and remove the ineffective PATH-only handoff.
+
+**Validation status:** the older PR #37/#38 runs predate this correction and
+cannot validate it. No workflow run for the corrected head was visible at the
+last check; the prior PR #26 matrix was still running against the preceding
+head. The correction is committed but not yet CI-proven. Next acceptance step:
+observe a fresh run on the corrected SHA and inspect at least one shard artifact
+for angr `status=ok`, nonzero function output, and exact input-hash integrity;
+then separately investigate the Ghidra outlier.
+
+Measured performance observations from the failed shards: each shard processed
+3–4 inputs in roughly 16–27 minutes, with all entries marked failed because
+required engine statuses were not all `ok`. This is a useful baseline, not a
+throughput success. Optimizations must be measured against the same input set
+and preserve engine/evidence acceptance.
