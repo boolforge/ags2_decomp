@@ -22,7 +22,7 @@ class GameArchiveHarvestTests(unittest.TestCase):
 
     def test_only_ags_versions_strictly_before_2_50_are_pre250(self):
         self.assertEqual(pre250_version(b"ACI version 2.00.028"), "2.00.028")
-        self.assertIsNone(pre250_version(b"ACI version 2.14.118"))
+        self.assertIsNone(pre250_version(b"ACI version 2.50.395"))
         self.assertIsNone(pre250_version(b"ACI version 2.51.440"))
         self.assertIsNone(pre250_version(b"ACI version 3.00.1000"))
         self.assertIsNone(pre250_version(b"no AGS version string"))
