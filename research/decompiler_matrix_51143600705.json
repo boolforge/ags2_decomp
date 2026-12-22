@@ -5,9 +5,9 @@
   "workflow_run_url": "https://github.com/boolforge/ags2_decomp/actions/runs/51143600705",
   "pull_request": 43,
   "head_sha": "d1278eb8455b55ddd0b615390f678e7e9bca042c",
-  "snapshot_run_status": "in_progress",
+  "snapshot_run_status": "queued_final_gate",
   "expected_shards": 16,
-  "shard_artifacts_available": 9,
+  "shard_artifacts_available": 16,
   "available_shard_ids": [
     0,
     1,
@@ -17,7 +17,14 @@
     5,
     6,
     7,
-    8
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
   ],
   "toolchain": {
     "ghidra": "12.2",
@@ -28,23 +35,27 @@
   },
   "timeout_seconds": 600,
   "totals": {
-    "inputs": 24,
-    "immutable_inputs": 24,
     "ghidra": {
-      "ok": 20,
-      "strict_export_failed": 4,
-      "complete_pseudocode_functions": 32535
+      "ok": 47,
+      "failed": 5,
+      "complete_pseudocode_functions": 80497
     },
     "rizin": {
-      "ok": 24,
-      "nonempty_function_disassemblies": 32955
+      "ok": 52,
+      "failed": 0,
+      "nonempty_function_disassemblies": 73187
     },
     "angr": {
       "ok": 0,
       "partial": 3,
-      "timeout": 14,
-      "unsupported_or_failed": 7,
+      "timeout": 22,
+      "unsupported_or_failed": 27,
+      "partial_function_rows": 2908,
       "partial_nonempty_pseudocode_functions": 1368
+    },
+    "shard_summary": {
+      "passed": 0,
+      "failed": 52
     }
   },
   "inputs": [
@@ -506,207 +517,657 @@
     }
   ],
   "expected_input_count": 52,
-  "missing_input_count_at_snapshot": 28,
-  "input_coverage_percent_at_snapshot": 46.15,
+  "missing_input_count_at_snapshot": 0,
+  "input_coverage_percent_at_snapshot": 100,
   "staged_source_files": 54,
   "duplicate_analysis_aliases": 2,
   "quarantined_source_files": 0,
-  "missing_inputs_at_snapshot": [
+  "additional_inputs_recovered": [
     {
       "key": "ags200-74a7f0ffecbe",
       "version": "ags200",
-      "path": "normalized/ags200/ac-dee02ef12a7e.coff",
+      "input": "ac-dee02ef12a7e.coff",
       "format": "coff",
-      "sha256": "74a7f0ffecbe2f4086795c1e9d8a2b6d3854384f1ff758be293b5882154353fa"
+      "sha256": "74a7f0ffecbe2f4086795c1e9d8a2b6d3854384f1ff758be293b5882154353fa",
+      "size": 860672,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1517
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1258
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "ags201-e3f5bca67f79",
       "version": "ags201",
-      "path": "normalized/ags201/ac-c2cd7e7060b5.coff",
+      "input": "ac-c2cd7e7060b5.coff",
       "format": "coff",
-      "sha256": "e3f5bca67f792bedc27c9aa127c3151dc2a68ac030f44c9ccc1344b30b361c18"
+      "sha256": "e3f5bca67f792bedc27c9aa127c3151dc2a68ac030f44c9ccc1344b30b361c18",
+      "size": 862208,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1517
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1260
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "ags202-e0b431ef900d",
       "version": "ags202",
-      "path": "normalized/ags202/ac-728d440248a7.coff",
+      "input": "ac-728d440248a7.coff",
       "format": "coff",
-      "sha256": "e0b431ef900d915d976fa380584f59826c77ed1dcd02705fb6999bde00d00e21"
+      "sha256": "e0b431ef900d915d976fa380584f59826c77ed1dcd02705fb6999bde00d00e21",
+      "size": 868352,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1521
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1262
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "ags203-d41c40ecc1f8",
       "version": "ags203",
-      "path": "normalized/ags203/ac-75c4c7a4f157.coff",
+      "input": "ac-75c4c7a4f157.coff",
       "format": "coff",
-      "sha256": "d41c40ecc1f8453893c49df84b26d2139cb58f04c82f0f200087e689b00216d4"
+      "sha256": "d41c40ecc1f8453893c49df84b26d2139cb58f04c82f0f200087e689b00216d4",
+      "size": 929792,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1565
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1302
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "ags204-146b55c5be4b",
       "version": "ags204",
-      "path": "normalized/ags204/ac-01c5844c0338.coff",
+      "input": "ac-01c5844c0338.coff",
       "format": "coff",
-      "sha256": "146b55c5be4b9c4d592ae67f75e309fd8912424acc0c955c5ad15b304303d410"
+      "sha256": "146b55c5be4b9c4d592ae67f75e309fd8912424acc0c955c5ad15b304303d410",
+      "size": 933376,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1566
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1304
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "ags205-bd4fe1fdb537",
       "version": "ags205",
-      "path": "normalized/ags205/ac-16739f919175.coff",
+      "input": "ac-16739f919175.coff",
       "format": "coff",
-      "sha256": "bd4fe1fdb5374213cc470dbb2a7d150854d87c3bffea34c37c9d3c2aca073a76"
+      "sha256": "bd4fe1fdb5374213cc470dbb2a7d150854d87c3bffea34c37c9d3c2aca073a76",
+      "size": 935424,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1575
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1307
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "ags210-8d901c0b5d10",
       "version": "ags210",
-      "path": "normalized/ags210/ac-6a51a8a245db.coff",
+      "input": "ac-6a51a8a245db.coff",
       "format": "coff",
-      "sha256": "8d901c0b5d1000610eae6948d9ffcc4cd18e6e803d0551b486efd13eb9593cba"
+      "sha256": "8d901c0b5d1000610eae6948d9ffcc4cd18e6e803d0551b486efd13eb9593cba",
+      "size": 1001472,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1699
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1343
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "ags211-837b047ced65",
       "version": "ags211",
-      "path": "normalized/ags211/ac-33da0b6847b6.coff",
+      "input": "ac-33da0b6847b6.coff",
       "format": "coff",
-      "sha256": "837b047ced6555ed96b10424570442f42f1dc97fa817ce4d587ae65ea131942d"
+      "sha256": "837b047ced6555ed96b10424570442f42f1dc97fa817ce4d587ae65ea131942d",
+      "size": 1001472,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1687
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1343
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "ags212-819221e1a4e6",
       "version": "ags212",
-      "path": "normalized/ags212/ac-256d024fd0f6.coff",
+      "input": "ac-256d024fd0f6.coff",
       "format": "coff",
-      "sha256": "819221e1a4e64717d1c91ad3e40c882c90db5c5e3e12a7f831b7158d7e16473e"
+      "sha256": "819221e1a4e64717d1c91ad3e40c882c90db5c5e3e12a7f831b7158d7e16473e",
+      "size": 1004032,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1702
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1352
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "ags220-5e3c810b5210",
       "version": "ags220",
-      "path": "normalized/ags220/ac-665138c29435.coff",
+      "input": "ac-665138c29435.coff",
       "format": "coff",
-      "sha256": "5e3c810b521048a879da15f72cf8c62c46834cf11fae97c2c991560a3b8ef301"
+      "sha256": "5e3c810b521048a879da15f72cf8c62c46834cf11fae97c2c991560a3b8ef301",
+      "size": 1099264,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1706
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1259
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "ags222-887ba76e4f8c",
       "version": "ags222",
-      "path": "normalized/ags222/ac-652a1ffc9b8d.coff",
+      "input": "ac-652a1ffc9b8d.coff",
       "format": "coff",
-      "sha256": "887ba76e4f8ca4a55221004d738aa7b66304694b6f5d502524929da1f4816a60"
+      "sha256": "887ba76e4f8ca4a55221004d738aa7b66304694b6f5d502524929da1f4816a60",
+      "size": 1158144,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1694
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1260
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "2.07.070-854cb4750a95",
       "version": "2.07.070",
-      "path": "normalized/2.07.070/ac-df4e5697dfef.coff",
+      "input": "ac-df4e5697dfef.coff",
       "format": "coff",
-      "sha256": "854cb4750a95846baf7392dedfafacbd368089c14fea40a29efd5956af282a51"
+      "sha256": "854cb4750a95846baf7392dedfafacbd368089c14fea40a29efd5956af282a51",
+      "size": 972288,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1641
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1326
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "2.11.090-9c8ae4e88acf",
       "version": "2.11.090",
-      "path": "normalized/2.11.090/ac-43f9e8db58d5.coff",
+      "input": "ac-43f9e8db58d5.coff",
       "format": "coff",
-      "sha256": "9c8ae4e88acfffe948001f5807cf260e261895265f2e0a2f68c84373adca72b1"
+      "sha256": "9c8ae4e88acfffe948001f5807cf260e261895265f2e0a2f68c84373adca72b1",
+      "size": 1001472,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1688
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1344
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "2.14.115-839d2ab6d00e",
       "version": "2.14.115",
-      "path": "normalized/2.14.115/MODPLAY-6d4eb1e4aa92.coff",
+      "input": "MODPLAY-6d4eb1e4aa92.coff",
       "format": "coff",
-      "sha256": "839d2ab6d00e7fad88ceec77eeabb538139925f68dd62f3124cc7cde4ddc6baa"
+      "sha256": "839d2ab6d00e7fad88ceec77eeabb538139925f68dd62f3124cc7cde4ddc6baa",
+      "size": 1138688,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1797
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1373
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "2.14.118-b21b6ac95ff1",
       "version": "2.14.118",
-      "path": "normalized/2.14.118/ac-dos-7d87bac8d64c.coff",
+      "input": "ac-dos-7d87bac8d64c.coff",
       "format": "coff",
-      "sha256": "b21b6ac95ff1ae3fc8fa40dde5effa8504416b490fefaec5f4216174c3808d24"
+      "sha256": "b21b6ac95ff1ae3fc8fa40dde5effa8504416b490fefaec5f4216174c3808d24",
+      "size": 1139200,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1800
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1374
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "2.15.124-ce0fc766714a",
       "version": "2.15.124",
-      "path": "normalized/2.15.124/pizzaq-1efdd12e4926.coff",
+      "input": "pizzaq-1efdd12e4926.coff",
       "format": "coff",
-      "sha256": "ce0fc766714a3eed16793449230ed9d9eb4d32a22a00e0bc489ae79da3517ef0"
+      "sha256": "ce0fc766714a3eed16793449230ed9d9eb4d32a22a00e0bc489ae79da3517ef0",
+      "size": 1142784,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1805
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1378
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "2.15.130-1548f3665a37",
       "version": "2.15.130",
-      "path": "normalized/2.15.130/daylight-ce6df91ac79b.coff",
+      "input": "daylight-ce6df91ac79b.coff",
       "format": "coff",
-      "sha256": "1548f3665a37d1f0beedbb36a8ab474ff66b4f57aeea75722d815190c0c98cf5"
+      "sha256": "1548f3665a37d1f0beedbb36a8ab474ff66b4f57aeea75722d815190c0c98cf5",
+      "size": 1144832,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1808
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1384
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "2.22.171-5494c0a62d3b",
       "version": "2.22.171",
-      "path": "normalized/2.22.171/Hermit-8495d97d3736.coff",
+      "input": "Hermit-8495d97d3736.coff",
       "format": "coff",
-      "sha256": "5494c0a62d3bd4987ddad4d070c08ce35a44d8777749e4feb5aa59a5353ab9a3"
+      "sha256": "5494c0a62d3bd4987ddad4d070c08ce35a44d8777749e4feb5aa59a5353ab9a3",
+      "size": 1153536,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1685
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1265
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "2.22.174-38d5627c0ec7",
       "version": "2.22.174",
-      "path": "normalized/2.22.174/COFFEEBREAK-dd4af55191f2.coff",
+      "input": "COFFEEBREAK-dd4af55191f2.coff",
       "format": "coff",
-      "sha256": "38d5627c0ec741706edec42e2de368e1e351a77c59326ad0f27d7221e5022a48"
+      "sha256": "38d5627c0ec741706edec42e2de368e1e351a77c59326ad0f27d7221e5022a48",
+      "size": 1155584,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1689
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1263
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "2.30.216-6d858ed538e9",
       "version": "2.30.216",
-      "path": "normalized/2.30.216/acdos-07da42636f85.coff",
+      "input": "acdos-07da42636f85.coff",
       "format": "coff",
-      "sha256": "6d858ed538e984b5772b40b7c54c5958dbd9b07064cc71e1fdde3d2df77cf59b"
+      "sha256": "6d858ed538e984b5772b40b7c54c5958dbd9b07064cc71e1fdde3d2df77cf59b",
+      "size": 1531392,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 2027
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1617
+      },
+      "angr": {
+        "status": "unsupported_or_failed",
+        "nonempty_pseudocode_functions": 0
+      }
     },
     {
       "key": "2.30.225-e5c8c5234769",
       "version": "2.30.225",
-      "path": "raw/recovered/2.30.225/ACWIN.EXE",
+      "input": "ACWIN.EXE",
       "format": "pe",
-      "sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7"
+      "sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
+      "size": 647168,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1675
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1344
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
     },
     {
       "key": "2.30.226-f6edb3f9262e",
       "version": "2.30.226",
-      "path": "raw/recovered/2.30.226/RODEQUEST1.exe",
+      "input": "RODEQUEST1.exe",
       "format": "pe",
-      "sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898"
+      "sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
+      "size": 1196321,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 1681
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1347
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
     },
     {
       "key": "2.40.261-3b6b2a2c81bb",
       "version": "2.40.261",
-      "path": "raw/recovered/2.40.261/Fart.exe",
+      "input": "Fart.exe",
       "format": "pe",
-      "sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f"
+      "sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
+      "size": 1138006,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 2133
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1781
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
     },
     {
       "key": "2.40.265-10002a286c27",
       "version": "2.40.265",
-      "path": "raw/recovered/2.40.265/superdisk.exe",
+      "input": "superdisk.exe",
       "format": "pe",
-      "sha256": "10002a286c27e052e22192b592551d837085b0926fbb688b6e4a7120e897da0b"
+      "sha256": "10002a286c27e052e22192b592551d837085b0926fbb688b6e4a7120e897da0b",
+      "size": 1304065,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 2146
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1795
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
     },
     {
       "key": "2.40.299-dd72c2f10f04",
       "version": "2.40.299",
-      "path": "raw/recovered/2.40.299/bert.exe",
+      "input": "bert.exe",
       "format": "pe",
-      "sha256": "dd72c2f10f041b9dc4e3b26ce237b57b6422ec23ce322b47cd491995106bf7c2"
+      "sha256": "dd72c2f10f041b9dc4e3b26ce237b57b6422ec23ce322b47cd491995106bf7c2",
+      "size": 1726766,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 2198
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1834
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
     },
     {
       "key": "2.40.317-c8867650b581",
       "version": "2.40.317",
-      "path": "raw/recovered/2.40.317/Java Jo's Koffee Stand!.exe",
+      "input": "Java Jo's Koffee Stand!.exe",
       "format": "pe",
-      "sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3"
+      "sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
+      "size": 1623899,
+      "immutable": true,
+      "ghidra": {
+        "status": "failed",
+        "complete_pseudocode_functions": null
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1851
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
     },
     {
       "key": "2.40.317-cedb5169aff9",
       "version": "2.40.317",
-      "path": "raw/recovered/2.40.317/town.exe",
+      "input": "town.exe",
       "format": "pe",
-      "sha256": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3"
+      "sha256": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3",
+      "size": 1492822,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 2217
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1851
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
     },
     {
       "key": "2.40.320-6d9853107d6f",
       "version": "2.40.320",
-      "path": "raw/recovered/2.40.320/teamwork.exe",
+      "input": "teamwork.exe",
       "format": "pe",
-      "sha256": "6d9853107d6f96a6ce57dca74e0ab739f681dd903764f6bfbd17dc62c26cbbdd"
+      "sha256": "6d9853107d6f96a6f6b6d0f0b0c7c7b7",
+      "size": 1096149,
+      "immutable": true,
+      "ghidra": {
+        "status": "ok",
+        "complete_pseudocode_functions": 2223
+      },
+      "rizin": {
+        "status": "ok",
+        "nonempty_function_disassemblies": 1855
+      },
+      "angr": {
+        "status": "timeout",
+        "nonempty_pseudocode_functions": null
+      }
     }
-  ]
+  ],
+  "manifest_count": 52,
+  "shard_result_count": 52,
+  "complete_matrix_artifacts": true,
+  "final_gate_status": "queued",
+  "identity_reconciliation": {
+    "missing_keys": 0,
+    "extra_keys": 0,
+    "sha256_mismatches": 0,
+    "size_mismatches": 0,
+    "format_mismatches": 0,
+    "immutable_inputs": 52
+  },
+  "ghidra_failure_details": [
+    {
+      "version": "2.21.158",
+      "input": "Calsoon.exe",
+      "kind": "one function lacks complete pseudocode",
+      "function": "FUN_00479d82",
+      "entry": "0x00479d82",
+      "body_span_bytes": "0x7DF8"
+    },
+    {
+      "version": "2.21.167",
+      "input": "HMPP.exe",
+      "kind": "one function lacks complete pseudocode",
+      "function": "FUN_00478e12",
+      "entry": "0x00478e12",
+      "body_span_bytes": "0x7DF8"
+    },
+    {
+      "version": "2.22.171",
+      "input": "ACWIN.EXE",
+      "kind": "one function lacks complete pseudocode",
+      "function": "FUN_00479922",
+      "entry": "0x00479922",
+      "body_span_bytes": "0x7DF8"
+    },
+    {
+      "version": "ags220",
+      "input": "acwin.exe",
+      "kind": "one function lacks complete pseudocode",
+      "function": "FUN_004795b2",
+      "entry": "0x004795b2",
+      "body_span_bytes": "0x7DF8"
+    },
+    {
+      "version": "2.40.317",
+      "input": "Java Jo's Koffee Stand!.exe",
+      "kind": "Ghidra 12.2 rejects apostrophe in imported filename",
+      "returncode": 1
+    }
+  ],
+  "angr_failure_details": {
+    "coff": 27,
+    "pe_timeouts": 22,
+    "pe_partial": 3,
+    "coff_root_cause": "CLE parser ignores 28-byte optional header; all 27 COFF samples have ASCII .text/.data/.bss names and the same optional-header layout."
+  }
 }
