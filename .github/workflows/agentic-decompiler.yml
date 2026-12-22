@@ -208,11 +208,50 @@ jobs:
     needs: [prepare, analyze]
     runs-on: ubuntu-latest
     steps:
-      - name: Fail closed if input preparation or any engine matrix job failed
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Retrieve staged input manifest for reconciliation
+        if: always() && needs.prepare.result == 'success'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ags-coff-inputs-${{ github.run_id }}
+          path: work/decompiler-inputs
+      - name: Retrieve every available shard result
+        if: always() && needs.analyze.result != 'skipped'
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: ags-decompiler-shard-*-${{ github.run_id }}
+          path: work/decompiler-shards
+          merge-multiple: false
+      - id: aggregate
+        name: Reconcile every expected input against exactly one immutable engine manifest
+        if: always() && needs.prepare.result == 'success'
+        run: |
+          set -euo pipefail
+          python3 tools/aggregate_decompiler_shards.py \\
+            --inputs work/decompiler-inputs/inputs.json \\
+            --results work/decompiler-shards \\
+            --output-json work/decompiler-report/matrix.json \\
+            --output-markdown work/decompiler-report/matrix.md
+      - name: Publish exact per-input engine matrix and failure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-decompiler-matrix-${{ github.run_id }}
+          path: work/decompiler-report/
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 9
+      - name: Fail closed if preparation, any shard, or evidence reconciliation failed
+        if: always()
         env:
           PREPARE: ${{ needs.prepare.result }}
           ANALYZE: ${{ needs.analyze.result }}
+          AGGREGATE: ${{ steps.aggregate.outcome }}
         run: |
           set -euo pipefail
           test "$PREPARE" = success
           test "$ANALYZE" = success
+          test "$AGGREGATE" = success
