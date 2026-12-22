@@ -11,6 +11,7 @@ the decompiler worker.
 
 - Events are canonical JSON objects with a per-task contiguous sequence.
 - Each event includes the preceding event hash and its own SHA-256 digest.
+- SQLite triggers reject ordinary UPDATE and DELETE statements against journal rows.
 - `BEGIN IMMEDIATE` serializes concurrent writers sharing the SQLite database.
 - Append verifies the existing chain first and refuses to extend a corrupt log.
 - Verification is read-only and reports sequence gaps, predecessor mismatches,
