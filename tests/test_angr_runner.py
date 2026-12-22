@@ -51,8 +51,6 @@ class Function:
 class Project:
     def __init__(self, binary, auto_load_libs=False, main_opts=None):
         self.main_opts = main_opts or {}
-        if os.environ.get("ANGR_FAIL_COFF_LOADER") == "1":
-            raise UnicodeDecodeError("ascii", b"\\xf8", 0, 1, "ordinal not in range(128)")
         self.arch = SimpleNamespace(name="X86", bits=32)
         self.entry = 1
         self.loader = SimpleNamespace(main_object="fake")
