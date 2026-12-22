@@ -53,7 +53,7 @@ discovery path.
 9. angr partial output is not success. Empty or failed per-function
    pseudocode is recorded and fails the engine lane.
 10. The original input SHA-256 is checked again after analysis.
-11. Every matrix input must pass every engine contract applicable to its format.
+11. Every strict matrix input must pass every engine contract applicable to its format.
     Legacy NE/LE/LX/plain-MZ inputs require Ghidra; Rizin and angr are recorded
     as not applicable. PE/COFF/ELF inputs require all three engines.
 
@@ -108,6 +108,26 @@ A build directory is not a binary. A symbol report is not a binary. A
 successful inventory is not a decompilation. Each stage has its own coverage
 state and evidence.
 
+## Archive recovery and candidate discovery
+
+The archive harvester treats file extensions as hints, not proof of executable
+identity. ZIP members are screened by suffix, executable mode, and native
+format magic; Inno Setup and 7-Zip extraction trees are scanned by the same
+content-aware rule so renamed and extensionless payloads are not silently
+missed. Candidate files are then checked for an embedded ACI version string,
+and only versions strictly below 2.50 enter the pre-2.50 manifest.
+
+Extraction is bounded by archive member count, aggregate uncompressed size,
+per-member size, and extracted-tree file count. Path traversal and symbolic
+links are rejected. Raw candidates are copied with SHA-256 and archive/member
+provenance; normalization produces a separate analysis input and never
+overwrites the original bytes.
+
+A candidate discovered by native magic is not automatically an AGS version.
+The embedded build string, format validation, and exact hash are required
+before it is counted as a recovered pre-2.50 input. Discovery, staging,
+decompilation, and bit-match acceptance remain separate states.
+
 ## Source-port coverage
 
 The scanner records each platform-specific source root under each engine
@@ -145,3 +165,18 @@ It is **accepted** only after the independent instruction/bit-matching or
 explicitly defined semantic-equivalence oracle passes.
 
 These states must never be collapsed into one green check.
+
+
+## Game archive corpus
+
+The committed public Drive snapshot inventories 3,867 unique archive/installer
+candidates (57,590,157,399 declared bytes, approximately 57.59 GB), excluding
+the engine subtree. The TSV preserves paths, byte sizes, Drive IDs and formats.
+A separate bounded workflow processes 50 archives every two hours, skips
+previously completed archive IDs, extracts executable/object members with
+traversal and expansion limits, identifies embedded pre-2.50 ACI build strings,
+and feeds verified raw DOS MZ/COM, normalized COFF, and native PE/NE/LE/LX/ELF/
+Mach-O inputs into the format-aware decompiler lane. Per-engine failures are
+retained as evidence and do not discard a hash-verified pre-2.50 candidate.
+This corpus is catalogued, not yet fully harvested; coverage is only claimed
+for completed batches with retained evidence.
