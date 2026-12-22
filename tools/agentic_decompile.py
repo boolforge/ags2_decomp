@@ -179,9 +179,9 @@ def angr(binary,out,timeout):
   data=json.loads((d/"analysis.json").read_text(encoding="utf-8")); rows=data.pop("functions",[])
   edges=data.pop("cfg_edges",[])
   with (d/"cfg_edges.jsonl").open("w",encoding="utf-8") as f:
-   for edge in edges: f.write(json.dumps(edge,sort_keys=True)+"\\n")
+   for edge in edges: f.write(json.dumps(edge,sort_keys=True)+"\n")
   with (d/"functions.jsonl").open("w",encoding="utf-8") as f:
-   for row in rows: f.write(json.dumps(row,sort_keys=True)+"\\n")
+   for row in rows: f.write(json.dumps(row,sort_keys=True)+"\n")
   data["function_count"]=len(rows)
   data["pseudocode_nonempty"]=sum(bool(x.get("pseudocode","").strip()) for x in rows)
   data["pseudocode_failed_or_empty"]=len(rows)-data["pseudocode_nonempty"]
