@@ -49,6 +49,27 @@ class PrepareNativeInputsTests(unittest.TestCase):
             "--upx", "upx",
         ])
 
+    def test_source_files_excludes_250_plus_and_non_v2_inputs(self):
+        for version_dir in ("ags249", "ags250", "ags251", "ags300"):
+            path = self.root / version_dir / "orig" / "ac.exe"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"MZ")
+        for build in ("2.49.999", "2.50.390", "2.51.440", "3.00.000"):
+            path = self.root / "recovered" / build / "ac.exe"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"MZ")
+
+        found = {path.relative_to(self.root).as_posix()
+                 for path in target.source_files(self.root)}
+        self.assertIn("ags249/orig/ac.exe", found)
+        self.assertIn("recovered/2.49.999/ac.exe", found)
+        for excluded in (
+            "ags250/orig/ac.exe", "ags251/orig/ac.exe", "ags300/orig/ac.exe",
+            "recovered/2.50.390/ac.exe", "recovered/2.51.440/ac.exe",
+            "recovered/3.00.000/ac.exe",
+        ):
+            self.assertNotIn(excluded, found)
+
     def test_native_pe_dos_and_original_coff_all_enter_matrix(self):
         self.assertEqual(self.run_prepare(), 0)
         data = json.loads((self.output / "inputs.json").read_text())
