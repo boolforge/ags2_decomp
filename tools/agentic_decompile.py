@@ -57,11 +57,21 @@ def validate_ghidra_exports(directory):
     key,value=line.split("=",1)
     summary[key]=value
   if not functions: raise ValueError("Ghidra exported zero functions")
-  if not listing: raise ValueError("Ghidra exported zero instruction rows")
+  entries=[row.get("entry") for row in functions]
+  if any(not isinstance(value,str) or not value for value in entries) or len(entries)!=len(set(entries)):
+   raise ValueError("Ghidra function entries are missing or duplicated")
   incomplete=[row for row in functions if not row.get("name") or not row.get("entry")
               or row.get("decompile_completed") is not True
               or not str(row.get("pseudocode") or "").strip()]
   if incomplete: raise ValueError(f"{len(incomplete)}/{len(functions)} functions lack complete pseudocode")
+  addresses=[row.get("address") for row in listing]
+  if not listing or any(not row.get("bytes") or not row.get("mnemonic") for row in listing):
+   raise ValueError("Ghidra instruction listing is empty or incomplete")
+  if len(addresses)!=len(set(addresses)):
+   raise ValueError("Ghidra instruction addresses are duplicated")
+  for row in xrefs:
+   if not row.get("from") or not row.get("to") or not row.get("type"):
+    raise ValueError("Ghidra xref record lacks source, destination or type")
   if int(summary.get("functions","-1")) != len(functions):
    raise ValueError("summary function count disagrees with functions.jsonl")
   if int(summary.get("pseudocode_nonempty","-1")) != len(functions):
