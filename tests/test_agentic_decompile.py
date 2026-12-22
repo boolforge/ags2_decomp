@@ -254,7 +254,7 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             source, derived = root / "source.obj", root / "angr.obj"
-            self.make_coff(source, b".te\\xffxt\\x00\\x00")
+            self.make_coff(source, b".te" + bytes([255]) + b"xt" + bytes(2))
             original = source.read_bytes()
             report = angr_coff_compat.prepare_angr_coff(source, derived)
             self.assertEqual(source.read_bytes(), original)
@@ -271,7 +271,7 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             source, derived = root / "source.obj", root / "angr.obj"
-            self.make_coff(source, b".text\\x00\\x00\\x00")
+            self.make_coff(source, b".text" + bytes(3))
             report = angr_coff_compat.prepare_angr_coff(source, derived)
             self.assertEqual(report["modified_section_count"], 0)
             self.assertEqual(source.read_bytes(), derived.read_bytes())
@@ -280,7 +280,7 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             source = root / "input.obj"
-            self.make_coff(source, b".te\\xffxt\\x00\\x00")
+            self.make_coff(source, b".te" + bytes([255]) + b"xt" + bytes(2))
             original = source.read_bytes()
 
             def fake_run(argv, timeout):
