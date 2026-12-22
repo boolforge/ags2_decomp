@@ -164,46 +164,26 @@ def rizin(binary,out,timeout):
 
 def angr(binary,out,timeout):
  d=out/"angr"; d.mkdir(parents=True,exist_ok=True)
- code=r'''
-import json,sys,traceback
-binary,output=sys.argv[1:3]; result={"status":"started","functions":[],"errors":[]}
-try:
- import angr
- p=angr.Project(binary,auto_load_libs=False)
- cfg=p.analyses.CFGFast(normalize=True,data_references=True)
- result["loader"]={"arch":p.arch.name,"bits":p.arch.bits,"entry":int(p.entry),
-                   "main_object":str(p.loader.main_object)}
- result["cfg_edges"]=[{"src":int(src.addr),"dst":int(dst.addr),
-                       "jumpkind":str(getattr(src,"jumpkind","unknown"))}
-                      for src,dst in cfg.graph.edges()]
- for f in sorted(p.kb.functions.values(),key=lambda x:x.addr):
-  row={"address":int(f.addr),"name":f.name,"size":int(f.size or 0),"blocks":len(list(f.blocks))}
-  try:
-   dec=p.analyses.Decompiler(f,cfg=cfg.model,fail_fast=False)
-   row["pseudocode"]=dec.codegen.text if dec.codegen else ""
-   row["decompiler_errors"]=[str(x) for x in (dec.errors or [])]
-  except Exception as e: row["pseudocode"]=""; row["decompiler_errors"]=[repr(e)]
-  result["functions"].append(row)
- result["status"]="ok"
-except Exception as e:
- result["status"]="unsupported_or_failed"; result["errors"].append(repr(e)); result["traceback"]=traceback.format_exc()
-open(output,"w",encoding="utf-8").write(json.dumps(result,indent=2)+"\n")
-'''
- runner=d/"run_angr.py"; runner.write_text(code,encoding="utf-8")
- # The workflow installs angr in an isolated venv. sys.executable belongs to
- # the outer orchestration process, so select the explicitly configured engine
- # interpreter instead of assuming PATH changes alter the running interpreter.
+ runner=Path(__file__).resolve().with_name("angr_runner.py")
+ # Keep the checkpoint directory beside the final analysis so the workflow's
+ # always() artifact upload preserves completed functions even on timeout.
+ checkpoint=d/"checkpoint"
  angr_python=os.environ.get("AGS2_ANGR_PYTHON") or sys.executable
- r=run([angr_python,str(runner),str(binary),str(d/"analysis.json")],timeout); dump(d/"runner.json",r)
- if r["status"]!="ok" or not (d/"analysis.json").exists(): return {"status":r["status"],"reason":r["stderr"][-3000:]}
+ r=run([angr_python,str(runner),str(binary),str(d/"analysis.json"),str(checkpoint)],timeout)
+ dump(d/"runner.json",r)
+ if r["status"]!="ok" or not (d/"analysis.json").exists():
+  return {"status":r["status"],"reason":r["stderr"][-3000:],
+          "checkpoint_functions":sum(1 for line in (checkpoint/"functions.jsonl").open(encoding="utf-8")
+                                     if line.strip()) if (checkpoint/"functions.jsonl").is_file() else 0}
  try:
   data=json.loads((d/"analysis.json").read_text(encoding="utf-8")); rows=data.pop("functions",[])
   edges=data.pop("cfg_edges",[])
   with (d/"cfg_edges.jsonl").open("w",encoding="utf-8") as f:
-   for edge in edges: f.write(json.dumps(edge,sort_keys=True)+"\n")
+   for edge in edges: f.write(json.dumps(edge,sort_keys=True)+"\\n")
   with (d/"functions.jsonl").open("w",encoding="utf-8") as f:
-   for row in rows: f.write(json.dumps(row,sort_keys=True)+"\n")
-  data["function_count"]=len(rows); data["pseudocode_nonempty"]=sum(bool(x.get("pseudocode","").strip()) for x in rows)
+   for row in rows: f.write(json.dumps(row,sort_keys=True)+"\\n")
+  data["function_count"]=len(rows)
+  data["pseudocode_nonempty"]=sum(bool(x.get("pseudocode","").strip()) for x in rows)
   data["pseudocode_failed_or_empty"]=len(rows)-data["pseudocode_nonempty"]
   if not rows or not data["pseudocode_nonempty"]: data["status"]="unsupported_or_failed"
   elif data["pseudocode_failed_or_empty"] or any(x.get("decompiler_errors") for x in rows):
