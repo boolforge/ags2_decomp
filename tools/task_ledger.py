@@ -89,10 +89,18 @@ class TaskLedger:
         now, token = time.time(), os.urandom(24).hex()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("""UPDATE tasks SET status='queued',lease_owner=NULL,lease_token=NULL,
-                lease_until=NULL,available_at=?,updated_at=?
+            expired = db.execute("""SELECT task_id,attempts FROM tasks
                 WHERE status='running' AND lease_until < ? AND attempts < max_attempts""",
-                (now, now, now))
+                (now,)).fetchall()
+            for item in expired:
+                # A worker crash must follow the same bounded backoff policy as
+                # an explicit failure, rather than immediately hot-looping.
+                exponent = min(max(item["attempts"] - 1, 0), 12)
+                delay = min(3600, 5 * (2 ** exponent))
+                db.execute("""UPDATE tasks SET status='queued',lease_owner=NULL,
+                    lease_token=NULL,lease_until=NULL,available_at=?,updated_at=?
+                    WHERE task_id=? AND status='running' AND lease_until < ?""",
+                    (now + delay, now, item["task_id"], now))
             db.execute("""UPDATE tasks SET status='dead',lease_owner=NULL,lease_token=NULL,
                 lease_until=NULL,last_error=COALESCE(last_error,'lease expired'),updated_at=?
                 WHERE status='running' AND lease_until < ? AND attempts >= max_attempts""",
