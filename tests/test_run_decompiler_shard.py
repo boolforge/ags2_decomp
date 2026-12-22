@@ -80,6 +80,31 @@ class ShardPartitionTests(unittest.TestCase):
             self.assertEqual(summary["passed"], 1)
             self.assertEqual(summary["failed"], 0)
 
+    def test_outer_watchdog_accounts_for_extended_angr_budget(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "tools/agentic_decompile.py").write_text("# fixture")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            (inputs / "one.exe").write_bytes(b"MZ")
+            rows = [{"key": "one", "path": "one.exe", "version": "2.06"}]
+            def fake_runner(argv, **kwargs):
+                out = Path(argv[argv.index("--out") + 1])
+                out.mkdir(parents=True)
+                (out / "manifest.json").write_text(json.dumps({
+                    "input_immutable": True,
+                    "engines": {"ghidra": {"status": "ok"},
+                                "rizin": {"status": "ok"},
+                                "angr": {"status": "ok"}},
+                }))
+                self.assertEqual(kwargs["timeout"], 4800)
+                return SimpleNamespace(returncode=0, stdout="ok", stderr="")
+            with patch.dict(target.os.environ, {"AGS2_ANGR_TIMEOUT": "1800"}):
+                result = target.run_shard(rows, root, inputs, root / "outputs",
+                                          root / "ghidra", 600, runner=fake_runner)
+            self.assertEqual(result, 0)
+
     def test_not_applicable_legacy_engines_do_not_fail_a_ghidra_only_shard(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
