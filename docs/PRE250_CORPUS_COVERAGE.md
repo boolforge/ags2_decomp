@@ -151,7 +151,7 @@ promotion job rechecks the SHA-256 and format of each preserved **raw**
 executable, rejects builds at or after 2.50, and opens a PR adding the binary
 under `recovered/<ACI-build>/`. The PR also records archive ID, archive path,
 member path, format, size and SHA-256 under `research/harvest_batches/`.
-The archive inventory contains 3,867 candidates. The scheduled harvester processes 50 archives per run every six hours, advancing a committed sequential cursor (78 batches, about 19.5 days for one complete pass when runs succeed); manual offset runs do not shift the scheduled sequence.
+The archive inventory contains 3,867 candidates. The scheduled harvester processes 50 archives per run every six hours, advancing a committed sequential cursor (78 batches, about 19.5 days for one complete pass when runs succeed); a manual offset overrides the next start and the promoted batch advances the same cursor.
 
 The promotion job consumes each binary's own decompiler manifest and records the status of every required engine. Archival promotion is based on verified pre-2.50 ACI build evidence, recognized format and the original raw SHA-256; a single unsupported or failing decompiler engine does not discard an otherwise valid binary. Engine failures remain visible in the per-batch provenance record. The promotion job does not execute archive payloads. Because PRs created with
 the workflow token do not automatically trigger pull-request workflows, it
