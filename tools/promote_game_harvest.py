@@ -39,6 +39,11 @@ def safe_batch_path(root: Path, relative: str) -> Path:
     return path
 
 
+def build_is_pre250(build: str) -> bool:
+    match = re.fullmatch(r"2\.(\d{2})\.(\d+)", build)
+    return bool(match and int(match.group(1)) < 50)
+
+
 def pre250_version(data: bytes):
     match = re.search(rb"ACI version\s+([0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,4})",
                       data, re.IGNORECASE)
@@ -75,7 +80,7 @@ def promote(batch_root: Path, repo_root: Path, run_id: str) -> dict:
             raw_hash = item.get("raw_sha256")
             if not build or not raw_rel or not raw_hash:
                 continue
-            if not pre250_version(build.encode("ascii", "strict")):
+            if not build_is_pre250(build):
                 raise ValueError("refusing non-pre-2.50 build: " + str(build))
             source = safe_batch_path(batch_root, raw_rel)
             if not source.is_file():
