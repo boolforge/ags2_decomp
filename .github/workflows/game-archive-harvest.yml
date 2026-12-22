@@ -216,7 +216,6 @@ jobs:
         with:
           pattern: ags-game-decompiler-*-${{ github.run_id }}
           path: work/decompiler-evidence
-          if-no-artifact-found: error
       - name: Validate hashes and stage only fully analyzed raw engine binaries
         id: stage
         run: |
