@@ -133,13 +133,13 @@ class GameArchiveHarvestTests(unittest.TestCase):
             archive = root / "renamed.zip"
             with zipfile.ZipFile(archive, "w") as package:
                 package.writestr("game/ac_engine", b"MZ" + b"\\0" * 30)
-                package.writestr("game/runtime.dat", b"\\x7fELF" + b"\\0" * 30)
+                package.writestr("game/runtime.dat", bytes((0x7f,)) + b"ELF" + b"\\0" * 30)
                 package.writestr("game/readme.txt", b"ordinary text")
             found = extract_executables(archive, ".zip", root / "out")
             names = {path.relative_to(root / "out").as_posix() for path in found}
             self.assertEqual(names, {"game/ac_engine", "game/runtime.dat"})
             self.assertEqual((root / "out/game/ac_engine").read_bytes()[:2], b"MZ")
-            self.assertEqual((root / "out/game/runtime.dat").read_bytes()[:4], b"\\x7fELF")
+            self.assertEqual((root / "out/game/runtime.dat").read_bytes()[:4], (bytes((0x7f,)) + b"ELF"))
 
     def test_batch_preserves_pre250_binary_and_archive_provenance(self):
         from unittest.mock import patch
