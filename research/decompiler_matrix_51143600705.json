@@ -1201,6 +1201,6 @@
       ".text/.data raw pointer plus 0x1000 equals the declared virtual address",
       ".bss raw pointer is zero and uninitialized-data characteristic is set"
     ],
-    "current_adapter": "PR #47 uses CLE Blob with explicit (file_offset, virtual_address, size) segments for .text/.data and an appended zero-backed .bss segment; original input remains unchanged."
+    "current_adapter": "PR #47 uses CLE Blob with explicit (file_offset, virtual_address, size) segments for .text/.data and an appended zero-backed .bss segment; it passes the optional-header entry point and restricts CFGFast to the .text virtual range. Loader and CFG-region options are checkpoint identity; original input remains unchanged."
   }
 }
