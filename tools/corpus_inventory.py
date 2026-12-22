@@ -34,7 +34,7 @@ def detect_format(path):
             off = struct.unpack_from("<I", data, 0x3C)[0]
             if 0 <= off <= 4090 and off + 4 <= len(data):
                 signature = data[off:off + 4]
-                if signature == b"PE\\0\\0" and off + 6 <= len(data):
+                if signature[:2] == b"PE" and signature[2:4] == bytes(2) and off + 6 <= len(data):
                     machine = struct.unpack_from("<H", data, off + 4)[0]
                     return {"format": "pe", "architecture": machine_name(machine),
                             "machine": machine, "analysis_lane": "native-pe"}
