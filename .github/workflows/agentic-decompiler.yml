@@ -9,7 +9,7 @@ on:
       timeout:
         required: false
         type: string
-        default: "600"
+        default: "1800"
       run_mode:
         required: false
         type: string
