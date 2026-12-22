@@ -35,7 +35,17 @@ class PromoteGameHarvestTests(unittest.TestCase):
                     }],
                 }],
             }), encoding="utf-8")
-            result = promote(batch, repo, "123")
+            evidence_root = root / "evidence"
+            artifact = evidence_root / "ags-game-decompiler-test-123"
+            artifact.mkdir(parents=True)
+            (artifact / "manifest.json").write_text(json.dumps({
+                "input_sha256": sha,
+                "input_sha256_after": sha,
+                "input_immutable": True,
+                "required_engines": ["ghidra"],
+                "engines": {"ghidra": {"status": "ok"}},
+            }), encoding="utf-8")
+            result = promote(batch, repo, evidence_root, "123")
             target = repo / "recovered" / "2.14.118" / (sha + ".exe")
             evidence = repo / "research" / "harvest_batches" / "123.json"
             self.assertTrue(target.is_file())
@@ -78,7 +88,21 @@ class PromoteGameHarvestTests(unittest.TestCase):
                     }],
                 }],
             }), encoding="utf-8")
-            result = promote(batch, repo, "126")
+            evidence_root = root / "evidence"
+            artifact = evidence_root / "ags-game-decompiler-test-126"
+            artifact.mkdir(parents=True)
+            (artifact / "manifest.json").write_text(json.dumps({
+                "input_sha256": normalized_hash,
+                "input_sha256_after": normalized_hash,
+                "input_immutable": True,
+                "required_engines": ["ghidra", "rizin", "angr"],
+                "engines": {
+                    "ghidra": {"status": "ok"},
+                    "rizin": {"status": "ok"},
+                    "angr": {"status": "ok"},
+                },
+            }), encoding="utf-8")
+            result = promote(batch, repo, evidence_root, "126")
             self.assertEqual(result["unique_verified_binaries"], 1)
             self.assertEqual(result["records"][0]["analysis_sha256"], normalized_hash)
 
@@ -102,7 +126,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                 }]}],
             }), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "non-pre-2.50"):
-                promote(batch, repo, "124")
+                promote(batch, repo, root / "evidence", "124")
 
     def test_rejects_raw_hash_mismatch(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -124,7 +148,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                 }]}],
             }), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
-                promote(batch, repo, "125")
+                promote(batch, repo, root / "evidence", "125")
 
 
 if __name__ == "__main__":
