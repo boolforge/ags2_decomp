@@ -97,8 +97,8 @@ def extract_output_text(body: dict) -> str:
     return result
 
 
-def call_responses(base: str, model: str, api_key: str, prompt: str) -> str:
-    """Generate one text response; candidate acceptance remains external."""
+def call_responses(base: str, model: str, api_key: str, prompt: str) -> tuple[str, dict]:
+    """Generate text and return provider-reported usage; acceptance remains external."""
     body, _headers = _request(
         "/responses", api_key,
         {
@@ -109,7 +109,7 @@ def call_responses(base: str, model: str, api_key: str, prompt: str) -> str:
         },
         api_base=(base.rstrip("/") if base else API_BASE),
     )
-    return extract_output_text(body)
+    return extract_output_text(body), body.get("usage") or {}
 
 
 def preflight(api_key: str, model: str | None = None) -> dict:
