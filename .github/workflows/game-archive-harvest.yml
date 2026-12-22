@@ -63,7 +63,7 @@ jobs:
           import csv, json
           from pathlib import Path
           with Path("research/game_archive_inventory.tsv").open(encoding="utf-8", newline="") as stream:
-              total = sum(1 for _ in csv.DictReader(stream, delimiter="\\t"))
+              total = sum(1 for _ in csv.DictReader(stream, delimiter="\t"))
           state_path = Path("research/game_archive_harvest_state.json")
           state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
           value = state.get("next_offset", 0)
