@@ -174,6 +174,8 @@ def main(argv=None):
 
         for candidate, lane, unpack in candidates:
             candidate_format = detect_format(candidate)
+            if lane == "native-dos-com":
+                candidate_format = {"format": "dos-com", "architecture": "x86-16", "machine": None}
             if candidate_format["format"] not in {"pe", "elf", "coff", "ne", "le", "lx", "mach-o", "dos-com"}:
                 record["status"] = "quarantined"
                 record["error"] = "normalization did not produce an analyzable native image"
