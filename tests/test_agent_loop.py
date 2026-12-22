@@ -1,7 +1,11 @@
+import json
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
+from tools import agent_loop
 from tools.agent_loop import CONTRACT, has_usable_provider_output, live_providers, make_prompt, source_signature
 
 
@@ -56,6 +60,71 @@ class AgentLoopPromptTests(unittest.TestCase):
         self.assertEqual(providers[1][2], "http://127.0.0.1:11434/v1")
         self.assertNotIn("pollinations-fast", [p[0] for p in providers])
         self.assertNotIn("pollinations-gen", [p[0] for p in providers])
+
+    def test_explicit_free_provider_precedes_local_and_official_hosted(self):
+        env = {
+            "AGS_LOCAL_LLM_BASE": "http://127.0.0.1:11434/v1",
+            "MEGADAEMON_LLM_GEMINI": "gemini-key",
+            "OPENAI_API_KEY": "openai-key",
+            "AGS_FREE_PROVIDER_IDS": "gemini",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            providers = live_providers()
+        self.assertEqual([p[0] for p in providers],
+                         ["gemini", "ollama-local", "ollama-local-fallback",
+                          "openai-official"])
+
+    def test_agent_loop_report_records_usage_and_repeatable_oracle_acceptance(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            repo = root / "repo"
+            source = repo / "ags206" / "src" / "unit.c"
+            source.parent.mkdir(parents=True)
+            source.write_text("int target(int x) { return x; }" + chr(10), encoding="latin-1")
+            symbols = repo / "ags206" / "orig" / "ac_symbols.txt"
+            symbols.parent.mkdir(parents=True)
+            symbols.write_text("target" + chr(10), encoding="latin-1")
+            coff = root / "ac.coff"
+            coff.write_bytes(b"fixture-coff")
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps([["target", "0x10", "0x20"]]))
+            baseline = root / "baseline.json"
+            baseline.write_text("{}")
+            toolchain = root / "toolchain"
+            toolchain.mkdir()
+            dosbox = root / "dosbox"
+            dosbox.write_bytes(b"dosbox")
+            output = root / "out"
+            usage = {"input_tokens": 17, "output_tokens": 9, "total_tokens": 26}
+            with (
+                patch.object(agent_loop, "live_providers", return_value=[
+                    ("groq", "openai", "https://api.groq.com/v1", "model-test", "key")
+                ]),
+                patch.object(agent_loop.providers, "sections", return_value={}),
+                patch.object(agent_loop.providers, "build_prompt", return_value="evidence"),
+                patch.object(agent_loop.providers, "call_openai", return_value=("raw response", usage)),
+                patch.object(agent_loop.providers, "extract_code",
+                             return_value="int target(int x) { return x; }"),
+                patch.object(agent_loop, "validate_one", return_value={"status": "accepted"}),
+            ):
+                result = agent_loop.main([
+                    "--repo-root", str(repo), "--version", "2.06",
+                    "--coff", str(coff), "--manifest", str(manifest),
+                    "--baseline-report", str(baseline), "--out", str(output),
+                    "--toolchain", str(toolchain), "--dosbox", str(dosbox),
+                ])
+            self.assertEqual(result, 0)
+            report = json.loads((output / "agent_loop_report.json").read_text())
+            task = report["tasks"][0]
+            attempt = task["attempts"][0]
+            self.assertTrue(task["accepted_by_oracle"])
+            self.assertEqual(attempt["accepted_by_oracle"], True)
+            self.assertEqual(attempt["verification_status"],
+                             "accepted_repeatable_compiler_and_binary_match")
+            self.assertEqual(attempt["model"], "model-test")
+            self.assertEqual(attempt["usage"]["total_tokens"], 26)
+            self.assertEqual(report["provider_usage"]["groq"]["total_tokens"], 26)
+            self.assertEqual(report["provider_usage"]["groq"]["drafts_generated"], 1)
 
     def test_no_local_or_keyed_provider_is_not_misreported_as_live(self):
         with patch.dict(os.environ, {}, clear=True):
