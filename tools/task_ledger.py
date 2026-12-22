@@ -161,15 +161,21 @@ class TaskLedger:
 
     def fail(self, task_id: str, worker: str, token: str, error: str,
              base_delay: int = 5, max_delay: int = 3600):
-        if base_delay < 0 or max_delay < base_delay:
-            raise ValueError("retry delays must satisfy 0 <= base_delay <= max_delay")
+        if (isinstance(base_delay, bool) or not isinstance(base_delay, int)
+                or isinstance(max_delay, bool) or not isinstance(max_delay, int)
+                or base_delay < 0 or max_delay < base_delay):
+            raise ValueError("retry delays must be integers satisfying 0 <= base_delay <= max_delay")
         now = time.time()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             row = self._owned(db, task_id, worker, token, now)
             attempts = row["attempts"]
             status = "dead" if attempts >= row["max_attempts"] else "queued"
-            available = now if status == "dead" else now + min(max_delay, base_delay * (2 ** (attempts - 1)))
+            # Cap the exponent before constructing the power. A corrupt or
+            # unusually large attempt counter must not allocate an enormous int.
+            exponent = 0 if base_delay == 0 else min(attempts - 1, max_delay.bit_length())
+            delay = min(max_delay, base_delay * (2 ** exponent))
+            available = now if status == "dead" else now + delay
             changed = db.execute("""UPDATE tasks SET status=?,available_at=?,last_error=?,
                 lease_owner=NULL,lease_token=NULL,lease_until=NULL,updated_at=? WHERE task_id=?
                 AND status='running' AND lease_owner=? AND lease_token=? AND lease_until >= ?""",
@@ -201,6 +207,9 @@ class TaskLedger:
                 except FileExistsError:
                     if digest(target.read_bytes()) != sha:
                         raise RuntimeError("content-address collision or corrupted evidence")
+                # Make accidental in-place edits fail for ordinary callers.
+                # Hash verification remains the integrity authority.
+                os.chmod(target, 0o444)
                 dir_fd = os.open(target.parent, os.O_RDONLY)
                 try:
                     os.fsync(dir_fd)
