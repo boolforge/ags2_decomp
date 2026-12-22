@@ -8,6 +8,8 @@ import sys
 
 DECOMPILER_TOOLS = {
     "tools/agentic_decompile.py",
+    "tools/binary_formats.py",
+    "tools/decompiler_matrix.py",
     "tools/prepare_decompiler_inputs.py",
     "tools/run_decompiler_shard.py",
     "tools/corpus_inventory.py",
@@ -17,6 +19,8 @@ DECOMPILER_TOOLS = {
     "tools/harvest_versions.py",
     "tools/ci_decompiler_paths.py",
     "tests/test_pipeline_guards.py",
+    "tests/test_decompiler_inventory.py",
+    "tests/test_binary_formats.py",
 }
 DECOMPILER_WORKFLOWS = {
     ".github/workflows/agentic-decompiler.yml",
