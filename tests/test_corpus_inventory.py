@@ -127,6 +127,53 @@ class CorpusInventoryTests(unittest.TestCase):
         data = target.inventory(self.root)
         self.assertIn("recovered/2.14.118/unknown.exe", data["unclassified"])
 
+    def test_native_elf_and_macho_library_suffixes_are_inventoried(self):
+        recovered = self.root / "recovered/2.14.118"
+        (recovered / "engine.elf").write_bytes(
+            b"\\x7fELF" + bytes(12) + struct.pack("<H", 3) + bytes(64)
+        )
+        (recovered / "engine.dylib").write_bytes(
+            bytes((0xFE, 0xED, 0xFA, 0xCE)) + bytes(64)
+        )
+        (recovered / "engine.macho").write_bytes(
+            bytes((0xFE, 0xED, 0xFA, 0xCE)) + bytes(64)
+        )
+        data = target.inventory(self.root)
+        rows = [row for row in data["binaries"] if row["path"].startswith("recovered/")]
+        self.assertIn("elf", {row["format"] for row in rows})
+        self.assertEqual(sum(row["format"] == "mach-o" for row in rows), 2)
+
+    def test_measured_catalog_exposes_missing_pre250_binary_sources(self):
+        recovered = self.root / "recovered/2.14.118/ac-dos.exe"
+        research = self.root / "research"
+        research.mkdir()
+        catalog = {
+            "binaries": [
+                {"group": "recovered", "build": "2.14.118",
+                 "sha256": target.sha256(recovered), "release": "2.14 SR-4"},
+                {"group": "bin", "build": "2.06.054", "sha256": "a" * 64,
+                 "release": "2.06 SR-1", "file": "ac.exe"},
+                {"group": "bin", "build": "2.50.390", "sha256": "b" * 64,
+                 "release": "2.5", "file": "acwin.exe"},
+                {"group": "unpacked", "build": "2.06.054", "sha256": "c" * 64,
+                 "release": "2.06", "file": "ac.coff"},
+            ]
+        }
+        (research / "build_numbers.json").write_text(json.dumps(catalog), encoding="utf-8")
+        data = target.inventory(self.root)
+        measured = data["measured_catalog"]
+        self.assertEqual(measured["expected_source_records"], 3)
+        self.assertEqual(measured["source_records_present"], 1)
+        self.assertEqual(measured["source_records_missing"], 2)
+        self.assertEqual(measured["pre250_source_records_missing"], 1)
+        self.assertEqual(measured["missing_by_group"]["bin"], 2)
+
+    def test_version_label_mapping_is_explicit(self):
+        self.assertEqual(target.build_to_version("2.07.070"), "ags207")
+        self.assertEqual(target.build_to_version("2.14.118"), "ags214")
+        self.assertEqual(target.build_to_version("2.40.311"), "ags240")
+        self.assertIsNone(target.build_to_version("not-a-build"))
+
     def test_measured_catalog_exposes_missing_pre250_binary_sources(self):
         recovered = self.root / "recovered/2.14.118/ac-dos.exe"
         research = self.root / "research"
