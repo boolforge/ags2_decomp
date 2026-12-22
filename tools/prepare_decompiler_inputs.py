@@ -26,7 +26,7 @@ def digest(path):
 
 
 def is_pre250_version_dir(version_dir):
-    match = re.fullmatch(r"ags(?P<major>\\d+)(?P<minor>\\d{2})", str(version_dir or ""))
+    match = re.fullmatch(r"ags(?P<major>\d+)(?P<minor>\d{2})", str(version_dir or ""))
     return bool(match and int(match.group("major")) == 2
                 and int(match.group("minor")) < 50)
 
