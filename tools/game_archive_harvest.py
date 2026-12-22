@@ -26,7 +26,7 @@ except ModuleNotFoundError:
 def detect_binary_format(path):
     return detect_format(Path(path))["format"]
 
-EXECUTABLE_SUFFIXES = {".exe", ".dll", ".com", ".bin", ".elf", ".so", ".dylib", ".coff", ".obj"}
+EXECUTABLE_SUFFIXES = {".exe", ".dll", ".com", ".bin", ".elf", ".so", ".dylib", ".macho", ".coff", ".obj", ".o"}
 ACI_RE = re.compile(rb"ACI version\s+([0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,4})", re.IGNORECASE)
 USER_AGENT = "Mozilla/5.0 (compatible; AGS-Archive-Harvester/1.0)"
 
@@ -177,7 +177,7 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
         if re.search(r"^(?:Symbolic Link|Hard Link) = ", block, re.MULTILINE):
             raise ValueError("archive links are not accepted: " + member)
     command = [seven_zip, "x", "-y", f"-o{destination}", str(archive),
-               "*.exe", "*.dll", "*.com", "*.bin", "*.elf", "*.so", "*.dylib", "*.coff", "*.obj"]
+               "*.exe", "*.dll", "*.com", "*.bin", "*.elf", "*.so", "*.dylib", "*.macho", "*.coff", "*.obj", "*.o"]
     result = subprocess.run(command, capture_output=True, text=True, timeout=900, check=False)
     if result.returncode:
         raise RuntimeError("7-Zip extraction failed: " + result.stderr[-2000:])
