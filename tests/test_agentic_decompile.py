@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tools import agentic_decompile as target
+from tools import angr_coff_compat
 
 
 class CommandRunnerTests(unittest.TestCase):
@@ -238,6 +239,73 @@ class AngrCompletenessTests(unittest.TestCase):
         self.assertEqual(calls[0][0][-1], calls[1][0][-1])
         self.assertEqual(result["status"], "ok")
         self.assertEqual(result["function_count"], 1)
+
+
+class AngrCoffCompatibilityTests(unittest.TestCase):
+    def make_coff(self, path, section_name):
+        header = bytearray(20)
+        header[0:2] = (0x14C).to_bytes(2, "little")
+        header[2:4] = (1).to_bytes(2, "little")
+        section = bytearray(40)
+        section[:8] = section_name
+        path.write_bytes(header + section)
+
+    def test_aliases_only_non_ascii_section_name_and_preserves_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source, derived = root / "source.obj", root / "angr.obj"
+            self.make_coff(source, b".te\\xffxt\\x00\\x00")
+            original = source.read_bytes()
+            report = angr_coff_compat.prepare_angr_coff(source, derived)
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(report["source_sha256"], target.sha(source))
+            self.assertEqual(report["analysis_sha256"], target.sha(derived))
+            self.assertEqual(report["source_size"], report["analysis_size"])
+            self.assertEqual(report["modified_section_count"], 1)
+            alias = report["modified_sections"][0]["loader_name"]
+            self.assertEqual(len(alias), 8)
+            self.assertTrue(alias.isascii())
+            self.assertEqual(derived.read_bytes()[20:28], alias.encode("ascii"))
+
+    def test_ascii_section_name_is_not_rewritten(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source, derived = root / "source.obj", root / "angr.obj"
+            self.make_coff(source, b".text\\x00\\x00\\x00")
+            report = angr_coff_compat.prepare_angr_coff(source, derived)
+            self.assertEqual(report["modified_section_count"], 0)
+            self.assertEqual(source.read_bytes(), derived.read_bytes())
+
+    def test_angr_uses_private_derivative_and_records_mapping(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "input.obj"
+            self.make_coff(source, b".te\\xffxt\\x00\\x00")
+            original = source.read_bytes()
+
+            def fake_run(argv, timeout):
+                output = Path(argv[-2])
+                output.write_text(json.dumps({
+                    "status": "ok",
+                    "functions": [{
+                        "address": 4096, "name": "entry", "size": 4, "blocks": 1,
+                        "pseudocode": "int entry(void) { return 0; }",
+                        "decompiler_errors": [],
+                    }],
+                    "cfg_edges": [],
+                }), encoding="utf-8")
+                return {"status": "ok", "stderr": "", "elapsed_seconds": 1}
+
+            with patch.object(target, "detect_format", return_value={"format": "coff"}):
+                with patch.object(target, "run", side_effect=fake_run) as run_mock:
+                    result = target.angr(source, root / "out", 60)
+            analysis_input = Path(run_mock.call_args.args[0][2])
+            self.assertNotEqual(analysis_input, source)
+            self.assertEqual(analysis_input.read_bytes()[20:28], result["input_transform"]["modified_sections"][0]["loader_name"].encode("ascii"))
+            self.assertEqual(source.read_bytes(), original)
+            self.assertTrue((root / "out" / "angr" / "input-transform.json").is_file())
+            self.assertEqual(result["input_transform"]["source_sha256"], target.sha(source))
+            self.assertEqual(result["status"], "ok")
 
 
 if __name__ == "__main__":
