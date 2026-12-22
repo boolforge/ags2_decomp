@@ -133,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
         stage = "build_cfg"
         cfg = project.analyses.CFGFast(**cfg_options)
         identity = {
-            "schema": 1,
+            "schema": 2,
             "binary_sha256": input_sha256,
             "angr_version": str(getattr(angr, "__version__", "unknown")),
             "architecture": project.arch.name,
