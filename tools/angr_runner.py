@@ -80,9 +80,10 @@ def append_checkpoint(rows_path: Path, row: dict) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
-    if len(args) != 3:
-        raise SystemExit("usage: angr_runner.py BINARY ANALYSIS_JSON CHECKPOINT_DIR")
-    binary, output, checkpoint_dir = map(Path, args)
+    if len(args) not in (3, 4):
+        raise SystemExit("usage: angr_runner.py BINARY ANALYSIS_JSON CHECKPOINT_DIR [LOADER_OPTIONS_JSON]")
+    binary, output, checkpoint_dir = map(Path, args[:3])
+    loader_options_path = Path(args[3]) if len(args) == 4 else None
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
     metadata_path = checkpoint_dir / "identity.json"
     rows_path = checkpoint_dir / "functions.jsonl"
@@ -92,11 +93,18 @@ def main(argv: list[str] | None = None) -> int:
     input_sha256 = None
     try:
         input_sha256 = sha256(binary)
+        loader_options = {}
+        if loader_options_path is not None:
+            stage = "load_loader_options"
+            loader_options = json.loads(loader_options_path.read_text(encoding="utf-8"))
+            if not isinstance(loader_options, dict):
+                raise ValueError("loader options must be a JSON object")
+
         stage = "import_angr"
         import angr
 
         stage = "load_project"
-        project = angr.Project(str(binary), auto_load_libs=False)
+        project = angr.Project(str(binary), auto_load_libs=False, main_opts=loader_options)
         cfg_options = {"normalize": True, "data_references": True}
         stage = "build_cfg"
         cfg = project.analyses.CFGFast(**cfg_options)
@@ -107,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
             "architecture": project.arch.name,
             "bits": project.arch.bits,
             "cfg_options": cfg_options,
+            "loader_options": loader_options,
             "decompiler": "angr.Decompiler",
         }
         stage = "load_checkpoint"
@@ -164,6 +173,7 @@ def main(argv: list[str] | None = None) -> int:
             "bits": project.arch.bits,
             "entry": int(project.entry),
             "main_object": str(project.loader.main_object),
+            "options": loader_options,
         }
         result["function_count"] = len(result["functions"])
         result["pseudocode_nonempty"] = sum(
