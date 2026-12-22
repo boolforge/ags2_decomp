@@ -257,7 +257,10 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
             self.make_coff(source, b".te" + bytes([255]) + b"xt" + bytes(2))
             original = source.read_bytes()
             report = angr_coff_compat.prepare_angr_coff(source, derived)
+            transformed = derived.read_bytes()
             self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(transformed[:20], original[:20])
+            self.assertEqual(transformed[28:], original[28:])
             self.assertEqual(report["source_sha256"], target.sha(source))
             self.assertEqual(report["analysis_sha256"], target.sha(derived))
             self.assertEqual(report["source_size"], report["analysis_size"])
@@ -266,6 +269,15 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
             self.assertEqual(len(alias), 8)
             self.assertTrue(alias.isascii())
             self.assertEqual(derived.read_bytes()[20:28], alias.encode("ascii"))
+
+    def test_refuses_to_overwrite_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source.obj"
+            self.make_coff(source, b".text" + bytes(3))
+            original = source.read_bytes()
+            with self.assertRaisesRegex(ValueError, "must not overwrite"):
+                angr_coff_compat.prepare_angr_coff(source, source)
+            self.assertEqual(source.read_bytes(), original)
 
     def test_ascii_section_name_is_not_rewritten(self):
         with tempfile.TemporaryDirectory() as tmp:
