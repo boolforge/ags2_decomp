@@ -115,7 +115,7 @@ class PrepareNativeInputsTests(unittest.TestCase):
             self.assertEqual(target.main(["--repo-root", str(root), "--output", str(out)]), 0)
             manifest = json.loads((out / "inputs.json").read_text())
             self.assertEqual(manifest["inputs"][0]["format"], "dos-com")
-            self.assertEqual(manifest["inputs"][0]["analysis_lane"], "dos-com")
+            self.assertEqual(manifest["inputs"][0]["analysis_lane"], "native-dos-com")
             self.assertEqual(manifest["inputs"][0]["required_engines"], ["ghidra"])
 
     def test_native_macho_is_preserved_and_enters_its_own_analysis_lane(self):
