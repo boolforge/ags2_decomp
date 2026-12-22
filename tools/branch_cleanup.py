@@ -165,10 +165,21 @@ def main() -> int:
             print("Dry run only. No refs were changed.")
             return 0
 
-        for name, sha, _ in verified:
+        for name, sha, reason in verified:
+            # Revalidate immediately before each destructive request. This narrows
+            # the race window if a branch moves or becomes referenced after the
+            # initial all-candidates validation. GitHub's ref-delete API has no
+            # expected-SHA precondition, so this is deliberately fail-closed but
+            # cannot make the final GET/DELETE pair atomic.
+            latest_prs = api.list_all_prs()
+            latest_sha = verify_candidate(
+                api, repository, name, candidates[name], latest_prs, default_branch
+            )
+            if latest_sha != sha:
+                raise ValueError(f"{name}: SHA changed after initial validation")
             ref = urllib.parse.quote("heads/" + name, safe="/")
             api.request("DELETE", f"git/refs/{ref}")
-            print(f"DELETED {name} @ {sha}")
+            print(f"DELETED {name} @ {sha} — {reason}")
         return 0
     except (KeyError, OSError, ValueError, RuntimeError) as exc:
         print(f"branch cleanup refused: {exc}", file=sys.stderr)
