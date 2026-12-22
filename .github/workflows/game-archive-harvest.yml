@@ -30,6 +30,7 @@ jobs:
     outputs:
       inputs: ${{ steps.matrix.outputs.inputs }}
       input_count: ${{ steps.matrix.outputs.input_count }}
+      archive_count: ${{ steps.matrix.outputs.archive_count }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -74,6 +75,7 @@ jobs:
             --offset "${{ steps.batch.outputs.offset }}" \
             --limit "${{ steps.batch.outputs.limit }}" \
             --upx "$UPX_BIN" \
+            --processed-state research/game_archive_harvest_state.json \
             --output work/game-batch
       - id: matrix
         name: Build matrix from unique recovered pre-2.50 binary inputs
@@ -81,9 +83,11 @@ jobs:
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           from pathlib import Path
-          rows=json.loads(Path("work/game-batch/inputs.json").read_text())
+          manifest=json.loads(Path("work/game-batch/manifest.json").read_text())
+          rows=manifest["inputs"]
           print("inputs="+json.dumps(rows,separators=(",",":")))
           print("input_count="+str(len(rows)))
+          print("archive_count="+str(len(manifest["archives"])))
           PY
       - name: Preserve archive provenance and normalized binaries
         if: always()
