@@ -103,11 +103,13 @@ class LedgerTests(unittest.TestCase):
         task = self.ledger.claim("worker")
         with self.ledger._connect() as db:
             db.execute("UPDATE tasks SET attempts=? WHERE task_id=?", (1_000_000_000, task_id))
-        self.assertEqual(
-            self.ledger.fail(task_id, "worker", task["lease_token"], "retry"),
-            "queued",
-        )
-        self.assertGreater(self.ledger.get(task_id)["available_at"], 0)
+        with patch("tools.task_ledger.time.time", return_value=100):
+            self.assertEqual(
+                self.ledger.fail(task_id, "worker", task["lease_token"], "retry"),
+                "queued",
+            )
+        # The default 3,600-second cap is applied without constructing 2**1e9.
+        self.assertEqual(self.ledger.get(task_id)["available_at"], 3700)
 
     def test_retry_delays_reject_boolean_and_float_values(self):
         task_id = self.ledger.enqueue({"work": "invalid-delay"})
