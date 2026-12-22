@@ -21,6 +21,13 @@ class SelectArchiveBatchTests(unittest.TestCase):
         processed = {"id-%d" % index for index in range(10) if index != 3}
         self.assertEqual(select_next_offset(self.rows(10), processed, 7), 3)
 
+    def test_failed_archive_waits_for_retry_backoff(self):
+        rows = self.rows(3)
+        processed = {"id-0", "id-2"}
+        retry_after = {"id-1": 200}
+        self.assertIsNone(select_next_offset(rows, processed, 1, retry_after, now=100))
+        self.assertEqual(select_next_offset(rows, processed, 1, retry_after, now=200), 1)
+
     def test_returns_complete_when_every_archive_is_processed(self):
         rows = self.rows(4)
         self.assertIsNone(select_next_offset(rows, {row["drive_file_id"] for row in rows}, 2))
