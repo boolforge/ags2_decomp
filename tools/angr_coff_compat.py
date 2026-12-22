@@ -39,8 +39,8 @@ def prepare_angr_coff(source: Path, destination: Path) -> dict:
     if source.resolve() == destination.resolve():
         raise ValueError("angr COFF destination must not overwrite the source")
 
-    original_hash = sha256(source)
     original = source.read_bytes()
+    original_hash = hashlib.sha256(original).hexdigest()
     data = bytearray(original)
     if len(data) < COFF_FILE_HEADER_SIZE:
         raise ValueError("truncated COFF file header")
