@@ -144,7 +144,6 @@ jobs:
           assert parsed.ext, "pycparser smoke test produced no syntax tree"
           print("angr", angr.__version__, "bitstring", version("bitstring"), "pycparser", version("pycparser"))
           PY
-          echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
       - name: Install pinned Ghidra 12.2
         env:
           GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
@@ -160,6 +159,7 @@ jobs:
         env:
           SHARD_JSON: ${{ toJSON(matrix.shard.inputs) }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
+          AGS2_ANGR_PYTHON: ${{ runner.temp }}/angr-venv/bin/python
         run: |
           set -euo pipefail
           printf '%s' "$SHARD_JSON" > work/shard-inputs.json
