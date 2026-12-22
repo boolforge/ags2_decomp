@@ -27,15 +27,22 @@ class CleCoffLoaderIntegrationTests(unittest.TestCase):
             # fixture places 28 optional-header bytes there, including 0xFF,
             # while the real section table begins at byte 48.
             optional_header = bytes([0xFF]) + bytes(27)
-            file_header = struct.pack("<HHIIIHH", 0x014C, 1, 0, 0, 0, 28, 0)
-            raw_pointer = 20 + len(optional_header) + 40
-            section_header = struct.pack(
+            file_header = struct.pack("<HHIIIHH", 0x014C, 2, 0, 0, 0, 28, 0)
+            raw_pointer = 20 + len(optional_header) + 2 * 40
+            text_section = struct.pack(
                 "<8sIIIIIIHHI",
                 b".text" + bytes(3), 0, 0x1000, 4, raw_pointer,
                 0, 0, 0, 0, 0x60000020,
             )
+            bss_section = struct.pack(
+                "<8sIIIIIIHHI",
+                b".bss" + bytes(4), 0x100, 0x2000, 0x100, 0,
+                0, 0, 0, 0, 0x80,
+            )
             code = b"\x55\x89\xE5\xC3"
-            source.write_bytes(file_header + optional_header + section_header + code)
+            source.write_bytes(
+                file_header + optional_header + text_section + bss_section + code
+            )
             original = source.read_bytes()
 
             report = prepare_angr_coff(source, derived)
