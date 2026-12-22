@@ -115,6 +115,35 @@ class DecompilerPathTests(unittest.TestCase):
         ]
         self.assertFalse(decompiler_paths.requires_decompiler_gate(paths))
 
+    def test_binary_only_changes_select_incremental_inputs(self):
+        with patch("os.path.isfile", return_value=True):
+            required, full, selected = decompiler_paths.select_decompiler_inputs([
+                "recovered/2.14.118/ac.exe",
+                "ags214/orig/ac.coff",
+            ])
+        self.assertTrue(required)
+        self.assertFalse(full)
+        self.assertEqual(selected, [
+            "ags214/orig/ac.coff",
+            "recovered/2.14.118/ac.exe",
+        ])
+
+    def test_tool_changes_force_full_matrix_and_deleted_binary_skips(self):
+        required, full, selected = decompiler_paths.select_decompiler_inputs([
+            "tools/agentic_decompile.py",
+            "recovered/2.14.118/deleted.exe",
+        ])
+        self.assertTrue(required)
+        self.assertTrue(full)
+        self.assertEqual(selected, [])
+        with patch("os.path.isfile", return_value=False):
+            required, full, selected = decompiler_paths.select_decompiler_inputs([
+                "recovered/2.14.118/deleted.exe",
+            ])
+        self.assertFalse(required)
+        self.assertFalse(full)
+        self.assertEqual(selected, [])
+
     def test_nul_delimited_cli_emits_boolean_output(self):
         import subprocess
         result = subprocess.run(
@@ -123,7 +152,9 @@ class DecompilerPathTests(unittest.TestCase):
             capture_output=True,
             check=True,
         )
-        self.assertIn("decompiler_changed=true", result.stdout.decode())
+        output = result.stdout.decode()
+        self.assertIn("decompiler_changed=true", output)
+        self.assertIn('decompiler_paths=["recovered/2.14.118/ac.exe"]', output)
 
 
 class DraftTaskFreshnessTests(unittest.TestCase):
