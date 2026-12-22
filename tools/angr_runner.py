@@ -103,8 +103,10 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("loader config must contain only main_opts and cfg_options objects")
             main_opts = loader_config.get("main_opts", {})
             requested_cfg_options = loader_config.get("cfg_options", {})
-            if not isinstance(main_opts, dict) or not isinstance(requested_cfg_options, dict):
-                raise ValueError("main_opts and cfg_options must be JSON objects")
+            if not isinstance(main_opts, dict) or set(main_opts) - {"backend", "arch", "base_addr", "entry_point", "segments"}:
+                raise ValueError("main_opts contains unsupported loader keys")
+            if not isinstance(requested_cfg_options, dict) or set(requested_cfg_options) - {"regions"}:
+                raise ValueError("cfg_options currently supports only explicit regions")
 
         stage = "import_angr"
         import angr
@@ -114,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg_options = {"normalize": True, "data_references": True, **requested_cfg_options}
         if "regions" in cfg_options:
             regions = cfg_options["regions"]
-            if not isinstance(regions, list) or any(
+            if not isinstance(regions, list) or not regions or any(
                 not isinstance(region, (list, tuple)) or len(region) != 2
                 or not all(isinstance(address, int) for address in region)
                 or region[0] >= region[1] for region in regions
