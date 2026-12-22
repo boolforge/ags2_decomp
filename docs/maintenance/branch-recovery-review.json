@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "repository": "boolforge/ags2_decomp",
+  "consolidation_pr": 42,
+  "consolidation_branch": "agent/task-transition-journal-20261222",
+  "consolidation_head_before_history_merge": "9f4d905da60d449079576038aa332b8ca2d52d91",
+  "history_preservation": "pending_multi_parent_merge_commit",
+  "policy": "Every non-default branch head listed here must be reachable from the consolidated PR head before deletion. Useful content is integrated; superseded variants remain recoverable in Git history. Cleanup runs only after PR #42 is merged and exact-SHA branch checks pass.",
+  "branches": [
+    {
+      "name": "agent/agentic-decompiler-foundation",
+      "head_sha": "9c38f3536d3c4d2cf95e6b56998e3f2e1d135a2e",
+      "unique_commits_ahead_of_consolidation": 147,
+      "disposition": "integrated_and_superseded",
+      "reason": "Recovered missing 2.5a and post-2.50 slot documentation, updated pre-2.50 coverage contract and corpus regression coverage. Legacy decompiler_matrix.py/test_decompiler_inventory.py and older workflow variants are superseded by the native-format prepare + 16-shard LPT runner and current reusable workflow; old version_inventory is stale."
+    },
+    {
+      "name": "agent/all-version-ci-foundation",
+      "head_sha": "10bd8c008d68f385372667a4db550e537f24f469",
+      "unique_commits_ahead_of_consolidation": 0,
+      "disposition": "already_in_main",
+      "reason": "No commits ahead of main; no unique work."
+    },
+    {
+      "name": "agent/automerge-decompiler-scope",
+      "head_sha": "42609664fdd9251e517dd79376e0b1e67aef69fd",
+      "unique_commits_ahead_of_consolidation": 2,
+      "disposition": "superseded_policy",
+      "reason": "Older automatic-merge workflow is intentionally superseded by the recovered manual-only merge policy."
+    },
+    {
+      "name": "agent/ci-gate-path-coverage",
+      "head_sha": "10bd8c008d68f385372667a4db550e537f24f469",
+      "unique_commits_ahead_of_consolidation": 0,
+      "disposition": "already_in_main",
+      "reason": "No commits ahead of main; no unique work."
+    },
+    {
+      "name": "agent/local-model-fallback",
+      "head_sha": "10bd8c008d68f385372667a4db550e537f24f469",
+      "unique_commits_ahead_of_consolidation": 0,
+      "disposition": "already_in_main",
+      "reason": "No commits ahead of main; no unique work."
+    },
+    {
+      "name": "agent/manual-merge-only",
+      "head_sha": "98b661bed4c40b170751c1518f042333872aba5d",
+      "unique_commits_ahead_of_consolidation": 1,
+      "disposition": "integrated",
+      "reason": "Manual-only merge policy copied into .github/workflows/automerge.yml."
+    },
+    {
+      "name": "agent/pre250-corpus-audit",
+      "head_sha": "6a0ea0d492ab0bbce9c2f7b58e1b2f00c7b799cc",
+      "unique_commits_ahead_of_consolidation": 0,
+      "disposition": "base_history",
+      "reason": "Already an ancestor/base of the consolidated PR; no unique commits beyond consolidation base."
+    },
+    {
+      "name": "agent/pre250-game-archive-harvest",
+      "head_sha": "34d1f735b8ec0dd3db44a2076f6bde3dbfec4d60",
+      "unique_commits_ahead_of_consolidation": 63,
+      "disposition": "integrated_and_superseded",
+      "reason": "Archive inventory, safe extraction, promotion, provenance and batch state are in the consolidated tree; current implementation adds content-aware native magic scanning, bounded tree validation and stateful retries."
+    },
+    {
+      "name": "agent/pre250-game-archive-harvest-rebased-20261222",
+      "head_sha": "e8e2e4934a43f83507c9a69698f13f3480edb2b5",
+      "unique_commits_ahead_of_consolidation": 12,
+      "disposition": "integrated",
+      "reason": "Archive tests and corpus documentation improvements reviewed and carried into the consolidated tree."
+    },
+    {
+      "name": "agent/pre250-game-archive-harvest-stacked-20261222",
+      "head_sha": "64b88d8814b666c035809613300b0381ed110c22",
+      "unique_commits_ahead_of_consolidation": 121,
+      "disposition": "superseded_by_rebased",
+      "reason": "Older stacked archive implementation is superseded by the rebased branch and stricter consolidated implementation; history retained."
+    },
+    {
+      "name": "agent/pre250-missing-binary-manifests",
+      "head_sha": "863f10a917ed5197a6a63dfd6a152d3b54c5653f",
+      "unique_commits_ahead_of_consolidation": 52,
+      "disposition": "already_identical",
+      "reason": "All recovered-binary manifests, missing-version records, source catalog, recovery tool and associated tests checked against the consolidated tree; contents are identical."
+    },
+    {
+      "name": "ci/selective-decompiler-matrix-20261222",
+      "head_sha": "1414a6e70bd54a8eb6791e4283e13ce048ebeddc",
+      "unique_commits_ahead_of_consolidation": 27,
+      "disposition": "superseded_by_current_ci",
+      "reason": "Selective path detection and guard coverage are present; older staging and matrix logic is superseded by current native-format staging and LPT sharding."
+    },
+    {
+      "name": "ci/selective-decompiler-matrix-rebased-20261222",
+      "head_sha": "bf4674da686b03b024e76928cff59aac068f42c4",
+      "unique_commits_ahead_of_consolidation": 7,
+      "disposition": "superseded_by_current_ci",
+      "reason": "Same selective CI lineage; current workflow and tests are stricter and more complete."
+    },
+    {
+      "name": "ci/selective-decompiler-matrix-rebased-20261222-v2",
+      "head_sha": "eab1d2b1f6fc34435abf832db11110dbc6fcea71",
+      "unique_commits_ahead_of_consolidation": 2,
+      "disposition": "superseded_by_current_ci",
+      "reason": "Same selective CI lineage; ci_decompiler_paths.py is identical and current pipeline guard/staging tests are more complete."
+    },
+    {
+      "name": "copilot/recover-uploaded-ags2-work",
+      "head_sha": "10bd8c008d68f385372667a4db550e537f24f469",
+      "unique_commits_ahead_of_consolidation": 0,
+      "disposition": "already_in_main",
+      "reason": "No commits ahead of main; no unique work."
+    },
+    {
+      "name": "copilot/strict-ci-pipeline",
+      "head_sha": "10bd8c008d68f385372667a4db550e537f24f469",
+      "unique_commits_ahead_of_consolidation": 0,
+      "disposition": "already_in_main",
+      "reason": "No commits ahead of main; no unique work."
+    },
+    {
+      "name": "docs/ags2-roadmap-backlog-20261222",
+      "head_sha": "c96d171810614da3e6b2fdca1f78778e5f14d115",
+      "unique_commits_ahead_of_consolidation": 9,
+      "disposition": "already_identical",
+      "reason": "ROADMAP_BACKLOG.md is byte-identical to the consolidated tree."
+    },
+    {
+      "name": "feat/budget-aware-provider-routing-20261222",
+      "head_sha": "fbb55b38958a399a12def7b91575bc3d984e9f38",
+      "unique_commits_ahead_of_consolidation": 25,
+      "disposition": "integrated_and_superseded",
+      "reason": "Provider scheduler, agent loop, OpenAI provider and parasite CI are byte-identical; current scheduler tests include additional coverage beyond this branch."
+    },
+    {
+      "name": "fix/task-ledger-bounded-backoff-evidence",
+      "head_sha": "c5a264ff84330b087f832cb19c60b51397313ddd",
+      "unique_commits_ahead_of_consolidation": 15,
+      "disposition": "integrated_and_extended",
+      "reason": "Bounded backoff and evidence handling are present; transactional task-transition journaling extends the lifecycle and rollback guarantees."
+    },
+    {
+      "name": "pre250",
+      "head_sha": "10bd8c008d68f385372667a4db550e537f24f469",
+      "unique_commits_ahead_of_consolidation": 0,
+      "disposition": "already_in_main",
+      "reason": "No commits ahead of main; no unique work."
+    },
+    {
+      "name": "worker/ci",
+      "head_sha": "10bd8c008d68f385372667a4db550e537f24f469",
+      "unique_commits_ahead_of_consolidation": 0,
+      "disposition": "already_in_main",
+      "reason": "No commits ahead of main; no unique work."
+    }
+  ]
+}
