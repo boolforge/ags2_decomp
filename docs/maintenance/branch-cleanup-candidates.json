@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "policy": "Exact-SHA allowlist. Only merged-PR branches or branches proven to be behind the default branch with zero unique commits are eligible.",
+  "policy": "Exact-SHA allowlist. Merged-PR candidates must match the merged PR's exact head SHA. Other candidates must be proven to have zero commits ahead of the default branch. Every branch is rechecked at dispatch time.",
   "candidates": {
     "agent/all-version-ci-foundation": {
       "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
-      "mode": "merged_pr",
+      "mode": "behind_main",
       "reason": "PR #5 merged into main"
     },
     "agent/automerge-decompiler-scope": {
@@ -14,7 +14,7 @@
     },
     "agent/ci-gate-path-coverage": {
       "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
-      "mode": "merged_pr",
+      "mode": "behind_main",
       "reason": "PR #4 merged into main"
     },
     "agent/local-model-fallback": {
@@ -29,12 +29,12 @@
     },
     "copilot/recover-uploaded-ags2-work": {
       "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
-      "mode": "merged_pr",
+      "mode": "behind_main",
       "reason": "PRs #1 and #3 merged into main"
     },
     "copilot/strict-ci-pipeline": {
       "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
-      "mode": "merged_pr",
+      "mode": "behind_main",
       "reason": "PR #2 merged into main"
     },
     "pre250": {
