@@ -60,7 +60,7 @@ class AttemptLedger:
                 row["prompt_tokens"] += int(prompt or 0)
                 row["completion_tokens"] += int(completion or 0)
                 row["total_tokens"] += int(total if total is not None else (prompt or 0) + (completion or 0))
-    
+
     def snapshot(self):
         with self._lock:
             return {key: dict(value) for key, value in self._usage.items()}
