@@ -12,7 +12,10 @@ from typing import Any
 
 
 def canonical(value: Any) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    # RFC 8259 JSON has no NaN or Infinity values. Reject them so task IDs
+    # remain portable and canonical across implementations.
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                      allow_nan=False).encode("utf-8")
 
 
 def digest(data: bytes) -> str:
@@ -66,8 +69,9 @@ class TaskLedger:
             raise ValueError("worker required and lease_seconds must be >= 5")
 
     def enqueue(self, spec: dict, max_attempts: int = 4) -> str:
-        if not isinstance(spec, dict) or max_attempts < 1:
-            raise ValueError("spec must be a dict and max_attempts must be >= 1")
+        if (not isinstance(spec, dict) or isinstance(max_attempts, bool)
+                or not isinstance(max_attempts, int) or max_attempts < 1):
+            raise ValueError("spec must be a dict and max_attempts must be a positive integer")
         encoded = canonical(spec).decode("utf-8")
         task_id = digest(encoded.encode("utf-8"))
         now = time.time()
