@@ -30,7 +30,20 @@ event = journal.append(task_id, "checkpointed", {
 })
 events = journal.read(task_id)
 integrity = journal.verify(task_id)
+
+# Optional: couple an event to an existing SQLite state transition.
+with db:
+    db.execute("BEGIN IMMEDIATE")
+    journal.append_in_transaction(db, task_id, "checkpointed", {
+        "checkpoint_sha256": checkpoint_sha256,
+    })
+    # Update the authoritative task row using this same db connection.
 ```
+
+`append_in_transaction` requires an already active transaction and never
+commits or rolls it back. The caller owns transaction boundaries and must
+perform the task mutation and event insert on the same connection. Use
+`BEGIN IMMEDIATE` so concurrent writers cannot race sequence allocation.
 
 Never place credentials, bearer tokens, private model prompts, or raw secret
 environment values in event payloads. Prefer hashes and non-sensitive
