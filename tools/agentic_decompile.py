@@ -169,12 +169,30 @@ def angr(binary,out,timeout):
  # always() artifact upload preserves completed functions even on timeout.
  checkpoint=d/"checkpoint"
  angr_python=os.environ.get("AGS2_ANGR_PYTHON") or sys.executable
- r=run([angr_python,str(runner),str(binary),str(d/"analysis.json"),str(checkpoint)],timeout)
- dump(d/"runner.json",r)
+ deadline=time.monotonic()+timeout
+ attempts=[]
+ while True:
+  remaining=int(deadline-time.monotonic())
+  if remaining<=0:
+   r={"status":"timeout","stderr":"angr total analysis budget exhausted"}
+   break
+  # Split the total angr budget into bounded process slices. A timed-out
+  # child is restarted against the same fsync'd checkpoint, never from zero.
+  attempt_timeout=min(600,remaining)
+  r=run([angr_python,str(runner),str(binary),str(d/"analysis.json"),str(checkpoint)],attempt_timeout)
+  attempts.append({"status":r["status"],"elapsed_seconds":r.get("elapsed_seconds",0),
+                   "timeout_seconds":attempt_timeout})
+  if r["status"]=="timeout" and time.monotonic()<deadline:
+   continue
+  break
+ dump(d/"runner.json",{"status":r["status"],"attempts":attempts,"stderr":r.get("stderr","")})
  if r["status"] in {"timeout","unavailable"} or not (d/"analysis.json").exists():
-  return {"status":r["status"],"reason":r["stderr"][-3000:],
-          "checkpoint_functions":sum(1 for line in (checkpoint/"functions.jsonl").open(encoding="utf-8")
-                                     if line.strip()) if (checkpoint/"functions.jsonl").is_file() else 0}
+  checkpoint_rows=read_jsonl(checkpoint/"functions.jsonl") if (checkpoint/"functions.jsonl").is_file() else []
+  checkpoint_by_address={row.get("address"):row for row in checkpoint_rows}
+  completed=sum(bool(row.get("pseudocode","").strip()) and not row.get("decompiler_errors")
+                for row in checkpoint_by_address.values())
+  return {"status":r["status"],"reason":r.get("stderr","")[-3000:],
+          "checkpoint_functions":completed,"attempts":attempts}
  try:
   data=json.loads((d/"analysis.json").read_text(encoding="utf-8")); rows=data.pop("functions",[])
   edges=data.pop("cfg_edges",[])
