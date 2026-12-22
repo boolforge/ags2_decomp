@@ -64,6 +64,7 @@ def prepare_angr_coff(source: Path, destination: Path) -> dict:
 
     section_headers = bytes(data[source_table:source_table_end])
     raw_data_offsets = []
+    uninitialized_sections = []
     relocation_offsets = []
     line_number_offsets = []
 
@@ -76,8 +77,20 @@ def prepare_angr_coff(source: Path, destination: Path) -> dict:
         line_pointer = struct.unpack_from("<I", header, 28)[0]
         relocation_count = struct.unpack_from("<H", header, 32)[0]
         line_count = struct.unpack_from("<H", header, 34)[0]
+        characteristics = struct.unpack_from("<I", header, 36)[0]
 
-        if raw_size:
+        if raw_size and raw_pointer == 0:
+            # IMAGE_SCN_CNT_UNINITIALIZED_DATA (.bss) has memory size but no
+            # bytes in the file. Preserve its zero pointer; do not treat it as
+            # a raw-data range overlapping the COFF headers.
+            if not (characteristics & 0x80):
+                raise ValueError(f"section {index} has raw size but no raw-data pointer")
+            uninitialized_sections.append({
+                "section_index": index,
+                "raw_size": raw_size,
+                "characteristics": characteristics,
+            })
+        elif raw_size:
             if raw_pointer < destination_table_end:
                 raise ValueError(f"section {index} raw data overlaps relocated header table")
             if raw_pointer + raw_size > len(data):
@@ -140,6 +153,7 @@ def prepare_angr_coff(source: Path, destination: Path) -> dict:
         ),
         "raw_data_offsets_preserved": True,
         "raw_data_offsets": raw_data_offsets,
+        "uninitialized_sections": uninitialized_sections,
         "relocation_offsets": relocation_offsets,
         "line_number_offsets": line_number_offsets,
         "symbol_table_offset_preserved": symbol_pointer,
