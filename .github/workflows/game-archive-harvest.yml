@@ -14,7 +14,7 @@ on:
         default: "100"
         type: string
   schedule:
-    - cron: "11 4 * * *"
+    - cron: "11 2,14 * * *"
 
 permissions:
   contents: read
@@ -54,8 +54,8 @@ jobs:
           if [[ -z "$REQUESTED_OFFSET" ]]; then
             TOTAL="$(($(wc -l < research/game_archive_inventory.tsv)-1))"
             BATCHES="$(( (TOTAL + LIMIT - 1) / LIMIT ))"
-            DAY_NUMBER="$(( $(date -u +%s) / 86400 ))"
-            OFFSET="$(( (DAY_NUMBER % BATCHES) * LIMIT ))"
+            SLOT_NUMBER="$(( $(date -u +%s) / 43200 ))"
+            OFFSET="$(( (SLOT_NUMBER % BATCHES) * LIMIT ))"
           else
             [[ "$REQUESTED_OFFSET" =~ ^[0-9]+$ ]] || {
               echo "offset must be a non-negative integer" >&2
