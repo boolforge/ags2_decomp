@@ -55,6 +55,8 @@ def main(argv=None):
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--upx", default="upx")
+    parser.add_argument("--only-paths-json", default="",
+                        help="optional JSON array of changed binary paths to stage incrementally")
     args = parser.parse_args(argv)
     root = args.repo_root.resolve()
     out = args.output.resolve()
@@ -68,6 +70,21 @@ def main(argv=None):
     source_rows, analysis_rows, aliases, quarantined = [], [], [], []
     seen = {}
     files = source_files(root)
+    if args.only_paths_json.strip() not in ("", "[]"):
+        try:
+            requested = json.loads(args.only_paths_json)
+        except json.JSONDecodeError as exc:
+            parser.error("invalid --only-paths-json: " + str(exc))
+        if not isinstance(requested, list) or not all(isinstance(x, str) for x in requested):
+            parser.error("--only-paths-json must be a JSON array of repository-relative paths")
+        available = {path.relative_to(root).as_posix(): path for path in files}
+        invalid = [value for value in requested
+                   if Path(value).is_absolute() or ".." in Path(value).parts
+                   or value not in available]
+        if invalid:
+            parser.error("selected binary paths are missing or unsupported: "
+                         + ", ".join(invalid[:10]))
+        files = [available[value] for value in sorted(set(requested))]
     if not files:
         raise SystemExit("no AGS executable/object inputs found")
     for source in files:
