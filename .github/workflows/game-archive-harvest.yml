@@ -216,7 +216,7 @@ jobs:
         with:
           pattern: ags-game-decompiler-*-${{ github.run_id }}
           path: work/decompiler-evidence
-      - name: Validate hashes and stage only fully analyzed raw engine binaries
+      - name: Validate hashes and stage raw engine binaries with per-engine status
         id: stage
         run: |
           set -euo pipefail
@@ -248,7 +248,7 @@ jobs:
           git push origin "$branch"
           gh pr create --base main --head "$branch" \
             --title "Preserve verified AGS binaries from archive batch ${GITHUB_RUN_ID}" \
-            --body "This PR contains only raw AGS engine binaries whose embedded ACI build is strictly earlier than 2.50, whose original SHA-256 was rechecked, and whose required format-appropriate decompiler engines all passed in the originating archive-harvest run. Each binary is stored under recovered/<build>/ and linked to its public archive ID/path/member in research/harvest_batches/${GITHUB_RUN_ID}.json. Failed per-binary analyses are excluded. No archive payload is executed."
+            --body "This PR contains raw AGS engine candidates with independently rechecked pre-2.50 ACI build evidence, recognized binary format and original SHA-256. Each binary is stored under recovered/<build>/ and linked to its public archive ID/path/member in research/harvest_batches/${GITHUB_RUN_ID}.json. Per-binary Ghidra/Rizin/angr outcomes are recorded; a tool failure does not discard an otherwise hash-verified candidate. No archive payload is executed."
           # GITHUB_TOKEN-created PRs do not automatically trigger pull_request workflows.
           # Dispatch the same required checks explicitly on the exact new branch head.
           gh api --silent --method POST "repos/$REPOSITORY/actions/workflows/repo-ci.yml/dispatches" -f ref="$branch"
