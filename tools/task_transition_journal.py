@@ -118,43 +118,58 @@ class TaskTransitionJournal:
         return {"valid": True, "count": expected_sequence - 1,
                 "reason": None, "last_hash": previous}
 
-    def append(self, task_id: str, event_type: str, payload: dict,
-               occurred_at: float | None = None) -> dict:
+    def append_in_transaction(self, db: sqlite3.Connection, task_id: str,
+                              event_type: str, payload: dict,
+                              occurred_at: float | None = None) -> dict:
+        """Append using a caller-owned transaction without committing it.
+
+        The caller must acquire the write lock first (normally BEGIN IMMEDIATE)
+        and commit or roll back the lifecycle mutation and this event together.
+        """
+        if not db.in_transaction:
+            raise RuntimeError("append_in_transaction requires an active transaction")
         if occurred_at is None:
             occurred_at = time.time()
         self._validate(task_id, event_type, payload, occurred_at)
         payload_json = canonical(payload).decode("utf-8")
+        rows = db.execute(
+            "SELECT * FROM task_events WHERE task_id=? ORDER BY sequence",
+            (task_id,),
+        ).fetchall()
+        integrity = self._verify_rows(rows)
+        if not integrity["valid"]:
+            raise RuntimeError(
+                f"refusing to append to corrupt task journal: {integrity['reason']}"
+            )
+        sequence = integrity["count"] + 1
+        event = {
+            "task_id": task_id,
+            "sequence": sequence,
+            "event_type": event_type,
+            "payload": json.loads(payload_json),
+            "occurred_at": float(occurred_at),
+            "previous_hash": integrity["last_hash"],
+        }
+        event_hash = _event_hash(event)
+        db.execute("""
+            INSERT INTO task_events
+            (task_id, sequence, event_type, payload_json, occurred_at,
+             previous_hash, event_hash)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (task_id, sequence, event_type, payload_json,
+              float(occurred_at), integrity["last_hash"], event_hash))
+        return {**event, "event_hash": event_hash}
+
+    def append(self, task_id: str, event_type: str, payload: dict,
+               occurred_at: float | None = None) -> dict:
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
-                rows = db.execute(
-                    "SELECT * FROM task_events WHERE task_id=? ORDER BY sequence",
-                    (task_id,),
-                ).fetchall()
-                integrity = self._verify_rows(rows)
-                if not integrity["valid"]:
-                    raise RuntimeError(
-                        f"refusing to append to corrupt task journal: {integrity['reason']}"
-                    )
-                sequence = integrity["count"] + 1
-                event = {
-                    "task_id": task_id,
-                    "sequence": sequence,
-                    "event_type": event_type,
-                    "payload": json.loads(payload_json),
-                    "occurred_at": float(occurred_at),
-                    "previous_hash": integrity["last_hash"],
-                }
-                event_hash = _event_hash(event)
-                db.execute("""
-                    INSERT INTO task_events
-                    (task_id, sequence, event_type, payload_json, occurred_at,
-                     previous_hash, event_hash)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                """, (task_id, sequence, event_type, payload_json,
-                      float(occurred_at), integrity["last_hash"], event_hash))
+                event = self.append_in_transaction(
+                    db, task_id, event_type, payload, occurred_at
+                )
                 db.commit()
-                return {**event, "event_hash": event_hash}
+                return event
             except Exception:
                 db.rollback()
                 raise
