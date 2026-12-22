@@ -1,51 +1,111 @@
 {
   "schema_version": 1,
-  "policy": "Exact-SHA allowlist. Merged-PR candidates must match the merged PR's exact head SHA. Other candidates must be proven to have zero commits ahead of the default branch. Every branch is rechecked at dispatch time.",
+  "policy": "Exact-SHA allowlist. Every branch is revalidated at dispatch time. Divergent work may be deleted only after its exact head is an ancestor of the merged consolidation commit; no open PR may reference a candidate.",
   "candidates": {
-    "agent/all-version-ci-foundation": {
-      "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
+    "agent/agentic-decompiler-foundation": {
+      "expected_sha": "9c38f3536d3c4d2cf95e6b56998e3f2e1d135a2e",
       "mode": "behind_main",
-      "reason": "PR #5 merged into main"
+      "reason": "PR #42 preserves this exact branch head as a merge parent; useful content is integrated and superseded variants remain in history."
+    },
+    "agent/all-version-ci-foundation": {
+      "expected_sha": "10bd8c008d68f385372667a4db550e537f24f469",
+      "mode": "behind_main",
+      "reason": "Zero commits ahead of main; no unique work."
     },
     "agent/automerge-decompiler-scope": {
       "expected_sha": "42609664fdd9251e517dd79376e0b1e67aef69fd",
-      "mode": "merged_pr",
-      "reason": "PR #28 merged into main"
+      "mode": "behind_main",
+      "reason": "PR #42 preserves this exact branch head as a merge parent; its auto-merge policy is superseded by manual-only policy."
     },
     "agent/ci-gate-path-coverage": {
-      "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
+      "expected_sha": "10bd8c008d68f385372667a4db550e537f24f469",
       "mode": "behind_main",
-      "reason": "PR #4 merged into main"
+      "reason": "Zero commits ahead of main; no unique work."
     },
     "agent/local-model-fallback": {
-      "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
+      "expected_sha": "10bd8c008d68f385372667a4db550e537f24f469",
       "mode": "behind_main",
-      "reason": "Zero commits ahead of main; no open PR references this branch"
+      "reason": "Zero commits ahead of main; no unique work."
+    },
+    "agent/manual-merge-only": {
+      "expected_sha": "98b661bed4c40b170751c1518f042333872aba5d",
+      "mode": "behind_main",
+      "reason": "PR #42 preserves this exact branch head as a merge parent and its manual-only policy is integrated."
+    },
+    "agent/pre250-corpus-audit": {
+      "expected_sha": "6a0ea0d492ab0bbce9c2f7b58e1b2f00c7b799cc",
+      "mode": "behind_main",
+      "reason": "Base history of consolidated PR #42; no unique commits beyond consolidation base."
+    },
+    "agent/pre250-game-archive-harvest": {
+      "expected_sha": "34d1f735b8ec0dd3db44a2076f6bde3dbfec4d60",
+      "mode": "behind_main",
+      "reason": "PR #42 preserves this exact branch head as a merge parent; archive work integrated and implementation superseded."
+    },
+    "agent/pre250-game-archive-harvest-rebased-20261222": {
+      "expected_sha": "e8e2e4934a43f83507c9a69698f13f3480edb2b5",
+      "mode": "behind_main",
+      "reason": "PR #42 preserves this exact branch head as a merge parent; useful archive tests/docs integrated."
+    },
+    "agent/pre250-game-archive-harvest-stacked-20261222": {
+      "expected_sha": "64b88d8814b666c035809613300b0381ed110c22",
+      "mode": "behind_main",
+      "reason": "PR #42 preserves this exact branch head as a merge parent; older stacked archive implementation superseded."
     },
     "agent/pre250-missing-binary-manifests": {
       "expected_sha": "863f10a917ed5197a6a63dfd6a152d3b54c5653f",
-      "mode": "merged_pr",
-      "reason": "PR #27 merged into main"
+      "mode": "behind_main",
+      "reason": "PR #42 preserves this exact branch head as a merge parent; manifest and recovery files are identical to consolidated tree."
+    },
+    "ci/selective-decompiler-matrix-20261222": {
+      "expected_sha": "1414a6e70bd54a8eb6791e4283e13ce048ebeddc",
+      "mode": "behind_main",
+      "reason": "PR #42 preserves this exact branch head as a merge parent; current native-format staging and LPT matrix supersede older logic."
+    },
+    "ci/selective-decompiler-matrix-rebased-20261222": {
+      "expected_sha": "bf4674da686b03b024e76928cff59aac068f42c4",
+      "mode": "behind_main",
+      "reason": "PR #42 preserves this exact branch head as a merge parent; current CI implementation is stricter."
+    },
+    "ci/selective-decompiler-matrix-rebased-20261222-v2": {
+      "expected_sha": "eab1d2b1f6fc34435abf832db11110dbc6fcea71",
+      "mode": "behind_main",
+      "reason": "PR #42 preserves this exact branch head as a merge parent; current CI implementation is stricter."
     },
     "copilot/recover-uploaded-ags2-work": {
-      "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
+      "expected_sha": "10bd8c008d68f385372667a4db550e537f24f469",
       "mode": "behind_main",
-      "reason": "PRs #1 and #3 merged into main"
+      "reason": "Zero commits ahead of main; no unique work."
     },
     "copilot/strict-ci-pipeline": {
-      "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
+      "expected_sha": "10bd8c008d68f385372667a4db550e537f24f469",
       "mode": "behind_main",
-      "reason": "PR #2 merged into main"
+      "reason": "Zero commits ahead of main; no unique work."
+    },
+    "docs/ags2-roadmap-backlog-20261222": {
+      "expected_sha": "c96d171810614da3e6b2fdca1f78778e5f14d115",
+      "mode": "behind_main",
+      "reason": "PR #42 preserves this exact branch head as a merge parent; roadmap file is identical."
+    },
+    "feat/budget-aware-provider-routing-20261222": {
+      "expected_sha": "fbb55b38958a399a12def7b91575bc3d984e9f38",
+      "mode": "behind_main",
+      "reason": "PR #42 preserves this exact branch head as a merge parent; provider implementation integrated and tests superseded."
+    },
+    "fix/task-ledger-bounded-backoff-evidence": {
+      "expected_sha": "c5a264ff84330b087f832cb19c60b51397313ddd",
+      "mode": "behind_main",
+      "reason": "PR #42 preserves this exact branch head as a merge parent; bounded backoff/evidence integrated and extended by journal."
     },
     "pre250": {
-      "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
+      "expected_sha": "10bd8c008d68f385372667a4db550e537f24f469",
       "mode": "behind_main",
-      "reason": "Zero commits ahead of main; no open PR references this branch"
+      "reason": "Zero commits ahead of main; no unique work."
     },
     "worker/ci": {
-      "expected_sha": "8a7cb62d59469afac515e89d8c0459ecc84a597e",
+      "expected_sha": "10bd8c008d68f385372667a4db550e537f24f469",
       "mode": "behind_main",
-      "reason": "Zero commits ahead of main; no open PR references this branch"
+      "reason": "Zero commits ahead of main; no unique work."
     }
   }
 }
