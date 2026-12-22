@@ -220,24 +220,50 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
     else:
         state = {"schema": 1, "processed_archive_ids": []}
     processed_ids = state.get("processed_archive_ids", [])
+    failed_ids = state.get("failed_archive_ids", [])
     if not isinstance(processed_ids, list) or any(not isinstance(x, str) for x in processed_ids):
         raise ValueError("archive harvest state has invalid processed_archive_ids")
+    if not isinstance(failed_ids, list) or any(not isinstance(x, str) for x in failed_ids):
+        raise ValueError("archive harvest state has invalid failed_archive_ids")
     processed = set(processed_ids)
-    newly_processed = sorted({
-        row["drive_file_id"] for row in manifest.get("archives", [])
+    failed = set(failed_ids)
+    archive_rows = manifest.get("archives", [])
+    successful_ids = {
+        row["drive_file_id"] for row in archive_rows
         if row.get("status") == "ok" and isinstance(row.get("drive_file_id"), str)
-    } - processed)
-    processed.update(newly_processed)
+    }
+    current_failed_ids = {
+        row["drive_file_id"] for row in archive_rows
+        if row.get("status") != "ok" and isinstance(row.get("drive_file_id"), str)
+    }
+    newly_processed = sorted(successful_ids - processed)
+    processed.update(successful_ids)
+    failed.update(current_failed_ids)
+    failed.difference_update(processed)
 
-    if records or newly_processed:
+    total = manifest.get("total_archive_count")
+    offset = manifest.get("offset")
+    limit = manifest.get("limit")
+    if (isinstance(total, int) and total > 0 and isinstance(offset, int)
+            and isinstance(limit, int) and limit > 0):
+        next_offset = 0 if offset + limit >= total else offset + limit
+    else:
+        next_offset = state.get("next_offset", 0)
+
+    if records or archive_rows:
         state.update({
             "schema": 1,
             "processed_archive_ids": sorted(processed),
             "processed_archive_count": len(processed),
+            "failed_archive_ids": sorted(failed),
+            "failed_archive_count": len(failed),
+            "next_offset": next_offset,
+            "total_archive_count": total or state.get("total_archive_count"),
             "last_run_id": str(run_id),
             "last_batch": {
-                "offset": manifest.get("offset"),
-                "limit": manifest.get("limit"),
+                "offset": offset,
+                "limit": limit,
+                "next_offset": next_offset,
                 "archives_selected": manifest.get("archives_selected", 0),
                 "archives_skipped": manifest.get("archives_skipped", 0),
                 "archives_attempted": manifest.get("archives_attempted", 0),
@@ -248,7 +274,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
         state_path.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n",
                               encoding="utf-8")
 
-    if records or newly_processed:
+    if records or archive_rows:
         evidence_dir = repo_root / "research" / "harvest_batches"
         evidence_dir.mkdir(parents=True, exist_ok=True)
         evidence_path = evidence_dir / (str(run_id) + ".json")
@@ -260,18 +286,21 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
             "archive_size": row.get("archive_size"),
             "archive_sha256": row.get("archive_sha256"),
             "executable_count": len(row.get("executables", [])),
-        } for row in manifest.get("archives", [])]
+        } for row in archive_rows]
         payload = {
             "schema": 1,
             "run_id": str(run_id),
-            "offset": manifest.get("offset"),
-            "limit": manifest.get("limit"),
+            "total_archive_count": total,
+            "offset": offset,
+            "limit": limit,
+            "next_offset": next_offset,
             "archives_selected": manifest.get("archives_selected", 0),
             "archives_skipped": manifest.get("archives_skipped", 0),
             "archives_attempted": manifest.get("archives_attempted", 0),
             "archives_processed": manifest.get("archives_processed", 0),
             "archives_failed": manifest.get("archives_failed", 0),
             "processed_archive_ids": newly_processed,
+            "failed_archive_ids": sorted(current_failed_ids),
             "archive_results": archive_results,
             "records": records,
             "rejected": rejected,
