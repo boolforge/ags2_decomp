@@ -158,11 +158,10 @@ def main(argv: list[str] | None = None) -> int:
             "main_object": str(project.loader.main_object),
         }
         result["function_count"] = len(result["functions"])
-        result["resumed_function_count"] = sum(
-            1 for row in result["functions"]
-            if row.get("pseudocode", "").strip() and not row.get("decompiler_errors")
+        result["pseudocode_nonempty"] = sum(
+            bool(row.get("pseudocode", "").strip()) and not row.get("decompiler_errors")
+            for row in result["functions"]
         )
-        result["pseudocode_nonempty"] = result["resumed_function_count"]
         result["pseudocode_failed_or_empty"] = (
             result["function_count"] - result["pseudocode_nonempty"]
         )
