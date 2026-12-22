@@ -302,7 +302,10 @@ class Breaker:
 
 
 def main():
-    from tools.provider_scheduler import AttemptLedger, order_providers
+    try:
+        from tools.provider_scheduler import AttemptLedger, order_providers
+    except ModuleNotFoundError:
+        from provider_scheduler import AttemptLedger, order_providers
 
     ap = argparse.ArgumentParser()
     ap.add_argument('--coff', required=True)
