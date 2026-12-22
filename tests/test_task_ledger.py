@@ -41,9 +41,18 @@ class LedgerTests(unittest.TestCase):
             db.execute("""
                 CREATE TRIGGER reject_completion_event
                 BEFORE INSERT ON task_events
-                WHEN NEW.task_id = OLD.task_id
+                WHEN NEW.event_type = 'completed'
                 BEGIN SELECT RAISE(ABORT, 'injected journal failure'); END
             """)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.ledger.complete(
+                task_id, "worker", claimed["lease_token"], {"accepted": True}
+            )
+        self.assertEqual(self.ledger.get(task_id)["status"], "running")
+        self.assertEqual(
+            [event["event_type"] for event in self.ledger.journal.read(task_id)],
+            ["queued", "claimed"],
+        )
     def test_connection_context_manager_closes_database(self):
         with self.ledger._connect() as db:
             self.assertEqual(db.execute("SELECT 1").fetchone()[0], 1)
