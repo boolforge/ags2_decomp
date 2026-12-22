@@ -314,7 +314,7 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz", pr
                     else:
                         binary_format = detect_binary_format(executable)
                         build = pre250_version(raw)
-                        if build and binary_format in {"elf", "mach-o", "coff"}:
+                        if build and binary_format in {"dos-com", "elf", "mach-o", "coff"}:
                             preserve_raw(executable, item, build)
                             key = item["sha256"]
                             staged = binaries / f"{key}{executable.suffix.lower()}"
