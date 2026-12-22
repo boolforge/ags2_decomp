@@ -83,10 +83,17 @@ jobs:
           start = value if rows and value < len(rows) else 0
           scan = list(range(start, len(rows))) + list(range(0, start))
           processed = set(processed_ids)
-          offset = next((i for i in scan if rows[i]["drive_file_id"] not in processed), 0)
-          print(offset)
+          offset = next((i for i in scan if rows[i]["drive_file_id"] not in processed), None)
+          print("COMPLETE" if offset is None else offset)
           PY
           )"
+            if [[ "$OFFSET" == "COMPLETE" ]]; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "offset=0" >> "$GITHUB_OUTPUT"
+              echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
+              echo "::notice::All archive IDs are processed; waiting for new inventory entries."
+              exit 0
+            fi
           fi
           echo "offset=$OFFSET" >> "$GITHUB_OUTPUT"
           echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
