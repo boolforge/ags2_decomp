@@ -10,7 +10,7 @@ from pathlib import Path
 
 VERSION_DIR = re.compile(r"^ags(?P<digits>\d{3})$")
 BUILD_DIR = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d{1,2})\.(?P<build>\d+)$")
-BINARY_SUFFIXES = {".exe", ".com", ".dll", ".so", ".o", ".obj", ".coff", ".bin"}
+BINARY_SUFFIXES = {".exe", ".com", ".dll", ".so", ".dylib", ".elf", ".macho", ".o", ".obj", ".coff", ".bin"}
 PORT_NAMES = {"dos", "djgpp", "linux", "win", "win32", "windows", "beos",
               "unix", "x", "i386", "mac", "macos", "os2", "qnx", "svga"}
 
