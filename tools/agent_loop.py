@@ -43,7 +43,7 @@ The independent compiler and instruction oracle decide acceptance.
 
 
 def live_providers():
-    """Return keyed providers, prioritizing explicitly free tiers then local models."""
+    """Return keyed providers, prioritizing free tiers then local models."""
     found = []
     for pid, kind, base, model, keyenv, _extra in providers.PROVIDERS:
         if pid in ("ollama-local", "ollama-local-fallback"):
@@ -237,9 +237,9 @@ def main(argv=None):
                 }
                 try:
                     oracle_attempted = True
-                    record = validate_one(a.repo_root.resolve(), a.version,
-                                          candidate, a.toolchain, a.dosbox,
-                                          record_path, a.baseline_report)
+                    validate_one(a.repo_root.resolve(), a.version,
+                                 candidate, a.toolchain, a.dosbox,
+                                 record_path, a.baseline_report)
                     accepted = True
                     attempt_record.update({
                         "status": "repeatable_exact_match",
