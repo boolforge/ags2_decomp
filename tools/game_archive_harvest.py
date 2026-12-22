@@ -121,16 +121,21 @@ def _looks_like_executable_member(package, info):
         return True
     with package.open(info) as stream:
         prefix = stream.read(4)
-    if prefix.startswith((b"MZ", b"\\x7fELF")):
+    if prefix.startswith((b"MZ", bytes((0x7f,)) + b"ELF")):
         return True
     # Mach-O/fat and common COFF machine identifiers. ACI build-string
     # validation later decides whether a recovered candidate is actually AGS.
-    return prefix in {
-        b"\\xfe\\xed\\xfa\\xce", b"\\xce\\xfa\\xed\\xfe",
-        b"\\xfe\\xed\\xfa\\xcf", b"\\xcf\\xfa\\xed\\xfe",
-        b"\\xca\\xfe\\xba\\xbe", b"\\xbe\\xba\\xfe\\xca",
-        b"L\\x01", b"d\\x86", b"\\xc0\\x01", b"\\xc0\\xaa",
-        b"\\xaa\\x64", b"\\xc4\\x01", b"\\xc0\\x01", b"\\xf0\\x01",
+    if prefix in {
+        bytes.fromhex(value) for value in (
+            "feedface", "cefaedfe", "feedfacf", "cffaedfe",
+            "cafebabe", "bebafeca",
+        )
+    }:
+        return True
+    return prefix[:2] in {
+        bytes.fromhex(value) for value in (
+            "4c01", "6486", "c001", "c0aa", "aa64", "c401", "f001",
+        )
     }
 
 
