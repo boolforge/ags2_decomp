@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   merge:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
+    if: github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          RUN_REPO="$RUN_HEAD_REPOSITORY"
+          RUN_REPO="${RUN_HEAD_REPOSITORY:-$REPOSITORY}"
           if [[ "$RUN_REPO" != "$REPOSITORY" || -z "$EXPECTED_SHA" ]]; then
             echo "Not a same-repository PR run; refusing to merge."
             exit 0
