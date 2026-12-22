@@ -98,6 +98,27 @@ class LedgerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.ledger.fail(task_id, "worker", task["lease_token"], "bad", base_delay=5, max_delay=1)
 
+    def test_retry_backoff_caps_exponent_for_large_attempt_counts(self):
+        task_id = self.ledger.enqueue({"work": "bounded-backoff"}, max_attempts=1_000_000_001)
+        task = self.ledger.claim("worker")
+        with self.ledger._connect() as db:
+            db.execute("UPDATE tasks SET attempts=? WHERE task_id=?", (1_000_000_000, task_id))
+        self.assertEqual(
+            self.ledger.fail(task_id, "worker", task["lease_token"], "retry"),
+            "queued",
+        )
+        self.assertGreater(self.ledger.get(task_id)["available_at"], 0)
+
+    def test_retry_delays_reject_boolean_and_float_values(self):
+        task_id = self.ledger.enqueue({"work": "invalid-delay"})
+        task = self.ledger.claim("worker")
+        for base_delay, max_delay in ((True, 5), (1.5, 5), (1, False), (1, 5.5)):
+            with self.assertRaises(ValueError):
+                self.ledger.fail(
+                    task_id, "worker", task["lease_token"], "retry",
+                    base_delay=base_delay, max_delay=max_delay,
+                )
+
     def test_evidence_is_content_addressed_and_durable(self):
         a = self.ledger.put_evidence(b"immutable bytes")
         b = self.ledger.put_evidence(b"immutable bytes")
