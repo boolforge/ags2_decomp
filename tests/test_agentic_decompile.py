@@ -1,5 +1,6 @@
 import hashlib
 import json
+import struct
 import sys
 import tempfile
 import unittest
@@ -267,128 +268,88 @@ class AngrCompletenessTests(unittest.TestCase):
 
 
 class AngrCoffCompatibilityTests(unittest.TestCase):
-    def make_coff(self, path, optional_size=28, section_name=b".text" + bytes(3)):
-        header = bytearray(20)
-        header[0:2] = (0x14C).to_bytes(2, "little")
-        header[2:4] = (1).to_bytes(2, "little")
-        header[16:18] = optional_size.to_bytes(2, "little")
-        optional_header = (bytes([255]) + bytes(optional_size - 1)) if optional_size else b""
-        section_offset = 20 + optional_size
-        raw_pointer = section_offset + 40
-        section = bytearray(40)
-        section[:8] = section_name
-        section[16:20] = (4).to_bytes(4, "little")
-        section[20:24] = raw_pointer.to_bytes(4, "little")
-        section[36:40] = (0x60000020).to_bytes(4, "little")
-        path.write_bytes(header + optional_header + section + b"\x55\x89\xe5\xc3")
+    def make_coff(self, path):
+        file_header = struct.pack("<HHIIIHH", 0x014C, 3, 0, 0, 0, 28, 0)
+        optional_header = struct.pack(
+            "<HBBIIIIII", 0x010B, 0, 0, 4, 2, 3, 0x10A8, 0x10A8, 0x10AC
+        )
+        text_offset = 20 + 28 + 3 * 40
+        data_offset = text_offset + 4
 
-    def test_relocates_optional_header_section_table_without_shifting_data(self):
+        def section(name, address, size, pointer, characteristics):
+            return struct.pack(
+                "<8sIIIIIIHHI", name, address, address, size, pointer,
+                0, 0, 0, 0, characteristics,
+            )
+
+        text = section(b".text" + bytes(3), 0x10A8, 4, text_offset, 0x20)
+        data = section(b".data" + bytes(3), 0x10AC, 2, data_offset, 0x40)
+        bss = section(b".bss" + bytes(4), 0x10AE, 3, 0, 0x80)
+        path.write_bytes(
+            file_header + optional_header + text + data + bss
+            + bytes([0x55, 0x89, 0xE5, 0xC3, 0xAA, 0xBB])
+        )
+
+    def test_builds_virtual_address_blob_and_zero_fills_bss(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            source, derived = root / "source.obj", root / "angr.obj"
-            self.make_coff(source, optional_size=28)
-            original = source.read_bytes()
-            report = angr_coff_compat.prepare_angr_coff(source, derived)
-            transformed = derived.read_bytes()
-
-            self.assertEqual(source.read_bytes(), original)
-            self.assertEqual(len(transformed), len(original))
-            self.assertEqual(int.from_bytes(transformed[16:18], "little"), 0)
-            self.assertEqual(transformed[20:60], original[48:88])
-            self.assertEqual(transformed[88:], original[88:])
-            self.assertEqual(transformed[20:28], b".text" + bytes(3))
-            self.assertEqual(int.from_bytes(transformed[40:44], "little"), 88)
-            self.assertEqual(report["source_optional_header_size"], 28)
-            self.assertEqual(report["analysis_optional_header_size"], 0)
-            self.assertEqual(report["source_section_table_offset"], 48)
-            self.assertEqual(report["analysis_section_table_offset"], 20)
-            self.assertEqual(report["source_optional_header_hex"], original[20:48].hex())
-            self.assertEqual(report["source_optional_header_sha256"], hashlib.sha256(original[20:48]).hexdigest())
-            self.assertEqual(report["section_header_table_sha256"], target.hashlib.sha256(original[48:88]).hexdigest())
-            self.assertTrue(report["section_names_preserved"])
-            self.assertTrue(report["raw_data_offsets_preserved"])
-            self.assertTrue(report["file_length_preserved"])
-            self.assertEqual(report["source_sha256"], target.sha(source))
-            self.assertEqual(report["analysis_sha256"], target.sha(derived))
-
-    def test_bss_section_with_zero_raw_pointer_is_preserved(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            source, derived = root / "bss.obj", root / "angr-bss.obj"
-            header = bytearray(20)
-            header[0:2] = (0x14C).to_bytes(2, "little")
-            header[2:4] = (2).to_bytes(2, "little")
-            header[16:18] = (28).to_bytes(2, "little")
-            optional = bytes([255]) + bytes(27)
-            text = bytearray(40)
-            text[:8] = b".text" + bytes(3)
-            text[16:20] = (4).to_bytes(4, "little")
-            text[20:24] = (128).to_bytes(4, "little")
-            text[36:40] = (0x20).to_bytes(4, "little")
-            bss = bytearray(40)
-            bss[:8] = b".bss" + bytes(4)
-            bss[16:20] = (0x100).to_bytes(4, "little")
-            bss[36:40] = (0x80).to_bytes(4, "little")
-            code = b"\\x55\\x89\\xe5\\xc3"
-            source.write_bytes(header + optional + text + bss + code)
+            source, blob = root / "source.coff", root / "angr.blob"
+            self.make_coff(source)
             original = source.read_bytes()
 
-            report = angr_coff_compat.prepare_angr_coff(source, derived)
-            transformed = derived.read_bytes()
+            report = angr_coff_compat.prepare_angr_coff_blob(source, blob)
+            blob_bytes = blob.read_bytes()
 
             self.assertEqual(source.read_bytes(), original)
-            self.assertEqual(transformed[20:100], original[48:128])
-            self.assertEqual(transformed[128:], code)
-            self.assertEqual(report["raw_data_offsets"], [128])
-            self.assertEqual(report["uninitialized_sections"], [{
-                "section_index": 1, "raw_size": 0x100, "characteristics": 0x80,
-            }])
-
-    def test_zero_optional_header_is_a_byte_identical_noop(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            source, derived = root / "source.obj", root / "angr.obj"
-            self.make_coff(source, optional_size=0)
-            original = source.read_bytes()
-            report = angr_coff_compat.prepare_angr_coff(source, derived)
-            self.assertFalse(report["transformed"])
-            self.assertEqual(source.read_bytes(), original)
-            self.assertEqual(derived.read_bytes(), original)
+            self.assertEqual(blob_bytes[:len(original)], original)
+            self.assertEqual(blob_bytes[len(original):], bytes(3))
+            self.assertEqual(report["source_sha256"], hashlib.sha256(original).hexdigest())
+            self.assertEqual(report["analysis_sha256"], hashlib.sha256(blob_bytes).hexdigest())
+            self.assertEqual(report["source_size"], len(original))
+            self.assertEqual(report["analysis_size"], len(original) + 3)
+            self.assertTrue(report["file_backed_bytes_preserved"])
+            self.assertTrue(report["bss_zero_filled"])
+            self.assertEqual(report["entry_point"], 0x10A8)
+            self.assertEqual(report["loader_options"], {
+                "backend": "blob", "arch": "i386", "base_addr": 0,
+                "entry_point": 0x10A8,
+                "segments": [[168, 0x10A8, 4], [172, 0x10AC, 2], [174, 0x10AE, 3]],
+            })
 
     def test_refuses_to_overwrite_source(self):
         with tempfile.TemporaryDirectory() as tmp:
-            source = Path(tmp) / "source.obj"
+            source = Path(tmp) / "source.coff"
             self.make_coff(source)
             original = source.read_bytes()
             with self.assertRaisesRegex(ValueError, "must not overwrite"):
-                angr_coff_compat.prepare_angr_coff(source, source)
+                angr_coff_compat.prepare_angr_coff_blob(source, source)
             self.assertEqual(source.read_bytes(), original)
 
-    def test_malformed_coff_transform_fails_closed_with_source_hash(self):
+    def test_rejects_unexpected_optional_header_layout(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            source = root / "broken.obj"
-            source.write_bytes(b"short")
-            with patch.object(target, "detect_format", return_value={"format": "coff"}):
-                result = target.angr(source, root / "out", 60)
-            self.assertEqual(result["status"], "failed")
-            self.assertIn("transform failed", result["reason"])
-            self.assertEqual(result["input_transform"]["source_sha256"], target.sha(source))
-            self.assertTrue((root / "out" / "angr" / "input-transform.json").is_file())
+            source, blob = root / "bad.coff", root / "bad.blob"
+            self.make_coff(source)
+            data = bytearray(source.read_bytes())
+            data[16:18] = (0).to_bytes(2, "little")
+            source.write_bytes(data)
+            with self.assertRaisesRegex(ValueError, "expected 28-byte"):
+                angr_coff_compat.prepare_angr_coff_blob(source, blob)
+            self.assertFalse(blob.exists())
 
-    def test_angr_uses_private_optional_header_derivative(self):
+    def test_angr_uses_private_blob_and_loader_options(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            source = root / "input.obj"
-            self.make_coff(source, optional_size=28)
+            source = root / "input.coff"
+            self.make_coff(source)
             original = source.read_bytes()
 
             def fake_run(argv, timeout):
-                output = Path(argv[-2])
+                output = Path(argv[3])
                 output.write_text(json.dumps({
                     "status": "ok",
                     "functions": [{
-                        "address": 4096, "name": "entry", "size": 4, "blocks": 1,
+                        "address": 0x10A8, "name": "entry", "size": 4, "blocks": 1,
                         "pseudocode": "int entry(void) { return 0; }",
                         "decompiler_errors": [],
                     }],
@@ -399,17 +360,32 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
             with patch.object(target, "detect_format", return_value={"format": "coff"}):
                 with patch.object(target, "run", side_effect=fake_run) as run_mock:
                     result = target.angr(source, root / "out", 60)
-            analysis_input = Path(run_mock.call_args.args[0][2])
-            derived = analysis_input.read_bytes()
-            self.assertNotEqual(analysis_input, source)
-            self.assertEqual(int.from_bytes(derived[16:18], "little"), 0)
-            self.assertEqual(derived[20:60], original[48:88])
+
+            argv = run_mock.call_args.args[0]
+            blob_path = Path(argv[2])
+            options_path = Path(argv[5])
+            options = json.loads(options_path.read_text(encoding="utf-8"))
+            self.assertNotEqual(blob_path, source)
+            self.assertEqual(blob_path.read_bytes()[:len(original)], original)
+            self.assertEqual(blob_path.read_bytes()[len(original):], bytes(3))
+            self.assertEqual(options["backend"], "blob")
+            self.assertEqual(options["entry_point"], 0x10A8)
             self.assertEqual(source.read_bytes(), original)
-            self.assertTrue((root / "out" / "angr" / "input-transform.json").is_file())
             self.assertEqual(result["input_transform"]["source_sha256"], target.sha(source))
-            self.assertEqual(result["input_transform"]["analysis_sha256"], target.sha(analysis_input))
-            self.assertEqual(result["input_transform"]["source_section_table_offset"], 48)
+            self.assertEqual(result["input_transform"]["analysis_sha256"], target.sha(blob_path))
             self.assertEqual(result["status"], "ok")
+
+    def test_malformed_coff_blob_preparation_fails_closed_with_source_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "broken.coff"
+            source.write_bytes(b"short")
+            with patch.object(target, "detect_format", return_value={"format": "coff"}):
+                result = target.angr(source, root / "out", 60)
+            self.assertEqual(result["status"], "failed")
+            self.assertIn("Blob preparation failed", result["reason"])
+            self.assertEqual(result["input_transform"]["source_sha256"], target.sha(source))
+            self.assertTrue((root / "out" / "angr" / "input-transform.json").is_file())
 
 
 if __name__ == "__main__":
