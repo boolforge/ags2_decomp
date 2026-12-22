@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the installed CLE COFF loader against the angr-only alias path."""
+"""Exercise CLE's real COFF parser with an AGS-style optional header."""
 import hashlib
 import struct
 import tempfile
@@ -16,34 +16,47 @@ from tools.angr_coff_compat import prepare_angr_coff
 
 class CleCoffLoaderIntegrationTests(unittest.TestCase):
     @unittest.skipIf(cle is None, "CLE is installed only in the isolated angr workflow environment")
-    def test_non_ascii_section_name_loads_after_angr_aliasing(self):
+    def test_optional_header_is_relocated_before_real_cle_load(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            source = root / "non-ascii.obj"
+            source = root / "ags-style.obj"
             derived = root / "angr-only.obj"
-            original_name = b".te" + bytes([0xFF]) + b"xt" + bytes(2)
 
-            # Minimal i386 COFF relocatable object: one executable .text-like
-            # section with four bytes of code and no symbol/relocation table.
-            file_header = struct.pack("<HHIIIHH", 0x014C, 1, 0, 0, 0, 0, 0)
+            # CLE's CoffParser reads the section table immediately after the
+            # 20-byte file header and ignores SizeOfOptionalHeader. This
+            # fixture places 28 optional-header bytes there, including 0xFF,
+            # while the real section table begins at byte 48.
+            optional_header = bytes([0xFF]) + bytes(27)
+            file_header = struct.pack("<HHIIIHH", 0x014C, 1, 0, 0, 0, 28, 0)
+            raw_pointer = 20 + len(optional_header) + 40
             section_header = struct.pack(
                 "<8sIIIIIIHHI",
-                original_name, 0, 0, 4, 60, 0, 0, 0, 0, 0x60000020,
+                b".text" + bytes(3), 0, 0x1000, 4, raw_pointer,
+                0, 0, 0, 0, 0x60000020,
             )
-            source.write_bytes(file_header + section_header + b"\x55\x89\xE5\xC3")
+            code = b"\x55\x89\xE5\xC3"
+            source.write_bytes(file_header + optional_header + section_header + code)
             original = source.read_bytes()
 
             report = prepare_angr_coff(source, derived)
-            alias = report["modified_sections"][0]["loader_name"]
+            self.assertEqual(report["source_optional_header_size"], 28)
+            self.assertEqual(report["analysis_optional_header_size"], 0)
+            self.assertEqual(report["source_section_table_offset"], 48)
+            self.assertEqual(report["analysis_section_table_offset"], 20)
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(derived.read_bytes()[20:60], original[48:88])
+            self.assertEqual(derived.read_bytes()[raw_pointer:raw_pointer + 4], code)
 
-            # This invokes the real installed CLE COFF parser, not a mock.
+            # This invokes the installed CLE COFF parser, not a mock. Without
+            # the relocation it would decode optional-header bytes as Name.
             loader = cle.Loader(str(derived), auto_load_libs=False)
             names = [section.name for section in loader.main_object.sections]
 
-            self.assertIn(alias, names)
-            self.assertEqual(source.read_bytes(), original)
+            self.assertIn(".text", names)
             self.assertEqual(report["source_sha256"], hashlib.sha256(original).hexdigest())
-            self.assertEqual(report["analysis_sha256"], hashlib.sha256(derived.read_bytes()).hexdigest())
+            self.assertEqual(report["analysis_sha256"], hashlib.sha256(
+                derived.read_bytes()
+            ).hexdigest())
 
 
 if __name__ == "__main__":
