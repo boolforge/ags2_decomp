@@ -100,6 +100,24 @@ class ShardPartitionTests(unittest.TestCase):
             summary = json.loads((root / "outputs/shard-summary.json").read_text())
             self.assertEqual(summary["failed"], 1)
 
+    def test_expected_sha256_is_verified_before_runner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "tools/agentic_decompile.py").write_text("# fixture")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            (inputs / "one.exe").write_bytes(b"MZ")
+            rows = [{"key": "one", "path": "one.exe", "version": "2.06",
+                     "sha256": "0" * 64}]
+            result = target.run_shard(
+                rows, root, inputs, root / "outputs", root / "ghidra", 60,
+                runner=lambda *a, **k: self.fail("hash-mismatched input must not run"),
+            )
+            self.assertEqual(result, 1)
+            summary = json.loads((root / "outputs/shard-summary.json").read_text())
+            self.assertIn("SHA-256 mismatch", summary["results"][0]["reason"])
+
     def test_input_path_cannot_escape_staging_root(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
