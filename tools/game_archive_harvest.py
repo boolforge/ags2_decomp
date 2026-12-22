@@ -60,7 +60,7 @@ def pre250_version(data):
         return None
     version = match.group(1).decode("ascii")
     major, minor, _build = (int(part) for part in version.split("."))
-    return version if major == 2 and minor <= 50 else None
+    return version if major == 2 and minor < 50 else None
 
 
 def safe_member(root, member):
