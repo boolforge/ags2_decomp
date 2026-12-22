@@ -4,7 +4,7 @@
   "consolidation_pr": 42,
   "consolidation_branch": "agent/task-transition-journal-20261222",
   "consolidation_head_before_history_merge": "9f4d905da60d449079576038aa332b8ca2d52d91",
-  "history_preservation": "pending_multi_parent_merge_commit",
+  "history_preservation": "complete",
   "policy": "Every non-default branch head listed here must be reachable from the consolidated PR head before deletion. Useful content is integrated; superseded variants remain recoverable in Git history. Cleanup runs only after PR #42 is merged and exact-SHA branch checks pass.",
   "branches": [
     {
@@ -154,5 +154,8 @@
       "disposition": "already_in_main",
       "reason": "No commits ahead of main; no unique work."
     }
-  ]
+  ],
+  "history_preservation_commit": "580ed1bbdfd297cde1d5b237c3e46623234ac12b",
+  "additional_parent_count": 13,
+  "verification": "All 13 divergent branch heads were added as additional parents to the consolidation commit. GitHub compare checks against the consolidation branch report ahead_by=0 for all 21 other branches; their commits are reachable from the consolidated history."
 }
