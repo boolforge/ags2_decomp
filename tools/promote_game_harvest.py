@@ -55,10 +55,11 @@ def pre250_version(data: bytes):
 
 
 def load_analysis_evidence(evidence_root: Path) -> dict:
-    evidence = {}
+    by_hash = {}
+    by_key = {}
     if not evidence_root.exists():
-        return evidence
-    for path in sorted(evidence_root.glob("ags-game-decompiler-*/manifest.json")):
+        return {"by_hash": by_hash, "by_key": by_key}
+    for path in sorted(evidence_root.rglob("manifest.json")):
         try:
             manifest = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
@@ -83,7 +84,7 @@ def load_analysis_evidence(evidence_root: Path) -> dict:
             else "failed" if immutable
             else "input_mutated"
         )
-        evidence[input_hash] = {
+        by_hash[input_hash] = {
             "status": status,
             "input_immutable": immutable,
             "required_engines": required,
@@ -91,7 +92,37 @@ def load_analysis_evidence(evidence_root: Path) -> dict:
             "passed_engines": passed,
             "manifest_path": path.as_posix(),
         }
-    return evidence
+    for path in sorted(evidence_root.rglob("shard-summary.json")):
+        try:
+            summary = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        for row in summary.get("results", []):
+            key = row.get("key") if isinstance(row, dict) else None
+            if not isinstance(key, str) or not key:
+                continue
+            raw_engines = row.get("engine_status")
+            raw_engines = raw_engines if isinstance(raw_engines, dict) else {}
+            engines = {
+                name: {"status": status}
+                for name, status in raw_engines.items()
+                if isinstance(name, str) and isinstance(status, str)
+            }
+            by_key[key] = {
+                "status": row.get("status", "failed"),
+                "input_immutable": row.get("input_immutable"),
+                "required_engines": [],
+                "engines": engines,
+                "passed_engines": [
+                    name for name, value in engines.items()
+                    if value.get("status") == "ok"
+                ],
+                "reason": row.get("reason"),
+                "stdout_tail": row.get("stdout_tail"),
+                "stderr_tail": row.get("stderr_tail"),
+                "manifest_path": path.as_posix(),
+            }
+    return {"by_hash": by_hash, "by_key": by_key}
 
 
 def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str) -> dict:
@@ -112,7 +143,9 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
         if not analysis_path.is_file() or digest(analysis_path) != analysis_hash:
             raise ValueError("analysis input SHA-256 mismatch: " + analysis_rel)
         analyzed.setdefault(analysis_hash, row)
-    verdicts = load_analysis_evidence(evidence_root)
+    analysis_evidence = load_analysis_evidence(evidence_root)
+    verdicts = analysis_evidence["by_hash"]
+    verdicts_by_key = analysis_evidence["by_key"]
 
     by_hash = {}
     rejected = []
@@ -162,6 +195,8 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
                 continue
 
             verdict = verdicts.get(analysis_hash)
+            if verdict is None and analysis_row is not None:
+                verdict = verdicts_by_key.get(analysis_row.get("key"))
             if analysis_row is None:
                 analysis_status = "not_staged"
             elif verdict is None:
@@ -185,6 +220,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
                 "analysis_sha256": analysis_hash,
                 "analysis_status": analysis_status,
                 "input_immutable": verdict.get("input_immutable") if verdict else None,
+                "analysis_reason": verdict.get("reason") if verdict else None,
                 "required_engines": verdict.get("required_engines", []) if verdict else [],
                 "passed_engines": verdict.get("passed_engines", []) if verdict else [],
                 "engine_statuses": {
