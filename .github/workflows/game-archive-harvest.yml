@@ -287,5 +287,7 @@ jobs:
             --body "This PR advances the persistent archive-harvest cursor and records the completed archive IDs. Any recovered AGS engine candidates have independently rechecked pre-2.50 ACI build evidence, recognized format and original SHA-256; binaries are stored under recovered/<build>/ with public archive ID/path/member provenance in research/harvest_batches/${GITHUB_RUN_ID}.json. Per-binary Ghidra/Rizin/angr outcomes are recorded; a tool failure does not discard an otherwise hash-verified candidate. No archive payload is executed."
           # GITHUB_TOKEN-created PRs do not automatically trigger pull_request workflows.
           # Dispatch the same required checks explicitly on the exact new branch head.
-          gh api --silent --method POST "repos/$REPOSITORY/actions/workflows/repo-ci.yml/dispatches" -f ref="$branch"
+          gh api --silent --method POST "repos/$REPOSITORY/actions/workflows/repo-ci.yml/dispatches" --input - <<JSON
+          {"ref":"$branch","inputs":{"run_mode":"catalogue"}}
+          JSON
           gh api --silent --method POST "repos/$REPOSITORY/actions/workflows/independent-security-review.yml/dispatches" -f ref="$branch"
