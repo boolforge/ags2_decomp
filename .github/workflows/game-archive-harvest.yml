@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     outputs:
-      inputs: ${{ steps.matrix.outputs.inputs }}
+      shards: ${{ steps.matrix.outputs.shards }}
       input_count: ${{ steps.matrix.outputs.input_count }}
       archive_count: ${{ steps.matrix.outputs.archive_count }}
     steps:
@@ -105,7 +105,7 @@ jobs:
         name: Build matrix from unique recovered pre-2.50 binary inputs
         run: |
           if [[ "\${{ steps.batch.outputs.skip }}" == "true" ]]; then
-            echo 'inputs=[]' >> "$GITHUB_OUTPUT"
+            echo 'shards=[]' >> "$GITHUB_OUTPUT"
             echo 'input_count=0' >> "$GITHUB_OUTPUT"
             echo 'archive_count=0' >> "$GITHUB_OUTPUT"
             exit 0
@@ -113,9 +113,16 @@ jobs:
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           from pathlib import Path
+          from tools.run_decompiler_shard import partition_inputs
           manifest=json.loads(Path("work/game-batch/manifest.json").read_text())
           rows=manifest["inputs"]
-          print("inputs="+json.dumps(rows,separators=(",",":")))
+          shards=partition_inputs(rows,16) if rows else []
+          matrix=[{
+              "id": index,
+              "inputs": items,
+              "has_native": any(item.get("kind") in {"coff","pe","elf","mach-o"} for item in items),
+          } for index,items in enumerate(shards)]
+          print("shards="+json.dumps(matrix,separators=(",",":")))
           print("input_count="+str(len(rows)))
           print("archive_count="+str(len(manifest["archives"])))
           PY
