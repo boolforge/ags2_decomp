@@ -73,6 +73,8 @@ def main(argv=None):
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--upx", default="upx")
+    parser.add_argument("--only-paths-json", default="",
+                        help="optional JSON array of repository-relative binary paths")
     args = parser.parse_args(argv)
     root = args.repo_root.resolve()
     out = args.output.resolve()
@@ -86,6 +88,31 @@ def main(argv=None):
     source_rows, analysis_rows, aliases, quarantined = [], [], [], []
     seen = {}
     files = source_files(root)
+    selection = args.only_paths_json.strip()
+    if selection and selection != "[]":
+        try:
+            requested = json.loads(selection)
+        except json.JSONDecodeError as exc:
+            parser.error("--only-paths-json must be valid JSON: " + str(exc))
+        if not isinstance(requested, list) or not all(
+            isinstance(value, str) and value for value in requested
+        ):
+            parser.error("--only-paths-json must be a JSON array of non-empty paths")
+        available = {path.relative_to(root).as_posix(): path for path in files}
+        normalized = []
+        invalid = []
+        for value in requested:
+            candidate = value.replace("\\\\", "/")
+            relative = Path(candidate)
+            if (relative.is_absolute() or "\\x00" in candidate
+                    or ".." in relative.parts or candidate not in available):
+                invalid.append(value)
+            else:
+                normalized.append(candidate)
+        if invalid:
+            parser.error("selected binary paths are missing or unsafe: "
+                         + ", ".join(invalid[:10]))
+        files = [available[value] for value in sorted(set(normalized))]
     if not files:
         raise SystemExit("no AGS executable/object inputs found")
     for source in files:
