@@ -51,6 +51,15 @@ def aggregate(inputs_path, results_root, output_json, output_markdown,
         results = summary.get("results", [])
         if not isinstance(results, list):
             raise ValueError("malformed shard summary: " + str(summary_path))
+        passed_in_summary = sum(
+            isinstance(result, dict) and result.get("status") == "ok" for result in results
+        )
+        if summary.get("input_count") != len(results):
+            result_duplicates.append({"shard": str(summary_path), "reason": "input_count does not match result rows"})
+        if summary.get("passed") != passed_in_summary:
+            result_duplicates.append({"shard": str(summary_path), "reason": "passed count does not match result rows"})
+        if summary.get("failed") != len(results) - passed_in_summary:
+            result_duplicates.append({"shard": str(summary_path), "reason": "failed count does not match result rows"})
         for result in results:
             key = result.get("key") if isinstance(result, dict) else None
             if key not in expected:
