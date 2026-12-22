@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
@@ -40,6 +41,15 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
         if input_root not in source.parents or not source.is_file():
             results.append({"key": key, "status": "failed", "reason": "missing or out-of-root input"})
             continue
+        expected_sha256 = row.get("sha256")
+        if expected_sha256:
+            actual_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            if actual_sha256 != expected_sha256:
+                results.append({"key": key, "status": "failed",
+                                "reason": "staged input SHA-256 mismatch",
+                                "expected_sha256": expected_sha256,
+                                "actual_sha256": actual_sha256})
+                continue
         out = output_root / key
         argv = [
             sys.executable, str(repo_root / "tools/agentic_decompile.py"),
