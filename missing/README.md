@@ -8,7 +8,7 @@ Authoritative current inventory: [research/version_inventory.md](../research/ver
 |---|---|---|
 | [2.05-base](./2.05-base/README.md) | 2.05 base release | unresolved |
 | [2.05-sr1](./2.05-sr1/README.md) | 2.05 SR-1 | unresolved |
-| [2.06-base](./2.06-base/README.md) | 2.06 base release | unresolved |
+| [2.06-base](./2.06-base/README.md) | 2.06 base package (demo binary recovered) | unresolved |
 | [2.07-sr1](./2.07-sr1/README.md) | 2.07 SR-1 | unresolved |
 | [2.11-sr1](./2.11-sr1/README.md) | 2.11 SR-1 | unresolved |
 | [2.13-base](./2.13-base/README.md) | 2.13 base release | unresolved |
