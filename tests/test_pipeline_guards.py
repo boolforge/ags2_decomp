@@ -148,13 +148,14 @@ class DecompilerPathTests(unittest.TestCase):
         import subprocess
         result = subprocess.run(
             ["python3", str(ROOT / "tools" / "ci_decompiler_paths.py")],
-            input=b"README.md\0recovered/2.14.118/ac.exe\0",
+            input=b"README.md\0tools/agentic_decompile.py\0",
             capture_output=True,
             check=True,
         )
         output = result.stdout.decode()
         self.assertIn("decompiler_changed=true", output)
-        self.assertIn('decompiler_paths=["recovered/2.14.118/ac.exe"]', output)
+        self.assertIn("decompiler_full=true", output)
+        self.assertIn("decompiler_paths=[]", output)
 
 
 class DraftTaskFreshnessTests(unittest.TestCase):
