@@ -64,6 +64,8 @@ def load_analysis_evidence(evidence_root: Path) -> dict:
             manifest = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
+        if not isinstance(manifest, dict):
+            continue
         input_hash = manifest.get("input_sha256")
         if not isinstance(input_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", input_hash):
             continue
@@ -96,6 +98,8 @@ def load_analysis_evidence(evidence_root: Path) -> dict:
         try:
             summary = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(summary, dict):
             continue
         for row in summary.get("results", []):
             key = row.get("key") if isinstance(row, dict) else None
