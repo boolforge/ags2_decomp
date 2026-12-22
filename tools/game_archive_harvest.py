@@ -112,6 +112,28 @@ def download_drive_file(file_id, destination, expected_size, max_bytes=1_000_000
     raise RuntimeError(last_error)
 
 
+def _looks_like_executable_member(package, info):
+    """Recognize extensionless/renamed native images without extracting data files."""
+    if Path(info.filename).suffix.lower() in EXECUTABLE_SUFFIXES:
+        return True
+    unix_mode = info.external_attr >> 16
+    if unix_mode & 0o111:
+        return True
+    with package.open(info) as stream:
+        prefix = stream.read(4)
+    if prefix.startswith((b"MZ", b"\\x7fELF")):
+        return True
+    # Mach-O/fat and common COFF machine identifiers. ACI build-string
+    # validation later decides whether a recovered candidate is actually AGS.
+    return prefix in {
+        b"\\xfe\\xed\\xfa\\xce", b"\\xce\\xfa\\xed\\xfe",
+        b"\\xfe\\xed\\xfa\\xcf", b"\\xcf\\xfa\\xed\\xfe",
+        b"\\xca\\xfe\\xba\\xbe", b"\\xbe\\xba\\xfe\\xca",
+        b"L\\x01", b"d\\x86", b"\\xc0\\x01", b"\\xc0\\xaa",
+        b"\\xaa\\x64", b"\\xc4\\x01", b"\\xc0\\x01", b"\\xf0\\x01",
+    }
+
+
 def extract_executables(archive, suffix, destination, seven_zip="7zz", max_members=20000):
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
@@ -126,12 +148,11 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
             for info in members:
                 if info.is_dir():
                     continue
-                ext = Path(info.filename).suffix.lower()
-                if ext not in EXECUTABLE_SUFFIXES:
+                if info.file_size > 1_000_000_000:
+                    raise ValueError("archive member exceeds safety limit")
+                if not _looks_like_executable_member(package, info):
                     continue
                 target = safe_member(destination, info.filename)
-                if info.file_size > 1_000_000_000:
-                    raise ValueError("executable member exceeds safety limit")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with package.open(info) as source, target.open("wb") as out:
                     shutil.copyfileobj(source, out, length=1 << 20)
