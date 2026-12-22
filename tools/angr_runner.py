@@ -113,6 +113,7 @@ def main(argv: list[str] | None = None) -> int:
 
         stage = "load_project"
         project = angr.Project(str(binary), auto_load_libs=False, main_opts=main_opts or None)
+        stage = "validate_cfg_options"
         cfg_options = {"normalize": True, "data_references": True, **requested_cfg_options}
         if "regions" in cfg_options:
             regions = cfg_options["regions"]
