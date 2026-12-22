@@ -130,6 +130,14 @@ jobs:
           set -euo pipefail
           python -m venv "$RUNNER_TEMP/angr-venv"
           "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147"
+          "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "bitstring==3.1.9"
+          "$RUNNER_TEMP/angr-venv/bin/python" - <<'PY'
+          import angr
+          import bitstring
+          from importlib.metadata import version
+          assert hasattr(bitstring, "ConstBitStream"), "PyVEX requires bitstring.ConstBitStream"
+          print("angr", angr.__version__, "bitstring", version("bitstring"))
+          PY
           echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
       - name: Install pinned Ghidra 12.2
         env:
