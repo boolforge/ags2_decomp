@@ -23,7 +23,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                     "version": "2.14.118",
                 }],
                 "archives": [{
-                    "drive_file_id": "drive-id",
+                    "drive_file_id": "drive-id", "status": "ok",
                     "path": "games/old-game.zip",
                     "executables": [{
                         "build": "2.14.118",
@@ -75,7 +75,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                     "version": "2.14.118",
                 }],
                 "archives": [{
-                    "drive_file_id": "packed-archive",
+                    "drive_file_id": "packed-archive", "status": "ok",
                     "path": "games/packed.zip",
                     "executables": [{
                         "build": "2.14.118",
@@ -119,6 +119,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
             sha = hashlib.sha256(raw).hexdigest()
             (batch / "raw" / (sha + ".exe")).write_bytes(raw)
             (batch / "manifest.json").write_text(json.dumps({
+                "total_archive_count": 10, "offset": 0, "limit": 5,
                 "inputs": [{
                     "sha256": sha, "path": "raw/" + sha + ".exe",
                     "version": "2.14.118",
@@ -150,6 +151,41 @@ class PromoteGameHarvestTests(unittest.TestCase):
             self.assertTrue((repo / "recovered" / "2.14.118" / (sha + ".exe")).is_file())
             state = json.loads((repo / "research" / "game_archive_harvest_state.json").read_text())
             self.assertEqual(state["processed_archive_ids"], ["failed-archive"])
+            self.assertEqual(state["next_offset"], 5)
+            self.assertEqual(state["failed_archive_ids"], [])
+
+    def test_failed_archive_batch_records_failure_and_advances_cursor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            batch = root / "batch"
+            batch.mkdir()
+            repo = root / "repo"
+            evidence = root / "evidence"
+            (batch / "manifest.json").write_text(json.dumps({
+                "schema": 1,
+                "total_archive_count": 10,
+                "offset": 0,
+                "limit": 5,
+                "archives_selected": 5,
+                "archives_attempted": 1,
+                "archives_processed": 0,
+                "archives_failed": 1,
+                "inputs": [],
+                "archives": [{
+                    "drive_file_id": "unavailable-drive-id",
+                    "path": "games/unavailable.zip",
+                    "status": "failed",
+                    "error": "temporary download failure",
+                    "executables": [],
+                }],
+            }), encoding="utf-8")
+            result = promote(batch, repo, evidence, "128")
+            state = json.loads((repo / "research" / "game_archive_harvest_state.json").read_text())
+            self.assertEqual(state["next_offset"], 5)
+            self.assertEqual(state["processed_archive_ids"], [])
+            self.assertEqual(state["failed_archive_ids"], ["unavailable-drive-id"])
+            self.assertTrue((repo / "research" / "harvest_batches" / "128.json").is_file())
+            self.assertTrue(result["new_or_updated_evidence"])
 
     def test_rejects_250_and_newer_builds(self):
         with tempfile.TemporaryDirectory() as tmp:
