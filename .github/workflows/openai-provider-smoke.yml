@@ -38,11 +38,14 @@ jobs:
           # Scope credentials to this single trusted step; never expose them to
           # checkout, tests, or other repository-controlled commands.
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY || secrets.MEGADAEMON_LLM_OPENAI }}
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
           AGS_OPENAI_MODEL: ${{ vars.AGS_OPENAI_MODEL }}
         run: |
           set -euo pipefail
           if [[ -z "${OPENAI_API_KEY:-}" ]]; then
-            echo "::warning::OPENAI_API_KEY is not configured; live provider verification is skipped."
-            exit 0
+            echo "::error::Live OpenAI authentication was NOT verified: configure OPENAI_API_KEY (or the legacy MEGADAEMON_LLM_OPENAI secret)."
+            echo "Live provider verification: **NOT VERIFIED** — required secret is absent." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
-          python3 tools/openai_preflight.py
+          python3 tools/openai_preflight.py | tee work-openai-preflight.json
+          echo "Live provider verification: **VERIFIED**." >> "$GITHUB_STEP_SUMMARY"
