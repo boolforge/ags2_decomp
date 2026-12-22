@@ -1190,6 +1190,17 @@
     "coff": 27,
     "pe_timeouts": 22,
     "pe_partial": 3,
-    "coff_root_cause": "CLE parser ignores 28-byte optional header; all 27 COFF samples have ASCII .text/.data/.bss names and the same optional-header layout."
+    "coff_root_cause": "CLE's CoffParser ignores the 28-byte optional header when locating the section table and interprets those bytes as section names; the actual section names are ASCII .text/.data/.bss.",
+    "coff_generic_backend_semantics": "Even after parsing, CLE's generic COFF backend maps sections at PointerToRawData rather than VirtualAddress and does not provide AGS2 .bss zero-fill semantics; a parser-only workaround would not establish a correct angr memory image.",
+    "ags2_layout_invariants_validated_for_all_27": [
+      "i386 machine; exactly three sections; 28-byte PE32-shaped optional header",
+      "no symbol table, relocations or line-number records",
+      "optional-header code/initialized/uninitialized sizes match .text/.data/.bss sizes",
+      "entry point and BaseOfCode match .text VA; BaseOfData matches .data VA",
+      ".text/.data/.bss virtual ranges are contiguous; .text/.data file ranges are contiguous",
+      ".text/.data raw pointer plus 0x1000 equals the declared virtual address",
+      ".bss raw pointer is zero and uninitialized-data characteristic is set"
+    ],
+    "current_adapter": "PR #47 uses CLE Blob with explicit (file_offset, virtual_address, size) segments for .text/.data and an appended zero-backed .bss segment; original input remains unchanged."
   }
 }
