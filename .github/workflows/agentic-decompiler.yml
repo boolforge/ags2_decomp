@@ -230,10 +230,10 @@ jobs:
         if: always() && needs.prepare.result == 'success'
         run: |
           set -euo pipefail
-          python3 tools/aggregate_decompiler_shards.py \\
-            --inputs work/decompiler-inputs/inputs.json \\
-            --results work/decompiler-shards \\
-            --output-json work/decompiler-report/matrix.json \\
+          python3 tools/aggregate_decompiler_shards.py \
+            --inputs work/decompiler-inputs/inputs.json \
+            --results work/decompiler-shards \
+            --output-json work/decompiler-report/matrix.json \
             --output-markdown work/decompiler-report/matrix.md
       - name: Publish exact per-input engine matrix and failure evidence
         if: always()
