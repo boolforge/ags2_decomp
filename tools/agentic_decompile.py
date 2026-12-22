@@ -67,7 +67,8 @@ def validate_ghidra_exports(directory):
               or not str(row.get("pseudocode") or "").strip()]
   if incomplete:
    details=[{key:row.get(key) for key in ("name","entry","signature","body_min","body_max","decompile_error","decompile_timed_out","decompile_cancelled","decompile_failed_to_start")} for row in incomplete]
-   raise ValueError(f"{len(incomplete)}/{len(functions)} functions lack complete pseudocode; details={json.dumps(details,sort_keys=True)}")
+   return {"status":"failed", "reason":f"{len(incomplete)}/{len(functions)} functions lack complete pseudocode",
+           "incomplete_functions":details}
   addresses=[row.get("address") for row in listing]
   if not listing or any(not row.get("bytes") or not row.get("mnemonic") for row in listing):
    raise ValueError("Ghidra instruction listing is empty or incomplete")
