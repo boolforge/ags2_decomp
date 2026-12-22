@@ -510,5 +510,203 @@
   "input_coverage_percent_at_snapshot": 46.15,
   "staged_source_files": 54,
   "duplicate_analysis_aliases": 2,
-  "quarantined_source_files": 0
+  "quarantined_source_files": 0,
+  "missing_inputs_at_snapshot": [
+    {
+      "key": "ags200-74a7f0ffecbe",
+      "version": "ags200",
+      "path": "normalized/ags200/ac-dee02ef12a7e.coff",
+      "format": "coff",
+      "sha256": "74a7f0ffecbe2f4086795c1e9d8a2b6d3854384f1ff758be293b5882154353fa"
+    },
+    {
+      "key": "ags201-e3f5bca67f79",
+      "version": "ags201",
+      "path": "normalized/ags201/ac-c2cd7e7060b5.coff",
+      "format": "coff",
+      "sha256": "e3f5bca67f792bedc27c9aa127c3151dc2a68ac030f44c9ccc1344b30b361c18"
+    },
+    {
+      "key": "ags202-e0b431ef900d",
+      "version": "ags202",
+      "path": "normalized/ags202/ac-728d440248a7.coff",
+      "format": "coff",
+      "sha256": "e0b431ef900d915d976fa380584f59826c77ed1dcd02705fb6999bde00d00e21"
+    },
+    {
+      "key": "ags203-d41c40ecc1f8",
+      "version": "ags203",
+      "path": "normalized/ags203/ac-75c4c7a4f157.coff",
+      "format": "coff",
+      "sha256": "d41c40ecc1f8453893c49df84b26d2139cb58f04c82f0f200087e689b00216d4"
+    },
+    {
+      "key": "ags204-146b55c5be4b",
+      "version": "ags204",
+      "path": "normalized/ags204/ac-01c5844c0338.coff",
+      "format": "coff",
+      "sha256": "146b55c5be4b9c4d592ae67f75e309fd8912424acc0c955c5ad15b304303d410"
+    },
+    {
+      "key": "ags205-bd4fe1fdb537",
+      "version": "ags205",
+      "path": "normalized/ags205/ac-16739f919175.coff",
+      "format": "coff",
+      "sha256": "bd4fe1fdb5374213cc470dbb2a7d150854d87c3bffea34c37c9d3c2aca073a76"
+    },
+    {
+      "key": "ags210-8d901c0b5d10",
+      "version": "ags210",
+      "path": "normalized/ags210/ac-6a51a8a245db.coff",
+      "format": "coff",
+      "sha256": "8d901c0b5d1000610eae6948d9ffcc4cd18e6e803d0551b486efd13eb9593cba"
+    },
+    {
+      "key": "ags211-837b047ced65",
+      "version": "ags211",
+      "path": "normalized/ags211/ac-33da0b6847b6.coff",
+      "format": "coff",
+      "sha256": "837b047ced6555ed96b10424570442f42f1dc97fa817ce4d587ae65ea131942d"
+    },
+    {
+      "key": "ags212-819221e1a4e6",
+      "version": "ags212",
+      "path": "normalized/ags212/ac-256d024fd0f6.coff",
+      "format": "coff",
+      "sha256": "819221e1a4e64717d1c91ad3e40c882c90db5c5e3e12a7f831b7158d7e16473e"
+    },
+    {
+      "key": "ags220-5e3c810b5210",
+      "version": "ags220",
+      "path": "normalized/ags220/ac-665138c29435.coff",
+      "format": "coff",
+      "sha256": "5e3c810b521048a879da15f72cf8c62c46834cf11fae97c2c991560a3b8ef301"
+    },
+    {
+      "key": "ags222-887ba76e4f8c",
+      "version": "ags222",
+      "path": "normalized/ags222/ac-652a1ffc9b8d.coff",
+      "format": "coff",
+      "sha256": "887ba76e4f8ca4a55221004d738aa7b66304694b6f5d502524929da1f4816a60"
+    },
+    {
+      "key": "2.07.070-854cb4750a95",
+      "version": "2.07.070",
+      "path": "normalized/2.07.070/ac-df4e5697dfef.coff",
+      "format": "coff",
+      "sha256": "854cb4750a95846baf7392dedfafacbd368089c14fea40a29efd5956af282a51"
+    },
+    {
+      "key": "2.11.090-9c8ae4e88acf",
+      "version": "2.11.090",
+      "path": "normalized/2.11.090/ac-43f9e8db58d5.coff",
+      "format": "coff",
+      "sha256": "9c8ae4e88acfffe948001f5807cf260e261895265f2e0a2f68c84373adca72b1"
+    },
+    {
+      "key": "2.14.115-839d2ab6d00e",
+      "version": "2.14.115",
+      "path": "normalized/2.14.115/MODPLAY-6d4eb1e4aa92.coff",
+      "format": "coff",
+      "sha256": "839d2ab6d00e7fad88ceec77eeabb538139925f68dd62f3124cc7cde4ddc6baa"
+    },
+    {
+      "key": "2.14.118-b21b6ac95ff1",
+      "version": "2.14.118",
+      "path": "normalized/2.14.118/ac-dos-7d87bac8d64c.coff",
+      "format": "coff",
+      "sha256": "b21b6ac95ff1ae3fc8fa40dde5effa8504416b490fefaec5f4216174c3808d24"
+    },
+    {
+      "key": "2.15.124-ce0fc766714a",
+      "version": "2.15.124",
+      "path": "normalized/2.15.124/pizzaq-1efdd12e4926.coff",
+      "format": "coff",
+      "sha256": "ce0fc766714a3eed16793449230ed9d9eb4d32a22a00e0bc489ae79da3517ef0"
+    },
+    {
+      "key": "2.15.130-1548f3665a37",
+      "version": "2.15.130",
+      "path": "normalized/2.15.130/daylight-ce6df91ac79b.coff",
+      "format": "coff",
+      "sha256": "1548f3665a37d1f0beedbb36a8ab474ff66b4f57aeea75722d815190c0c98cf5"
+    },
+    {
+      "key": "2.22.171-5494c0a62d3b",
+      "version": "2.22.171",
+      "path": "normalized/2.22.171/Hermit-8495d97d3736.coff",
+      "format": "coff",
+      "sha256": "5494c0a62d3bd4987ddad4d070c08ce35a44d8777749e4feb5aa59a5353ab9a3"
+    },
+    {
+      "key": "2.22.174-38d5627c0ec7",
+      "version": "2.22.174",
+      "path": "normalized/2.22.174/COFFEEBREAK-dd4af55191f2.coff",
+      "format": "coff",
+      "sha256": "38d5627c0ec741706edec42e2de368e1e351a77c59326ad0f27d7221e5022a48"
+    },
+    {
+      "key": "2.30.216-6d858ed538e9",
+      "version": "2.30.216",
+      "path": "normalized/2.30.216/acdos-07da42636f85.coff",
+      "format": "coff",
+      "sha256": "6d858ed538e984b5772b40b7c54c5958dbd9b07064cc71e1fdde3d2df77cf59b"
+    },
+    {
+      "key": "2.30.225-e5c8c5234769",
+      "version": "2.30.225",
+      "path": "raw/recovered/2.30.225/ACWIN.EXE",
+      "format": "pe",
+      "sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7"
+    },
+    {
+      "key": "2.30.226-f6edb3f9262e",
+      "version": "2.30.226",
+      "path": "raw/recovered/2.30.226/RODEQUEST1.exe",
+      "format": "pe",
+      "sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898"
+    },
+    {
+      "key": "2.40.261-3b6b2a2c81bb",
+      "version": "2.40.261",
+      "path": "raw/recovered/2.40.261/Fart.exe",
+      "format": "pe",
+      "sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f"
+    },
+    {
+      "key": "2.40.265-10002a286c27",
+      "version": "2.40.265",
+      "path": "raw/recovered/2.40.265/superdisk.exe",
+      "format": "pe",
+      "sha256": "10002a286c27e052e22192b592551d837085b0926fbb688b6e4a7120e897da0b"
+    },
+    {
+      "key": "2.40.299-dd72c2f10f04",
+      "version": "2.40.299",
+      "path": "raw/recovered/2.40.299/bert.exe",
+      "format": "pe",
+      "sha256": "dd72c2f10f041b9dc4e3b26ce237b57b6422ec23ce322b47cd491995106bf7c2"
+    },
+    {
+      "key": "2.40.317-c8867650b581",
+      "version": "2.40.317",
+      "path": "raw/recovered/2.40.317/Java Jo's Koffee Stand!.exe",
+      "format": "pe",
+      "sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3"
+    },
+    {
+      "key": "2.40.317-cedb5169aff9",
+      "version": "2.40.317",
+      "path": "raw/recovered/2.40.317/town.exe",
+      "format": "pe",
+      "sha256": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3"
+    },
+    {
+      "key": "2.40.320-6d9853107d6f",
+      "version": "2.40.320",
+      "path": "raw/recovered/2.40.320/teamwork.exe",
+      "format": "pe",
+      "sha256": "6d9853107d6f96a6ce57dca74e0ab739f681dd903764f6bfbd17dc62c26cbbdd"
+    }
+  ]
 }
