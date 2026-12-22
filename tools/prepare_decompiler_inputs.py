@@ -98,7 +98,7 @@ def main(argv=None):
                 record["error"] = repr(exc)
                 quarantined.append(record)
                 continue
-        elif detected["format"] in {"pe", "elf", "coff", "ne", "le", "lx", "mach-o"}:
+        elif detected["format"] in {"pe", "elf", "coff", "dos-com", "ne", "le", "lx", "mach-o"}:
             candidates.append((raw_path, "native-" + detected["format"], None))
         else:
             record["status"] = "quarantined"
