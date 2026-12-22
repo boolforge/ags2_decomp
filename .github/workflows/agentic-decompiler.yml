@@ -62,7 +62,7 @@ jobs:
           set -euo pipefail
           UPX_BIN="$(command -v upx || command -v upx-ucl)"
           if [[ -n "$REQUESTED_PATHS" && "$REQUESTED_PATHS" != "[]" ]]; then
-            python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs \\
+            python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs \
               --upx "$UPX_BIN" --only-paths-json "$REQUESTED_PATHS"
           else
             python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs --upx "$UPX_BIN"
