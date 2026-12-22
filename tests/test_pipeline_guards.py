@@ -119,7 +119,7 @@ class DecompilerPathTests(unittest.TestCase):
         import subprocess
         result = subprocess.run(
             ["python3", str(ROOT / "tools" / "ci_decompiler_paths.py")],
-            input=b"README.md\\0recovered/2.14.118/ac.exe\\0",
+            input=b"README.md\0recovered/2.14.118/ac.exe\0",
             capture_output=True,
             check=True,
         )
