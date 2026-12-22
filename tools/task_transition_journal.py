@@ -58,6 +58,18 @@ class TaskTransitionJournal:
                 CREATE INDEX IF NOT EXISTS task_events_by_type
                 ON task_events(event_type, occurred_at)
             """)
+            db.executescript("""
+                CREATE TRIGGER IF NOT EXISTS task_events_no_update
+                BEFORE UPDATE ON task_events
+                BEGIN
+                    SELECT RAISE(ABORT, 'task_events is append-only');
+                END;
+                CREATE TRIGGER IF NOT EXISTS task_events_no_delete
+                BEFORE DELETE ON task_events
+                BEGIN
+                    SELECT RAISE(ABORT, 'task_events is append-only');
+                END;
+            """)
 
     def _connect(self):
         db = sqlite3.connect(self.database, timeout=30, isolation_level=None)
