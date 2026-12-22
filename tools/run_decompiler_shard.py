@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Run a deterministic batch of binary analyses with one installed toolchain."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+
+def partition_inputs(rows, shard_count):
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("decompiler input set is empty or malformed")
+    if isinstance(shard_count, bool) or not isinstance(shard_count, int) or shard_count < 1:
+        raise ValueError("shard_count must be a positive integer")
+    allowed_kinds = {
+        "coff", "pe", "ne", "le", "lx", "mz", "dos-mz",
+        "dos-com", "elf", "mach-o",
+    }
+    keys = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("decompiler input is not an object")
+        required = ("key", "version", "path", "sha256", "size")
+        if any(field not in row or row[field] in (None, "") for field in required):
+            raise ValueError("decompiler input lacks required identity fields")
+        # prepare_decompiler_inputs.py emits the detected format as `format`;
+        # older manifests and external callers may use `kind`. Accept either
+        # spelling while validating the same closed set of executable formats.
+        kind = row.get("kind") or row.get("format")
+        if kind in (None, ""):
+            raise ValueError("decompiler input lacks required identity fields: kind/format")
+        key = row["key"]
+        if (not isinstance(key, str) or not key or key in {".", ".."}
+                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", key) or key in keys):
+            raise ValueError("duplicate or unsafe decompiler matrix key: " + str(key))
+        keys.add(key)
+        if not isinstance(row["version"], str) or not row["version"]:
+            raise ValueError("invalid decompiler input version: " + key)
+        relative = Path(row["path"])
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("decompiler input path escapes staging root: " + str(row["path"]))
+        digest = row["sha256"]
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError("invalid SHA-256 for decompiler input: " + key)
+        size = row["size"]
+        if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
+            raise ValueError("invalid size for decompiler input: " + key)
+        if kind not in allowed_kinds:
+            raise ValueError("unsupported decompiler input kind/format: " + str(kind))
+    # Longest-processing-time-first (LPT) scheduling using binary size as a
+    # deterministic cost proxy. Round-robin partitioning can put the largest
+    # executables in the same shard and leave other runners idle for hours.
+    # Assign each input to the currently lightest shard; ties use shard index.
+    bucket_count = min(shard_count, len(rows))
+    buckets = [[] for _ in range(bucket_count)]
+    loads = [0] * bucket_count
+    ordered = sorted(rows, key=lambda row: (-row["size"], row["key"]))
+    for row in ordered:
+        index = min(range(bucket_count), key=lambda i: (loads[i], i))
+        buckets[index].append(row)
+        loads[index] += row["size"]
+    return buckets
+
+
+def file_sha256(path, chunk_size=1 << 20):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda: stream.read(chunk_size), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=subprocess.run):
+    if not rows:
+        raise ValueError("empty shard is not valid work")
+    repo_root = Path(repo_root).resolve()
+    input_root = Path(input_root).resolve()
+    output_root = Path(output_root).resolve()
+    output_root.mkdir(parents=True, exist_ok=True)
+    results = []
+    for row in rows:
+        key = row["key"]
+        source = (input_root / row["path"]).resolve()
+        if input_root not in source.parents or not source.is_file():
+            results.append({"key": key, "status": "failed", "reason": "missing or out-of-root input"})
+            continue
+        expected_size = row.get("size")
+        if expected_size is not None and source.stat().st_size != expected_size:
+            results.append({"key": key, "status": "failed",
+                            "reason": "staged input size mismatch",
+                            "expected_size": expected_size,
+                            "actual_size": source.stat().st_size})
+            continue
+        expected_sha256 = row.get("sha256")
+        if expected_sha256:
+            actual_sha256 = file_sha256(source)
+            if actual_sha256 != expected_sha256:
+                results.append({"key": key, "status": "failed",
+                                "reason": "staged input SHA-256 mismatch",
+                                "expected_sha256": expected_sha256,
+                                "actual_sha256": actual_sha256})
+                continue
+        out = output_root / key
+        argv = [
+            sys.executable, str(repo_root / "tools/agentic_decompile.py"),
+            "--version", str(row["version"]),
+            "--binary", str(source),
+            "--ghidra", str(Path(ghidra).resolve()),
+            "--out", str(out),
+            "--timeout", str(timeout),
+        ]
+        started = time.monotonic()
+        try:
+            completed = runner(argv, cwd=repo_root, capture_output=True, text=True,
+                               timeout=(timeout * 5) + 600, check=False)
+            rc = completed.returncode
+            manifest_path = out / "manifest.json"
+            manifest = None
+            if manifest_path.is_file():
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            engine_status = {
+                name: (manifest or {}).get("engines", {}).get(name, {}).get("status")
+                for name in ("ghidra", "rizin", "angr")
+            }
+            immutable = bool((manifest or {}).get("input_immutable"))
+            required = (manifest or {}).get("required_engines", ["ghidra", "rizin", "angr"])
+            valid = (rc == 0 and immutable
+                     and all(engine_status.get(name) == "ok" for name in required)
+                     and all(value in {"ok", "not_applicable"} for value in engine_status.values()))
+            results.append({
+                "key": key, "status": "ok" if valid else "failed",
+                "returncode": rc, "elapsed_seconds": round(time.monotonic() - started, 3),
+                "engine_status": engine_status, "input_immutable": immutable,
+                "stdout_tail": (completed.stdout or "")[-2000:],
+                "stderr_tail": (completed.stderr or "")[-3000:],
+            })
+        except subprocess.TimeoutExpired as exc:
+            results.append({"key": key, "status": "timeout",
+                            "elapsed_seconds": round(time.monotonic() - started, 3),
+                            "stdout_tail": str(exc.stdout or "")[-2000:],
+                            "stderr_tail": str(exc.stderr or "")[-3000:]})
+        except Exception as exc:
+            results.append({"key": key, "status": "failed", "reason": repr(exc),
+                            "elapsed_seconds": round(time.monotonic() - started, 3)})
+    summary = {
+        "schema": 1, "input_count": len(rows),
+        "passed": sum(row["status"] == "ok" for row in results),
+        "failed": sum(row["status"] != "ok" for row in results),
+        "results": results,
+    }
+    (output_root / "shard-summary.json").write_text(
+        json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(json.dumps({k: summary[k] for k in ("input_count", "passed", "failed")}, sort_keys=True))
+    return 0 if summary["failed"] == 0 and summary["passed"] == summary["input_count"] else 1
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--inputs-json", type=Path, required=True)
+    parser.add_argument("--repo-root", type=Path, default=Path.cwd())
+    parser.add_argument("--input-root", type=Path, required=True)
+    parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--ghidra", type=Path, required=True)
+    parser.add_argument("--timeout", type=int, default=1800)
+    args = parser.parse_args(argv)
+    rows = json.loads(args.inputs_json.read_text(encoding="utf-8"))
+    return run_shard(rows, args.repo_root, args.input_root, args.output_root,
+                     args.ghidra, args.timeout)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -13,6 +13,13 @@ Multiple early versions are **complete**, demo and other games are playable. Nex
 
 For more information refer to [STATUS](./STATUS.md).
 
+## Corpus coverage and Agentic Decompiler
+
+The version and binary corpus is tracked separately from instruction-matching
+eligibility. See [PRE250_CORPUS_COVERAGE](docs/PRE250_CORPUS_COVERAGE.md) for
+the format-aware inventory, missing-build reconciliation, platform-source
+coverage and strict decompiler CI acceptance rules.
+
 ## Comparing versions
 
 As more information is gained over time, previously finished versions can be altered slightly. So do **NOT** rely on commit history to get differences between them. Use `git diff --no-index` on source directories instead.

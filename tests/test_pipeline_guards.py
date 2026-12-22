@@ -104,6 +104,83 @@ class GatePathTests(unittest.TestCase):
         self.assertEqual(gate_paths.version_label("250"), "2.50")
 
 
+class DecompilerPathTests(unittest.TestCase):
+    def test_binary_and_decompiler_tool_changes_require_full_matrix(self):
+        paths = [
+            "recovered/2.14.118/ac.exe",
+            "ags214/orig/ac.coff",
+            "tools/agentic_decompile.py",
+            "tools/prepare_decompiler_inputs.py",
+            "tools/run_decompiler_shard.py",
+            "tools/corpus_inventory.py",
+            "tools/game_archive_harvest.py",
+            "tools/harvest_versions.py",
+            "tools/ci_decompiler_paths.py",
+            "tests/test_pipeline_guards.py",
+            ".github/workflows/harvest-versions.yml",
+            ".github/workflows/repo-ci.yml",
+            ".github/workflows/automerge.yml",
+            "tools/ghidra_scripts/ExportFunctions.py",
+            ".github/workflows/agentic-decompiler.yml",
+        ]
+        with patch("os.path.isfile", return_value=True):
+            for path in paths:
+                with self.subTest(path=path):
+                    self.assertTrue(decompiler_paths.requires_decompiler_gate([path]))
+
+    def test_provider_and_general_ci_changes_skip_full_matrix(self):
+        paths = [
+            "tools/provider_scheduler.py",
+            "tools/parasite_ci.py",
+            "tools/openai_provider.py",
+            "tools/ci_gate_paths.py",
+            "tests/test_provider_scheduler.py",
+            "docs/PRE250_CORPUS_COVERAGE.md",
+        ]
+        self.assertFalse(decompiler_paths.requires_decompiler_gate(paths))
+
+    def test_binary_only_changes_select_incremental_inputs(self):
+        with patch("os.path.isfile", return_value=True):
+            required, full, selected = decompiler_paths.select_decompiler_inputs([
+                "recovered/2.14.118/ac.exe",
+                "ags214/orig/ac.coff",
+            ])
+        self.assertTrue(required)
+        self.assertFalse(full)
+        self.assertEqual(selected, [
+            "ags214/orig/ac.coff",
+            "recovered/2.14.118/ac.exe",
+        ])
+
+    def test_gate_detector_changes_and_deleted_binary_require_full_matrix(self):
+        required, full, selected = decompiler_paths.select_decompiler_inputs([
+            "tools/agentic_decompile.py",
+        ])
+        self.assertTrue(required)
+        self.assertTrue(full)
+        self.assertEqual(selected, [])
+        with patch("os.path.isfile", return_value=False):
+            required, full, selected = decompiler_paths.select_decompiler_inputs([
+                "recovered/2.14.118/deleted.exe",
+            ])
+        self.assertTrue(required)
+        self.assertTrue(full)
+        self.assertEqual(selected, [])
+
+    def test_nul_delimited_cli_emits_boolean_output(self):
+        import subprocess
+        result = subprocess.run(
+            ["python3", str(ROOT / "tools" / "ci_decompiler_paths.py")],
+            input=b"README.md\0tools/agentic_decompile.py\0",
+            capture_output=True,
+            check=True,
+        )
+        output = result.stdout.decode()
+        self.assertIn("decompiler_changed=true", output)
+        self.assertIn("decompiler_full=true", output)
+        self.assertIn("decompiler_paths=[]", output)
+
+
 class DraftTaskFreshnessTests(unittest.TestCase):
     def test_stale_matched_queue_item_is_not_selected(self):
         with tempfile.TemporaryDirectory() as temp:

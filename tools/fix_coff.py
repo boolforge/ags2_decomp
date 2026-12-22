@@ -29,7 +29,8 @@ def prune_sections(path):
     which makes objdump reject the file.  Keeping only sections whose data is
     fully present is enough: matching only ever disassembles .text.
     """
-    data = bytearray(open(path, "rb").read())
+    with open(path, "rb") as source:
+        data = bytearray(source.read())
     if data[:2] != b"\x4c\x01":
         return "skip"
     nsect = struct.unpack_from("<H", data, 0x02)[0]
@@ -50,12 +51,14 @@ def prune_sections(path):
     for i, hdr in enumerate(keep):
         data[base + i * 40: base + (i + 1) * 40] = hdr
     struct.pack_into("<H", data, 0x02, len(keep))
-    open(path, "wb").write(bytes(data))
+    with open(path, "wb") as target:
+        target.write(bytes(data))
     return "pruned %s (kept %d sections)" % (", ".join(dropped), len(keep))
 
 
 def fix(path):
-    data = bytearray(open(path, "rb").read())
+    with open(path, "rb") as source:
+        data = bytearray(source.read())
     if data[:2] != b"\x4c\x01":
         return "skip (not i386 COFF)"
     nsect = struct.unpack_from("<H", data, 0x02)[0]
@@ -81,7 +84,8 @@ def fix(path):
             struct.pack_into("<H", data, h + 0x22, 0)
             changed.append("sec%d lineno" % i)
     if changed:
-        open(path, "wb").write(bytes(data))
+        with open(path, "wb") as target:
+            target.write(bytes(data))
     return "normalised: " + ", ".join(changed) if changed else "already normalised"
 
 

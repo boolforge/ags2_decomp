@@ -1,0 +1,197 @@
+name: agentic-decompiler
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: false
+        type: string
+        default: ""
+      timeout:
+        required: false
+        type: string
+        default: "600"
+      run_mode:
+        required: false
+        type: string
+        default: "required"
+      input_paths:
+        required: false
+        type: string
+        default: "[]"
+  schedule:
+    - cron: "41 2 * * 1"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Optional version/build directory (for example ags206 or 2.14.118); empty means all integrated inputs
+        required: false
+        type: string
+      timeout:
+        description: Per-engine timeout in seconds
+        required: false
+        default: "600"
+        type: string
+      run_mode:
+        description: "required for every selected input; catalogue selects only changed binaries"
+        required: false
+        default: "required"
+        type: string
+      input_paths:
+        description: Optional JSON array of changed binary paths; empty means full corpus
+        required: false
+        default: "[]"
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: agentic-decompiler-${{ inputs.run_mode || 'standalone' }}-${{ github.ref }}-${{ inputs.version || github.event.inputs.version || 'matrix' }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.matrix.outputs.shards }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install UPX decompressor
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends upx-ucl
+      - name: Stage every or selected engine/game binary without coercing native formats
+        env:
+          REQUESTED_PATHS: ${{ inputs.input_paths || github.event.inputs.input_paths || '[]' }}
+        run: |
+          set -euo pipefail
+          UPX_BIN="$(command -v upx || command -v upx-ucl)"
+          if [[ -n "$REQUESTED_PATHS" && "$REQUESTED_PATHS" != "[]" ]]; then
+            python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs \
+              --upx "$UPX_BIN" --only-paths-json "$REQUESTED_PATHS"
+          else
+            python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs --upx "$UPX_BIN"
+          fi
+      - id: matrix
+        name: Partition the complete input set into bounded toolchain shards
+        env:
+          REQUESTED_VERSION: ${{ inputs.version || github.event.inputs.version }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          from pathlib import Path
+          from tools.run_decompiler_shard import partition_inputs
+          data=json.loads(Path("work/decompiler-inputs/inputs.json").read_text())
+          rows=data["inputs"]
+          requested=os.environ.get("REQUESTED_VERSION","").strip()
+          if requested:
+              rows=[r for r in rows if r["version"]==requested or r.get("build_directory")==requested or r.get("version_directory")==requested]
+              if not rows: raise SystemExit(f"no validated native binary inputs for {requested}")
+          if not rows: raise SystemExit("no validated native-format inputs")
+          shards=partition_inputs(rows,16)
+          matrix=[{"id":i,"inputs":items} for i,items in enumerate(shards)]
+          print("shards="+json.dumps(matrix,separators=(",",":")))
+          PY
+      - name: Preserve source binaries, unpacking evidence and input manifest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-coff-inputs-${{ github.run_id }}
+          path: work/decompiler-inputs/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 9
+
+  analyze:
+    if: needs.prepare.outputs.shards != '[]'
+    needs: prepare
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Retrieve immutable native-format inputs and provenance
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ags-coff-inputs-${{ github.run_id }}
+          path: work/decompiler-inputs
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Install Rizin pinned static release
+        env:
+          RIZIN_URL: https://github.com/rizinorg/rizin/releases/download/v0.9.1/rizin-v0.9.1-static-x86_64.tar.xz
+          RIZIN_SHA256: 9102249a9f0b6319c5334a2e5cf8d9cc3f2035e1d3def027c41f6a90f647e8cf
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-pip python3-venv unzip xz-utils
+          curl --fail --location --retry 5 --retry-all-errors "$RIZIN_URL" -o /tmp/rizin.tar.xz
+          echo "$RIZIN_SHA256  /tmp/rizin.tar.xz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/rizin"
+          tar -xJf /tmp/rizin.tar.xz -C "$RUNNER_TEMP/rizin"
+          RIZIN_BIN="$(find "$RUNNER_TEMP/rizin" -type f -name rizin -executable | head -n1)"
+          test -n "$RIZIN_BIN"
+          dirname "$RIZIN_BIN" >> "$GITHUB_PATH"
+          find "$RUNNER_TEMP/rizin" -type f -name rz-bin -executable -printf '%h\n' | head -n1 >> "$GITHUB_PATH"
+          java -version
+          "$RIZIN_BIN" -v
+      - name: Set up Python 3.12 for angr compatibility
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install independent angr analysis engine
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/angr-venv"
+          "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147"
+          echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
+      - name: Install pinned Ghidra 12.2
+        env:
+          GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
+          GHIDRA_SHA256: 2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 5 --retry-all-errors "$GHIDRA_URL" -o /tmp/ghidra.zip
+          echo "$GHIDRA_SHA256  /tmp/ghidra.zip" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/ghidra"
+          unzip -q /tmp/ghidra.zip -d "$RUNNER_TEMP/ghidra"
+          echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
+      - name: Run every input in this shard through all engines
+        env:
+          SHARD_JSON: ${{ toJSON(matrix.shard.inputs) }}
+          ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$SHARD_JSON" > work/shard-inputs.json
+          python3 tools/run_decompiler_shard.py --inputs-json work/shard-inputs.json --input-root work/decompiler-inputs --output-root work/decompiler --ghidra "$GHIDRA_HOME" --timeout "$ANALYSIS_TIMEOUT"
+      - name: Preserve all decompiler outputs, logs, manifests and hashes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-decompiler-shard-${{ matrix.shard.id }}-${{ github.run_id }}
+          path: work/decompiler/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 9
+
+  decompiler-final-gate:
+    name: decompiler internal final gate
+    if: always()
+    needs: [prepare, analyze]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail closed if input preparation or any engine matrix job failed
+        env:
+          PREPARE: ${{ needs.prepare.result }}
+          ANALYZE: ${{ needs.analyze.result }}
+        run: |
+          set -euo pipefail
+          test "$PREPARE" = success
+          test "$ANALYZE" = success

@@ -1,0 +1,57 @@
+// Ghidra headless exporter. Argument: output directory.
+import ghidra.app.decompiler.DecompInterface;
+import ghidra.app.decompiler.DecompileResults;
+import ghidra.program.model.listing.Function;
+import ghidra.program.model.listing.FunctionIterator;
+import ghidra.program.model.listing.Instruction;
+import ghidra.program.model.symbol.Reference;
+import java.io.File;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+public class AGSExport extends ghidra.app.script.GhidraScript {
+ private String q(String s) {
+  if(s==null)return "null"; StringBuilder b=new StringBuilder("\"");
+  for(int i=0;i<s.length();i++){char c=s.charAt(i);switch(c){
+   case '\\':b.append("\\\\");break; case '"':b.append("\\\"");break;
+   case '\n':b.append("\\n");break;case '\r':b.append("\\r");break;case '\t':b.append("\\t");break;
+   default:if(c<32)b.append(String.format("\\u%04x",(int)c));else b.append(c);
+  }} return b.append("\"").toString();
+ }
+ private String hex(byte[] a){StringBuilder b=new StringBuilder();for(byte x:a)b.append(String.format("%02x",x&255));return b.toString();}
+ @Override public void run() throws Exception {
+  String[] args=getScriptArgs();if(args.length<1)throw new IllegalArgumentException("output directory required");
+  File out=new File(args[0]);if(!out.exists()&&!out.mkdirs())throw new IllegalStateException("cannot create output");
+  DecompInterface d=new DecompInterface();d.toggleCCode(true);d.toggleSyntaxTree(true);
+  if(!d.openProgram(currentProgram))throw new IllegalStateException("decompiler failed to open program");
+  try(PrintWriter fs=new PrintWriter(new File(out,"functions.jsonl"),StandardCharsets.UTF_8);
+      PrintWriter c=new PrintWriter(new File(out,"pseudocode.c"),StandardCharsets.UTF_8);
+      PrintWriter insns=new PrintWriter(new File(out,"listing.jsonl"),StandardCharsets.UTF_8);
+      PrintWriter refs=new PrintWriter(new File(out,"xrefs.jsonl"),StandardCharsets.UTF_8)) {
+   int managerTotal=currentProgram.getFunctionManager().getFunctionCount();
+   FunctionIterator it=currentProgram.getFunctionManager().getFunctions(true);int count=0,done=0,instructionCount=0;
+   while(it.hasNext()&&!monitor.isCancelled()){
+    Function f=it.next();DecompileResults r=d.decompileFunction(f,90,monitor);
+    String body=(r!=null&&r.decompileCompleted()&&r.getDecompiledFunction()!=null)?r.getDecompiledFunction().getC():"";
+    if(!body.isEmpty())done++;
+    fs.println("{\"name\":"+q(f.getName())+",\"entry\":"+q(f.getEntryPoint().toString())+
+     ",\"body_min\":"+q(f.getBody().getMinAddress().toString())+",\"body_max\":"+q(f.getBody().getMaxAddress().toString())+
+     ",\"signature\":"+q(f.getSignature().getPrototypeString())+",\"decompile_completed\":"+(!body.isEmpty())+
+     ",\"pseudocode\":"+q(body)+"}");
+    c.println("/* "+f.getName()+" @ "+f.getEntryPoint()+" */");c.println(body);count++;
+   }
+   var iter=currentProgram.getListing().getInstructions(true);
+   while(iter.hasNext()&&!monitor.isCancelled()){
+    Instruction i=iter.next();instructionCount++;insns.println("{\"address\":"+q(i.getAddress().toString())+
+     ",\"bytes\":"+q(hex(i.getBytes()))+",\"mnemonic\":"+q(i.getMnemonicString())+",\"operands\":"+q(i.toString())+"}");
+    for(Reference r:currentProgram.getReferenceManager().getReferencesFrom(i.getAddress()))
+     refs.println("{\"from\":"+q(r.getFromAddress().toString())+",\"to\":"+q(r.getToAddress().toString())+
+      ",\"type\":"+q(r.getReferenceType().toString())+",\"operand\":"+r.getOperandIndex()+"}");
+   }
+   try(PrintWriter s=new PrintWriter(new File(out,"summary.txt"),StandardCharsets.UTF_8)){
+    s.println("program="+currentProgram.getName());s.println("language="+currentProgram.getLanguageID());
+    s.println("compiler_spec="+currentProgram.getCompilerSpec().getCompilerSpecID());
+    s.println("functions="+count);s.println("functions_total="+count);s.println("function_manager_total="+managerTotal);s.println("pseudocode_nonempty="+done);s.println("instructions="+instructionCount);s.println("cancelled="+monitor.isCancelled());
+   }
+  } finally {d.dispose();}
+ }
+}
