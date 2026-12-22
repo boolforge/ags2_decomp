@@ -7,6 +7,7 @@ import hashlib
 import json
 import re
 import shutil
+import time
 from pathlib import Path, PurePosixPath
 
 try:
@@ -275,6 +276,13 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
         raise ValueError("archive harvest state has invalid failed_archive_ids")
     processed = set(processed_ids)
     failed = set(failed_ids)
+    retry_after = state.get("archive_retry_after", {})
+    if not isinstance(retry_after, dict):
+        raise ValueError("archive harvest state has invalid archive_retry_after")
+    for archive_id, retry_at in retry_after.items():
+        if not isinstance(archive_id, str) or not isinstance(retry_at, (int, float)):
+            raise ValueError("archive harvest state has invalid retry timestamp")
+    retry_after = dict(retry_after)
     archive_rows = manifest.get("archives", [])
     successful_ids = {
         row["drive_file_id"] for row in archive_rows
@@ -288,6 +296,13 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
     processed.update(successful_ids)
     failed.update(current_failed_ids)
     failed.difference_update(processed)
+    retry_at = int(time.time()) + 6 * 60 * 60
+    for archive_id in current_failed_ids:
+        retry_after[archive_id] = retry_at
+    for archive_id in successful_ids:
+        retry_after.pop(archive_id, None)
+    retry_after = {archive_id: value for archive_id, value in retry_after.items()
+                   if archive_id in failed}
 
     total = manifest.get("total_archive_count")
     offset = manifest.get("offset")
@@ -307,6 +322,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
         "next_offset": next_offset,
             "failed_archive_ids": sorted(failed),
             "failed_archive_count": len(failed),
+            "archive_retry_after": retry_after,
             "next_offset": next_offset,
             "total_archive_count": total or state.get("total_archive_count"),
             "last_run_id": str(run_id),
@@ -351,6 +367,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
             "archives_failed": manifest.get("archives_failed", 0),
             "processed_archive_ids": newly_processed,
             "failed_archive_ids": sorted(current_failed_ids),
+            "archive_retry_after": {key: retry_after[key] for key in current_failed_ids if key in retry_after},
             "archive_results": archive_results,
             "records": records,
             "rejected": rejected,
