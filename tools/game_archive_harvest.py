@@ -280,6 +280,8 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
                                     "size": staged.stat().st_size, "kind": binary_format,
                                     "archive_path": record["path"], "archive_id": record["drive_file_id"],
                                     "member": item["member"], "executable_sha256": item["sha256"],
+                                    "raw_path": item["raw_path"], "raw_sha256": item["raw_sha256"],
+                                    "raw_format": item["raw_format"],
                                 })
                             else:
                                 item["unpack_error"] = f"{type(exc).__name__}: {exc}"
@@ -299,6 +301,8 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
                                 "size": staged.stat().st_size, "kind": binary_format,
                                 "archive_path": record["path"], "archive_id": record["drive_file_id"],
                                 "member": item["member"], "executable_sha256": item["sha256"],
+                                "raw_path": item["raw_path"], "raw_sha256": item["raw_sha256"],
+                                "raw_format": item["raw_format"],
                             })
                     archive_row["executables"].append(item)
                 archive_row["status"] = "ok"
