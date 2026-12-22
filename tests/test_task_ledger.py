@@ -23,6 +23,14 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(task["task_id"], first)
         self.assertEqual(task["attempts"], 1)
 
+    def test_enqueue_rejects_non_json_numbers_and_boolean_attempt_limits(self):
+        with self.assertRaises(ValueError):
+            self.ledger.enqueue({"not_json": float("nan")})
+        with self.assertRaises(ValueError):
+            self.ledger.enqueue({"work": "valid"}, max_attempts=True)
+        with self.assertRaises(ValueError):
+            self.ledger.enqueue({"work": "valid"}, max_attempts=1.5)
+
     def test_concurrent_claims_never_duplicate_a_task(self):
         task_id = self.ledger.enqueue({"work": "single"})
         barrier = threading.Barrier(8)
@@ -35,7 +43,7 @@ class LedgerTests(unittest.TestCase):
                 row = self.ledger.claim(f"worker-{index}")
                 if row:
                     claimed.append((row["task_id"], row["lease_token"]))
-            except Exception as exc:  # surfaced in the parent assertion
+            except Exception as exc:
                 errors.append(repr(exc))
 
         threads = [threading.Thread(target=worker, args=(i,)) for i in range(8)]
