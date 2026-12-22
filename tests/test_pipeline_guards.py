@@ -64,6 +64,28 @@ class GatePathTests(unittest.TestCase):
         ]
         self.assertFalse(gate_paths.requires_engine_gate(paths))
 
+    def test_provider_and_decompiler_tools_do_not_trigger_dosbox_matching(self):
+        paths = [
+            "tools/parasite_ci.py",
+            "tools/provider_scheduler.py",
+            "tools/agentic_decompile.py",
+            "tools/prepare_decompiler_inputs.py",
+            "tools/corpus_inventory.py",
+            "tools/game_archive_harvest.py",
+            "tests/test_provider_scheduler.py",
+        ]
+        self.assertFalse(gate_paths.requires_engine_gate(paths))
+
+    def test_matching_oracle_and_toolchain_changes_still_trigger_all_eligible_versions(self):
+        for path in (
+            "tools/judge.py",
+            "tools/djp_unpack.py",
+            "tools/fix_coff.py",
+            ".github/workflows/engine-gate.yml",
+        ):
+            with self.subTest(path=path):
+                self.assertTrue(gate_paths.requires_engine_gate([path]))
+
     def test_path_detection_accepts_nul_delimited_names(self):
         import subprocess
         result = subprocess.run(
