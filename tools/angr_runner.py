@@ -88,11 +88,16 @@ def main(argv: list[str] | None = None) -> int:
     rows_path = checkpoint_dir / "functions.jsonl"
     edges_path = checkpoint_dir / "cfg_edges.jsonl"
     result = {"status": "started", "functions": [], "errors": []}
+    stage = "import_angr"
+    input_sha256 = None
     try:
         import angr
 
+        input_sha256 = sha256(binary)
+        stage = "load_project"
         project = angr.Project(str(binary), auto_load_libs=False)
         cfg_options = {"normalize": True, "data_references": True}
+        stage = "build_cfg"
         cfg = project.analyses.CFGFast(**cfg_options)
         identity = {
             "schema": 1,
@@ -103,6 +108,7 @@ def main(argv: list[str] | None = None) -> int:
             "cfg_options": cfg_options,
             "decompiler": "angr.Decompiler",
         }
+        stage = "load_checkpoint"
         cached = load_checkpoint(metadata_path, rows_path, identity)
         # A mismatched checkpoint is discarded, never mixed with this analysis.
         if not cached:
@@ -122,6 +128,7 @@ def main(argv: list[str] | None = None) -> int:
             os.fsync(stream.fileno())
         os.replace(edge_tmp, edges_path)
 
+        stage = "decompile_functions"
         functions = sorted(project.kb.functions.values(), key=lambda item: item.addr)
         for function in functions:
             address = int(function.addr)
@@ -169,8 +176,14 @@ def main(argv: list[str] | None = None) -> int:
             "ok" if result["function_count"] and not result["pseudocode_failed_or_empty"]
             else "partial"
         )
+        stage = "complete"
+        result["input_sha256"] = input_sha256
     except Exception as error:
         result["status"] = "unsupported_or_failed"
+        result["failure_stage"] = stage
+        result["error_type"] = type(error).__name__
+        result["error_message"] = str(error)
+        result["input_sha256"] = input_sha256
         result["errors"].append(repr(error))
         result["traceback"] = traceback.format_exc()
 
