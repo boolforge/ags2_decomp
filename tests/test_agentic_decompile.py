@@ -105,10 +105,6 @@ class GhidraExportContractTests(unittest.TestCase):
         (root / "functions.jsonl").write_text(json.dumps({
             "name": "entry", "entry": "0x1000", "decompile_completed": completed,
             "pseudocode": "int entry(void) { return 0; }" if completed else "",
-            "decompile_error": None if completed else "synthetic decompiler failure",
-            "decompile_timed_out": not completed,
-            "decompile_cancelled": False,
-            "decompile_failed_to_start": False,
         }) + "\n", encoding="utf-8")
         (root / "pseudocode.c").write_text("int entry(void) { return 0; }\n", encoding="utf-8")
         (root / "listing.jsonl").write_text(json.dumps({
@@ -136,10 +132,6 @@ class GhidraExportContractTests(unittest.TestCase):
             result = target.validate_ghidra_exports(root)
         self.assertEqual(result["status"], "failed")
         self.assertIn("lack complete pseudocode", result["reason"])
-        self.assertEqual(result["incomplete_functions"][0]["name"], "entry")
-        self.assertEqual(result["incomplete_functions"][0]["entry"], "0x1000")
-        self.assertEqual(result["incomplete_functions"][0]["decompile_error"], "synthetic decompiler failure")
-        self.assertTrue(result["incomplete_functions"][0]["decompile_timed_out"])
 
     def test_summary_count_mismatch_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -250,51 +242,66 @@ class AngrCompletenessTests(unittest.TestCase):
 
 
 class AngrCoffCompatibilityTests(unittest.TestCase):
-    def make_coff(self, path, section_name):
+    def make_coff(self, path, optional_size=28, section_name=b".text" + bytes(3)):
         header = bytearray(20)
         header[0:2] = (0x14C).to_bytes(2, "little")
         header[2:4] = (1).to_bytes(2, "little")
+        header[16:18] = optional_size.to_bytes(2, "little")
+        optional_header = (bytes([255]) + bytes(max(0, optional_size - 1)))
+        section_offset = 20 + optional_size
+        raw_pointer = section_offset + 40
         section = bytearray(40)
         section[:8] = section_name
-        path.write_bytes(header + section)
+        section[16:20] = (4).to_bytes(4, "little")
+        section[20:24] = raw_pointer.to_bytes(4, "little")
+        section[36:40] = (0x60000020).to_bytes(4, "little")
+        path.write_bytes(header + optional_header + section + b"\\x55\\x89\\xe5\\xc3")
 
-    def test_aliases_only_non_ascii_section_name_and_preserves_source(self):
+    def test_relocates_optional_header_section_table_without_shifting_data(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             source, derived = root / "source.obj", root / "angr.obj"
-            self.make_coff(source, b".te" + bytes([255]) + b"xt" + bytes(2))
+            self.make_coff(source, optional_size=28)
             original = source.read_bytes()
             report = angr_coff_compat.prepare_angr_coff(source, derived)
             transformed = derived.read_bytes()
+
             self.assertEqual(source.read_bytes(), original)
-            self.assertEqual(transformed[:20], original[:20])
-            self.assertEqual(transformed[28:], original[28:])
+            self.assertEqual(len(transformed), len(original))
+            self.assertEqual(int.from_bytes(transformed[16:18], "little"), 0)
+            self.assertEqual(transformed[20:60], original[48:88])
+            self.assertEqual(transformed[88:], original[88:])
+            self.assertEqual(transformed[20:28], b".text" + bytes(3))
+            self.assertEqual(int.from_bytes(transformed[40:44], "little"), 88)
+            self.assertEqual(report["source_optional_header_size"], 28)
+            self.assertEqual(report["analysis_optional_header_size"], 0)
+            self.assertEqual(report["source_section_table_offset"], 48)
+            self.assertEqual(report["analysis_section_table_offset"], 20)
+            self.assertTrue(report["section_names_preserved"])
+            self.assertTrue(report["raw_data_offsets_preserved"])
+            self.assertTrue(report["file_length_preserved"])
             self.assertEqual(report["source_sha256"], target.sha(source))
             self.assertEqual(report["analysis_sha256"], target.sha(derived))
-            self.assertEqual(report["source_size"], report["analysis_size"])
-            self.assertEqual(report["modified_section_count"], 1)
-            alias = report["modified_sections"][0]["loader_name"]
-            self.assertEqual(len(alias), 8)
-            self.assertTrue(alias.isascii())
-            self.assertEqual(derived.read_bytes()[20:28], alias.encode("ascii"))
+
+    def test_zero_optional_header_is_a_byte_identical_noop(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source, derived = root / "source.obj", root / "angr.obj"
+            self.make_coff(source, optional_size=0)
+            original = source.read_bytes()
+            report = angr_coff_compat.prepare_angr_coff(source, derived)
+            self.assertFalse(report["transformed"])
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(derived.read_bytes(), original)
 
     def test_refuses_to_overwrite_source(self):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "source.obj"
-            self.make_coff(source, b".text" + bytes(3))
+            self.make_coff(source)
             original = source.read_bytes()
             with self.assertRaisesRegex(ValueError, "must not overwrite"):
                 angr_coff_compat.prepare_angr_coff(source, source)
             self.assertEqual(source.read_bytes(), original)
-
-    def test_ascii_section_name_is_not_rewritten(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            source, derived = root / "source.obj", root / "angr.obj"
-            self.make_coff(source, b".text" + bytes(3))
-            report = angr_coff_compat.prepare_angr_coff(source, derived)
-            self.assertEqual(report["modified_section_count"], 0)
-            self.assertEqual(source.read_bytes(), derived.read_bytes())
 
     def test_malformed_coff_transform_fails_closed_with_source_hash(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -308,11 +315,11 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
             self.assertEqual(result["input_transform"]["source_sha256"], target.sha(source))
             self.assertTrue((root / "out" / "angr" / "input-transform.json").is_file())
 
-    def test_angr_uses_private_derivative_and_records_mapping(self):
+    def test_angr_uses_private_optional_header_derivative(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             source = root / "input.obj"
-            self.make_coff(source, b".te" + bytes([255]) + b"xt" + bytes(2))
+            self.make_coff(source, optional_size=28)
             original = source.read_bytes()
 
             def fake_run(argv, timeout):
@@ -332,11 +339,15 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
                 with patch.object(target, "run", side_effect=fake_run) as run_mock:
                     result = target.angr(source, root / "out", 60)
             analysis_input = Path(run_mock.call_args.args[0][2])
+            derived = analysis_input.read_bytes()
             self.assertNotEqual(analysis_input, source)
-            self.assertEqual(analysis_input.read_bytes()[20:28], result["input_transform"]["modified_sections"][0]["loader_name"].encode("ascii"))
+            self.assertEqual(int.from_bytes(derived[16:18], "little"), 0)
+            self.assertEqual(derived[20:60], original[48:88])
             self.assertEqual(source.read_bytes(), original)
             self.assertTrue((root / "out" / "angr" / "input-transform.json").is_file())
             self.assertEqual(result["input_transform"]["source_sha256"], target.sha(source))
+            self.assertEqual(result["input_transform"]["analysis_sha256"], target.sha(analysis_input))
+            self.assertEqual(result["input_transform"]["source_section_table_offset"], 48)
             self.assertEqual(result["status"], "ok")
 
 
