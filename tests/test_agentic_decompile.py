@@ -287,6 +287,39 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
             self.assertEqual(report["source_sha256"], target.sha(source))
             self.assertEqual(report["analysis_sha256"], target.sha(derived))
 
+    def test_bss_section_with_zero_raw_pointer_is_preserved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source, derived = root / "bss.obj", root / "angr-bss.obj"
+            header = bytearray(20)
+            header[0:2] = (0x14C).to_bytes(2, "little")
+            header[2:4] = (2).to_bytes(2, "little")
+            header[16:18] = (28).to_bytes(2, "little")
+            optional = bytes([255]) + bytes(27)
+            text = bytearray(40)
+            text[:8] = b".text" + bytes(3)
+            text[16:20] = (4).to_bytes(4, "little")
+            text[20:24] = (128).to_bytes(4, "little")
+            text[36:40] = (0x20).to_bytes(4, "little")
+            bss = bytearray(40)
+            bss[:8] = b".bss" + bytes(4)
+            bss[16:20] = (0x100).to_bytes(4, "little")
+            bss[36:40] = (0x80).to_bytes(4, "little")
+            code = b"\\x55\\x89\\xe5\\xc3"
+            source.write_bytes(header + optional + text + bss + code)
+            original = source.read_bytes()
+
+            report = angr_coff_compat.prepare_angr_coff(source, derived)
+            transformed = derived.read_bytes()
+
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(transformed[20:100], original[48:128])
+            self.assertEqual(transformed[128:], code)
+            self.assertEqual(report["raw_data_offsets"], [128])
+            self.assertEqual(report["uninitialized_sections"], [{
+                "section_index": 1, "raw_size": 0x100, "characteristics": 0x80,
+            }])
+
     def test_zero_optional_header_is_a_byte_identical_noop(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
