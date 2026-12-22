@@ -248,7 +248,7 @@ and preserve engine/evidence acceptance.
 
 This section supersedes earlier status statements above where they conflict.
 
-- **PR #39 is merged** into `main` (merged at 2026-12-22T11:43:14Z; merge commit `4a6ca266febf3faa0f98a3adfa14cf02f3b6df9a`). The safe-cleanup implementation is integrated; this does not mean any branch was deleted. The workflow remains manual and dry-run-first.
+- **PR #39 is merged** into `main` (merged at 2026-12-22T11:43:14Z; merge commit `f556b228bf7bd3a2b7f11c01e490e886cec43a59`). The safe-cleanup implementation is integrated; this does not mean any branch was deleted. The workflow remains manual and dry-run-first.
 - **PR #26 corrected head:** `999082b4d048ae2afa71dc4c8362e4b9471e4612`. Independent security review run `51052818087` completed successfully (job: OpenQodex independent scanners).
 - **PR #26 repo-ci:** run `51052818074` was observed in progress. Workflow lint, gate detection, focused pipeline tests, measured corpus report consistency, Python/shell syntax, input preparation, and the 2.00–2.07 DOSBox instruction gates completed successfully. The full multi-format decompiler analysis shards were still running or queued; therefore the overall decompiler matrix and required gate remain unproven.
 - The corrected run has begun executing the configured angr virtual-environment installation and the engine stage on multiple native COFF/PE inputs. Do not infer angr success from dependency-install success; inspect each completed shard's `manifest.json`, `angr/runner.json`, and output counts.
