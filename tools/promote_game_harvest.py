@@ -54,13 +54,45 @@ def pre250_version(data: bytes):
     return version if major == 2 and minor < 50 else None
 
 
-def promote(batch_root: Path, repo_root: Path, run_id: str) -> dict:
+def load_analysis_evidence(evidence_root: Path) -> dict:
+    verified = {}
+    if not evidence_root.exists():
+        return verified
+    for path in sorted(evidence_root.glob("ags-game-decompiler-*/manifest.json")):
+        try:
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        input_hash = manifest.get("input_sha256")
+        if not isinstance(input_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", input_hash):
+            continue
+        required = manifest.get("required_engines")
+        engines = manifest.get("engines")
+        valid = (
+            manifest.get("input_immutable") is True
+            and manifest.get("input_sha256_after") == input_hash
+            and isinstance(required, list) and bool(required)
+            and isinstance(engines, dict)
+            and all(isinstance(engines.get(name), dict)
+                    and engines[name].get("status") == "ok" for name in required)
+        )
+        verified[input_hash] = {
+            "accepted": valid,
+            "reason": "all required engines passed" if valid else
+                      "input mutation or one or more required engines failed",
+            "required_engines": required if isinstance(required, list) else [],
+            "manifest_path": path.as_posix(),
+        }
+    return verified
+
+
+def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str) -> dict:
     batch_root = batch_root.resolve()
     repo_root = repo_root.resolve()
+    evidence_root = evidence_root.resolve()
     manifest = json.loads((batch_root / "manifest.json").read_text(encoding="utf-8"))
 
-    # Every promoted raw file must map to an input that the preceding matrix
-    # actually analyzed. Recheck the staged analysis bytes, not just its name.
+    # Verify the exact staged bytes and load per-input engine verdicts.
     analyzed = {}
     for row in manifest.get("inputs", []):
         analysis_hash = row.get("sha256")
@@ -71,8 +103,10 @@ def promote(batch_root: Path, repo_root: Path, run_id: str) -> dict:
         if not analysis_path.is_file() or digest(analysis_path) != analysis_hash:
             raise ValueError("analysis input SHA-256 mismatch: " + analysis_rel)
         analyzed.setdefault(analysis_hash, row)
+    verdicts = load_analysis_evidence(evidence_root)
 
     by_hash = {}
+    rejected = []
     for archive in manifest.get("archives", []):
         for item in archive.get("executables", []):
             build = item.get("build")
@@ -100,11 +134,8 @@ def promote(batch_root: Path, repo_root: Path, run_id: str) -> dict:
 
             analysis_hash = item.get("normalized_sha256") or actual_hash
             analysis_row = analyzed.get(analysis_hash)
-            if analysis_row is None:
-                raise ValueError("raw candidate has no successfully staged analysis input: " + raw_rel)
-
             observed_build = pre250_version(source.read_bytes())
-            if observed_build is None and item.get("normalized_sha256"):
+            if observed_build is None and item.get("normalized_sha256") and analysis_row:
                 normalized_rel = analysis_row.get("path")
                 normalized = safe_batch_path(batch_root, normalized_rel)
                 if digest(normalized) != item["normalized_sha256"]:
@@ -112,6 +143,27 @@ def promote(batch_root: Path, repo_root: Path, run_id: str) -> dict:
                 observed_build = pre250_version(normalized.read_bytes())
             if observed_build != build:
                 raise ValueError("ACI build evidence does not match manifest: " + raw_rel)
+
+            verdict = verdicts.get(analysis_hash)
+            if analysis_row is None:
+                reason = "candidate was not present in the staged analysis manifest"
+            elif verdict is None:
+                reason = "per-input decompiler evidence is missing"
+            elif not verdict["accepted"]:
+                reason = verdict["reason"]
+            else:
+                reason = None
+            if reason:
+                rejected.append({
+                    "build": build,
+                    "sha256": actual_hash,
+                    "analysis_sha256": analysis_hash,
+                    "reason": reason,
+                    "archive_id": archive.get("drive_file_id"),
+                    "archive_path": archive.get("path"),
+                    "member": item.get("member"),
+                })
+                continue
 
             destination_rel = Path("recovered") / build / (actual_hash + suffix)
             destination = repo_root / destination_rel
@@ -127,6 +179,7 @@ def promote(batch_root: Path, repo_root: Path, run_id: str) -> dict:
                 "sha256": actual_hash,
                 "format": detected["format"],
                 "analysis_sha256": analysis_hash,
+                "required_engines": verdict["required_engines"],
                 "repository_path": destination_rel.as_posix(),
                 "sources": [],
             })
@@ -141,6 +194,7 @@ def promote(batch_root: Path, repo_root: Path, run_id: str) -> dict:
                 record["sources"].append(source_record)
 
     records = sorted(by_hash.values(), key=lambda row: (row["build"], row["sha256"]))
+    rejected.sort(key=lambda row: (row["build"], row["sha256"], row.get("archive_path") or ""))
     for record in records:
         record["sources"].sort(key=lambda row: (
             row.get("archive_path") or "", row.get("member") or ""))
@@ -149,17 +203,24 @@ def promote(batch_root: Path, repo_root: Path, run_id: str) -> dict:
         evidence_dir = repo_root / "research" / "harvest_batches"
         evidence_dir.mkdir(parents=True, exist_ok=True)
         evidence_path = evidence_dir / (str(run_id) + ".json")
-        payload = {"schema": 1, "run_id": str(run_id), "records": records}
+        payload = {
+            "schema": 1,
+            "run_id": str(run_id),
+            "records": records,
+            "rejected": rejected,
+        }
         evidence_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n",
                                  encoding="utf-8")
 
     return {
         "run_id": str(run_id),
         "unique_verified_binaries": len(records),
+        "rejected_candidates": len(rejected),
         "repository_files_present": sum(
             (repo_root / row["repository_path"]).is_file() for row in records),
         "new_or_updated_evidence": bool(records),
         "records": records,
+        "rejected": rejected,
     }
 
 
@@ -167,11 +228,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch-root", type=Path, required=True)
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
+    parser.add_argument("--evidence-root", type=Path, required=True)
     parser.add_argument("--run-id", required=True)
     args = parser.parse_args(argv)
-    result = promote(args.batch_root, args.repo_root, args.run_id)
+    result = promote(args.batch_root, args.repo_root, args.evidence_root, args.run_id)
     print(json.dumps({key: result[key] for key in (
-        "run_id", "unique_verified_binaries", "repository_files_present",
+        "run_id", "unique_verified_binaries", "rejected_candidates", "repository_files_present",
         "new_or_updated_evidence")}, sort_keys=True))
     return 0
 
