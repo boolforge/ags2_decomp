@@ -119,6 +119,26 @@ A build directory is not a binary. A symbol report is not a binary. A
 successful inventory is not a decompilation. Each stage has its own coverage
 state and evidence.
 
+## Archive recovery and candidate discovery
+
+The archive harvester treats file extensions as hints, not proof of executable
+identity. ZIP members are screened by suffix, executable mode, and native
+format magic; Inno Setup and 7-Zip extraction trees are scanned by the same
+content-aware rule so renamed and extensionless payloads are not silently
+missed. Candidate files are then checked for an embedded `ACI version`
+string, and only versions strictly below 2.50 enter the pre-2.50 manifest.
+
+Extraction is bounded by archive member count, aggregate uncompressed size,
+per-member size, and extracted-tree file count. Path traversal and symbolic
+links are rejected. Raw candidates are copied with SHA-256 and archive/member
+provenance; normalization produces a separate analysis input and never
+overwrites the original bytes.
+
+A candidate discovered by native magic is not automatically an AGS version.
+The embedded build string, format validation, and exact hash are required
+before it is counted as a recovered pre-2.50 input. Discovery, staging,
+decompilation, and bit-match acceptance remain separate states.
+
 ## Source-port coverage
 
 The scanner records each platform-specific source root under each engine
