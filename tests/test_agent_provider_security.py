@@ -14,7 +14,7 @@ class ProviderCredentialTests(unittest.TestCase):
             def __exit__(self, *_args):
                 return False
             def read(self):
-                return b'{"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}'
+                return b'{"candidates":[{"content":{"parts":[{"text":"ok"}]}}],"usageMetadata":{"promptTokenCount":3,"candidatesTokenCount":4,"totalTokenCount":7}}'
 
         def fake_urlopen(request, timeout):
             calls.append((request, timeout))
@@ -25,7 +25,9 @@ class ProviderCredentialTests(unittest.TestCase):
                 "https://generativelanguage.googleapis.com/v1beta/models",
                 "gemini-test", "secret-value", "prompt"
             )
-        self.assertEqual(result, "ok")
+        text, usage = result
+        self.assertEqual(text, "ok")
+        self.assertEqual(usage, {"promptTokenCount": 3, "candidatesTokenCount": 4, "totalTokenCount": 7})
         request, timeout = calls[0]
         self.assertNotIn("secret-value", request.full_url)
         self.assertEqual(request.get_header("X-goog-api-key"), "secret-value")
