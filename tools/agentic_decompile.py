@@ -22,7 +22,9 @@ def stage_ghidra_input(binary, staging_dir):
  if not suffix or not suffix[1:].isascii() or not suffix[1:].isalnum() or len(suffix)>9:
   suffix=".bin"
  name=f"input-{digest[:16]}{suffix}"
- staged=Path(staging_dir)/name
+ staging_dir=Path(staging_dir)
+ staging_dir.mkdir(parents=True,exist_ok=True)
+ staged=staging_dir/name
  shutil.copy2(binary,staged)
  staged_hash=sha(staged)
  if staged_hash!=digest:
