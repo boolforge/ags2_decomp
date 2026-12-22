@@ -45,6 +45,43 @@ class PromoteGameHarvestTests(unittest.TestCase):
             saved = json.loads(evidence.read_text(encoding="utf-8"))
             self.assertEqual(saved["records"][0]["sources"][0]["archive_id"], "drive-id")
 
+    def test_uses_hash_verified_normalized_coff_for_packed_mz_build_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            batch = root / "batch"
+            repo = root / "repo"
+            (batch / "raw").mkdir(parents=True)
+            (batch / "binaries").mkdir(parents=True)
+            raw = b"MZ" + bytes(96)
+            normalized = b"\x4c\x01" + bytes(64) + b"ACI version 2.14.118"
+            raw_hash = hashlib.sha256(raw).hexdigest()
+            normalized_hash = hashlib.sha256(normalized).hexdigest()
+            (batch / "raw" / (raw_hash + ".exe")).write_bytes(raw)
+            (batch / "binaries" / (normalized_hash + ".coff")).write_bytes(normalized)
+            (batch / "manifest.json").write_text(json.dumps({
+                "inputs": [{
+                    "sha256": normalized_hash,
+                    "path": "binaries/" + normalized_hash + ".coff",
+                    "version": "2.14.118",
+                }],
+                "archives": [{
+                    "drive_file_id": "packed-archive",
+                    "path": "games/packed.zip",
+                    "executables": [{
+                        "build": "2.14.118",
+                        "raw_path": "raw/" + raw_hash + ".exe",
+                        "raw_sha256": raw_hash,
+                        "sha256": raw_hash,
+                        "raw_format": "dos-mz",
+                        "normalized_sha256": normalized_hash,
+                        "member": "game/ac.exe",
+                    }],
+                }],
+            }), encoding="utf-8")
+            result = promote(batch, repo, "126")
+            self.assertEqual(result["unique_verified_binaries"], 1)
+            self.assertEqual(result["records"][0]["analysis_sha256"], normalized_hash)
+
     def test_rejects_250_and_newer_builds(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
