@@ -372,7 +372,12 @@ def main(argv=None):
     processed_ids = set()
     if args.processed_state.exists():
         state = json.loads(args.processed_state.read_text(encoding="utf-8"))
-        processed_ids = set(state.get("processed_archive_ids", []))
+        if not isinstance(state, dict):
+            raise ValueError("archive harvest state must be a JSON object")
+        saved_ids = state.get("processed_archive_ids", [])
+        if not isinstance(saved_ids, list) or any(not isinstance(value, str) for value in saved_ids):
+            raise ValueError("archive harvest state has invalid processed_archive_ids")
+        processed_ids = set(saved_ids)
     result = process_batch(records, args.offset, args.limit, args.output,
                            args.upx, args.seven_zip, processed_ids)
     print(json.dumps({key: result[key] for key in (
