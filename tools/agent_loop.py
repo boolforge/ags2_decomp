@@ -291,6 +291,7 @@ def main(argv=None):
         "provider_ids": [x[0] for x in live],
         "provider_order": [x[0] for x in live],
         "free_provider_ids_explicit": free_ids,
+        "free_model_ids_detected": [p[0] for p in live if str(p[3] or "").lower().endswith(":free")],
         "original_coff_sha256": original_coff_sha256,
         "anchored_symbols_sha256": anchored_symbols_sha256,
         "budget_seconds": a.budget,
