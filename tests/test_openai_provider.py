@@ -44,12 +44,26 @@ class OpenAIProviderTests(unittest.TestCase):
             text = openai_provider.call_responses(
                 "https://api.openai.com/v1", "model-test", "secret-value", "prompt"
             )
-        self.assertEqual(text, "candidate")
+        self.assertEqual(text[0], "candidate")
+        self.assertEqual(text[1], {})
         request, timeout = seen[0]
         self.assertEqual(request.full_url, "https://api.openai.com/v1/responses")
         self.assertEqual(request.get_header("Authorization"), "Bearer secret-value")
         self.assertNotIn("secret-value", request.full_url)
         self.assertEqual(timeout, 120)
+
+    def test_call_responses_returns_provider_reported_token_usage(self):
+        def fake_urlopen(_request, timeout):
+            return FakeResponse({
+                "output_text": "candidate",
+                "usage": {"input_tokens": 17, "output_tokens": 9, "total_tokens": 26},
+            })
+        with patch.object(openai_provider.urllib.request, "urlopen", fake_urlopen):
+            text, usage = openai_provider.call_responses(
+                "https://api.openai.com/v1", "model-test", "secret-value", "prompt"
+            )
+        self.assertEqual(text, "candidate")
+        self.assertEqual(usage["total_tokens"], 26)
 
     def test_empty_model_override_uses_documented_default(self):
         with patch.dict("os.environ", {"AGS_OPENAI_MODEL": ""}):
