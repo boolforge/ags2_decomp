@@ -34,7 +34,7 @@ def detect_format(path):
             off = struct.unpack_from("<I", data, 0x3C)[0]
             if 0 <= off <= 4090 and off + 4 <= len(data):
                 signature = data[off:off + 4]
-                if signature == b"PE\\0\\0" and off + 6 <= len(data):
+                if signature[:2] == b"PE" and signature[2:4] == bytes(2) and off + 6 <= len(data):
                     machine = struct.unpack_from("<H", data, off + 4)[0]
                     return {"format": "pe", "architecture": machine_name(machine),
                             "machine": machine, "analysis_lane": "native-pe"}
@@ -53,9 +53,11 @@ def detect_format(path):
         machine = struct.unpack_from("<H", data, 18)[0] if len(data) >= 20 else None
         return {"format":"elf", "architecture":machine_name(machine) if machine is not None else "unknown",
                 "machine":machine, "analysis_lane":"native-elf"}
-    if data[:4] in (b"\\xfe\\xed\\xfa\\xce", b"\\xce\\xfa\\xed\\xfe",
-                    b"\\xfe\\xed\\xfa\\xcf", b"\\xcf\\xfa\\xed\\xfe",
-                    b"\\xca\\xfe\\xba\\xbe"):
+    if data[:4] in (
+        bytes((0xFE, 0xED, 0xFA, 0xCE)), bytes((0xCE, 0xFA, 0xED, 0xFE)),
+        bytes((0xFE, 0xED, 0xFA, 0xCF)), bytes((0xCF, 0xFA, 0xED, 0xFE)),
+        bytes((0xCA, 0xFE, 0xBA, 0xBE)),
+    ):
         return {"format": "mach-o", "architecture": "unknown",
                 "machine": None, "analysis_lane": "native-mach-o"}
     if len(data) >= 2:
