@@ -44,15 +44,23 @@ jobs:
         env:
           REQUESTED_OFFSET: ${{ github.event.inputs.offset }}
           REQUESTED_LIMIT: ${{ github.event.inputs.limit || '100' }}
-          RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
           LIMIT="$REQUESTED_LIMIT"
+          [[ "$LIMIT" =~ ^[0-9]+$ ]] && (( LIMIT >= 1 && LIMIT <= 100 )) || {
+            echo "limit must be an integer in 1..100" >&2
+            exit 2
+          }
           if [[ -z "$REQUESTED_OFFSET" ]]; then
             TOTAL="$(($(wc -l < research/game_archive_inventory.tsv)-1))"
             BATCHES="$(( (TOTAL + LIMIT - 1) / LIMIT ))"
-            OFFSET="$(( ((RUN_NUMBER-1) % BATCHES) * LIMIT ))"
+            DAY_NUMBER="$(( $(date -u +%s) / 86400 ))"
+            OFFSET="$(( (DAY_NUMBER % BATCHES) * LIMIT ))"
           else
+            [[ "$REQUESTED_OFFSET" =~ ^[0-9]+$ ]] || {
+              echo "offset must be a non-negative integer" >&2
+              exit 2
+            }
             OFFSET="$REQUESTED_OFFSET"
           fi
           echo "offset=$OFFSET" >> "$GITHUB_OUTPUT"
