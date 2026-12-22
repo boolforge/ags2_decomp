@@ -157,5 +157,29 @@ class PrepareNativeInputsTests(unittest.TestCase):
                          "recovered/2.14.118/broken.exe")
 
 
+    def test_incremental_selection_stages_only_requested_binary(self):
+        selected = json.dumps(["ags206/orig/acwin.exe"])
+        self.assertEqual(target.main([
+            "--repo-root", str(self.root),
+            "--output", str(self.output),
+            "--only-paths-json", selected,
+        ]), 0)
+        data = json.loads((self.output / "inputs.json").read_text())
+        self.assertEqual(data["staged_source_files"], 1)
+        self.assertEqual(len(data["inputs"]), 1)
+        self.assertEqual(data["inputs"][0]["source_path"], "ags206/orig/acwin.exe")
+
+    def test_incremental_selection_rejects_traversal_and_unknown_paths(self):
+        for selected in (["../outside.exe"], ["ags206/orig/missing.exe"]):
+            with self.subTest(selected=selected):
+                with self.assertRaises(SystemExit) as raised:
+                    target.main([
+                        "--repo-root", str(self.root),
+                        "--output", str(self.output),
+                        "--only-paths-json", json.dumps(selected),
+                    ])
+                self.assertEqual(raised.exception.code, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
