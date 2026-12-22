@@ -196,8 +196,12 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
                 continue
 
             verdict = verdicts.get(analysis_hash)
-            if verdict is None and analysis_row is not None:
-                verdict = verdicts_by_key.get(analysis_row.get("key"))
+            if analysis_row is not None:
+                shard_verdict = verdicts_by_key.get(analysis_row.get("key"))
+                if shard_verdict is not None and (
+                        verdict is None or
+                        (verdict.get("status") == "passed" and shard_verdict.get("status") != "passed")):
+                    verdict = shard_verdict
             if analysis_row is None:
                 analysis_status = "not_staged"
             elif verdict is None:
