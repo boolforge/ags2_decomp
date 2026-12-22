@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.promote_game_harvest import promote
+from tools.promote_game_harvest import load_analysis_evidence, promote
 
 
 class PromoteGameHarvestTests(unittest.TestCase):
@@ -153,6 +153,35 @@ class PromoteGameHarvestTests(unittest.TestCase):
             self.assertEqual(state["processed_archive_ids"], ["failed-archive"])
             self.assertEqual(state["next_offset"], 5)
             self.assertEqual(state["failed_archive_ids"], [])
+
+    def test_loads_nested_shard_manifests_and_failure_summaries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            digest = "a" * 64
+            manifest_dir = root / "ags-game-decompiler-shard-0-123" / "work" / "game-decompiler" / "key-a"
+            manifest_dir.mkdir(parents=True)
+            (manifest_dir / "manifest.json").write_text(json.dumps({
+                "input_sha256": digest,
+                "input_sha256_after": digest,
+                "input_immutable": True,
+                "required_engines": ["ghidra"],
+                "engines": {"ghidra": {"status": "ok"}},
+            }))
+            summary_dir = root / "ags-game-decompiler-shard-1-123" / "work" / "game-decompiler"
+            summary_dir.mkdir(parents=True)
+            (summary_dir / "shard-summary.json").write_text(json.dumps({
+                "results": [{
+                    "key": "key-b", "status": "failed",
+                    "engine_status": {"ghidra": "ok", "rizin": "failed", "angr": "ok"},
+                    "reason": "engine process failed",
+                    "stderr_tail": "fixture error",
+                }],
+            }))
+            evidence = load_analysis_evidence(root)
+            self.assertEqual(evidence["by_hash"][digest]["status"], "passed")
+            self.assertEqual(evidence["by_key"]["key-b"]["status"], "failed")
+            self.assertEqual(evidence["by_key"]["key-b"]["engines"]["rizin"]["status"], "failed")
+            self.assertEqual(evidence["by_key"]["key-b"]["stderr_tail"], "fixture error")
 
     def test_failed_archive_batch_records_failure_and_advances_cursor(self):
         with tempfile.TemporaryDirectory() as tmp:
