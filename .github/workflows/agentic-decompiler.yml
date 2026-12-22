@@ -170,6 +170,11 @@ jobs:
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
         run: |
           set -euo pipefail
+          # agentic_decompile.py launches angr with AGS2_ANGR_PYTHON;
+          # changing GITHUB_PATH alone does not change sys.executable.
+          export AGS2_ANGR_PYTHON="$RUNNER_TEMP/angr-venv/bin/python"
+          test -x "$AGS2_ANGR_PYTHON"
+          "$AGS2_ANGR_PYTHON" -c 'import angr, bitstring, pycparser; from bitstring import ConstBitStream; print("angr runtime:", angr.__version__, bitstring.__version__, pycparser.__version__)'
           printf '%s' "$SHARD_JSON" > work/shard-inputs.json
           python3 tools/run_decompiler_shard.py --inputs-json work/shard-inputs.json --input-root work/decompiler-inputs --output-root work/decompiler --ghidra "$GHIDRA_HOME" --timeout "$ANALYSIS_TIMEOUT"
       - name: Preserve all decompiler outputs, logs, manifests and hashes
