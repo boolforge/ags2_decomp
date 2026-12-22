@@ -162,7 +162,7 @@ jobs:
           "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147" "bitstring==4.2.3" "pycparser==2.22"
           "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr, bitstring, pycparser; from bitstring import ConstBitStream; print("angr", angr.__version__, "bitstring", bitstring.__version__, "pycparser", pycparser.__version__, "imports: OK")'
           echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
-      - name: Verify the real CLE COFF loader compatibility path
+      - name: Verify AGS2 COFF virtual-address Blob mapping with angr
         if: matrix.shard.id == 0
         run: |
           set -euo pipefail
