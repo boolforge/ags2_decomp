@@ -96,6 +96,22 @@ class AggregateDecompilerShardTests(unittest.TestCase):
             self.assertIn("manifest input SHA-256 differs from staged input",
                           report["inputs"][0]["errors"])
 
+    def test_inconsistent_shard_counters_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            args = self.fixture(root)
+            summary_path = next(args[1].rglob("shard-summary.json"))
+            summary = json.loads(summary_path.read_text(encoding="utf-8"))
+            summary["passed"] = 0
+            summary["failed"] = 1
+            summary_path.write_text(json.dumps(summary), encoding="utf-8")
+            result = aggregate(*args)
+            self.assertEqual(result, 2)
+            report = json.loads(args[2].read_text(encoding="utf-8"))
+            self.assertFalse(report["complete"])
+            self.assertTrue(any("passed count does not match" in item["reason"]
+                                for item in report["duplicate_or_unknown_records"]))
+
     def test_partial_engine_status_is_not_accepted(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
