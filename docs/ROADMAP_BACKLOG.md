@@ -262,3 +262,25 @@ This section supersedes earlier status statements above where they conflict.
 3. Confirm the interpreter fix by checking the actual child-process argv in `angr/runner.json` points to `$RUNNER_TEMP/angr-venv/bin/python`, and that at least one supported native input has `angr.status=ok` with nonzero recovered functions.
 4. Keep Ghidra incomplete-pseudocode failures distinct from tool startup failures; do not weaken completeness criteria.
 5. Update throughput and coverage from measured artifact data, not job counts alone.
+
+
+### Measured corpus snapshot from run 51052818074
+
+The generated inventory artifact `ags-corpus-inventory-51052818074` was downloaded and inspected directly. It reports:
+
+| Metric | Measured value |
+|---|---:|
+| Version directories | 30 |
+| Binary files | 75 |
+| Unique binary SHA-256 values | 73 |
+| Duplicate aliases retained | 2 |
+| Versions with binary inputs | 25 |
+| Source-matching-eligible versions | 15 |
+| Platform-specific source roots | 114 |
+| Unclassified binary files | 0 |
+| Catalog source records | 120 expected |
+| Catalog source records present | 77 |
+| Catalog source records missing | 43 |
+| Missing pre-2.50 source records | 26 |
+
+These are inventory/availability figures, not decompilation or bit-match success counts. The current matrix contains 16 analysis shards over the validated input set; the inventory has 75 binary paths but only 73 unique hashes, so future performance and coverage reporting must deduplicate by hash where the question is unique work, while preserving aliases for provenance.
