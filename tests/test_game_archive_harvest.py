@@ -141,6 +141,19 @@ class GameArchiveHarvestTests(unittest.TestCase):
             self.assertEqual((root / "out/game/ac_engine").read_bytes()[:2], b"MZ")
             self.assertEqual((root / "out/game/runtime.dat").read_bytes()[:4], (bytes((0x7f,)) + b"ELF"))
 
+    def test_installer_tree_scan_finds_extensionless_native_images(self):
+        from tools.game_archive_harvest import _scan_native_tree
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "acwin_payload").write_bytes(b"MZ" + bytes(32))
+            (root / "resources.dat").write_bytes(b"ordinary data")
+            (root / "runtime_payload").write_bytes(bytes((0x7f,)) + b"ELF" + bytes(32))
+            found = _scan_native_tree(root, 10)
+            self.assertEqual({path.name for path in found},
+                             {"acwin_payload", "runtime_payload"})
+            with self.assertRaisesRegex(ValueError, "member count"):
+                _scan_native_tree(root, 1)
+
     def test_batch_preserves_pre250_binary_and_archive_provenance(self):
         from unittest.mock import patch
         from tools.game_archive_harvest import process_batch
