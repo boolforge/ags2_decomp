@@ -169,6 +169,29 @@ class GameArchiveHarvestTests(unittest.TestCase):
             self.assertEqual(result["inputs"][0]["version"], "2.14.118")
 
 
+    def test_batch_keeps_dos_com_binary_as_native_pre250_input(self):
+        from unittest.mock import patch
+        from tools.game_archive_harvest import process_batch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            raw = b"\x90\x90\xc3ACI version 2.40.321"
+            record = {"drive_file_id": "archive-com", "path": "games/com.zip",
+                      "size_bytes": 100, "suffix": ".zip"}
+            def fake_extract(archive, suffix, destination, **kwargs):
+                destination = Path(destination)
+                destination.mkdir(parents=True, exist_ok=True)
+                exe = destination / "engine.com"
+                exe.write_bytes(raw)
+                return [exe]
+            with (
+                patch("tools.game_archive_harvest.download_drive_file", side_effect=fake_download),
+                patch("tools.game_archive_harvest.extract_executables", side_effect=fake_extract),
+            ):
+                result = process_batch([record], 0, 1, root / "out")
+            self.assertEqual(result["archives_failed"], 0)
+            self.assertEqual(result["inputs"][0]["kind"], "dos-com")
+            self.assertEqual(result["inputs"][0]["version"], "2.40.321")
+
     def test_batch_keeps_elf_binary_as_native_pre250_input(self):
         from unittest.mock import patch
         from tools.game_archive_harvest import process_batch
