@@ -172,10 +172,28 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
 def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
     output = Path(output)
     binaries = output / "binaries"
+    raw_dir = output / "raw"
     binaries.mkdir(parents=True, exist_ok=True)
+    raw_dir.mkdir(parents=True, exist_ok=True)
     archive_rows = []
     inputs = []
     batch = select_batch(records, offset, limit)
+
+    def preserve_raw(executable, item, build):
+        if not build:
+            return None
+        raw_format = detect_binary_format(executable)
+        if raw_format not in {"dos-mz", "dos-com", "pe", "ne", "le", "lx",
+                              "elf", "mach-o", "coff"}:
+            return None
+        suffix = executable.suffix.lower() or ".bin"
+        target = raw_dir / (item["sha256"] + suffix)
+        if not target.exists():
+            shutil.copy2(executable, target)
+        item["raw_path"] = "raw/" + target.name
+        item["raw_sha256"] = item["sha256"]
+        item["raw_format"] = raw_format
+        return item["raw_path"]
     for index, record in enumerate(batch, offset):
         archive_row = {
             "index": index,
@@ -212,6 +230,7 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
                             normalized_data = normalized.read_bytes() if normalized.is_file() else b""
                             build = pre250_version(raw) or pre250_version(normalized_data)
                             if build and normalized_data:
+                                preserve_raw(executable, item, build)
                                 key = hashlib.sha256(normalized_data).hexdigest()
                                 staged = binaries / f"{key}.coff"
                                 shutil.copy2(normalized, staged)
@@ -223,8 +242,15 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
                                     "size": staged.stat().st_size, "kind": "coff",
                                     "archive_path": record["path"], "archive_id": record["drive_file_id"],
                                     "member": item["member"], "executable_sha256": item["sha256"],
+                                "raw_path": item["raw_path"], "raw_sha256": item["raw_sha256"],
+                                "raw_format": item["raw_format"],
+                                    "raw_path": item["raw_path"], "raw_sha256": item["raw_sha256"],
+                                    "raw_format": item["raw_format"],
+                                    "raw_path": item["raw_path"], "raw_sha256": item["raw_sha256"],
+                                    "raw_format": item["raw_format"],
                                 })
                             elif build:
+                                preserve_raw(executable, item, build)
                                 binary_format = detect_binary_format(executable)
                                 if binary_format in {"pe", "ne", "le", "lx", "dos-mz"}:
                                     key = item["sha256"]
@@ -238,11 +264,14 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
                                         "size": staged.stat().st_size, "kind": binary_format,
                                         "archive_path": record["path"], "archive_id": record["drive_file_id"],
                                         "member": item["member"], "executable_sha256": item["sha256"],
+                                        "raw_path": item["raw_path"], "raw_sha256": item["raw_sha256"],
+                                        "raw_format": item["raw_format"],
                                     })
                         except Exception as exc:
                             binary_format = detect_binary_format(executable)
                             build = pre250_version(raw)
                             if build and binary_format in {"pe", "ne", "le", "lx", "dos-mz"}:
+                                preserve_raw(executable, item, build)
                                 key = item["sha256"]
                                 staged = binaries / f"{key}{executable.suffix.lower()}"
                                 shutil.copy2(executable, staged)
@@ -262,6 +291,7 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
                         binary_format = detect_binary_format(executable)
                         build = pre250_version(raw)
                         if build and binary_format in {"elf", "mach-o", "coff"}:
+                            preserve_raw(executable, item, build)
                             key = item["sha256"]
                             staged = binaries / f"{key}{executable.suffix.lower()}"
                             shutil.copy2(executable, staged)
