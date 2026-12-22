@@ -60,6 +60,8 @@ class Project:
         self.kb = SimpleNamespace(functions={1: Function(1), 2: Function(2)})
         self.analyses = SimpleNamespace(CFGFast=self.cfg, Decompiler=self.decompile)
     def cfg(self, **kwargs):
+        with open(os.environ["ANGR_CFG_OPTS"], "w", encoding="utf-8") as stream:
+            json.dump(kwargs, stream)
         return SimpleNamespace(model="cfg", graph=SimpleNamespace(edges=lambda: []))
     def decompile(self, function, **kwargs):
         with open(os.environ["ANGR_CALLS"], "a", encoding="utf-8") as stream:
