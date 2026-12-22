@@ -78,6 +78,17 @@ class OpenAIProviderTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "HTTPS"):
             openai_provider._request("/models", "secret", api_base="http://api.example.test/v1")
 
+    def test_empty_optional_base_url_uses_official_default(self):
+        with patch.object(openai_provider, "API_BASE", ""):
+            self.assertEqual(
+                openai_provider._validated_api_base(None),
+                "https://api.openai.com/v1",
+            )
+            self.assertEqual(
+                openai_provider._validated_api_base(""),
+                "https://api.openai.com/v1",
+            )
+
     def test_allows_localhost_http_gateway(self):
         seen = []
 
