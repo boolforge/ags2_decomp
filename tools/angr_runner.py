@@ -124,6 +124,12 @@ def main(argv: list[str] | None = None) -> int:
             ):
                 raise ValueError("CFG regions must be non-empty [start, end] integer pairs")
             cfg_options["regions"] = [tuple(region) for region in regions]
+            main_object = project.loader.main_object
+            if not hasattr(main_object, "contains_addr"):
+                raise ValueError("main object cannot validate requested CFG regions")
+            for start, end in cfg_options["regions"]:
+                if not main_object.contains_addr(start) or not main_object.contains_addr(end - 1):
+                    raise ValueError("CFG region is outside the mapped main object")
         stage = "build_cfg"
         cfg = project.analyses.CFGFast(**cfg_options)
         identity = {
