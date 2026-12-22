@@ -13,6 +13,9 @@ class OpenAIProviderRoutingTests(unittest.TestCase):
         self.assertEqual(providers[0][1], "openai-responses")
         self.assertEqual(providers[0][3], openai_provider.DEFAULT_MODEL)
         self.assertEqual(providers[0][4], "test-key")
+        # The production routing loop unpacks exactly five tuple fields.
+        pid, kind, base, model, key = providers[0]
+        self.assertEqual((pid, kind, key), ("openai-official", "openai-responses", "test-key"))
 
     def test_legacy_openai_key_alias_is_supported(self):
         with patch.dict(os.environ, {"MEGADAEMON_LLM_OPENAI": "test-key"}, clear=True):
