@@ -429,6 +429,7 @@ def main():
     json.dump({'drafted': state['done'], 'failed': state['fail'],
                'elapsed': el, 'provider_order': [p[0] for p in live],
                'free_provider_ids_explicit': sorted(free_ids),
+               'free_model_ids_detected': [p[0] for p in live if str(p[3] or '').lower().endswith(':free')],
                'provider_usage': ledger.snapshot(),
                'acceptance_authority':
                    'external compiler and exact binary comparator only',
