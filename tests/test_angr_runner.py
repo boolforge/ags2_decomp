@@ -56,10 +56,14 @@ class Project:
             json.dump(self.main_opts, stream)
         self.arch = SimpleNamespace(name="X86", bits=32)
         self.entry = 1
-        self.loader = SimpleNamespace(main_object="fake")
+        self.loader = SimpleNamespace(main_object=SimpleNamespace(
+            contains_addr=lambda address: 0x1000 <= address < 0x3000
+        ))
         self.kb = SimpleNamespace(functions={1: Function(1), 2: Function(2)})
         self.analyses = SimpleNamespace(CFGFast=self.cfg, Decompiler=self.decompile)
     def cfg(self, **kwargs):
+        with open(os.environ["ANGR_CFG_OPTS"], "w", encoding="utf-8") as stream:
+            json.dump(kwargs, stream)
         return SimpleNamespace(model="cfg", graph=SimpleNamespace(edges=lambda: []))
     def decompile(self, function, **kwargs):
         with open(os.environ["ANGR_CALLS"], "a", encoding="utf-8") as stream:
@@ -78,6 +82,7 @@ class Project:
         env["PYTHONPATH"] = str(root) + os.pathsep + env.get("PYTHONPATH", "")
         env["ANGR_CALLS"] = str(root / "calls.txt")
         env["ANGR_MAIN_OPTS"] = str(root / "main-opts.json")
+        env["ANGR_CFG_OPTS"] = str(root / "cfg-opts.json")
         if sleep:
             env["ANGR_SLEEP"] = "1"
         else:
@@ -121,28 +126,60 @@ class Project:
             binary = root / "sample.blob"
             binary.write_bytes(b"blob bytes")
             output, checkpoint = root / "analysis.json", root / "checkpoint"
-            options = {
-                "backend": "blob", "arch": "i386", "base_addr": 0,
-                "entry_point": 0x1000, "segments": [[0, 0x1000, 10]],
+            config = {
+                "main_opts": {
+                    "backend": "blob", "arch": "i386", "base_addr": 0,
+                    "entry_point": 0x1000, "segments": [[0, 0x1000, 10]],
+                },
+                "cfg_options": {"regions": [[0x1000, 0x100A]]},
             }
 
-            first = self.invoke(root, binary, output, checkpoint, loader_options=options)
+            first = self.invoke(root, binary, output, checkpoint, loader_options=config)
             self.assertEqual(first.returncode, 0, first.stderr)
             data = json.loads(output.read_text(encoding="utf-8"))
             identity = json.loads((checkpoint / "identity.json").read_text(encoding="utf-8"))
-            self.assertEqual(data["loader"]["options"], options)
-            self.assertEqual(identity["loader_options"], options)
-            self.assertEqual(json.loads((root / "main-opts.json").read_text(encoding="utf-8")), options)
+            self.assertEqual(data["loader"]["options"], config)
+            self.assertEqual(identity["loader_config"], config)
+            self.assertEqual(identity["cfg_options"]["regions"], [[0x1000, 0x100A]])
+            self.assertEqual(json.loads((root / "main-opts.json").read_text(encoding="utf-8")), config["main_opts"])
+            self.assertEqual(json.loads((root / "cfg-opts.json").read_text(encoding="utf-8"))["regions"], config["cfg_options"]["regions"])
 
-            changed = {**options, "entry_point": 0x2000}
+            changed = {
+                "main_opts": {**config["main_opts"], "entry_point": 0x2000},
+                "cfg_options": {"regions": [[0x2000, 0x200A]]},
+            }
             second = self.invoke(root, binary, output, checkpoint, loader_options=changed)
             self.assertEqual(second.returncode, 0, second.stderr)
             identity_after = json.loads((checkpoint / "identity.json").read_text(encoding="utf-8"))
-            self.assertEqual(identity_after["loader_options"], changed)
-            self.assertEqual(json.loads((root / "main-opts.json").read_text(encoding="utf-8")), changed)
+            self.assertEqual(identity_after["loader_config"], changed)
+            self.assertEqual(identity_after["cfg_options"]["regions"], [[0x2000, 0x200A]])
+            self.assertEqual(json.loads((root / "main-opts.json").read_text(encoding="utf-8")), changed["main_opts"])
+            self.assertEqual(json.loads((root / "cfg-opts.json").read_text(encoding="utf-8"))["regions"], changed["cfg_options"]["regions"])
             calls = (root / "calls.txt").read_text(encoding="utf-8").splitlines()
             self.assertEqual(calls.count("1"), 2)
             self.assertEqual(calls.count("2"), 2)
+
+    def test_blob_cfg_region_outside_mapped_memory_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_fake_angr(root)
+            binary = root / "sample.blob"
+            binary.write_bytes(b"blob bytes")
+            output, checkpoint = root / "analysis.json", root / "checkpoint"
+            config = {
+                "main_opts": {
+                    "backend": "blob", "arch": "i386", "base_addr": 0,
+                    "entry_point": 0x1000, "segments": [[0, 0x1000, 10]],
+                },
+                "cfg_options": {"regions": [[0x3000, 0x3010]]},
+            }
+            result = self.invoke(root, binary, output, checkpoint, loader_options=config)
+            self.assertEqual(result.returncode, 2)
+            data = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(data["failure_stage"], "validate_cfg_options")
+            self.assertIn("outside the mapped main object", data["error_message"])
+            self.assertFalse((root / "cfg-opts.json").exists())
+
 
     def test_import_failure_still_records_input_hash(self):
         with tempfile.TemporaryDirectory() as tmp:

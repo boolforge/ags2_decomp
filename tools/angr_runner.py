@@ -93,29 +93,53 @@ def main(argv: list[str] | None = None) -> int:
     input_sha256 = None
     try:
         input_sha256 = sha256(binary)
-        loader_options = {}
+        loader_config = {}
+        main_opts = {}
+        requested_cfg_options = {}
         if loader_options_path is not None:
             stage = "load_loader_options"
-            loader_options = json.loads(loader_options_path.read_text(encoding="utf-8"))
-            if not isinstance(loader_options, dict):
-                raise ValueError("loader options must be a JSON object")
+            loader_config = json.loads(loader_options_path.read_text(encoding="utf-8"))
+            if not isinstance(loader_config, dict) or set(loader_config) - {"main_opts", "cfg_options"}:
+                raise ValueError("loader config must contain only main_opts and cfg_options objects")
+            main_opts = loader_config.get("main_opts", {})
+            requested_cfg_options = loader_config.get("cfg_options", {})
+            if not isinstance(main_opts, dict) or set(main_opts) - {"backend", "arch", "base_addr", "entry_point", "segments"}:
+                raise ValueError("main_opts contains unsupported loader keys")
+            if not isinstance(requested_cfg_options, dict) or set(requested_cfg_options) - {"regions"}:
+                raise ValueError("cfg_options currently supports only explicit regions")
 
         stage = "import_angr"
         import angr
 
         stage = "load_project"
-        project = angr.Project(str(binary), auto_load_libs=False, main_opts=loader_options or None)
-        cfg_options = {"normalize": True, "data_references": True}
+        project = angr.Project(str(binary), auto_load_libs=False, main_opts=main_opts or None)
+        stage = "validate_cfg_options"
+        cfg_options = {"normalize": True, "data_references": True, **requested_cfg_options}
+        if "regions" in cfg_options:
+            regions = cfg_options["regions"]
+            if not isinstance(regions, list) or not regions or any(
+                not isinstance(region, (list, tuple)) or len(region) != 2
+                or not all(isinstance(address, int) for address in region)
+                or region[0] >= region[1] for region in regions
+            ):
+                raise ValueError("CFG regions must be non-empty [start, end] integer pairs")
+            cfg_options["regions"] = [tuple(region) for region in regions]
+            main_object = project.loader.main_object
+            if not hasattr(main_object, "contains_addr"):
+                raise ValueError("main object cannot validate requested CFG regions")
+            for start, end in cfg_options["regions"]:
+                if not main_object.contains_addr(start) or not main_object.contains_addr(end - 1):
+                    raise ValueError("CFG region is outside the mapped main object")
         stage = "build_cfg"
         cfg = project.analyses.CFGFast(**cfg_options)
         identity = {
-            "schema": 1,
+            "schema": 2,
             "binary_sha256": input_sha256,
             "angr_version": str(getattr(angr, "__version__", "unknown")),
             "architecture": project.arch.name,
             "bits": project.arch.bits,
             "cfg_options": cfg_options,
-            "loader_options": loader_options,
+            "loader_config": loader_config,
             "decompiler": "angr.Decompiler",
         }
         stage = "load_checkpoint"
@@ -173,8 +197,9 @@ def main(argv: list[str] | None = None) -> int:
             "bits": project.arch.bits,
             "entry": int(project.entry),
             "main_object": str(project.loader.main_object),
-            "options": loader_options,
+            "options": loader_config,
         }
+        result["cfg_options"] = cfg_options
         result["function_count"] = len(result["functions"])
         result["pseudocode_nonempty"] = sum(
             bool(row.get("pseudocode", "").strip()) and not row.get("decompiler_errors")

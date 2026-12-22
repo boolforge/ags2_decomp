@@ -194,7 +194,8 @@ def angr(binary,out,timeout):
   try:
    input_transform=prepare_angr_coff_blob(binary,analysis_binary)
    dump(d/"input-transform.json",input_transform)
-   dump(loader_options_path,input_transform["loader_options"])
+   dump(loader_options_path,{"main_opts":input_transform["loader_options"],
+                             "cfg_options":{"regions":input_transform["cfg_regions"]}})
   except Exception as exc:
    input_transform={"status":"failed","reason":repr(exc),"source_sha256":sha(binary)}
    dump(d/"input-transform.json",input_transform)

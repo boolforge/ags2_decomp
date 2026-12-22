@@ -57,6 +57,12 @@ class Ags2CoffBlobLoaderIntegrationTests(unittest.TestCase):
             self.assertEqual(project.loader.memory.load(0x10A8, 4), code)
             self.assertEqual(project.loader.memory.load(0x10AC, 2), initialized)
             self.assertEqual(project.loader.memory.load(0x10AE, 3), bytes(3))
+            cfg = project.analyses.CFGFast(
+                regions=[(0x10A8, 0x10AC)], function_prologues=False,
+                force_complete_scan=False, normalize=True, data_references=True,
+            )
+            self.assertIsNotNone(project.kb.functions.get(0x10A8))
+            self.assertIsNone(project.kb.functions.get(0x10AC))
             self.assertEqual(report["source_sha256"], hashlib.sha256(original).hexdigest())
             self.assertEqual(report["analysis_sha256"], hashlib.sha256(
                 blob.read_bytes()
