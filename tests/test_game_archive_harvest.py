@@ -22,7 +22,7 @@ class GameArchiveHarvestTests(unittest.TestCase):
 
     def test_only_ags_versions_strictly_before_2_50_are_pre250(self):
         self.assertEqual(pre250_version(b"ACI version 2.00.028"), "2.00.028")
-        self.assertIsNone(pre250_version(b"ACI version 2.50.395"))
+        self.assertIsNone(pre250_version(b"ACI version 2.14.118"))
         self.assertIsNone(pre250_version(b"ACI version 2.51.440"))
         self.assertIsNone(pre250_version(b"ACI version 3.00.1000"))
         self.assertIsNone(pre250_version(b"no AGS version string"))
@@ -66,7 +66,7 @@ class GameArchiveHarvestTests(unittest.TestCase):
         from tools.game_archive_harvest import process_batch
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            raw = b"MZ\0" + b"ACI version 2.50.395" + b"\0" * 32
+            raw = b"MZ\0" + b"ACI version 2.14.118" + b"\0" * 32
             record = {"drive_file_id": "archive-id", "path": "games/test.zip",
                       "size_bytes": 100, "suffix": ".zip"}
 
@@ -89,7 +89,7 @@ class GameArchiveHarvestTests(unittest.TestCase):
                 result = process_batch([record], 0, 1, root / "out")
             self.assertEqual(result["archives_failed"], 0)
             self.assertEqual(result["pre250_unique_inputs"], 1)
-            self.assertEqual(result["inputs"][0]["version"], "2.50.395")
+            self.assertEqual(result["inputs"][0]["version"], "2.14.118")
             self.assertEqual(result["inputs"][0]["archive_id"], "archive-id")
             self.assertTrue((root / "out" / result["inputs"][0]["path"]).is_file())
             raw_path = result["archives"][0]["executables"][0]["raw_path"]
