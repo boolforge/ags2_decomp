@@ -146,7 +146,7 @@ jobs:
     uses: ./.github/workflows/agentic-decompiler.yml
     with:
       version: ""
-      timeout: "600"
+      timeout: "1800"
       run_mode: ${{ needs.detect.outputs.decompiler_full == 'true' && 'required' || 'catalogue' }}
       input_paths: ${{ needs.detect.outputs.decompiler_paths }}
 
