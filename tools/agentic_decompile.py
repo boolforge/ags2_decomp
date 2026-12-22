@@ -180,7 +180,11 @@ except Exception as e:
 open(output,"w",encoding="utf-8").write(json.dumps(result,indent=2)+"\n")
 '''
  runner=d/"run_angr.py"; runner.write_text(code,encoding="utf-8")
- r=run([sys.executable,str(runner),str(binary),str(d/"analysis.json")],timeout); dump(d/"runner.json",r)
+ # The workflow installs angr in an isolated venv. sys.executable belongs to
+ # the outer orchestration process, so select the explicitly configured engine
+ # interpreter instead of assuming PATH changes alter the running interpreter.
+ angr_python=os.environ.get("AGS2_ANGR_PYTHON") or sys.executable
+ r=run([angr_python,str(runner),str(binary),str(d/"analysis.json")],timeout); dump(d/"runner.json",r)
  if r["status"]!="ok" or not (d/"analysis.json").exists(): return {"status":r["status"],"reason":r["stderr"][-3000:]}
  try:
   data=json.loads((d/"analysis.json").read_text(encoding="utf-8")); rows=data.pop("functions",[])
