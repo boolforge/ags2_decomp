@@ -12,9 +12,11 @@ from pathlib import Path
 try:
     from .corpus_inventory import BINARY_SUFFIXES, build_to_version, detect_format, inventory
     from .harvest_unpack import unpack_one
+    from .fix_coff import fix as fix_coff, prune_sections as prune_coff_sections
 except ImportError:
     from corpus_inventory import BINARY_SUFFIXES, build_to_version, detect_format, inventory
     from harvest_unpack import unpack_one
+    from fix_coff import fix as fix_coff, prune_sections as prune_coff_sections
 
 
 def digest(path):
@@ -114,7 +116,24 @@ def main(argv=None):
                 record["error"] = repr(exc)
                 quarantined.append(record)
                 continue
-        elif detected["format"] in {"pe", "elf", "coff", "ne", "le", "lx"}:
+        elif detected["format"] == "coff":
+            # Keep the byte-identical source under raw/ and analyse only a
+            # derivative. Older DJGPP objects can contain symbol/line tables
+            # whose offsets point beyond EOF; Ghidra and angr reject those
+            # references even when the executable sections are usable.
+            dest = normalized_dir / version / (source.stem + "-" + raw_hash[:12] + ".coff")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(raw_path, dest)
+            repair = fix_coff(dest)
+            pruning = prune_coff_sections(dest)
+            candidates.append((dest, "native-coff", {
+                "kind": "coff-metadata-repair",
+                "repair": repair,
+                "section_pruning": pruning,
+                "source_sha256": raw_hash,
+                "normalized_sha256": digest(dest),
+            }))
+        elif detected["format"] in {"pe", "elf", "ne", "le", "lx"}:
             candidates.append((raw_path, "native-" + detected["format"], None))
         else:
             record["status"] = "quarantined"
@@ -143,7 +162,10 @@ def main(argv=None):
                 "source_sha256": raw_hash,
             }
             if unpack:
-                item["unpack"] = unpack
+                if lane == "native-coff":
+                    item["normalization"] = unpack
+                else:
+                    item["unpack"] = unpack
             if candidate_hash in seen:
                 aliases.append({**item, "duplicate_of": seen[candidate_hash]})
             else:
