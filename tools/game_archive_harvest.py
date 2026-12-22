@@ -192,7 +192,7 @@ def extract_executables(archive, suffix, destination, seven_zip="7zz", max_membe
     return found
 
 
-def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
+def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz", processed_ids=None):
     output = Path(output)
     binaries = output / "binaries"
     raw_dir = output / "raw"
@@ -200,7 +200,9 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
     raw_dir.mkdir(parents=True, exist_ok=True)
     archive_rows = []
     inputs = []
-    batch = select_batch(records, offset, limit)
+    selected = select_batch(records, offset, limit)
+    processed_ids = set(processed_ids or ())
+    batch = [row for row in selected if row["drive_file_id"] not in processed_ids]
 
     def preserve_raw(executable, item, build):
         if not build:
@@ -340,7 +342,9 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz"):
         "schema": 1,
         "offset": offset,
         "limit": limit,
-        "archives_selected": len(batch),
+        "archives_selected": len(selected),
+        "archives_skipped": len(selected) - len(batch),
+        "archives_attempted": len(archive_rows),
         "archives_processed": sum(row["status"] == "ok" for row in archive_rows),
         "archives_failed": sum(row["status"] != "ok" for row in archive_rows),
         "pre250_unique_inputs": len(unique),
@@ -361,13 +365,22 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--upx", default="upx")
     parser.add_argument("--seven-zip", default="7zz")
+    parser.add_argument("--processed-state", type=Path,
+                        default=Path("research/game_archive_harvest_state.json"))
     args = parser.parse_args(argv)
     records = read_manifest(args.manifest)
-    result = process_batch(records, args.offset, args.limit, args.output, args.upx, args.seven_zip)
+    processed_ids = set()
+    if args.processed_state.exists():
+        state = json.loads(args.processed_state.read_text(encoding="utf-8"))
+        processed_ids = set(state.get("processed_archive_ids", []))
+    result = process_batch(records, args.offset, args.limit, args.output,
+                           args.upx, args.seven_zip, processed_ids)
     print(json.dumps({key: result[key] for key in (
-        "offset", "archives_selected", "archives_processed", "archives_failed",
-        "pre250_unique_inputs")}, sort_keys=True))
-    return 0 if result["archives_failed"] == 0 else 1
+        "offset", "archives_selected", "archives_skipped", "archives_attempted",
+        "archives_processed", "archives_failed", "pre250_unique_inputs")}, sort_keys=True))
+    # Per-archive download/extraction failures are recorded in the manifest and
+    # retried in a later cycle; they must not discard successful archives.
+    return 0
 
 
 if __name__ == "__main__":
