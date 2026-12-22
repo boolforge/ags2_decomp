@@ -40,7 +40,7 @@ def safe_batch_path(root: Path, relative: str) -> Path:
 
 
 def build_is_pre250(build: str) -> bool:
-    match = re.fullmatch(r"2\.(\d{2})\.(\d+)", build)
+    match = re.fullmatch(r"2\.(\d{1,2})\.(\d+)", build)
     return bool(match and int(match.group(1)) < 50)
 
 
