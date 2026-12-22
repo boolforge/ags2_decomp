@@ -14,7 +14,8 @@ import sys
 SHARED = {
     "tools/check_gate_report.py", "tools/ci_tree.py", "tools/ci_gate_paths.py",
     "tools/djrun.py", "tools/judge.py", "tools/resolve_externals.py",
-    "tools/sweep.py", "tools/symtransfer.py",
+    "tools/sweep.py", "tools/symtransfer.py", "tools/djp_unpack.py",
+    "tools/fix_coff.py",
     ".github/workflows/engine-gate.yml", ".github/workflows/repo-ci.yml",
     ".github/workflows/ags-gate.yml",
 }
@@ -68,8 +69,6 @@ def affected_versions(paths, root="."):
             if number in eligible:
                 selected.add(number)
         if path in SHARED or path in RESEARCH_SHARED:
-            shared = True
-        if path.startswith("tools/") and path.endswith(".py") and path not in {"tools/status_report.py"}:
             shared = True
     if shared:
         selected.update(eligible)
