@@ -1,0 +1,305 @@
+name: AGS game archive batch harvest
+
+on:
+  workflow_dispatch:
+    inputs:
+      offset:
+        description: Starting row in research/game_archive_inventory.tsv
+        required: false
+        default: ""
+        type: string
+      limit:
+        description: Number of archives to process (1..100)
+        required: false
+        default: "50"
+        type: string
+  schedule:
+    - cron: "11 */2 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ags-game-archive-harvest
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    outputs:
+      shards: ${{ steps.matrix.outputs.shards }}
+      input_count: ${{ steps.matrix.outputs.input_count }}
+      archive_count: ${{ steps.matrix.outputs.archive_count }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Select next unprocessed archive batch
+        id: batch
+        env:
+          REQUESTED_OFFSET: ${{ github.event.inputs.offset }}
+          REQUESTED_LIMIT: ${{ github.event.inputs.limit || '50' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          LIMIT="$REQUESTED_LIMIT"
+          if [[ ! "$LIMIT" =~ ^[0-9]+$ ]] || (( LIMIT < 1 || LIMIT > 100 )); then
+            echo "limit must be an integer in 1..100" >&2
+            exit 2
+          fi
+          PENDING="$(gh pr list --state open --base main --limit 100 --json headRefName --jq '[.[] | select(.headRefName | startswith("agent/recovered-batch-"))] | length')"
+          if [[ "$PENDING" != "0" ]]; then
+            {
+              echo "skip=true"
+              echo "offset=0"
+              echo "limit=$LIMIT"
+            } >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping archive batch because a previous harvest promotion PR is still open."
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          if [[ -n "$REQUESTED_OFFSET" ]]; then
+            [[ "$REQUESTED_OFFSET" =~ ^[0-9]+$ ]] || {
+              echo "offset must be a non-negative integer" >&2
+              exit 2
+            }
+            OFFSET="$REQUESTED_OFFSET"
+          else
+            OFFSET="$(python3 tools/select_archive_batch.py \
+            --inventory research/game_archive_inventory.tsv \
+            --state research/game_archive_harvest_state.json)"
+            if [[ "$OFFSET" == "COMPLETE" ]]; then
+              {
+                echo "skip=true"
+                echo "offset=0"
+                echo "limit=$LIMIT"
+              } >> "$GITHUB_OUTPUT"
+              echo "::notice::No archive is currently eligible; waiting for retry backoff or new inventory entries."
+              exit 0
+            fi
+          fi
+          echo "offset=$OFFSET" >> "$GITHUB_OUTPUT"
+          echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
+      - name: Install archive and unpacking tools
+        if: steps.batch.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends 7zip innoextract upx-ucl
+      - name: Download archives and recover pre-2.50 executable candidates
+        if: steps.batch.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          UPX_BIN="$(command -v upx || command -v upx-ucl)"
+          SUMMARY="$(python3 tools/game_archive_harvest.py \
+            --manifest research/game_archive_inventory.tsv \
+            --offset "${{ steps.batch.outputs.offset }}" \
+            --limit "${{ steps.batch.outputs.limit }}" \
+            --upx "$UPX_BIN" \
+            --processed-state research/game_archive_harvest_state.json \
+            --output work/game-batch)"
+          echo "$SUMMARY"
+          echo "### Archive harvest batch" >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+      - id: matrix
+        name: Build matrix from unique recovered pre-2.50 binary inputs
+        run: |
+          if [[ "${{ steps.batch.outputs.skip }}" == "true" ]]; then
+            {
+              echo 'shards=[]'
+              echo 'input_count=0'
+              echo 'archive_count=0'
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+          from tools.run_decompiler_shard import partition_inputs
+          manifest=json.loads(Path("work/game-batch/manifest.json").read_text())
+          rows=manifest["inputs"]
+          shards=partition_inputs(rows,16) if rows else []
+          matrix=[{
+              "id": index,
+              "inputs": items,
+              "has_native": any(item.get("kind") in {"coff","pe","elf","mach-o"} for item in items),
+          } for index,items in enumerate(shards)]
+          print("shards="+json.dumps(matrix,separators=(",",":")))
+          print("input_count="+str(len(rows)))
+          print("archive_count="+str(len(manifest["archives"])))
+          PY
+      - name: Preserve archive provenance and normalized binaries
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-game-batch-${{ github.run_id }}
+          path: work/game-batch/
+          if-no-files-found: warn
+          retention-days: 30
+
+  analyze:
+    if: needs.prepare.outputs.input_count != '0'
+    needs: prepare
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ags-game-batch-${{ github.run_id }}
+          path: work/game-batch
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Install Rizin pinned static release
+        if: matrix.shard.has_native
+        env:
+          RIZIN_URL: https://github.com/rizinorg/rizin/releases/download/v0.9.1/rizin-v0.9.1-static-x86_64.tar.xz
+          RIZIN_SHA256: 9102249a9f0b6319c5334a2e5cf8d9cc3f2035e1d3def027c41f6a90f647e8cf
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-pip python3-venv unzip xz-utils
+          curl --fail --location --retry 5 --retry-all-errors "$RIZIN_URL" -o /tmp/rizin.tar.xz
+          echo "$RIZIN_SHA256  /tmp/rizin.tar.xz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/rizin"
+          tar -xJf /tmp/rizin.tar.xz -C "$RUNNER_TEMP/rizin"
+          RIZIN_BIN="$(find "$RUNNER_TEMP/rizin" -type f -name rizin -executable | head -n1)"
+          test -n "$RIZIN_BIN"
+          dirname "$RIZIN_BIN" >> "$GITHUB_PATH"
+          find "$RUNNER_TEMP/rizin" -type f -name rz-bin -executable -printf '%h\n' | head -n1 >> "$GITHUB_PATH"
+      - name: Install independent angr analysis engine
+        if: matrix.shard.has_native
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/angr-venv"
+          "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147"
+          echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
+      - name: Install pinned Ghidra 12.2
+        env:
+          GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
+          GHIDRA_SHA256: 2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 5 --retry-all-errors "$GHIDRA_URL" -o /tmp/ghidra.zip
+          echo "$GHIDRA_SHA256  /tmp/ghidra.zip" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/ghidra"
+          unzip -q /tmp/ghidra.zip -d "$RUNNER_TEMP/ghidra"
+          echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
+      - name: Run every input in this bounded shard through all required engines
+        continue-on-error: true
+        env:
+          SHARD_JSON: ${{ toJSON(matrix.shard.inputs) }}
+          ANALYSIS_TIMEOUT: "600"
+        run: |
+          set -euo pipefail
+          printf '%s' "$SHARD_JSON" > work/shard-inputs.json
+          python3 tools/run_decompiler_shard.py \
+            --inputs-json work/shard-inputs.json \
+            --input-root work/game-batch \
+            --output-root work/game-decompiler \
+            --ghidra "$GHIDRA_HOME" \
+            --timeout "$ANALYSIS_TIMEOUT"
+      - name: Preserve decompiler evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-game-decompiler-shard-${{ matrix.shard.id }}-${{ github.run_id }}
+          path: work/game-decompiler/
+          if-no-files-found: warn
+          retention-days: 30
+
+  required:
+    if: always()
+    needs: [prepare, analyze]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require archive preparation and preserve partial-analysis failures as evidence
+        env:
+          PREPARE: ${{ needs.prepare.result }}
+          ANALYZE: ${{ needs.analyze.result }}
+          INPUT_COUNT: ${{ needs.prepare.outputs.input_count }}
+        run: |
+          set -euo pipefail
+          test "$PREPARE" = success
+          if [[ "$INPUT_COUNT" == "0" ]]; then
+            test "$ANALYZE" = skipped
+          elif [[ "$ANALYZE" != "success" ]]; then
+            echo "::warning::Decompiler infrastructure failed; raw verified binaries will still be catalogued with missing analysis evidence."
+          fi
+
+  promote:
+    if: always() && needs.prepare.outputs.archive_count != '0' && needs.required.result == 'success'
+    needs: [prepare, analyze, required]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ags-game-batch-${{ github.run_id }}
+          path: work/game-batch
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: always() && needs.prepare.outputs.input_count != '0'
+        with:
+          pattern: ags-game-decompiler-*-${{ github.run_id }}
+          path: work/decompiler-evidence
+      - name: Validate hashes and stage raw engine binaries with per-engine status
+        id: stage
+        run: |
+          set -euo pipefail
+          python3 tools/promote_game_harvest.py \
+            --batch-root work/game-batch \
+            --evidence-root work/decompiler-evidence \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --run-id "$GITHUB_RUN_ID"
+          if [[ -n "$(git status --porcelain -- recovered research/harvest_batches research/game_archive_harvest_state.json)" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Create durable corpus PR and start exact-branch checks
+        if: steps.stage.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git config user.name "ags-archive-harvester"
+          git config user.email "ags-archive-harvester@users.noreply.github.com"
+          branch="agent/recovered-batch-${GITHUB_RUN_ID}"
+          git switch -c "$branch"
+          git add -f research/harvest_batches research/game_archive_harvest_state.json
+          if [[ -d recovered ]]; then git add -f recovered; fi
+          git diff --cached --check
+          git commit -m "corpus: preserve verified AGS binaries from archive batch ${GITHUB_RUN_ID}"
+          gh auth setup-git
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Preserve verified AGS binaries from archive batch ${GITHUB_RUN_ID}" \
+            --body "This PR advances the persistent archive-harvest cursor and records the completed archive IDs. Any recovered AGS engine candidates have independently rechecked pre-2.50 ACI build evidence, recognized format and original SHA-256; binaries are stored under recovered/<build>/ with public archive ID/path/member provenance in research/harvest_batches/${GITHUB_RUN_ID}.json. Per-binary Ghidra/Rizin/angr outcomes are recorded; a tool failure does not discard an otherwise hash-verified candidate. No archive payload is executed."
+          # GITHUB_TOKEN-created PRs do not automatically trigger pull_request workflows.
+          # Dispatch the same required checks explicitly on the exact new branch head.
+          gh api --silent --method POST "repos/$REPOSITORY/actions/workflows/repo-ci.yml/dispatches" --input - <<JSON
+          {"ref":"$branch","inputs":{"run_mode":"catalogue"}}
+          JSON
+          gh api --silent --method POST "repos/$REPOSITORY/actions/workflows/independent-security-review.yml/dispatches" -f ref="$branch"
