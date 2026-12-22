@@ -104,7 +104,7 @@ def main(argv: list[str] | None = None) -> int:
         import angr
 
         stage = "load_project"
-        project = angr.Project(str(binary), auto_load_libs=False, main_opts=loader_options)
+        project = angr.Project(str(binary), auto_load_libs=False, main_opts=loader_options or None)
         cfg_options = {"normalize": True, "data_references": True}
         stage = "build_cfg"
         cfg = project.analyses.CFGFast(**cfg_options)
