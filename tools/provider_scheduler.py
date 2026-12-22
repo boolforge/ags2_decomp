@@ -52,8 +52,8 @@ class AttemptLedger:
             row["attempts"] += 1
             row["drafts_generated" if status == "draft_generated" else "failures"] += 1
             row["elapsed_seconds"] += max(0.0, float(elapsed_seconds))
-            prompt = usage.get("prompt_tokens", usage.get("promptTokenCount"))
-            completion = usage.get("completion_tokens", usage.get("candidatesTokenCount"))
+            prompt = usage.get("prompt_tokens", usage.get("promptTokenCount", usage.get("input_tokens")))
+            completion = usage.get("completion_tokens", usage.get("candidatesTokenCount", usage.get("output_tokens")))
             total = usage.get("total_tokens", usage.get("totalTokenCount"))
             if any(isinstance(v, (int, float)) for v in (prompt, completion, total)):
                 row["token_usage_reported"] = True
