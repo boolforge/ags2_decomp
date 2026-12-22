@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Resumable, content-bound angr analysis runner.
+
+A checkpoint is reusable only for the same binary bytes, angr version,
+architecture and analysis options. Each completed function is fsync'd to JSONL
+before the next function starts, so an interrupted process does not discard
+previously completed decompilations.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+import tempfile
+import traceback
+from pathlib import Path
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def atomic_json(path: Path, value: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(value, stream, indent=2, sort_keys=True)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def load_checkpoint(metadata_path: Path, rows_path: Path, identity: dict) -> dict[int, dict]:
+    if not metadata_path.is_file() or not rows_path.is_file():
+        return {}
+    try:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if metadata != identity:
+        return {}
+    rows: dict[int, dict] = {}
+    raw = rows_path.read_bytes()
+    lines = raw.splitlines(keepends=True)
+    for index, line in enumerate(lines):
+        # A kill during the final append may leave one unterminated record.
+        # Ignore only that final fragment; malformed complete records fail closed.
+        if index == len(lines) - 1 and not line.endswith((b"\n", b"\r")):
+            break
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if not isinstance(row, dict) or not isinstance(row.get("address"), int):
+            raise ValueError("invalid angr checkpoint record")
+        rows[row["address"]] = row
+    return rows
+
+
+def append_checkpoint(rows_path: Path, row: dict) -> None:
+    rows_path.parent.mkdir(parents=True, exist_ok=True)
+    encoded = (json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+    with rows_path.open("ab") as stream:
+        stream.write(encoded)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if len(args) != 3:
+        raise SystemExit("usage: angr_runner.py BINARY ANALYSIS_JSON CHECKPOINT_DIR")
+    binary, output, checkpoint_dir = map(Path, args)
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    metadata_path = checkpoint_dir / "identity.json"
+    rows_path = checkpoint_dir / "functions.jsonl"
+    edges_path = checkpoint_dir / "cfg_edges.jsonl"
+    result = {"status": "started", "functions": [], "errors": []}
+    try:
+        import angr
+
+        project = angr.Project(str(binary), auto_load_libs=False)
+        cfg_options = {"normalize": True, "data_references": True}
+        cfg = project.analyses.CFGFast(**cfg_options)
+        identity = {
+            "schema": 1,
+            "binary_sha256": sha256(binary),
+            "angr_version": str(getattr(angr, "__version__", "unknown")),
+            "architecture": project.arch.name,
+            "bits": project.arch.bits,
+            "cfg_options": cfg_options,
+            "decompiler": "angr.Decompiler",
+        }
+        cached = load_checkpoint(metadata_path, rows_path, identity)
+        # A mismatched checkpoint is discarded, never mixed with this analysis.
+        if not cached:
+            rows_path.write_bytes(b"")
+        atomic_json(metadata_path, identity)
+
+        edges = [
+            {"src": int(src.addr), "dst": int(dst.addr),
+             "jumpkind": str(getattr(src, "jumpkind", "unknown"))}
+            for src, dst in cfg.graph.edges()
+        ]
+        edge_tmp = edges_path.with_suffix(".jsonl.tmp")
+        with edge_tmp.open("w", encoding="utf-8") as stream:
+            for edge in edges:
+                stream.write(json.dumps(edge, sort_keys=True) + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(edge_tmp, edges_path)
+
+        functions = sorted(project.kb.functions.values(), key=lambda item: item.addr)
+        for function in functions:
+            address = int(function.addr)
+            previous = cached.get(address)
+            if (previous and previous.get("pseudocode", "").strip()
+                    and not previous.get("decompiler_errors")):
+                continue
+            row = {
+                "address": address,
+                "name": function.name,
+                "size": int(function.size or 0),
+                "blocks": len(list(function.blocks)),
+            }
+            try:
+                decompiled = project.analyses.Decompiler(
+                    function, cfg=cfg.model, fail_fast=False
+                )
+                row["pseudocode"] = decompiled.codegen.text if decompiled.codegen else ""
+                row["decompiler_errors"] = [
+                    str(error) for error in (decompiled.errors or [])
+                ]
+            except Exception as error:
+                row["pseudocode"] = ""
+                row["decompiler_errors"] = [repr(error)]
+            append_checkpoint(rows_path, row)
+            cached[address] = row
+
+        result["functions"] = [cached[key] for key in sorted(cached)]
+        result["cfg_edges"] = edges
+        result["loader"] = {
+            "arch": project.arch.name,
+            "bits": project.arch.bits,
+            "entry": int(project.entry),
+            "main_object": str(project.loader.main_object),
+        }
+        result["function_count"] = len(result["functions"])
+        result["resumed_function_count"] = sum(
+            1 for row in result["functions"]
+            if row.get("pseudocode", "").strip() and not row.get("decompiler_errors")
+        )
+        result["pseudocode_nonempty"] = result["resumed_function_count"]
+        result["pseudocode_failed_or_empty"] = (
+            result["function_count"] - result["pseudocode_nonempty"]
+        )
+        result["status"] = (
+            "ok" if result["function_count"] and not result["pseudocode_failed_or_empty"]
+            else "partial"
+        )
+    except Exception as error:
+        result["status"] = "unsupported_or_failed"
+        result["errors"].append(repr(error))
+        result["traceback"] = traceback.format_exc()
+
+    atomic_json(output, result)
+    return 0 if result["status"] == "ok" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
