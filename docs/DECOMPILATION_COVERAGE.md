@@ -7,7 +7,7 @@
 - Repository inventory: **30 version directories**, **75 binary files**, **73 unique SHA-256 values**, **2 duplicate aliases**, **0 unclassified binary files**. **25/30** version directories have a binary; **15/30** have all three prerequisites for source-to-binary instruction matching (`src/`, `orig/ac.coff`, `orig/ac_symbols.txt`).
 - The historical manual status table claims **2.00–2.05 complete**. The generated measurement report does not independently remeasure 2.00–2.05; it has tracked function-level instruction-match measurements for nine later versions.
 - The measured source-to-binary instruction matching is complete for **2.06.054 (299/299)**. The other eight measured versions remain partial.
-- A separate modern static-analysis run has **24 input manifests** from **9 of 16 shard artifacts**, on old PR #43 head `d1278eb`. Ghidra accepted 20/24, Rizin 24/24, and angr accepted 0/24 as fully complete (3 partial, 14 timeouts, 7 COFF loader failures). This run is incomplete and predates the 1,800-second budget, resumable checkpoints, and COFF fixes.
+- A separate modern static-analysis run has **52/52 input manifests** from **16/16 shard artifacts**, on old PR #43 head `d1278eb`. Ghidra accepted 47/52, Rizin 52/52, and angr accepted 0/52 as fully complete (3 partial, 22 timeouts, 27 COFF loader failures). All 52 input hashes, sizes and formats reconcile with the staged input manifest, and all 52 report `input_immutable=true`. The matrix artifacts are complete, but the workflow final-gate job was still queued at the snapshot. This run predates the 1,800-second budget, resumable checkpoints, and the corrected COFF handling.
 
 ## What “decompiled” means here
 
@@ -44,15 +44,15 @@
 
 ## Multi-engine matrix: exact historical run
 
-Run: [#51143600705](https://github.com/boolforge/ags2_decomp/actions/runs/51143600705), PR #43, head `d1278eb8455b55ddd0b615390f678e7e9bca042c`. The staged `inputs.json` records 54 source files, 52 unique analysis inputs, 2 duplicate aliases and 0 quarantined files. At the snapshot the run was still `in_progress`; 9/16 shard artifacts were available and contained 24 of the 52 expected binary manifests (28 missing). The run used 600-second analysis slices. It predates PR #44 (independent 1,800-second angr budget), #45 (resumable checkpoints), #46 (structured loader diagnostics), and #47 (angr-only COFF compatibility).
+Run: [#51143600705](https://github.com/boolforge/ags2_decomp/actions/runs/51143600705), PR #43, head `d1278eb8455b55ddd0b615390f678e7e9bca042c`. The staged `inputs.json` records 54 source files, 52 unique analysis inputs, 2 duplicate aliases and 0 quarantined files. All 16 shard artifacts now exist and contain exactly 52 manifests and 52 shard results; no expected input is missing, duplicated or hash/size/format-mismatched. All 16 matrix jobs completed, but the workflow final-gate job remained queued at the snapshot. The run used 600-second analysis slices. It predates PR #44 (independent 1,800-second angr budget), #45 (resumable checkpoints), #46 (structured loader diagnostics), and #47 (angr-only COFF optional-header compatibility).
 
 | Engine | Successful | Partial / failed | Key result |
 |---|---:|---:|---|
-| Ghidra 12.2 | 20/24 | 4/24 strict export failures | 32,535 functions with complete pseudocode across successful exports. Each of the four failures had exactly one function without complete pseudocode; Ghidra itself exited 0. |
-| Rizin 0.9.1 | 24/24 | 0/24 | 32,955 discovered functions, all with non-empty per-function disassembly in the captured manifests. |
-| angr 9.2.147 | 0/24 fully complete | 3 partial, 14 timeout, 7 unsupported/failed | 1,368 non-empty pseudocode rows across the three partial PE analyses; 7/7 COFF inputs fail before CFG because CLE decodes section-name bytes as ASCII. |
+| Ghidra 12.2 | 47/52 | 5/52 strict export failures | 80,497 functions with complete pseudocode across successful exports. Four failures each contain one incomplete function; the fifth is a filename-import error. |
+| Rizin 0.9.1 | 52/52 | 0/52 | 73,187 discovered functions, all with non-empty per-function disassembly. |
+| angr 9.2.147 | 0/52 fully complete | 3 partial, 22 timeout, 27 unsupported/failed | 1,368 non-empty pseudocode rows across three partial PE analyses. All 27 COFF inputs fail before CFG because CLE ignores the 28-byte optional header. |
 
-All 24 manifests reported `input_immutable=true`. Function counts across engines are not directly comparable: they use different discovery heuristics and the same executable may produce different function boundaries.
+All 52 manifests reported `input_immutable=true`. The staged inventory contains 27 COFF and 25 PE inputs. Function counts across engines are not directly comparable: they use different discovery heuristics and the same executable may produce different function boundaries. The 52-input set is the workflow selector output, not the entire 75-binary repository inventory.
 
 ### Per-input engine results
 
@@ -82,27 +82,55 @@ All 24 manifests reported `input_immutable=true`. Function counts across engines
 | 2.10.088 / ACWIN.EXE | pe | ok | 640 | ok | 608 | timeout | — |
 | 2.41.332 / PD.exe | pe | ok | 2228 | ok | 1857 | timeout | — |
 | ags204 / acwin.exe | pe | ok | 430 | ok | 415 | partial | 414 |
+| ags200 / ac-dee02ef12a7e.coff | coff | ok | 1517 | ok | 1258 | unsupported_or_failed | 0 |
+| ags201 / ac-c2cd7e7060b5.coff | coff | ok | 1517 | ok | 1260 | unsupported_or_failed | 0 |
+| ags202 / ac-728d440248a7.coff | coff | ok | 1521 | ok | 1262 | unsupported_or_failed | 0 |
+| ags203 / ac-75c4c7a4f157.coff | coff | ok | 1565 | ok | 1302 | unsupported_or_failed | 0 |
+| ags204 / ac-01c5844c0338.coff | coff | ok | 1566 | ok | 1304 | unsupported_or_failed | 0 |
+| ags205 / ac-16739f919175.coff | coff | ok | 1575 | ok | 1307 | unsupported_or_failed | 0 |
+| ags210 / ac-6a51a8a245db.coff | coff | ok | 1699 | ok | 1343 | unsupported_or_failed | 0 |
+| ags211 / ac-33da0b6847b6.coff | coff | ok | 1687 | ok | 1343 | unsupported_or_failed | 0 |
+| ags212 / ac-256d024fd0f6.coff | coff | ok | 1702 | ok | 1352 | unsupported_or_failed | 0 |
+| ags220 / ac-665138c29435.coff | coff | ok | 1706 | ok | 1259 | unsupported_or_failed | 0 |
+| ags222 / ac-652a1ffc9b8d.coff | coff | ok | 1694 | ok | 1260 | unsupported_or_failed | 0 |
+| 2.07.070 / ac-df4e5697dfef.coff | coff | ok | 1641 | ok | 1326 | unsupported_or_failed | 0 |
+| 2.11.090 / ac-43f9e8db58d5.coff | coff | ok | 1688 | ok | 1344 | unsupported_or_failed | 0 |
+| 2.14.115 / MODPLAY-6d4eb1e4aa92.coff | coff | ok | 1797 | ok | 1373 | unsupported_or_failed | 0 |
+| 2.14.118 / ac-dos-7d87bac8d64c.coff | coff | ok | 1800 | ok | 1374 | unsupported_or_failed | 0 |
+| 2.15.124 / pizzaq-1efdd12e4926.coff | coff | ok | 1805 | ok | 1378 | unsupported_or_failed | 0 |
+| 2.15.130 / daylight-ce6df91ac79b.coff | coff | ok | 1808 | ok | 1384 | unsupported_or_failed | 0 |
+| 2.22.171 / Hermit-8495d97d3736.coff | coff | ok | 1685 | ok | 1265 | unsupported_or_failed | 0 |
+| 2.22.174 / COFFEEBREAK-dd4af55191f2.coff | coff | ok | 1689 | ok | 1263 | unsupported_or_failed | 0 |
+| 2.30.216 / acdos-07da42636f85.coff | coff | ok | 2027 | ok | 1617 | unsupported_or_failed | 0 |
+| 2.30.225 / ACWIN.EXE | pe | ok | 1675 | ok | 1344 | timeout | — |
+| 2.30.226 / RODEQUEST1.exe | pe | ok | 1681 | ok | 1347 | timeout | — |
+| 2.40.261 / Fart.exe | pe | ok | 2133 | ok | 1781 | timeout | — |
+| 2.40.265 / superdisk.exe | pe | ok | 2146 | ok | 1795 | timeout | — |
+| 2.40.299 / bert.exe | pe | ok | 2198 | ok | 1834 | timeout | — |
+| 2.40.317 / Java Jo's Koffee Stand!.exe | pe | failed | — | ok | 1851 | timeout | — |
+| 2.40.317 / town.exe | pe | ok | 2217 | ok | 1851 | timeout | — |
+| 2.40.320 / teamwork.exe | pe | ok | 2223 | ok | 1855 | timeout | —
 
 ## Root causes and current work
 
-- **angr COFF blocker is reproducible and exact:** the seven failing COFF inputs declare a 28-byte optional header. CLE’s `CoffParser` reads section headers at `sizeof(CoffFileHeader) + 40*i` (byte 20) without adding `SizeOfOptionalHeader`; it therefore interprets optional-header bytes as a section `Name`, and the ASCII decode fails. The actual section names are ordinary `.text`, `.data`, `.bss`; `.bss` has a nonzero memory size but a zero raw-data pointer and the uninitialized-data characteristic. PR #46 adds stage-aware diagnostics; PR #47 now moves the actual section-header table to byte 20 in an angr-only derivative, sets optional-header size to zero, preserves section names, file length and all file offsets, and explicitly treats `.bss` as uninitialized memory rather than a raw-data range.
-- **Ghidra strict export gaps:** 2.21.158 (`FUN_00479d82`), 2.21.167 (`FUN_00478e12`), 2.22.171 (`FUN_00479922`) and the repository `ags220` ACWIN sample (`FUN_004795b2`) each had one function without complete pseudocode. All four had the same `0x7DF8`-byte function-body span and the same `undefined1[10]` return-signature shape. The runner returned zero, but export validation correctly rejected the result. The old exporter did not retain the per-function decompiler error, so the cause is not yet established; PR #49 adds error/timeout/cancellation capture for the next run.
+- **angr COFF blocker:** all 27 COFF inputs declare a 28-byte optional header. CLE’s `CoffParser` reads section headers at `sizeof(CoffFileHeader) + 40*i` (byte 20) without adding `SizeOfOptionalHeader`; it therefore interprets optional-header bytes as a section `Name`, and the ASCII decode fails. All 27 actual section tables have ordinary `.text`, `.data`, `.bss` names; `.bss` has nonzero memory size, zero raw-data pointer and the uninitialized-data characteristic. PR #46 adds stage-aware diagnostics; PR #47 now relocates the actual section-header table to byte 20 in an angr-only derivative, sets optional-header size to zero, preserves section names, file length and file offsets, and handles `.bss` as uninitialized memory.
+- **Ghidra strict export gaps:** four inputs (2.21.158 `FUN_00479d82`, 2.21.167 `FUN_00478e12`, 2.22.171 `FUN_00479922`, and `ags220` `FUN_004795b2`) each had one function without complete pseudocode. All four had the same `0x7DF8`-byte function-body span and `undefined1[10]` return-signature shape. A fifth input, `2.40.317 / Java Jo's Koffee Stand!.exe`, failed before export because Ghidra 12.2 rejects an apostrophe in the imported filename. PR #49 adds per-function decompiler error/timeout/cancellation capture and stages a byte-identical input copy under a deterministic safe filename; neither fix has yet been validated by current-head CI.
 - **angr timeout budget:** the 600-second run is not evidence against PR #44’s 1,800-second budget or PR #45’s checkpoints. Those changes require a fresh exact-head matrix.
-- **Coverage selector gap:** the inventory spans 75 binaries, but the current multi-format preparation selector is deliberately pre-2.50 and this run produced only 24 manifests. This is not a full 75-binary matrix and does not establish 2.50+ engine coverage.
-- **Historical aggregation gap:** run #51143600705 had no complete aggregate across all 16 shards. PR #49 now adds a fail-closed artifact aggregator that reconciles every expected input against its shard summary and manifest, but it remains unvalidated and unmerged.
+- **Coverage selector gap:** the inventory spans 75 binaries, but the current multi-format preparation selector is deliberately pre-2.50 and this run covers 52 selected inputs. This is not a full 75-binary matrix and does not establish 2.50+ or AGS 3.x engine coverage.
+- **Historical aggregation gap:** all 16 shard artifacts and 52 manifests are now available, but the run’s final-gate job remained queued and did not publish its own reconciled report. PR #49 adds a fail-closed aggregator that validates every expected input against its shard summary and manifest; its exact-head CI remains pending.
 
 ## Next validation gates
 
 1. Run the new real-CLE COFF integration test in the angr venv; do not treat mocked tests as proof that the actual loader accepts the derivative.
 2. Run the complete 16-shard matrix on the current PR head with the 1,800-second angr budget and resumable checkpoints.
-3. Reconcile all 24 inputs (and then the complete 75-binary inventory) by input SHA-256; publish per-engine status and output counts for every input.
+3. Run the new aggregator on the current head; then extend the selector beyond the 52 pre-2.50 inputs to the full 75-binary inventory, preserving per-input SHA-256 and per-engine status.
 4. Fix the four Ghidra single-function export gaps without relaxing the completeness validator.
-5. Expand or explicitly scope the input selector so 2.50+ and AGS 3.x are either covered by their own format lane or explicitly marked out of scope.
+5. Expand or explicitly scope the input selector so 2.50+ and AGS 3.x are covered by their own format lanes or explicitly marked out of scope.
 6. Preserve the source-to-binary matching table separately from Ghidra/Rizin/angr static-analysis status.
 
 ## Evidence files and provenance
 
 - `STATUS.md`: historical hand-maintained RE/SR/IM table; useful context, but not a fresh measurement.
 - `STATUS_MEASURED.md`: generated function-level source-to-binary instruction-match evidence.
-- `research/decompiler_matrix_51143600705.json`: compact per-input engine manifests from the available artifacts of run #51143600705.
-- The JSON is intentionally labelled historical/incomplete; it must not be used as current-head CI evidence.
+- `research/decompiler_matrix_51143600705.json`: all 52 per-input manifests from all 16 shard artifacts, with SHA-256 identity reconciliation and engine status totals.
+- The JSON is a complete historical shard-artifact snapshot, but not current-head CI evidence; the workflow final-gate result was still queued.
