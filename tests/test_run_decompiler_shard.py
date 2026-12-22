@@ -26,7 +26,7 @@ class ShardPartitionTests(unittest.TestCase):
                 for i, size in enumerate(sizes)]
         shards = target.partition_inputs(rows, 3)
         loads = [sum(row["size"] for row in shard) for shard in shards]
-        self.assertEqual(sorted(loads), [90, 99, 108])
+        self.assertEqual(sorted(loads), [98, 99, 100])
         self.assertLess(max(loads) - min(loads), 22)
         self.assertEqual(shards, target.partition_inputs(rows, 3))
 
