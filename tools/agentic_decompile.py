@@ -170,8 +170,14 @@ def angr(binary,out,timeout):
  input_transform=None
  if detect_format(binary)["format"]=="coff":
   analysis_binary=d/"input"/binary.name
-  input_transform=prepare_angr_coff(binary,analysis_binary)
-  dump(d/"input-transform.json",input_transform)
+  try:
+   input_transform=prepare_angr_coff(binary,analysis_binary)
+   dump(d/"input-transform.json",input_transform)
+  except Exception as exc:
+   input_transform={"status":"failed","reason":repr(exc),"source_sha256":sha(binary)}
+   dump(d/"input-transform.json",input_transform)
+   return {"status":"failed","reason":"angr-only COFF compatibility transform failed: "+repr(exc),
+           "input_transform":input_transform}
  runner=Path(__file__).resolve().with_name("angr_runner.py")
  # Keep the checkpoint directory beside the final analysis so the workflow's
  # always() artifact upload preserves completed functions even on timeout.
