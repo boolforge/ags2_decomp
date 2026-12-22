@@ -32,6 +32,35 @@ class GameArchiveHarvestTests(unittest.TestCase):
             self.assertEqual(result["archives_attempted"], 0)
             self.assertEqual(result["archives"], [])
 
+    def test_one_archive_failure_does_not_discard_successful_batch_members(self):
+        from unittest.mock import patch
+        from tools.game_archive_harvest import process_batch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rows = [
+                {"drive_file_id": "bad", "path": "games/bad.zip",
+                 "size_bytes": 100, "suffix": ".zip"},
+                {"drive_file_id": "good", "path": "games/good.zip",
+                 "size_bytes": 100, "suffix": ".zip"},
+            ]
+            def download(file_id, destination, expected_size):
+                if file_id == "bad":
+                    raise OSError("temporary Drive failure")
+                Path(destination).write_bytes(b"archive-fixture")
+                return expected_size
+            def extract(archive, suffix, destination, **kwargs):
+                Path(destination).mkdir(parents=True, exist_ok=True)
+                return []
+            with (
+                patch("tools.game_archive_harvest.download_drive_file", side_effect=download),
+                patch("tools.game_archive_harvest.extract_executables", side_effect=extract),
+            ):
+                result = process_batch(rows, 0, 2, root / "out")
+            self.assertEqual(result["archives_attempted"], 2)
+            self.assertEqual(result["archives_processed"], 1)
+            self.assertEqual(result["archives_failed"], 1)
+            self.assertEqual([row["status"] for row in result["archives"]], ["failed", "ok"])
+
     def test_only_ags_versions_strictly_before_2_50_are_pre250(self):
         self.assertEqual(pre250_version(b"ACI version 2.00.028"), "2.00.028")
         self.assertIsNone(pre250_version(b"ACI version 2.50.395"))
