@@ -255,7 +255,7 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
         section[16:20] = (4).to_bytes(4, "little")
         section[20:24] = raw_pointer.to_bytes(4, "little")
         section[36:40] = (0x60000020).to_bytes(4, "little")
-        path.write_bytes(header + optional_header + section + b"\\x55\\x89\\xe5\\xc3")
+        path.write_bytes(header + optional_header + section + b"\x55\x89\xe5\xc3")
 
     def test_relocates_optional_header_section_table_without_shifting_data(self):
         with tempfile.TemporaryDirectory() as tmp:
