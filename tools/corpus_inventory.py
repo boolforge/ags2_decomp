@@ -10,7 +10,7 @@ from pathlib import Path
 
 VERSION_DIR = re.compile(r"^ags(?P<digits>\d{3})$")
 BUILD_DIR = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d{1,2})\.(?P<build>\d+)$")
-BINARY_SUFFIXES = {".exe", ".com", ".dll", ".so", ".o", ".obj", ".coff", ".bin"}
+BINARY_SUFFIXES = {".exe", ".com", ".dll", ".so", ".dylib", ".elf", ".macho", ".o", ".obj", ".coff", ".bin"}
 PORT_NAMES = {"dos", "djgpp", "linux", "win", "win32", "windows", "beos",
               "unix", "x", "i386", "mac", "macos", "os2", "qnx", "svga"}
 
@@ -53,6 +53,13 @@ def detect_format(path):
         machine = struct.unpack_from("<H", data, 18)[0] if len(data) >= 20 else None
         return {"format":"elf", "architecture":machine_name(machine) if machine is not None else "unknown",
                 "machine":machine, "analysis_lane":"native-elf"}
+    if data[:4] in (
+        bytes((0xFE, 0xED, 0xFA, 0xCE)), bytes((0xCE, 0xFA, 0xED, 0xFE)),
+        bytes((0xFE, 0xED, 0xFA, 0xCF)), bytes((0xCF, 0xFA, 0xED, 0xFE)),
+        bytes((0xCA, 0xFE, 0xBA, 0xBE)),
+    ):
+        return {"format": "mach-o", "architecture": "unknown",
+                "machine": None, "analysis_lane": "native-mach-o"}
     if len(data) >= 2:
         machine = struct.unpack_from("<H", data, 0)[0]
         if machine in (0x014C,0x8664,0x01C0,0x01C4,0xAA64,0x01F0,0x0166):
@@ -66,7 +73,7 @@ def detect_format(path):
 
 
 def required_engines(binary_format):
-    if binary_format in {"pe", "elf", "coff"}:
+    if binary_format in {"pe", "elf", "coff", "mach-o"}:
         return ("ghidra", "rizin", "angr")
     if binary_format in {"dos-mz", "ne", "le", "lx"}:
         return ("ghidra",)
