@@ -95,6 +95,8 @@ class DecompilerPathTests(unittest.TestCase):
             "tools/run_decompiler_shard.py",
             "tools/corpus_inventory.py",
             "tools/game_archive_harvest.py",
+            "tools/harvest_versions.py",
+            ".github/workflows/harvest-versions.yml",
             "tools/ghidra_scripts/ExportFunctions.py",
             ".github/workflows/agentic-decompiler.yml",
         ]
