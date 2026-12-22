@@ -15,8 +15,8 @@ from pathlib import Path
 def partition_inputs(rows, shard_count):
     if not isinstance(rows, list) or not rows:
         raise ValueError("decompiler input set is empty or malformed")
-    if shard_count < 1:
-        raise ValueError("shard_count must be positive")
+    if isinstance(shard_count, bool) or not isinstance(shard_count, int) or shard_count < 1:
+        raise ValueError("shard_count must be a positive integer")
     allowed_kinds = {
         "coff", "pe", "ne", "le", "lx", "mz", "dos-mz",
         "dos-com", "elf", "mach-o",
@@ -35,8 +35,9 @@ def partition_inputs(rows, shard_count):
         if kind in (None, ""):
             raise ValueError("decompiler input lacks required identity fields: kind/format")
         key = row["key"]
-        if not isinstance(key, str) or not key or key in keys:
-            raise ValueError("duplicate or invalid decompiler matrix key: " + str(key))
+        if (not isinstance(key, str) or not key or key in {".", ".."}
+                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", key) or key in keys):
+            raise ValueError("duplicate or unsafe decompiler matrix key: " + str(key))
         keys.add(key)
         if not isinstance(row["version"], str) or not row["version"]:
             raise ValueError("invalid decompiler input version: " + key)
