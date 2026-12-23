@@ -32,6 +32,23 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
    while(it.hasNext()&&!monitor.isCancelled()){
     Function f=it.next();DecompileResults r=d.decompileFunction(f,90,monitor);
     String body=(r!=null&&r.decompileCompleted()&&r.getDecompiledFunction()!=null)?r.getDecompiledFunction().getC():"";
+    boolean isolatedRetry=false;String retryError="";
+    // Retry this specific low-level failure in a fresh process. Accept it only
+    // when Ghidra itself reports completed C output; never downgrade validation.
+    if(body.isEmpty()&&r!=null&&r.getErrorMessage()!=null
+       &&r.getErrorMessage().contains("Overlapping input varnodes")){
+     isolatedRetry=true;
+     DecompInterface isolated=new DecompInterface();
+     isolated.toggleCCode(true);isolated.toggleSyntaxTree(true);
+     try {
+      if(isolated.openProgram(currentProgram)){
+       DecompileResults retry=isolated.decompileFunction(f,90,monitor);
+       if(retry!=null&&retry.decompileCompleted()&&retry.getDecompiledFunction()!=null){
+        r=retry;body=retry.getDecompiledFunction().getC();
+       } else retryError=retry==null?"null retry results":retry.getErrorMessage();
+      } else retryError="fresh decompiler could not open current program";
+     } finally {isolated.dispose();}
+    }
     if(!body.isEmpty())done++;
     fs.println("{\"name\":"+q(f.getName())+",\"entry\":"+q(f.getEntryPoint().toString())+
      ",\"body_min\":"+q(f.getBody().getMinAddress().toString())+",\"body_max\":"+q(f.getBody().getMaxAddress().toString())+
