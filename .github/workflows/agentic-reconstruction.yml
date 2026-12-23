@@ -12,6 +12,9 @@ on:
       - "tools/validate_agent_candidates.py"
       - "tools/validate_source_patch.py"
       - "tools/parasite_ci.py"
+      - "tools/decompilation_evidence.py"
+      - "tools/build_decompilation_catalog.py"
+      - "decompilations/**"
   schedule:
     - cron: "23 3 * * 0"
   workflow_dispatch:
