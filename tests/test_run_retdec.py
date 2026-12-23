@@ -29,8 +29,8 @@ class RetDecRunnerTests(unittest.TestCase):
             binary.write_bytes(b"immutable input")
             fake = root / "retdec"
             fake.write_text(
-                "#!/usr/bin/env python3\\nimport pathlib,sys\\n"
-                "out=pathlib.Path(sys.argv[sys.argv.index('--output')+1]); out.write_text('garbage output only')\\n"
+                "#!/usr/bin/env python3\nimport pathlib,sys\n"
+                "out=pathlib.Path(sys.argv[sys.argv.index('--output')+1]); out.write_text('garbage output only')\n"
             )
             fake.chmod(0o755)
             result = run_retdec(binary, root / "out", str(fake), 10)
