@@ -124,7 +124,9 @@ workflow. Because the decompiler promotion uses `GITHUB_TOKEN` (whose ordinary
 push events do not fan out), its promotion job explicitly dispatches this
 workflow after a successful new index commit. The decompiler promotion job emits
 a hash-bound Ghidra function catalogue; the per-version gate joins pseudocode only when AGS version, original
-COFF SHA-256 and function entry address match the current mismatch task exactly.
+COFF SHA-256, analysed-input SHA-256 and function entry address match exactly.
+If Ghidra analysed a normalized image whose hash differs from the original COFF,
+the evidence is rejected unless a verified address map is recorded.
 This is untrusted prompt evidence: it does not change queue eligibility or
 weaken the repeated compiler and instruction-oracle checks. Conflicting
 catalogue records are discarded.
