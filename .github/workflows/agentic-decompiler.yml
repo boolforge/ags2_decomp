@@ -223,7 +223,13 @@ jobs:
           EXPECTED_ROW: ${{ toJSON(matrix.input.row) }}
         run: |
           set -euo pipefail
+          UPX_BIN="$(command -v upx || command -v upx-ucl || true)"
+          if [[ "${{ matrix.input.row.analysis_lane }}" == "dos-mz-normalized-coff" && -z "$UPX_BIN" ]]; then
+            echo "::error::UPX is required for this DOS MZ input"
+            exit 1
+          fi
           python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs \
+            --upx "${UPX_BIN:-upx}" \
             --only-paths-json "$(python3 -c 'import json,os; print(json.dumps([os.environ["SELECTED_PATH"]]))')"
           python3 - <<'PY'
           import json, os
