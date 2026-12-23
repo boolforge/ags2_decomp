@@ -242,7 +242,7 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
             core_required = [name for name in required if name not in optional]
             valid = (rc == 0 and immutable
                      and all(engine_status.get(name) == "ok" for name in core_required)
-                     and all(value in {"ok", "not_applicable", "partial", "timeout", "failed", "unavailable"}
+                     and all(value in {"ok", "not_applicable", "partial", "timeout", "failed", "unavailable", "deferred"}
                              for name, value in engine_status.items()
                              if name in optional or name not in required))
             if valid and identity is not None and manifest is not None:
