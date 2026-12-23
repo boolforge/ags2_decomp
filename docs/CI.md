@@ -126,7 +126,10 @@ workflow after a successful new index commit. The decompiler promotion job emits
 a hash-bound Ghidra function catalogue; the per-version gate joins pseudocode only when AGS version, original
 COFF SHA-256, analysed-input SHA-256 and function entry address match exactly.
 If Ghidra analysed a normalized image whose hash differs from the original COFF,
-the evidence is rejected unless a verified address map is recorded.
+the catalogue replays the exact `fix_coff`/section-pruning transform, checks its
+resulting SHA-256, matches retained section headers and raw bytes, and verifies
+each function entry against a unique retained section VMA. Only individually
+mapped functions are passed to reconstruction; all others are withheld.
 This is untrusted prompt evidence: it does not change queue eligibility or
 weaken the repeated compiler and instruction-oracle checks. Conflicting
 catalogue records are discarded.
