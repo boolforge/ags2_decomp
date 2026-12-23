@@ -75,7 +75,8 @@ jobs:
       - id: matrix
         name: Partition the complete input set into bounded toolchain shards
         env:
-          REQUESTED_VERSION: ${{ inputs.version || github.event.inputs.version }}\n          ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
+          REQUESTED_VERSION: ${{ inputs.version || github.event.inputs.version }}
+          ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import hashlib, json, os
