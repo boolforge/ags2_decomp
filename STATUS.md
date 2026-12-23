@@ -1,5 +1,7 @@
 ## Project status
 
+> **Evidence note:** This is the historical hand-maintained RE/SR/IM table, not a current CI measurement. Its 100% entries for 2.00–2.05 are retained as historical project status. For measured function-level instruction matching use [STATUS_MEASURED.md](./STATUS_MEASURED.md); for multi-engine static-analysis evidence and its limitations use [docs/DECOMPILATION_COVERAGE.md](./docs/DECOMPILATION_COVERAGE.md). Do not combine these evidence classes.
+
 Below is the table with completion status for each AGS version. Percentage value is calculated based on a number of functions (out of total) marked as **completed** at each stage.
 
 Some versions are shipped with both DOS and Windows engines. These have separate completion status if not 100% complete (DOS on the left and Windows on the right).
