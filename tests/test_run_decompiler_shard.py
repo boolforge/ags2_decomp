@@ -285,5 +285,29 @@ class ShardPartitionTests(unittest.TestCase):
             self.assertNotEqual(target.analysis_cache_identity(root, row, 60),
                                 target.analysis_cache_identity(root, row, 120))
 
+class TimingHistoryTests(unittest.TestCase):
+    def test_timing_history_uses_ewma_and_ignores_cache_hits(self):
+        from tools.update_decompiler_timings import merge_history
+        identity = "a" * 64
+        history = {"schema": 1, "inputs": {
+            identity: {"ewma_seconds": 100.0, "samples": 2}
+        }}
+        merged = merge_history(history, [
+            {"identity": identity, "status": "ok", "elapsed_seconds": 200.0},
+            {"identity": "b" * 64, "status": "cached"},
+        ])
+        self.assertEqual(merged["inputs"][identity]["ewma_seconds"], 130.0)
+        self.assertEqual(merged["inputs"][identity]["samples"], 3)
+        self.assertNotIn("b" * 64, merged["inputs"])
+
+    def test_timeout_observations_are_retained_for_scheduling(self):
+        from tools.update_decompiler_timings import merge_history
+        identity = "c" * 64
+        merged = merge_history({"schema": 1, "inputs": {}}, [
+            {"identity": identity, "status": "timeout", "elapsed_seconds": 3600.0},
+        ])
+        self.assertEqual(merged["inputs"][identity]["ewma_seconds"], 3600.0)
+
+
 if __name__ == "__main__":
     unittest.main()
