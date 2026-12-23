@@ -378,8 +378,9 @@ class OptionalEngineCheckpointTests(unittest.TestCase):
                 }))
                 return SimpleNamespace(returncode=0, stdout="core ok", stderr="angr timed out")
 
-            self.assertEqual(target.run_shard([row], root, inputs, output, root / "ghidra",
-                                              60, runner=interrupted_runner), 0)
+            with patch.dict("os.environ", {"AGS2_ENGINE_ATTEMPTS": "1"}):
+                self.assertEqual(target.run_shard([row], root, inputs, output, root / "ghidra",
+                                                  60, runner=interrupted_runner), 0)
             self.assertFalse((output / "one" / target._CACHE_RECEIPT).exists())
 
             def resumed_runner(argv, **kwargs):
@@ -402,6 +403,55 @@ class OptionalEngineCheckpointTests(unittest.TestCase):
                                               60, runner=resumed_runner), 0)
             self.assertEqual(calls, ["first", "retry"])
             self.assertTrue((output / "one" / target._CACHE_RECEIPT).is_file())
+
+
+    def test_transient_core_failure_retries_with_checkpoint_and_then_caches(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools/ghidra_scripts").mkdir(parents=True)
+            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py",
+                         "binary_formats.py", "angr_coff_compat.py", "angr_runner.py"):
+                (root / "tools" / name).write_text("# " + name)
+            (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            source = inputs / "one.exe"
+            source.write_bytes(b"MZ")
+            digest = hashlib.sha256(b"MZ").hexdigest()
+            row = {"key": "one", "path": "one.exe", "version": "2.06",
+                   "sha256": digest, "size": 2, "kind": "pe"}
+            calls = []
+
+            def flaky_runner(argv, **kwargs):
+                calls.append(len(calls) + 1)
+                out = Path(argv[argv.index("--out") + 1])
+                checkpoint = out / "ghidra" / "checkpoint"
+                if len(calls) == 1:
+                    checkpoint.mkdir(parents=True)
+                    (checkpoint / "identity.txt").write_text("bound-analysis\\n")
+                    (out / "manifest.json").write_text(json.dumps({
+                        "input_immutable": True, "input_sha256": digest, "input_size": 2,
+                        "required_engines": ["ghidra", "rizin"],
+                        "engines": {"ghidra": {"status": "failed"}, "rizin": {"status": "ok"}},
+                    }))
+                    return SimpleNamespace(returncode=1, stdout="", stderr="transient Ghidra failure")
+                self.assertTrue((checkpoint / "identity.txt").is_file())
+                (out / "manifest.json").write_text(json.dumps({
+                    "input_immutable": True, "input_sha256": digest, "input_size": 2,
+                    "required_engines": ["ghidra", "rizin"],
+                    "engines": {"ghidra": {"status": "ok"}, "rizin": {"status": "ok"}},
+                }))
+                (out / "ghidra" / "pseudocode.c").write_text("int main(void) { return 0; }")
+                return SimpleNamespace(returncode=0, stdout="ok", stderr="")
+
+            result = target.run_shard([row], root, inputs, root / "outputs",
+                                      root / "ghidra", 60, runner=flaky_runner)
+            self.assertEqual(result, 0)
+            summary = json.loads((root / "outputs/shard-summary.json").read_text())
+            self.assertEqual(summary["results"][0]["status"], "ok")
+            self.assertEqual(len(summary["results"][0]["attempts"]), 2)
+            self.assertTrue((root / "outputs/one/cache-receipt.json").is_file())
+            self.assertEqual(calls, [1, 2])
 
 if __name__ == "__main__":
     unittest.main()
