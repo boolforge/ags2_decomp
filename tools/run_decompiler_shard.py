@@ -277,10 +277,11 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                 manifest["analysis_lane"] = row.get("analysis_lane")
                 if cache_complete:
                     manifest["cache_identity"] = identity
-                    _write_cache_receipt(out, identity)
                 manifest_path.write_text(
                     json.dumps(manifest, indent=2, sort_keys=True) + "\n",
                     encoding="utf-8")
+                if cache_complete:
+                    _write_cache_receipt(out, identity)
             results.append({
                 "key": key, "status": "ok" if valid else "failed",
                 "cached": False, "cache_complete": cache_complete,
