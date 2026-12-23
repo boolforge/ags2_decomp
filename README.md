@@ -11,7 +11,7 @@ The code in this repository is the result of reverse-engineering, source reconst
 
 Multiple early versions are **complete**, demo and other games are playable. Next milestone would be 2.20 since it's the version that switched from SeeR to AGSScript (SCOM3, custom implementation).
 
-For more information refer to [STATUS](./STATUS.md).
+For measured function-level instruction matching, see [STATUS_MEASURED](./STATUS_MEASURED.md). The historical hand-maintained [STATUS](./STATUS.md) table is retained for provenance. For per-version binary inputs and Ghidra/Rizin/angr evidence, see [DECOMPILATION_COVERAGE](./docs/DECOMPILATION_COVERAGE.md).
 
 ## Corpus coverage and Agentic Decompiler
 

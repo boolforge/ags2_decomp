@@ -10,6 +10,10 @@ on:
         required: false
         type: string
         default: "600"
+      angr_timeout:
+        required: false
+        type: string
+        default: "1800"
       run_mode:
         required: false
         type: string
@@ -31,9 +35,14 @@ on:
         required: false
         type: string
       timeout:
-        description: Per-engine timeout in seconds
+        description: Ghidra and Rizin per-engine timeout in seconds
         required: false
         default: "600"
+        type: string
+      angr_timeout:
+        description: angr per-binary timeout in seconds
+        required: false
+        default: "1800"
         type: string
       run_mode:
         description: "required for every selected input; catalogue selects only changed binaries"
@@ -309,6 +318,11 @@ jobs:
           fi
           "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; print("angr cache hit", angr.__version__)'
           echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
+      - name: Verify AGS2 COFF virtual-address Blob mapping with angr
+        if: matrix.shard.id == 0
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/angr-venv/bin/python" -m unittest discover -s tests -p test_angr_coff_loader_integration.py -v
       - name: Install pinned Ghidra 12.2
         env:
           GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
@@ -341,8 +355,15 @@ jobs:
           AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' }}
           SHARD_JSON: ${{ format('[{0}]', toJSON(matrix.input.row)) }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
+          ANGR_ANALYSIS_TIMEOUT: ${{ inputs.angr_timeout || github.event.inputs.angr_timeout || '1800' }}
         run: |
           set -euo pipefail
+          # agentic_decompile.py launches angr with AGS2_ANGR_PYTHON;
+          # changing GITHUB_PATH alone does not change sys.executable.
+          export AGS2_ANGR_PYTHON="$RUNNER_TEMP/angr-venv/bin/python"
+          export AGS2_ANGR_TIMEOUT="$ANGR_ANALYSIS_TIMEOUT"
+          test -x "$AGS2_ANGR_PYTHON"
+          "$AGS2_ANGR_PYTHON" -c 'import angr, bitstring, pycparser; from bitstring import ConstBitStream; print("angr runtime:", angr.__version__, bitstring.__version__, pycparser.__version__)'
           printf '%s' "$SHARD_JSON" > work/shard-inputs.json
           python3 tools/run_decompiler_shard.py --inputs-json work/shard-inputs.json --input-root work/decompiler-inputs --output-root work/decompiler --ghidra "$GHIDRA_HOME" --timeout "$ANALYSIS_TIMEOUT"
       - name: Save this binary's independently reusable verified result

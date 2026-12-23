@@ -5,14 +5,32 @@ from pathlib import Path
 
 try:
  from tools.corpus_inventory import detect_format, required_engines
+ from tools.angr_coff_compat import prepare_angr_coff_blob
 except ModuleNotFoundError:
  from corpus_inventory import detect_format, required_engines
+ from angr_coff_compat import prepare_angr_coff_blob
 
 def sha(path):
  h=hashlib.sha256()
  with path.open("rb") as f:
   for b in iter(lambda:f.read(1<<20),b""): h.update(b)
  return h.hexdigest()
+
+def stage_ghidra_input(binary, staging_dir):
+ digest=sha(binary)
+ suffix=binary.suffix.lower()
+ if not suffix or not suffix[1:].isascii() or not suffix[1:].isalnum() or len(suffix)>9:
+  suffix=".bin"
+ name=f"input-{digest[:16]}{suffix}"
+ staging_dir=Path(staging_dir)
+ staging_dir.mkdir(parents=True,exist_ok=True)
+ staged=staging_dir/name
+ shutil.copy2(binary,staged)
+ staged_hash=sha(staged)
+ if staged_hash!=digest:
+  raise ValueError("Ghidra staging copy is not byte-identical to source input")
+ return staged,{"status":"ok","original_name":binary.name,"staged_name":name,
+               "source_sha256":digest,"sha256":staged_hash,"byte_identical":True}
 
 def run(argv, timeout):
  t=time.monotonic()
@@ -63,7 +81,10 @@ def validate_ghidra_exports(directory):
   incomplete=[row for row in functions if not row.get("name") or not row.get("entry")
               or row.get("decompile_completed") is not True
               or not str(row.get("pseudocode") or "").strip()]
-  if incomplete: raise ValueError(f"{len(incomplete)}/{len(functions)} functions lack complete pseudocode")
+  if incomplete:
+   details=[{key:row.get(key) for key in ("name","entry","signature","body_min","body_max","decompile_error","decompile_timed_out","decompile_cancelled","decompile_failed_to_start")} for row in incomplete]
+   return {"status":"failed", "reason":f"{len(incomplete)}/{len(functions)} functions lack complete pseudocode",
+           "incomplete_functions":details}
   addresses=[row.get("address") for row in listing]
   if not listing or any(not row.get("bytes") or not row.get("mnemonic") for row in listing):
    raise ValueError("Ghidra instruction listing is empty or incomplete")
@@ -210,38 +231,55 @@ def rizin(binary,out,timeout):
 
 def angr(binary,out,timeout):
  d=out/"angr"; d.mkdir(parents=True,exist_ok=True)
- code=r'''
-import json,sys,traceback
-binary,output=sys.argv[1:3]; result={"status":"started","functions":[],"errors":[]}
-try:
- import angr
- p=angr.Project(binary,auto_load_libs=False)
- cfg=p.analyses.CFGFast(normalize=True,data_references=True)
- result["loader"]={"arch":p.arch.name,"bits":p.arch.bits,"entry":int(p.entry),
-                   "main_object":str(p.loader.main_object)}
- result["cfg_edges"]=[{"src":int(src.addr),"dst":int(dst.addr),
-                       "jumpkind":str(getattr(src,"jumpkind","unknown"))}
-                      for src,dst in cfg.graph.edges()]
- for f in sorted(p.kb.functions.values(),key=lambda x:x.addr):
-  row={"address":int(f.addr),"name":f.name,"size":int(f.size or 0),"blocks":len(list(f.blocks))}
+ analysis_binary=binary
+ input_transform=None
+ loader_options_path=None
+ if detect_format(binary)["format"]=="coff":
+  analysis_binary=d/"input"/(binary.name+".blob")
+  loader_options_path=d/"input"/"loader-options.json"
   try:
-   dec=p.analyses.Decompiler(f,cfg=cfg.model,fail_fast=False)
-   row["pseudocode"]=dec.codegen.text if dec.codegen else ""
-   row["decompiler_errors"]=[str(x) for x in (dec.errors or [])]
-  except Exception as e: row["pseudocode"]=""; row["decompiler_errors"]=[repr(e)]
-  result["functions"].append(row)
- result["status"]="ok"
-except Exception as e:
- result["status"]="unsupported_or_failed"; result["errors"].append(repr(e)); result["traceback"]=traceback.format_exc()
-open(output,"w",encoding="utf-8").write(json.dumps(result,indent=2)+"\n")
-'''
- runner=d/"run_angr.py"; runner.write_text(code,encoding="utf-8")
- # The workflow installs angr in an isolated venv. sys.executable belongs to
- # the outer orchestration process, so select the explicitly configured engine
- # interpreter instead of assuming PATH changes alter the running interpreter.
+   input_transform=prepare_angr_coff_blob(binary,analysis_binary)
+   dump(d/"input-transform.json",input_transform)
+   dump(loader_options_path,{"main_opts":input_transform["loader_options"],
+                             "cfg_options":{"regions":input_transform["cfg_regions"]}})
+  except Exception as exc:
+   input_transform={"status":"failed","reason":repr(exc),"source_sha256":sha(binary)}
+   dump(d/"input-transform.json",input_transform)
+   return {"status":"failed","reason":"angr-only COFF Blob preparation failed: "+repr(exc),
+           "input_transform":input_transform}
+ runner=Path(__file__).resolve().with_name("angr_runner.py")
+ # Keep the checkpoint directory beside the final analysis so the workflow's
+ # always() artifact upload preserves completed functions even on timeout.
+ checkpoint=d/"checkpoint"
  angr_python=os.environ.get("AGS2_ANGR_PYTHON") or sys.executable
- r=run([angr_python,str(runner),str(binary),str(d/"analysis.json")],timeout); dump(d/"runner.json",r)
- if r["status"]!="ok" or not (d/"analysis.json").exists(): return {"status":r["status"],"reason":r["stderr"][-3000:]}
+ deadline=time.monotonic()+timeout
+ attempts=[]
+ while True:
+  remaining=int(deadline-time.monotonic())
+  if remaining<=0:
+   r={"status":"timeout","stderr":"angr total analysis budget exhausted"}
+   break
+  # Split the total angr budget into bounded process slices. A timed-out
+  # child is restarted against the same fsync'd checkpoint, never from zero.
+  attempt_timeout=min(600,remaining)
+  command=[angr_python,str(runner),str(analysis_binary),str(d/"analysis.json"),str(checkpoint)]
+  if loader_options_path is not None:
+   command.append(str(loader_options_path))
+  r=run(command,attempt_timeout)
+  attempts.append({"status":r["status"],"elapsed_seconds":r.get("elapsed_seconds",0),
+                   "timeout_seconds":attempt_timeout})
+  if r["status"]=="timeout" and time.monotonic()<deadline:
+   continue
+  break
+ dump(d/"runner.json",{"status":r["status"],"attempts":attempts,"stderr":r.get("stderr","")})
+ if r["status"] in {"timeout","unavailable"} or not (d/"analysis.json").exists():
+  checkpoint_rows=read_jsonl(checkpoint/"functions.jsonl") if (checkpoint/"functions.jsonl").is_file() else []
+  checkpoint_by_address={row.get("address"):row for row in checkpoint_rows}
+  completed=sum(bool(row.get("pseudocode","").strip()) and not row.get("decompiler_errors")
+                for row in checkpoint_by_address.values())
+  return {"status":r["status"],"reason":r.get("stderr","")[-3000:],
+          "checkpoint_functions":completed,"attempts":attempts,
+          "input_transform":input_transform}
  try:
   data=json.loads((d/"analysis.json").read_text(encoding="utf-8")); rows=data.pop("functions",[])
   edges=data.pop("cfg_edges",[])
@@ -249,7 +287,9 @@ open(output,"w",encoding="utf-8").write(json.dumps(result,indent=2)+"\n")
    for edge in edges: f.write(json.dumps(edge,sort_keys=True)+"\n")
   with (d/"functions.jsonl").open("w",encoding="utf-8") as f:
    for row in rows: f.write(json.dumps(row,sort_keys=True)+"\n")
-  data["function_count"]=len(rows); data["pseudocode_nonempty"]=sum(bool(x.get("pseudocode","").strip()) for x in rows)
+  data["function_count"]=len(rows)
+  data["input_transform"]=input_transform
+  data["pseudocode_nonempty"]=sum(bool(x.get("pseudocode","").strip()) for x in rows)
   data["pseudocode_failed_or_empty"]=len(rows)-data["pseudocode_nonempty"]
   if not rows or not data["pseudocode_nonempty"]: data["status"]="unsupported_or_failed"
   elif data["pseudocode_failed_or_empty"] or any(x.get("decompiler_errors") for x in rows):
@@ -274,19 +314,20 @@ def main():
   "input_size":binary.stat().st_size,"binary_format":binary_format,"required_engines":list(required),"generated_utc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"engines":{}}
  gd=out/"ghidra"; gd.mkdir(exist_ok=True)
  project_dir=out/"ghidra_project"; project_dir.mkdir(exist_ok=True)
- # Ghidra rejects several otherwise valid filesystem characters in input
- # basenames (notably apostrophes). Analyze a byte-identical temporary alias;
- # keep the original corpus path and its SHA-256 as the authoritative identity.
- with tempfile.TemporaryDirectory(prefix="ags2-ghidra-") as temp_dir:
-  ghidra_binary=Path(temp_dir)/("ags2_input"+(binary.suffix.lower() or ".bin"))
-  shutil.copyfile(binary,ghidra_binary)
-  if sha(ghidra_binary)!=manifest["input_sha256"]:
-   raise RuntimeError("temporary Ghidra input copy failed SHA-256 verification")
-  cmd=[str(a.ghidra/"support"/"analyzeHeadless"),str(project_dir),f"ags_{a.version.replace('.','_')}",
-   "-import",str(ghidra_binary),"-scriptPath",str(Path("tools/ghidra_scripts").resolve()),
-   "-postScript","AGSExport.java",str(gd),"-analysisTimeoutPerFile",str(a.timeout),
-   "-max-cpu","2","-overwrite","-deleteProject"]
-  g=run(cmd,a.timeout+300)
+ try:
+  with tempfile.TemporaryDirectory(prefix="ags-ghidra-import-") as staging_dir:
+   ghidra_binary,ghidra_input_info=stage_ghidra_input(binary,Path(staging_dir))
+   cmd=[str(a.ghidra/"support"/"analyzeHeadless"),str(project_dir),f"ags_{a.version.replace('.','_')}",
+    "-import",str(ghidra_binary),"-scriptPath",str(Path("tools/ghidra_scripts").resolve()),
+    "-postScript","AGSExport.java",str(gd),"-analysisTimeoutPerFile",str(a.timeout),
+    "-max-cpu","2","-overwrite","-deleteProject"]
+   g=run(cmd,a.timeout+300)
+ except Exception as exc:
+  ghidra_input_info={"status":"failed","original_name":binary.name,
+                     "source_sha256":manifest["input_sha256"],"reason":repr(exc)}
+  g={"argv":[],"returncode":1,"stdout":"","stderr":repr(exc),
+     "elapsed_seconds":0.0,"status":"failed"}
+ manifest["ghidra_input"]=ghidra_input_info
  dump(gd/"runner.json",g)
  required_exports=("functions.jsonl","pseudocode.c","listing.jsonl","xrefs.jsonl","summary.txt")
  exports_present=sorted(x.name for x in gd.iterdir())
@@ -302,10 +343,10 @@ def main():
  # angr remains an independent best-effort lane: retain timeout/partial evidence,
  # but do not discard complete Ghidra/Rizin exports when its bounded run expires.
  if "angr" in required:
-  if os.environ.get("AGS2_RUN_ANGR", "").strip().lower() in {"1", "true", "yes"}:
-   manifest["engines"]["angr"]=angr(binary,out,a.timeout)
-  else:
-   manifest["engines"]["angr"]={"status":"deferred","reason":"optional engine excluded from the core critical path"}
+  angr_timeout=int(os.environ.get("AGS2_ANGR_TIMEOUT",str(a.timeout)))
+  if not 60<=angr_timeout<=7200: p.error("AGS2_ANGR_TIMEOUT must be 60..7200 seconds")
+  manifest["angr_timeout_seconds"]=angr_timeout
+  manifest["engines"]["angr"]=angr(binary,out,angr_timeout)
  else:
   manifest["engines"]["angr"]={"status":"not_applicable","reason":"legacy 16-bit format"}
  manifest["optional_engines"]=["angr"] if "angr" in required else []
