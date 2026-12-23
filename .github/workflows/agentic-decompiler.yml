@@ -147,6 +147,7 @@ jobs:
             ~/.cache/pip
           key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4
       - name: Set up Python 3.12 for angr
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -181,6 +182,7 @@ jobs:
           fi
           test -x "$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d -name 'ghidra*' -print -quit)/support/analyzeHeadless"
       - name: Seed angr 9.2.147 environment
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
         run: |
           set -euo pipefail
           if [[ ! -x "$RUNNER_TEMP/angr-venv/bin/python" ]] || ! "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; from bitstring import ConstBitStream; assert angr.__version__ == "9.2.147"' >/dev/null 2>&1; then
@@ -259,10 +261,12 @@ jobs:
           java -version
           "$RIZIN_BIN" -v
       - name: Set up Python 3.12 for angr compatibility
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install independent angr analysis engine
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
         run: |
           set -euo pipefail
           if [[ ! -x "$RUNNER_TEMP/angr-venv/bin/python" ]] || ! "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; from bitstring import ConstBitStream; assert angr.__version__ == "9.2.147"' >/dev/null 2>&1; then
