@@ -182,5 +182,64 @@ class ShardPartitionTests(unittest.TestCase):
             self.assertEqual(summary["results"][0]["status"], "failed")
 
 
+
+    def test_complete_output_is_reused_only_when_identity_and_artifacts_match(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools/ghidra_scripts").mkdir(parents=True)
+            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py"):
+                (root / "tools" / name).write_text("# " + name)
+            (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            source = inputs / "one.exe"
+            source.write_bytes(b"MZ")
+            import hashlib
+            row = {"key": "one", "path": "one.exe", "version": "2.06",
+                   "sha256": hashlib.sha256(b"MZ").hexdigest(), "size": 2, "kind": "pe"}
+            calls = []
+            def fake_runner(argv, **kwargs):
+                calls.append(argv)
+                out = Path(argv[argv.index("--out") + 1])
+                out.mkdir(parents=True)
+                (out / "evidence.json").write_text('{"complete":true}')
+                (out / "manifest.json").write_text(json.dumps({
+                    "input_immutable": True, "input_sha256": row["sha256"],
+                    "input_size": 2, "required_engines": ["ghidra", "rizin"],
+                    "engines": {"ghidra": {"status": "ok"}, "rizin": {"status": "ok"},
+                                "angr": {"status": "timeout"}},
+                }))
+                return SimpleNamespace(returncode=0, stdout="ok", stderr="")
+            output = root / "outputs"
+            self.assertEqual(target.run_shard([row], root, inputs, output, root / "ghidra",
+                                              60, runner=fake_runner), 0)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(target.run_shard(
+                [row], root, inputs, output, root / "ghidra", 60,
+                runner=lambda *a, **k: self.fail("verified cache must skip analysis")), 0)
+            summary = json.loads((output / "shard-summary.json").read_text())
+            self.assertTrue(summary["results"][0]["cached"])
+
+            (output / "one/evidence.json").write_text('{"tampered":true}')
+            self.assertEqual(target.run_shard([row], root, inputs, output, root / "ghidra",
+                                              60, runner=fake_runner), 0)
+            self.assertEqual(len(calls), 2)
+            summary = json.loads((output / "shard-summary.json").read_text())
+            self.assertFalse(summary["results"][0]["cached"])
+
+    def test_cache_identity_changes_when_exporter_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools/ghidra_scripts").mkdir(parents=True)
+            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py"):
+                (root / "tools" / name).write_text("# " + name)
+            exporter = root / "tools/ghidra_scripts/AGSExport.java"
+            exporter.write_text("// exporter v1")
+            row = {"key": "one", "version": "2.06", "sha256": "a" * 64,
+                   "size": 2, "kind": "pe"}
+            before = target.analysis_cache_identity(root, row)
+            exporter.write_text("// exporter v2")
+            self.assertNotEqual(before, target.analysis_cache_identity(root, row))
+
 if __name__ == "__main__":
     unittest.main()
