@@ -133,6 +133,10 @@ def _verify_cached_output(out, row, identity):
         engines = manifest.get("engines", {})
         if not core or any(engines.get(name, {}).get("status") != "ok" for name in core):
             return False
+        # Optional engines are not allowed to fail the core gate, but an
+        # incomplete optional run must never become a reusable "complete" cache.
+        if any(engines.get(name, {}).get("status") != "ok" for name in optional):
+            return False
         files = receipt.get("files")
         if not isinstance(files, dict) or not files:
             return False
@@ -213,9 +217,24 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                     "cache_identity": identity, "input_immutable": True,
                 })
                 continue
-        # A stale or partially restored directory must never contaminate a fresh run.
-        if out.exists():
+        # Keep angr's fsync'd per-function checkpoint across interrupted runs.
+        # All other stale outputs are discarded and rebuilt from verified inputs.
+        preserved_checkpoint = output_root / ("." + key + ".angr-checkpoint")
+        if preserved_checkpoint.exists():
+            if preserved_checkpoint.is_dir() and not preserved_checkpoint.is_symlink():
+                shutil.rmtree(preserved_checkpoint)
+            else:
+                preserved_checkpoint.unlink()
+        checkpoint = out / "angr" / "checkpoint"
+        if checkpoint.is_dir() and not checkpoint.is_symlink():
+            shutil.move(str(checkpoint), str(preserved_checkpoint))
+        if out.is_symlink():
+            out.unlink()
+        elif out.exists():
             shutil.rmtree(out)
+        if preserved_checkpoint.is_dir():
+            checkpoint.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(preserved_checkpoint), str(checkpoint))
         argv = [
             sys.executable, str(repo_root / "tools/agentic_decompile.py"),
             "--version", str(row["version"]),
@@ -248,7 +267,9 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                      and all(value in {"ok", "not_applicable", "partial", "timeout", "failed", "unavailable", "deferred"}
                              for name, value in engine_status.items()
                              if name in optional or name not in required))
-            if valid and identity is not None and manifest is not None:
+            optional_complete = all(engine_status.get(name) == "ok" for name in optional)
+            cache_complete = valid and optional_complete
+            if cache_complete and identity is not None and manifest is not None:
                 manifest["cache_identity"] = identity
                 manifest_path.write_text(
                     json.dumps(manifest, indent=2, sort_keys=True) + "\n",
@@ -256,7 +277,7 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                 _write_cache_receipt(out, identity)
             results.append({
                 "key": key, "status": "ok" if valid else "failed",
-                "cached": False,
+                "cached": False, "cache_complete": cache_complete,
                 "returncode": rc, "elapsed_seconds": round(time.monotonic() - started, 3),
                 "engine_status": engine_status, "input_immutable": immutable,
                 "stdout_tail": (completed.stdout or "")[-2000:],
