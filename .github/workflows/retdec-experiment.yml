@@ -81,7 +81,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/retdec/ags206
-          key: retdec-output-v5.0-ags206-${{ hashFiles('ags206/orig/ac.coff') }}
+          key: retdec-output-v5.0-ags206-${{ hashFiles('ags206/orig/ac.coff') }}-${{ hashFiles('tools/run_retdec.py') }}
 
       - name: Run RetDec on the immutable AGS 2.06 COFF image
         if: steps.retdec-output-cache.outputs.cache-hit != 'true'
@@ -113,7 +113,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/retdec/ags206
-          key: retdec-output-v5.0-ags206-${{ hashFiles('ags206/orig/ac.coff') }}
+          key: retdec-output-v5.0-ags206-${{ hashFiles('ags206/orig/ac.coff') }}-${{ hashFiles('tools/run_retdec.py') }}
 
       - name: Preserve RetDec pseudocode, logs and exact input/output hashes
         if: always()
