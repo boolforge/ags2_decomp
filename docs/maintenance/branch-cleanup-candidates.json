@@ -107,9 +107,50 @@
       "mode": "behind_main",
       "reason": "Zero commits ahead of main; no unique work."
     },
-    "agent/task-transition-journal-20261222": {
+    "docs/ags2-decomp-coverage-20261222": {
+      "expected_sha": "95866503aadadd8b286f766458a22af128912978",
       "mode": "behind_main",
-      "reason": "Consolidation PR #42 head branch. Deletion is allowed only after a merge-commit merge proves this exact current head is an ancestor of main; squash/rebase merges will fail the ancestry check."
+      "reason": "Coverage docs already represented in main; branch has zero commits ahead."
+    },
+    "feat/ags2-decompiler-report-20261222": {
+      "expected_sha": "5ecc1f1897c6f8c2c04d9169d976cfb79598c6eb",
+      "mode": "behind_main",
+      "reason": "Decompiler report work is already represented in main; branch has zero commits ahead."
+    },
+    "feat/angr-cfg-snapshot-cache-20261223": {
+      "expected_sha": "cf35f34ca1167018770d520df01389e3da67210c",
+      "mode": "behind_main",
+      "reason": "CFG snapshot branch has zero commits ahead of main."
+    },
+    "feat/angr-resumable-checkpoints-20261222": {
+      "expected_sha": "a993efa9e511ec0b9265235c6ba36ed0bb0a24a3",
+      "mode": "behind_main",
+      "reason": "Resumable checkpoint branch has zero commits ahead of main."
+    },
+    "fix/angr-bitstring-compat-20261222": {
+      "expected_sha": "d1278eb8455b55ddd0b615390f678e7e9bca042c",
+      "mode": "behind_main",
+      "reason": "Bitstring compatibility fix is already represented in main; branch has zero commits ahead."
+    },
+    "fix/angr-coff-ascii-alias-20261222": {
+      "expected_sha": "f1871fdb32c95c8f34af32675352bb836aef8a7a",
+      "mode": "behind_main",
+      "reason": "COFF ASCII alias fix is already represented in main; branch has zero commits ahead."
+    },
+    "fix/angr-coff-loader-diagnostics-20261222": {
+      "expected_sha": "10390ae8e027b07d52f51c71b06716056bf01b73",
+      "mode": "behind_main",
+      "reason": "COFF loader diagnostics are already represented in main; branch has zero commits ahead."
+    },
+    "fix/angr-large-binary-budget-20261222": {
+      "expected_sha": "23359265352b2b95ed872875428cbe24fb12fe09",
+      "mode": "behind_main",
+      "reason": "Large-binary budget fix is already represented in main; branch has zero commits ahead."
+    },
+    "perf/cache-decompiler-toolchains-20261223-main": {
+      "expected_sha": "10bd8c008d68f385372667a4db550e537f24f469",
+      "mode": "behind_main",
+      "reason": "Empty duplicate toolchain-cache branch; zero commits ahead of main."
     }
   }
 }
