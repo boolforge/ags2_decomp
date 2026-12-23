@@ -57,7 +57,7 @@ class PromoteDecompilerResultsTests(unittest.TestCase):
             index = json.loads((output / "index.json").read_text())
             self.assertEqual(index["result_count"], 1)
 
-    def test_rejects_mutated_input_and_failed_core_engine(self):
+    def test_rejects_mutated_input_but_publishes_partial_engine_results(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_artifact(root / "artifacts", immutable=False)
@@ -67,10 +67,13 @@ class PromoteDecompilerResultsTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self.make_artifact(root / "artifacts", ghidra="partial")
+            self.make_artifact(root / "artifacts", ghidra="partial", rizin="ok")
             result = promote(root / "artifacts", root / "decompilations", root / "report.json")
-            self.assertEqual(result["published"], [])
-            self.assertIn("core engines", result["rejected"][0]["reason"])
+            self.assertEqual(len(result["published"]), 1)
+            self.assertEqual(result["published"][0]["status"], "partial")
+            target = root / "decompilations" / "2.06.054" / "input-key" / ("a" * 16)
+            self.assertTrue((target / "ghidra" / "pseudocode.c").is_file())
+            self.assertEqual(json.loads((root / "decompilations" / "index.json").read_text())["results"][0]["status"], "partial")
 
     def test_does_not_replace_more_complete_existing_output(self):
         with tempfile.TemporaryDirectory() as tmp:
