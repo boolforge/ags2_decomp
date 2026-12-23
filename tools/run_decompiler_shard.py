@@ -219,22 +219,29 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                 continue
         # Keep angr's fsync'd per-function checkpoint across interrupted runs.
         # All other stale outputs are discarded and rebuilt from verified inputs.
-        preserved_checkpoint = output_root / ("." + key + ".angr-checkpoint")
-        if preserved_checkpoint.exists():
-            if preserved_checkpoint.is_dir() and not preserved_checkpoint.is_symlink():
-                shutil.rmtree(preserved_checkpoint)
-            else:
-                preserved_checkpoint.unlink()
-        checkpoint = out / "angr" / "checkpoint"
+        preserved_root = output_root / ("." + key + ".checkpoints")
+        if preserved_root.is_symlink():
+            preserved_root.unlink()
+        elif preserved_root.exists():
+            shutil.rmtree(preserved_root)
         if out.is_symlink():
             out.unlink()
         elif out.exists():
-            if checkpoint.is_dir() and not checkpoint.is_symlink():
-                shutil.move(str(checkpoint), str(preserved_checkpoint))
+            for engine in ("angr", "ghidra"):
+                checkpoint = out / engine / "checkpoint"
+                if checkpoint.is_dir() and not checkpoint.is_symlink():
+                    destination = preserved_root / engine / "checkpoint"
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(checkpoint), str(destination))
             shutil.rmtree(out)
-        if preserved_checkpoint.is_dir():
-            checkpoint.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(preserved_checkpoint), str(checkpoint))
+        for engine in ("angr", "ghidra"):
+            checkpoint = preserved_root / engine / "checkpoint"
+            if checkpoint.is_dir() and not checkpoint.is_symlink():
+                destination = out / engine / "checkpoint"
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(checkpoint), str(destination))
+        if preserved_root.exists():
+            shutil.rmtree(preserved_root)
         argv = [
             sys.executable, str(repo_root / "tools/agentic_decompile.py"),
             "--version", str(row["version"]),
@@ -247,8 +254,11 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
         try:
             angr_timeout = int(os.environ.get("AGS2_ANGR_TIMEOUT", str(timeout)))
             outer_timeout = (timeout * 5) + 600 + max(0, angr_timeout - timeout)
+            child_env = os.environ.copy()
+            if identity is not None:
+                child_env["AGS2_ANALYSIS_IDENTITY"] = identity
             completed = runner(argv, cwd=repo_root, capture_output=True, text=True,
-                               timeout=outer_timeout, check=False)
+                               timeout=outer_timeout, check=False, env=child_env)
             rc = completed.returncode
             manifest_path = out / "manifest.json"
             manifest = None
