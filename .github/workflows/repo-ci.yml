@@ -17,6 +17,9 @@ jobs:
     outputs:
       engine_206_changed: ${{ steps.changed.outputs.engine_206_changed }}
       engine_versions: ${{ steps.changed.outputs.engine_versions }}
+      decompiler_changed: ${{ steps.changed.outputs.decompiler_changed }}
+      decompiler_full: ${{ steps.changed.outputs.decompiler_full }}
+      decompiler_paths: ${{ steps.changed.outputs.decompiler_paths }}
     steps:
       - name: Checkout with history for change detection
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -45,17 +48,19 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
+          PATHS_FILE="$(mktemp)"
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             BASE_SHA="$(git merge-base origin/main "$GITHUB_SHA")"
-            git diff --name-only -z "$BASE_SHA...$GITHUB_SHA" | python3 tools/ci_gate_paths.py >> "$GITHUB_OUTPUT"
+            git diff --name-only -z "$BASE_SHA...$GITHUB_SHA" > "$PATHS_FILE"
           elif [[ -z "$BASE_SHA" ]]; then
-            echo "engine_206_changed=false" >> "$GITHUB_OUTPUT"
-            echo 'engine_versions=[]' >> "$GITHUB_OUTPUT"
+            : > "$PATHS_FILE"
           elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            git diff --name-only -z "$BASE_SHA...$GITHUB_SHA" | python3 tools/ci_gate_paths.py >> "$GITHUB_OUTPUT"
+            git diff --name-only -z "$BASE_SHA...$GITHUB_SHA" > "$PATHS_FILE"
           else
-            git diff --name-only -z "$BASE_SHA" "$GITHUB_SHA" | python3 tools/ci_gate_paths.py >> "$GITHUB_OUTPUT"
+            git diff --name-only -z "$BASE_SHA" "$GITHUB_SHA" > "$PATHS_FILE"
           fi
+          python3 tools/ci_gate_paths.py < "$PATHS_FILE" >> "$GITHUB_OUTPUT"
+          python3 tools/ci_decompiler_paths.py < "$PATHS_FILE" >> "$GITHUB_OUTPUT"
 
   syntax:
     name: Python and shell syntax
@@ -102,6 +107,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Generate strict all-version and all-format corpus inventory
+        run: |
+          set -euo pipefail
+          python3 tools/corpus_inventory.py --json work/corpus/inventory.json --markdown work/corpus/coverage.md --fail-on-unclassified
+      - name: Publish version, binary and port coverage evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-corpus-inventory-${{ github.run_id }}
+          path: work/corpus/
+          if-no-files-found: error
+          retention-days: 90
       - name: Validate measured report data
         run: python3 tools/status_report.py --check-data-only
       - name: Guard the recorded 2.06 exact-match baseline
@@ -123,6 +139,42 @@ jobs:
     with:
       version: ${{ matrix.version }}
 
+  decompiler-run:
+    name: full multi-format decompiler matrix
+    needs: detect
+    if: needs.detect.outputs.decompiler_changed == 'true'
+    uses: ./.github/workflows/agentic-decompiler.yml
+    with:
+      version: ""
+      timeout: "600"
+      angr_timeout: "1800"
+      run_mode: ${{ needs.detect.outputs.decompiler_full == 'true' && 'required' || 'catalogue' }}
+      input_paths: ${{ needs.detect.outputs.decompiler_paths }}
+
+  decompiler-required:
+    name: decompiler-required
+    if: always()
+    needs: [detect, decompiler-run]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the complete decompiler matrix
+        env:
+          DECOMPILER_RUN: ${{ needs.decompiler-run.result }}
+          DECOMPILER_REQUIRED: ${{ needs.detect.outputs.decompiler_changed }}
+        run: |
+          set -euo pipefail
+          if [[ "$DECOMPILER_REQUIRED" == "true" ]]; then
+            test "$DECOMPILER_RUN" = success || {
+              echo "Required decompiler matrix failed or was cancelled: $DECOMPILER_RUN"
+              exit 1
+            }
+          else
+            test "$DECOMPILER_RUN" = skipped || {
+              echo "Unexpected decompiler matrix result for an unrelated change: $DECOMPILER_RUN"
+              exit 1
+            }
+          fi
+
   required:
     name: required
     if: always()
@@ -133,6 +185,7 @@ jobs:
       - unit-tests
       - measured-data
       - engine-gate
+      - decompiler-required
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every applicable gate passed
@@ -143,6 +196,7 @@ jobs:
           TEST_RESULT: ${{ needs['unit-tests'].result }}
           DATA_RESULT: ${{ needs['measured-data'].result }}
           ENGINE_RESULT: ${{ needs['engine-gate'].result }}
+          DECOMPILER_RESULT: ${{ needs.decompiler-required.result }}
         run: |
           set -euo pipefail
           for result in "$DETECT_RESULT" "$SYNTAX_RESULT" "$WORKFLOW_RESULT" "$TEST_RESULT" "$DATA_RESULT"; do
@@ -155,3 +209,28 @@ jobs:
             echo "Applicable DOSBox gate failed or was cancelled: $ENGINE_RESULT"
             exit 1
           }
+          test "$DECOMPILER_RESULT" = success || {
+            echo "Full multi-format decompiler gate failed or was cancelled: $DECOMPILER_RESULT"
+            exit 1
+          }
+
+  branch-rescue-audit:
+    name: lossless divergent-branch rescue bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout with complete history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Snapshot every remote branch's unique commits and tree delta
+        env:
+          RESCUE_BASE_BRANCH: ${{ github.head_ref || 'main' }}
+        run: python3 tools/branch_rescue_audit.py
+      - name: Publish lossless rescue bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: branch-rescue-bundle-${{ github.run_id }}
+          path: branch-rescue-bundle.zip
+          if-no-files-found: error
+          retention-days: 90

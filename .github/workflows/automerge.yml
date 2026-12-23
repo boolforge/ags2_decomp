@@ -1,141 +1,21 @@
-name: Verified PR auto-merge
+name: Manual merge policy
+
+# Automatic PR merging is intentionally disabled.
+# Required CI and independent security checks remain mandatory; a human
+# must inspect the evidence and perform any merge explicitly.
 
 on:
-  workflow_run:
-    workflows: ["repo-ci", "independent-security-review", "agentic-decompiler"]
-    types: [completed]
+  workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
-
-concurrency:
-  group: verified-automerge-${{ github.event.workflow_run.id }}
-  cancel-in-progress: false
+  contents: read
 
 jobs:
-  merge:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
+  policy:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 1
     steps:
-      - name: Merge only the exact, fully tested same-repository PR head
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
-          REPOSITORY: ${{ github.repository }}
-          RUN_HEAD_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
-        shell: bash
+      - name: Confirm manual-only merge policy
         run: |
-          set -euo pipefail
-          RUN_REPO="$RUN_HEAD_REPOSITORY"
-          if [[ "$RUN_REPO" != "$REPOSITORY" || -z "$EXPECTED_SHA" ]]; then
-            echo "Not a same-repository PR run; refusing to merge."
-            exit 0
-          fi
-
-          PR_NUMBER="$(jq -r --arg sha "$EXPECTED_SHA" --arg repo "$REPOSITORY" '
-            [.workflow_run.pull_requests[]?
-              | select(.head.sha == $sha and .base.ref == "main"
-                and .head.repo.full_name == $repo)
-              | .number] | unique | if length == 1 then .[0] else empty end
-          ' "$GITHUB_EVENT_PATH")"
-
-          if [[ -z "$PR_NUMBER" ]]; then
-            PR_NUMBER="$(gh api --paginate "repos/$REPOSITORY/pulls?state=open&base=main&per_page=100" |
-              jq -s --arg sha "$EXPECTED_SHA" --arg repo "$REPOSITORY" '
-                [.[].[] | select(.head.sha == $sha and .head.repo.full_name == $repo)
-                  | .number] | unique | if length == 1 then .[0] else empty end
-              ')"
-          fi
-          if [[ -z "$PR_NUMBER" ]]; then
-            echo "No unique eligible PR for tested SHA $EXPECTED_SHA; refusing to merge."
-            exit 0
-          fi
-
-          CHANGED_FILES="$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
-          PR="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
-          if [[ "$(jq -r '.state' <<<"$PR")" != "open" ||
-                "$(jq -r '.draft' <<<"$PR")" != "false" ||
-                "$(jq -r '.base.ref' <<<"$PR")" != "main" ||
-                "$(jq -r '.head.sha' <<<"$PR")" != "$EXPECTED_SHA" ||
-                "$(jq -r '.head.repo.full_name // ""' <<<"$PR")" != "$REPOSITORY" ]]; then
-            echo "PR changed after CI or is not eligible; refusing to merge."
-            exit 0
-          fi
-
-          NEEDS_DECOMPILER=false
-          if grep -Eq '^\.github/workflows/(agentic-decompiler|game-archive-harvest|game-archive-inventory)\.yml$|^tools/(agentic_decompile|prepare_decompiler_inputs|decompiler_matrix|binary_formats|game_archive_harvest|game_archive_inventory|harvest_unpack|task_ledger)\.py$|^tools/ghidra_scripts/|^tests/test_(agentic_decompile|task_ledger|decompiler_inventory|binary_formats|game_archive_harvest|game_archive_inventory)\.py$|^research/(build_numbers\.json|version_inventory\.md|pre250_decompiler_coverage\.md|drive_inventory_full\.txt|game_archive_inventory\.(tsv|md))$|^missing/|^ags[^/]*/orig/|^recovered/' <<<"$CHANGED_FILES"; then
-            NEEDS_DECOMPILER=true
-          fi
-          REQUIRED_CHECKS=0
-          OPENQODEX_CHECKS=0
-          DECOMPILER_CHECKS=0
-          # GitHub's checks API can briefly lag workflow_run completion. Retry
-          # exact-SHA lookup rather than silently abandoning an eligible merge.
-          for attempt in {1..10}; do
-            CHECKS="$(gh api "repos/$REPOSITORY/commits/$EXPECTED_SHA/check-runs?per_page=100")"
-            latest_success() {
-              jq -r --arg name "$1" --arg sha "$EXPECTED_SHA" '
-                [.check_runs[] | select(.name == $name and .head_sha == $sha)]
-                | sort_by(.started_at // .created_at // "")
-                | last
-                | if .status == "completed" and .conclusion == "success" then 1 else 0 end
-              ' <<<"$CHECKS"
-            }
-            REQUIRED_CHECKS="$(latest_success "required")"
-            OPENQODEX_CHECKS="$(latest_success "OpenQodex independent scanners")"
-            DECOMPILER_CHECKS=1
-            if [[ "$NEEDS_DECOMPILER" == "true" ]]; then
-              DECOMPILER_CHECKS="$(latest_success "decompiler-required")"
-            fi
-            if [[ "$REQUIRED_CHECKS" == "1" && "$OPENQODEX_CHECKS" == "1" && "$DECOMPILER_CHECKS" == "1" ]]; then
-              break
-            fi
-            echo "Waiting for exact-SHA checks (attempt $attempt/10): required=$REQUIRED_CHECKS openqodex=$OPENQODEX_CHECKS decompiler=$DECOMPILER_CHECKS."
-            sleep 5
-          done
-          if [[ "$REQUIRED_CHECKS" != "1" || "$OPENQODEX_CHECKS" != "1" || "$DECOMPILER_CHECKS" != "1" ]]; then
-            echo "Refusing to merge: required=$REQUIRED_CHECKS openqodex=$OPENQODEX_CHECKS decompiler=$DECOMPILER_CHECKS (required for relevant changes) on $EXPECTED_SHA."
-            exit 0
-          fi
-
-          gh api --method PUT "repos/$REPOSITORY/pulls/$PR_NUMBER/merge" \
-            -f sha="$EXPECTED_SHA" -f merge_method=merge
-
-          BRANCH="$(jq -r '.head.ref' <<<"$PR")"
-          if [[ -n "$BRANCH" && "$BRANCH" != "main" ]]; then
-            gh api --method DELETE "repos/$REPOSITORY/git/refs/heads/$BRANCH" || \
-              echo "::warning::PR merged, but head-branch cleanup failed."
-          fi
-
-          # Use the authenticated REST API: gh workflow run requires local Git context.
-          dispatch_workflow() {
-            local workflow_file="$1"
-            local label="$2"
-            local attempt
-            for attempt in 1 2 3; do
-              if gh api --silent --method POST \
-                "repos/$REPOSITORY/actions/workflows/$workflow_file/dispatches" \
-                -f ref=main; then
-                echo "Dispatched $label (attempt $attempt)."
-                return 0
-              fi
-              echo "::warning::$label dispatch attempt $attempt failed."
-              sleep "$((attempt * 3))"
-            done
-            echo "::error::$label dispatch failed after three attempts."
-            return 1
-          }
-
-          dispatch_workflow repo-ci.yml "post-merge repo-ci" || true
-          dispatch_workflow independent-security-review.yml "post-merge independent security scan" || true
-
-          if grep -Eq '^\.github/workflows/(agentic-reconstruction|engine-gate)\.yml$|^tools/(agent_loop|agent_queue|candidate_oracle|validate_agent_candidates|validate_source_patch|parasite_ci)\.py$' <<<"$CHANGED_FILES"; then
-            dispatch_workflow agentic-reconstruction.yml "agentic reconstruction" || true
-          fi
-
-          if grep -Eq '^\.github/workflows/harvest-versions\.yml$|^tools/(harvest_versions|harvest_unpack|unpack_all|fix_coff|lzo1x)\.py$' <<<"$CHANGED_FILES"; then
-            dispatch_workflow harvest-versions.yml "release harvest" || true
-          fi
+          echo "Automatic merging is disabled."
+          echo "Review repo-ci and independent-security-review before a human merge."
