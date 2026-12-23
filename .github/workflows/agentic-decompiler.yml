@@ -99,7 +99,7 @@ jobs:
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
           from pathlib import Path
-          from tools.run_decompiler_shard import schedule_inputs
+          from tools.decompiler_schedule import schedule_inputs
           data=json.loads(Path("work/decompiler-inputs/inputs.json").read_text())
           rows=data["inputs"]
           requested=os.environ.get("REQUESTED_VERSION","").strip()
