@@ -121,7 +121,7 @@ jobs:
           name: ags-coff-inputs-${{ github.run_id }}
           path: work/decompiler-inputs
       - name: Restore Temurin JDK 25 from runner tool cache
-        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9 # v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk
           key: temurin-jdk-25-${{ runner.os }}-${{ runner.arch }}-v1
@@ -130,7 +130,7 @@ jobs:
           distribution: temurin
           java-version: "25"
       - name: Restore pinned decompiler toolchain downloads
-        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9 # v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ${{ runner.temp }}/tool-cache
@@ -157,7 +157,7 @@ jobs:
             curl --fail --location --retry 5 --retry-all-errors "$RIZIN_URL" -o "$RIZIN_ARCHIVE"
           fi
           echo "$RIZIN_SHA256  $RIZIN_ARCHIVE" | sha256sum --check
-          if ! find "$RUNNER_TEMP/rizin" -type f -name rizin -executable -print -quit | grep -q .; then
+          if [[ -z "$(find "$RUNNER_TEMP/rizin" -type f -name rizin -executable -print -quit)" ]]; then
             rm -rf "$RUNNER_TEMP/rizin"
             mkdir -p "$RUNNER_TEMP/rizin"
             tar -xJf "$RIZIN_ARCHIVE" -C "$RUNNER_TEMP/rizin"
@@ -190,7 +190,7 @@ jobs:
             curl --fail --location --retry 5 --retry-all-errors "$GHIDRA_URL" -o "$GHIDRA_ARCHIVE"
           fi
           echo "$GHIDRA_SHA256  $GHIDRA_ARCHIVE" | sha256sum --check
-          if ! find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d -print -quit | grep -q .; then
+          if [[ -z "$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d -print -quit)" ]]; then
             rm -rf "$RUNNER_TEMP/ghidra"
             mkdir -p "$RUNNER_TEMP/ghidra"
             unzip -q "$GHIDRA_ARCHIVE" -d "$RUNNER_TEMP/ghidra"
