@@ -30,6 +30,7 @@ class DecompilationEvidenceTests(unittest.TestCase):
                 self.row(source_sha256="b" * 64),
                 self.row(entry="00401010"),
             ])
+            catalog = self.write_catalog(root, [self.row(version="ags206")])
             result = load_function_evidence(catalog, version="2.06",
                 source_sha256="a" * 64, entry="401000")
             self.assertEqual(result["pseudocode"], "int f(void) { return 1; }")
