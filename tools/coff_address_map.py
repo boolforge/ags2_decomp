@@ -117,8 +117,10 @@ def verify_address_map(source: Path, expected_analysis_sha256: str,
         for address in addresses:
             owners = [
                 section for section in mapped
-                if section["virtual_address"] <= address <
-                section["virtual_address"] + max(section["virtual_size"], section["raw_size"])
+                if section["characteristics"] & 0x20000020
+                and section["raw_size"] > 0
+                and section["virtual_address"] <= address <
+                section["virtual_address"] + section["raw_size"]
             ]
             (verified_entries if len(owners) == 1 else unmapped_entries).append(format(address, "x"))
         return {
