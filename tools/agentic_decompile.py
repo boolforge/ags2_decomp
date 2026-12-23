@@ -173,7 +173,9 @@ def rizin(binary,out,timeout):
     parsed_batch=[]
   if parsed_batch:
    for fn,parsed in zip(chunk,parsed_batch):
-    decoded_rows.append((fn,{"status":"ok","returncode":0,"stdout":"","stderr":""},parsed))
+    decoded_rows.append((fn,{"argv":argv,"status":"ok","returncode":0,
+                            "stdout":json.dumps(parsed,sort_keys=True),"stderr":"",
+                            "batch_index":start_index//chunk_size},parsed))
   else:
    for fn in chunk:
     off=fn["offset"]
