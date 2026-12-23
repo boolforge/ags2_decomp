@@ -99,6 +99,16 @@ def evaluate(repo_root: Path, index_path: Path, version: str, source_path: str,
     output_path = retdec_dir / "ac.coff.c"
     config_path = retdec_dir / "ac.coff.config.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("engine") != "retdec" or manifest.get("status") != "complete":
+        raise ValueError("RetDec execution is not complete")
+    if manifest.get("input_immutable") is not True:
+        raise ValueError("RetDec did not preserve immutable input bytes")
+    if not (manifest.get("input_sha256") == manifest.get("input_sha256_before")
+            == manifest.get("input_sha256_after")):
+        raise ValueError("RetDec input hash changed during analysis")
+    binary_path = binary.resolve(strict=True)
+    if Path(manifest.get("binary", "")).resolve(strict=True) != binary_path:
+        raise ValueError("RetDec manifest binary path differs from the requested input")
     if not output_path.is_file() or output_path.stat().st_size == 0:
         raise ValueError("RetDec C output is missing or empty")
     actual_output_sha = sha256_file(output_path)
@@ -150,6 +160,7 @@ def evaluate(repo_root: Path, index_path: Path, version: str, source_path: str,
     elif overlap_ratio < 0.1:
         reasons.append("exact function-entry overlap with Ghidra is below 10 percent")
     config_functions = config.get("functions", [])
+    comparison_gate_passed = comparison != "blocked_input_hash_or_address_map" and bool(overlap_count)
     report = {
         "schema": 1, "engine": "retdec", "engine_version": manifest.get("engine_version"),
         "version": version, "source_path": source_path,
@@ -170,6 +181,7 @@ def evaluate(repo_root: Path, index_path: Path, version: str, source_path: str,
         "ghidra_mapped_function_records": eligible_ghidra_count,
         "exact_entry_overlap_count": overlap_count,
         "exact_entry_overlap_ratio": overlap_ratio,
+        "comparison_gate_passed": comparison_gate_passed,
         "gcc_syntax": syntax,
         "quality_status": "complete" if not reasons else "partial",
         "reasons": reasons,
@@ -194,7 +206,7 @@ def main(argv=None):
     args.report.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n",
                            encoding="utf-8")
     print(json.dumps(result, sort_keys=True))
-    return 0
+    return 0 if result["comparison_gate_passed"] else 1
 
 
 if __name__ == "__main__":
