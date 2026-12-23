@@ -127,11 +127,14 @@ This is untrusted prompt evidence: it does not change queue eligibility or
 weaken the repeated compiler and instruction-oracle checks. Conflicting
 catalogue records are discarded.
 
-RetDec v5.0 is a separate experimental engine with one representative AGS 2.06
-COFF run on the first daily decompiler pass. Its installation is checksum-pinned
-and cached; result reuse is keyed by the exact input hash. C output, logs and
-input/output hashes are retained as a 90-day artifact. RetDec output is not
-promoted as accepted source and cannot bypass the matching oracle.
+RetDec v5.0 is a separate experimental engine in
+`.github/workflows/retdec-experiment.yml`, with one representative AGS 2.06
+COFF run weekly or on manual dispatch. Changes to its runner, tests or workflow
+also trigger validation. Its installation is checksum-pinned and cached;
+result reuse is keyed by the exact input hash. C output, logs and input/output
+hashes are retained as a 90-day artifact. This isolated workflow does not hold
+up the 15-pass-per-day Ghidra/Rizin/angr workflow. RetDec output is not promoted
+as accepted source and cannot bypass the matching oracle.
 
 The 2.06 legacy accept loop remains hard-coded to its original workspace.
 Weekly release harvesting now downloads originals and extracts validated COFF
