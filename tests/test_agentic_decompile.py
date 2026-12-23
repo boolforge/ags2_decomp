@@ -102,6 +102,30 @@ class RizinEvidenceTests(unittest.TestCase):
             self.assertEqual(result["function_disassembly_failed_or_empty"], 1)
 
 
+class GhidraInputStagingTests(unittest.TestCase):
+    def test_apostrophe_filename_is_staged_with_deterministic_safe_alias(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "Java Jo's Koffee Stand!.exe"
+            source.write_bytes(b"AGS2 input bytes")
+            original = source.read_bytes()
+            staged, metadata = target.stage_ghidra_input(source, root / "staging")
+            staged_again, metadata_again = target.stage_ghidra_input(source, root / "staging-again")
+
+            self.assertEqual(staged_again.name, staged.name)
+            self.assertEqual(metadata_again["sha256"], metadata["sha256"])
+            self.assertNotIn("'", staged.name)
+            self.assertTrue(staged.name.startswith("input-"))
+            self.assertEqual(staged.suffix, ".exe")
+            self.assertEqual(staged.read_bytes(), original)
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(metadata["original_name"], source.name)
+            self.assertEqual(metadata["staged_name"], staged.name)
+            self.assertTrue(metadata["byte_identical"])
+            self.assertEqual(metadata["source_sha256"], target.sha(source))
+            self.assertEqual(metadata["sha256"], target.sha(staged))
+
+
 class GhidraExportContractTests(unittest.TestCase):
     def write_exports(self, root, completed=True, summary_count=1):
         (root / "functions.jsonl").write_text(json.dumps({

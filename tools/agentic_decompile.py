@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Bounded multi-engine analysis over immutable AGS COFF evidence."""
-import argparse, hashlib, json, os, shutil, subprocess, sys, time
+import argparse, hashlib, json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 try:
@@ -15,6 +15,22 @@ def sha(path):
  with path.open("rb") as f:
   for b in iter(lambda:f.read(1<<20),b""): h.update(b)
  return h.hexdigest()
+
+def stage_ghidra_input(binary, staging_dir):
+ digest=sha(binary)
+ suffix=binary.suffix.lower()
+ if not suffix or not suffix[1:].isascii() or not suffix[1:].isalnum() or len(suffix)>9:
+  suffix=".bin"
+ name=f"input-{digest[:16]}{suffix}"
+ staging_dir=Path(staging_dir)
+ staging_dir.mkdir(parents=True,exist_ok=True)
+ staged=staging_dir/name
+ shutil.copy2(binary,staged)
+ staged_hash=sha(staged)
+ if staged_hash!=digest:
+  raise ValueError("Ghidra staging copy is not byte-identical to source input")
+ return staged,{"status":"ok","original_name":binary.name,"staged_name":name,
+               "source_sha256":digest,"sha256":staged_hash,"byte_identical":True}
 
 def run(argv, timeout):
  t=time.monotonic()
@@ -65,7 +81,10 @@ def validate_ghidra_exports(directory):
   incomplete=[row for row in functions if not row.get("name") or not row.get("entry")
               or row.get("decompile_completed") is not True
               or not str(row.get("pseudocode") or "").strip()]
-  if incomplete: raise ValueError(f"{len(incomplete)}/{len(functions)} functions lack complete pseudocode")
+  if incomplete:
+   details=[{key:row.get(key) for key in ("name","entry","signature","body_min","body_max","decompile_error","decompile_timed_out","decompile_cancelled","decompile_failed_to_start")} for row in incomplete]
+   return {"status":"failed", "reason":f"{len(incomplete)}/{len(functions)} functions lack complete pseudocode",
+           "incomplete_functions":details}
   addresses=[row.get("address") for row in listing]
   if not listing or any(not row.get("bytes") or not row.get("mnemonic") for row in listing):
    raise ValueError("Ghidra instruction listing is empty or incomplete")
@@ -249,11 +268,21 @@ def main():
   "input_size":binary.stat().st_size,"binary_format":binary_format,"required_engines":list(required),"generated_utc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"engines":{}}
  gd=out/"ghidra"; gd.mkdir(exist_ok=True)
  project_dir=out/"ghidra_project"; project_dir.mkdir(exist_ok=True)
- cmd=[str(a.ghidra/"support"/"analyzeHeadless"),str(project_dir),f"ags_{a.version.replace('.','_')}",
-  "-import",str(binary),"-scriptPath",str(Path("tools/ghidra_scripts").resolve()),
-  "-postScript","AGSExport.java",str(gd),"-analysisTimeoutPerFile",str(a.timeout),
-  "-max-cpu","2","-overwrite","-deleteProject"]
- g=run(cmd,a.timeout+300); dump(gd/"runner.json",g)
+ try:
+  with tempfile.TemporaryDirectory(prefix="ags-ghidra-import-") as staging_dir:
+   ghidra_binary,ghidra_input_info=stage_ghidra_input(binary,Path(staging_dir))
+   cmd=[str(a.ghidra/"support"/"analyzeHeadless"),str(project_dir),f"ags_{a.version.replace('.','_')}",
+    "-import",str(ghidra_binary),"-scriptPath",str(Path("tools/ghidra_scripts").resolve()),
+    "-postScript","AGSExport.java",str(gd),"-analysisTimeoutPerFile",str(a.timeout),
+    "-max-cpu","2","-overwrite","-deleteProject"]
+   g=run(cmd,a.timeout+300)
+ except Exception as exc:
+  ghidra_input_info={"status":"failed","original_name":binary.name,
+                     "source_sha256":manifest["input_sha256"],"reason":repr(exc)}
+  g={"argv":[],"returncode":1,"stdout":"","stderr":repr(exc),
+     "elapsed_seconds":0.0,"status":"failed"}
+ manifest["ghidra_input"]=ghidra_input_info
+ dump(gd/"runner.json",g)
  required_exports=("functions.jsonl","pseudocode.c","listing.jsonl","xrefs.jsonl","summary.txt")
  exports_present=sorted(x.name for x in gd.iterdir())
  export_check=validate_ghidra_exports(gd)
