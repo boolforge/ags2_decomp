@@ -34,7 +34,7 @@ class GitHub:
         self.token = token
 
     def request(self, method: str, path: str):
-        url = f"{self.api_url}/repos/{self.repository}/{path.lstrip('/')}"
+        url = f"{self.api_url}/repos/{self.repository}" + (f"/{path.lstrip(chr(47))}" if path else "")
         req = urllib.request.Request(
             url,
             method=method,
