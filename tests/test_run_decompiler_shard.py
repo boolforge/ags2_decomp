@@ -214,11 +214,15 @@ class ShardPartitionTests(unittest.TestCase):
             self.assertEqual(target.run_shard([row], root, inputs, output, root / "ghidra",
                                               60, runner=fake_runner), 0)
             self.assertEqual(len(calls), 1)
+            stale = output / "stale-input"
+            stale.mkdir()
+            (stale / "old.json").write_text("{}")
             self.assertEqual(target.run_shard(
                 [row], root, inputs, output, root / "ghidra", 60,
                 runner=lambda *a, **k: self.fail("verified cache must skip analysis")), 0)
             summary = json.loads((output / "shard-summary.json").read_text())
             self.assertTrue(summary["results"][0]["cached"])
+            self.assertFalse(stale.exists())
 
             (output / "one/evidence.json").write_text('{"tampered":true}')
             self.assertEqual(target.run_shard([row], root, inputs, output, root / "ghidra",
