@@ -199,7 +199,6 @@ jobs:
             --manifest "work/agent_manifest_${VERSION_TAG}.json" \
             --baseline-report "work/sweep_gate_${VERSION_TAG}.json" \
             --decompilation-catalog "work/decompilation-catalog/functions.jsonl" \
-            --decompilation-catalog "work/decompilation-catalog/functions.jsonl" \
             --out "work/agent_run_${VERSION_TAG}" \
             --toolchain "$AGS_TOOLCHAIN" --dosbox "$AGS_DOSBOX" \
             --budget 3600 --max-attempts 2
