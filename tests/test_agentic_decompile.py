@@ -94,6 +94,7 @@ class RizinEvidenceTests(unittest.TestCase):
                 {"status": "ok", "returncode": 0,
                  "stdout": json.dumps([{"offset": 16, "name": "entry"}]), "stderr": ""},
                 {"status": "ok", "returncode": 0, "stdout": "", "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": "", "stderr": ""},
             ]
             with patch.object(target.shutil, "which", side_effect=lambda name: f"/fake/{name}"):
                 with patch.object(target, "run", side_effect=outputs):
@@ -101,6 +102,62 @@ class RizinEvidenceTests(unittest.TestCase):
             self.assertEqual(result["status"], "partial")
             self.assertEqual(result["function_disassembly_failed_or_empty"], 1)
 
+
+
+    def test_function_disassembly_is_batched_and_each_record_is_preserved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            functions = [{"offset": 16, "name": "entry"}, {"offset": 32, "name": "helper"}]
+            records = [
+                {"ops": [{"offset": 16, "bytes": "90", "opcode": "nop"}]},
+                {"ops": [{"offset": 32, "bytes": "c3", "opcode": "ret"}]},
+            ]
+            outputs = [
+                {"status": "ok", "returncode": 0, "stdout": '{"bin":"i386"}', "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": '[{"name":".text"}]', "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": "[]", "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": "[]", "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": "[]", "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": json.dumps(functions), "stderr": ""},
+                {"status": "ok", "returncode": 0,
+                 "stdout": json.dumps(records[0]) + "\n" + json.dumps(records[1]), "stderr": ""},
+            ]
+            with patch.object(target.shutil, "which", side_effect=lambda name: f"/fake/{name}"):
+                with patch.object(target, "run", side_effect=outputs) as run_mock:
+                    result = target.rizin(root / "input.coff", root / "out", 10)
+            self.assertEqual(result["status"], "ok")
+            self.assertEqual(result["function_disassemblies"], 2)
+            self.assertEqual(result["batch_invocations"], 1)
+            self.assertEqual(result["individual_fallback_invocations"], 0)
+            batch_argv = run_mock.call_args_list[-1].args[0]
+            self.assertEqual(batch_argv.count("-c"), 5)
+            files = sorted((root / "out/rizin/function_disassembly").glob("*.json"))
+            self.assertEqual(len(files), 2)
+            self.assertEqual(json.loads(files[0].read_text())["parsed"]["ops"][0]["offset"], 16)
+            self.assertEqual(json.loads(files[1].read_text())["parsed"]["ops"][0]["offset"], 32)
+
+    def test_malformed_batch_falls_back_to_individual_function_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outputs = [
+                {"status": "ok", "returncode": 0, "stdout": '{"bin":"i386"}', "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": '[{"name":".text"}]', "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": "[]", "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": "[]", "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": "[]", "stderr": ""},
+                {"status": "ok", "returncode": 0,
+                 "stdout": json.dumps([{"offset": 16, "name": "entry"}]), "stderr": ""},
+                {"status": "ok", "returncode": 0, "stdout": "not-json", "stderr": ""},
+                {"status": "ok", "returncode": 0,
+                 "stdout": '{"ops":[{"offset":16}]}', "stderr": ""},
+            ]
+            with patch.object(target.shutil, "which", side_effect=lambda name: f"/fake/{name}"):
+                with patch.object(target, "run", side_effect=outputs) as run_mock:
+                    result = target.rizin(root / "input.coff", root / "out", 10)
+            self.assertEqual(result["status"], "ok")
+            self.assertEqual(result["batch_invocations"], 1)
+            self.assertEqual(result["individual_fallback_invocations"], 1)
+            self.assertIn("pdfj @ 0x10", run_mock.call_args_list[-1].args[0])
 
 class GhidraInputStagingTests(unittest.TestCase):
     def test_apostrophe_filename_is_staged_with_deterministic_safe_alias(self):
