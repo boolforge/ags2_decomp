@@ -23,7 +23,7 @@ def sha256_file(path: Path) -> str:
 
 
 def _sections(data: bytes) -> list[dict] | None:
-    if len(data) < 20 or data[:2] != b"\\x4c\\x01":
+    if len(data) < 20 or data[:2] != b"\x4c\x01":
         return None
     count = struct.unpack_from("<H", data, 2)[0]
     optional_size = struct.unpack_from("<H", data, 16)[0]
