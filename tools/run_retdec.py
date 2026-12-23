@@ -53,7 +53,7 @@ def run_retdec(binary: Path, output_dir: Path, executable: str,
     output_text = output.read_text(encoding="utf-8", errors="replace") if output.is_file() else ""
     valid_output = (
         len(output_text.strip()) >= 16
-        and re.search(r"\\b(?:void|int|char|unsigned|long|float|double|struct|typedef|static|extern)\\b",
+        and re.search(r"\b(?:void|int|char|unsigned|long|float|double|struct|typedef|static|extern)\b",
                       output_text) is not None
     )
     status = "complete" if process.returncode == 0 and not timed_out and valid_output else (
