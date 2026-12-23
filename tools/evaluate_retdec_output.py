@@ -35,12 +35,12 @@ def c_function_addresses(source: str) -> set[int]:
 
 
 def ghidra_evidence(repo_root: Path, index_path: Path, version: str,
-                    source_path: str) -> tuple[str | None, set[int], int]:
+                    source_path: str) -> tuple[str | None, str | None, set[int], int]:
     index = json.loads(index_path.read_text(encoding="utf-8"))
     row = next((item for item in index.get("results", [])
                 if item.get("version") == version and item.get("source_path") == source_path), None)
     if row is None:
-        return None, set(), 0
+        return None, None, set(), 0
     result_dir = repo_root / row["path"]
     manifest = json.loads((result_dir / "manifest.json").read_text(encoding="utf-8"))
     function_file = result_dir / "ghidra" / "functions.jsonl"
