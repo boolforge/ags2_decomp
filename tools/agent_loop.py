@@ -17,11 +17,13 @@ import time
 from pathlib import Path
 
 try:
+    from .decompilation_evidence import load_function_evidence
     from . import parasite_ci as providers
     from . import openai_provider
     from .validate_agent_candidates import guard, locate_source, validate_one
     from .provider_scheduler import AttemptLedger, order_providers
 except ImportError:  # direct script execution from tools/
+    from decompilation_evidence import load_function_evidence
     import parasite_ci as providers
     import openai_provider
     from validate_agent_candidates import guard, locate_source, validate_one
@@ -118,6 +120,8 @@ def main(argv=None):
     p.add_argument("--coff", type=Path, required=True)
     p.add_argument("--manifest", type=Path, required=True)
     p.add_argument("--baseline-report", type=Path, required=True)
+    p.add_argument("--decompilation-catalog", type=Path, default=None,
+                   help="JSONL Ghidra catalogue; consumed only on exact image hash and entry address")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--toolchain", type=Path, required=True)
     p.add_argument("--dosbox", type=Path, required=True)
@@ -176,12 +180,27 @@ def main(argv=None):
             str(a.coff), name, int(start, 16), int(end, 16), data, sec,
             version=a.version
         )
+        ghidra_evidence = load_function_evidence(
+            a.decompilation_catalog, version=a.version,
+            source_sha256=original_coff_sha256, entry=start
+        )
+        ghidra_context = ""
+        if ghidra_evidence:
+            body = ghidra_evidence["pseudocode"]
+            if len(body) <= 16000:
+                ghidra_context = (
+                    "\n<untrusted_ghidra_pseudocode>\n"
+                    "engine: Ghidra\nstatus: " + str(ghidra_evidence["status"]) +
+                    "\nentry: " + str(ghidra_evidence["entry"]) + "\n" +
+                    body + "\n</untrusted_ghidra_pseudocode>\n"
+                )
         source_context = (
             "source_file: " + source_file + "\n" +
             "source_sha256: " + source_hash + "\n" +
             "original_coff_sha256: " + original_coff_sha256 + "\n" +
             "anchored_symbols_sha256: " + anchored_symbols_sha256 + "\n" +
-            "existing_signature (body intentionally omitted):\n" + signature
+            "existing_signature (body intentionally omitted):\n" + signature +
+            ghidra_context
         )
         feedback, attempts = [], []
         accepted = False
