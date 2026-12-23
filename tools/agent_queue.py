@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 
 
-def build_queue(report: dict, limit: int = 0, min_instructions: int = 1):
+def build_queue(report: dict, limit: int = 0, min_instructions: int = 1, offset: int = 0):
     if not isinstance(report, dict) or not isinstance(report.get("results"), list):
         raise ValueError("sweep report must contain a results array")
     queue = []
@@ -49,6 +49,11 @@ def build_queue(report: dict, limit: int = 0, min_instructions: int = 1):
                       "target_insns": insns, "verified_prefix": prefix})
     queue.sort(key=lambda x: (x["target_insns"], -x["verified_prefix"],
                               x["name"], x["start"], x["end"]))
+    if queue and offset:
+        # Rotate the deterministic ordering so repeated scheduled runs do not
+        # spend every budget on the same first symbols. Offset is stable per run.
+        offset = offset % len(queue)
+        queue = queue[offset:] + queue[:offset]
     if limit > 0:
         queue = queue[:limit]
     return queue
@@ -60,11 +65,13 @@ def main(argv=None):
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--limit", type=int, default=8)
     p.add_argument("--min-instructions", type=int, default=1)
+    p.add_argument("--offset", type=int, default=0,
+                   help="deterministic rotation through the full mismatch queue")
     a = p.parse_args(argv)
-    if a.limit < 1 or a.limit > 8 or a.min_instructions < 1:
+    if a.limit < 1 or a.limit > 8 or a.min_instructions < 1 or a.offset < 0:
         p.error("limit must be 1..8 and min-instructions must be >= 1")
     report = json.loads(a.report.read_text(encoding="utf-8"))
-    rows = build_queue(report, a.limit, a.min_instructions)
+    rows = build_queue(report, a.limit, a.min_instructions, a.offset)
     # parasite_ci.py accepts [name, hex_start, hex_end] rows.
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(
