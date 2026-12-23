@@ -71,6 +71,7 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
         "functions_without_pseudocode": 0, "duplicate_function_keys": 0,
         "engines": {}, "rejected": [],
         "address_maps_verified": 0, "address_maps_rejected": 0,
+        "functions_address_mapped": 0, "functions_address_unmapped": 0,
         "address_mappings": [],
     }
     seen = set()
@@ -137,6 +138,10 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
                      if isinstance(row.get("entry"), str)]
                 )
                 summary["address_maps_verified" if address_map.get("verified") else "address_maps_rejected"] += 1
+                verified_entries = {
+                    int(value, 16) for value in address_map.pop("verified_entries", [])
+                }
+                address_map.pop("unmapped_entries", None)
                 summary["address_mappings"].append({
                     "version": version, "source_sha256": source_sha,
                     "input_sha256": input_sha, **address_map,
@@ -160,11 +165,13 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
                             continue
                         seen.add(key)
                         complete = function.get("decompile_completed") is True
+                        address_verified = int(entry, 16) in verified_entries
+                        summary["functions_address_mapped" if address_verified else "functions_address_unmapped"] += 1
                         record = {
                             "schema": 1, "version": version,
                             "input_sha256": input_sha,
                             "source_sha256": source_sha,
-                            "address_mapping_verified": address_map.get("verified") is True,
+                            "address_mapping_verified": address_verified,
                             "address_mapping_method": address_map.get("method", ""),
                             "analysis_identity": identity,
                             "source_path": source_path,
@@ -211,7 +218,8 @@ def main(argv=None):
         "binary_results_seen", "binary_results_validated", "binary_results_rejected",
         "functions_seen", "functions_with_pseudocode", "functions_complete",
         "functions_partial", "functions_without_pseudocode", "address_maps_verified",
-        "address_maps_rejected", "queue_bytes",
+        "address_maps_rejected", "functions_address_mapped",
+        "functions_address_unmapped", "queue_bytes",
     )}, sort_keys=True))
     return 0 if result["binary_results_rejected"] == 0 else 1
 
