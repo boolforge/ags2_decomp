@@ -293,7 +293,10 @@ def main():
  # angr remains an independent best-effort lane: retain timeout/partial evidence,
  # but do not discard complete Ghidra/Rizin exports when its bounded run expires.
  if "angr" in required:
-  manifest["engines"]["angr"]=angr(binary,out,a.timeout)
+  if os.environ.get("AGS2_RUN_ANGR", "").strip().lower() in {"1", "true", "yes"}:
+   manifest["engines"]["angr"]=angr(binary,out,a.timeout)
+  else:
+   manifest["engines"]["angr"]={"status":"deferred","reason":"optional engine excluded from the core critical path"}
  else:
   manifest["engines"]["angr"]={"status":"not_applicable","reason":"legacy 16-bit format"}
  manifest["optional_engines"]=["angr"] if "angr" in required else []
