@@ -101,9 +101,80 @@ jobs:
           retention-days: 30
           compression-level: 9
 
+  warm-toolchains:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Restore Temurin JDK 25 from runner tool cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk
+          key: temurin-jdk-25-${{ runner.os }}-${{ runner.arch }}-v1
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Restore or seed the complete pinned decompiler toolchain
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ${{ runner.temp }}/tool-cache
+            ${{ runner.temp }}/rizin
+            ${{ runner.temp }}/ghidra
+            ${{ runner.temp }}/angr-venv
+            ~/.cache/pip
+            ${{ runner.temp }}/angr-venv
+          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-py312-v1
+      - name: Set up Python 3.12 for angr
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Seed verified Rizin distribution
+        env:
+          RIZIN_URL: https://github.com/rizinorg/rizin/releases/download/v0.9.1/rizin-v0.9.1-static-x86_64.tar.xz
+          RIZIN_SHA256: 9102249a9f0b6319c5334a2e5cf8d9cc3f2035e1d3def027c41f6a90f647e8cf
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tool-cache" "$RUNNER_TEMP/rizin"
+          archive="$RUNNER_TEMP/tool-cache/rizin-0.9.1.tar.xz"
+          if [[ ! -s "$archive" ]]; then curl --fail --location --retry 5 --retry-all-errors "$RIZIN_URL" -o "$archive"; fi
+          echo "$RIZIN_SHA256  $archive" | sha256sum --check
+          if [[ -z "$(find "$RUNNER_TEMP/rizin" -type f -name rizin -executable -print -quit)" ]]; then
+            rm -rf "$RUNNER_TEMP/rizin"; mkdir -p "$RUNNER_TEMP/rizin"
+            tar -xJf "$archive" -C "$RUNNER_TEMP/rizin"
+          fi
+          test -n "$(find "$RUNNER_TEMP/rizin" -type f -name rizin -executable -print -quit)"
+      - name: Seed verified Ghidra 12.2 distribution
+        env:
+          GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
+          GHIDRA_SHA256: 2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tool-cache" "$RUNNER_TEMP/ghidra"
+          archive="$RUNNER_TEMP/tool-cache/ghidra-12.2.zip"
+          if [[ ! -s "$archive" ]]; then curl --fail --location --retry 5 --retry-all-errors "$GHIDRA_URL" -o "$archive"; fi
+          echo "$GHIDRA_SHA256  $archive" | sha256sum --check
+          if [[ -z "$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d -print -quit)" ]]; then
+            rm -rf "$RUNNER_TEMP/ghidra"; mkdir -p "$RUNNER_TEMP/ghidra"
+            unzip -q "$archive" -d "$RUNNER_TEMP/ghidra"
+          fi
+          test -x "$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d -name 'ghidra*' -print -quit)/support/analyzeHeadless"
+      - name: Seed angr 9.2.147 environment
+        run: |
+          set -euo pipefail
+          if [[ ! -x "$RUNNER_TEMP/angr-venv/bin/python" ]] || ! "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; assert angr.__version__ == "9.2.147"' >/dev/null 2>&1; then
+            rm -rf "$RUNNER_TEMP/angr-venv"
+            python -m venv "$RUNNER_TEMP/angr-venv"
+            "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147"
+          fi
+          "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; print("angr", angr.__version__)'
+
   analyze:
     if: needs.prepare.outputs.shards != '[]'
-    needs: prepare
+    needs: [prepare, warm-toolchains]
     strategy:
       fail-fast: false
       max-parallel: 8
@@ -175,8 +246,11 @@ jobs:
       - name: Install independent angr analysis engine
         run: |
           set -euo pipefail
-          python -m venv "$RUNNER_TEMP/angr-venv"
-          "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147"
+          if [[ ! -x "$RUNNER_TEMP/angr-venv/bin/python" ]] || ! "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; assert angr.__version__ == "9.2.147"' >/dev/null 2>&1; then
+            echo "::error::Warm toolchain cache did not provide the pinned angr environment"
+            exit 1
+          fi
+          "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; print("angr cache hit", angr.__version__)'
           echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
       - name: Install pinned Ghidra 12.2
         env:
