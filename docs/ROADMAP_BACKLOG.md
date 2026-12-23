@@ -324,3 +324,35 @@ Inspection of all nine failed Ghidra manifests in the eight shard artifacts show
 ### Ghidra single-function export gap
 
 The one PE export-validation failure (2.22.171 ACWIN.EXE, SHA-256 `a640fb8775f12807dd57d17859d105e3c7f4e7b5763c5ce2bdd9cdb2230feed0`) is precisely `FUN_00479922`, entry/body minimum `00479922`, body maximum `0048171a`, with `decompile_completed=false` and empty pseudocode. The exporter currently calls `decompileFunction(f, 90, monitor)` but writes no per-function elapsed time, timeout flag, or `DecompileResults.getErrorMessage()` when code is empty. Therefore the exact cause (timeout vs decompiler error) is not yet established. Add those per-function diagnostics to AGSExport and preserve the strict pseudocode completeness check; do not infer a timeout from the 90-second argument alone.
+
+
+## Verified CI reconciliation — 2026-12-23
+
+This section supersedes any assumption that PR #42 or #51 was merged.
+
+### PR #42 — consolidated recovery
+- Exact requested head: `836989537301b2e3028dc1c5ce2966459afb7259`.
+- Run `51221724935` completed with failure. Syntax, workflow lint, focused tests, report consistency, rescue-bundle job and seven DOSBox gates passed; all 16 decompiler analysis shards failed. Each shard reported 3 inputs, 0 passed. The internal decompiler-required gate failed.
+- PR #42 was closed by the repository owner at 2026-12-23T02:28:31Z with `merged=false`. Its recorded merge_commit_sha is not evidence of a merge.
+
+### PR #51 — toolchain cache attempt
+- Requested run `51221965972` used head `42168019b81d02dddae77c16d5fb734ab2d77866` and failed.
+- Shard artifact inspection shows angr import failure: `AttributeError: module 'bitstring' has no attribute 'ConstBitStream'`.
+- Shard logs show cache miss for the old `...-v1` key, then the old install command `pip install angr==9.2.147`; pip resolved bitstring 5.0.0 and pycparser 3.12. This is the concrete cause of the repeated import failure.
+- Although the later PR diff proposed a warm-toolchains job and explicit `bitstring==4.2.3` / `pycparser==2.22` pins, the exact workflow used by run 51221965972 did not contain the warm-up job. It therefore cannot validate that proposed implementation.
+- PR #51 was closed by the repository owner at 2026-12-23T02:28:33Z, unmerged. Its later head ref deletion was performed by github-actions[bot]. Do not treat the deleted head as integrated.
+
+### Current main and historical recovery
+- Current main at time of this record: `d02745d4e729eb3f4ceb2c5827234f3c3b40d3fe`.
+- Repo CI run `51255035387` on parent commit `026e97d67fac09639d4985362c44dae4f74964be` passed syntax, lint, focused tests, measured-report consistency and required aggregator. The decompiler matrix and DOSBox gate were skipped for that push; this is not a full engine acceptance run.
+- Historical recovery run `51255035287` passed and promoted cached analyses. It recovered 8 angr checkpoint sets: 7 partial CFG/function checkpoints (function-record counts: 2259, 1037, 345, 929, 1291, 1440, 295) and 1 deferred entry with no checkpoint. These are partial evidence, not complete decompilations.
+- Recovered outputs include multiple versions from 2.06 through 2.40; Ghidra was mostly `ok` but some entries are `partial`; Rizin outputs are marked `partial`. Preserve these statuses and hashes.
+
+### Next executable work
+1. Reconstruct the intended consolidation from the lossless rescue bundle and current main ancestry; do not reopen or merge the closed PRs blindly.
+2. Reintroduce cache changes in a small PR based on current main. Require a dedicated warm-up job to validate the exact interpreter and package set before matrix fan-out.
+3. Pin angr 9.2.147, bitstring 4.2.3 and pycparser 2.22, then assert imports and versions in the exact Python executable used by the analysis runner. Persist interpreter path, package versions, cache hit/miss and tool archive hashes in each shard manifest.
+4. Run representative PE and COFF fixtures through Ghidra, Rizin and angr before a full corpus run. Retain all strict completeness and immutable-input checks.
+5. Keep optional engines separate from core gates, but never report an engine as successful when its import or output validation fails.
+
+No branches were manually deleted, no PR was merged, and no acceptance gate was weakened in this reconciliation.
