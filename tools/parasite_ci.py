@@ -242,7 +242,7 @@ def call_openai(base, model, key, prompt):
         url = base_clean + '/chat/completions'
     payload = {'model': model,
                'messages': [{'role': 'user', 'content': prompt}],
-               'temperature': 0.1, 'max_tokens': 2048}
+               'temperature': 0.1, 'max_tokens': 4096}
     # TRAPS 57: cerebras/nvidia burn the whole budget on reasoning unless disabled.
     if 'cerebras.ai' in base_clean or 'integrate.api.nvidia.com' in base_clean:
         payload['reasoning_effort'] = 'none'
