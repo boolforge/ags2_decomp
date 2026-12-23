@@ -80,7 +80,7 @@ def file_sha256(path, chunk_size=1 << 20):
 _CACHE_RECEIPT = "cache-receipt.json"
 
 
-def analysis_cache_identity(repo_root, row):
+def analysis_cache_identity(repo_root, row, timeout):
     """Identity of every input that can change the deterministic engine output."""
     names = (
         "tools/agentic_decompile.py",
@@ -204,7 +204,7 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                           and isinstance(row.get("size"), int)
                           and not isinstance(row.get("size"), bool))
         if cache_eligible:
-            identity = analysis_cache_identity(repo_root, row)
+            identity = analysis_cache_identity(repo_root, row, timeout)
             if _verify_cached_output(out, row, identity):
                 results.append({
                     "key": key, "status": "ok", "cached": True,
