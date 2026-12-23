@@ -9,9 +9,10 @@ headers, templates, overloads, STL abstractions or source semantics.
 
 ## RetDec experiment now wired into CI
 
-The optional RetDec v5.0 experiment runs against the AGS 2.06 COFF baseline.
-It can be requested with the `run_retdec` workflow-dispatch input and is also
-scheduled on the first daily decompiler pass. The 5–6 GB installation is
+The isolated `.github/workflows/retdec-experiment.yml` runs against the AGS
+2.06 COFF baseline. It is independently scheduled weekly and can be started
+manually; changes to its runner, tests or workflow also trigger a validation run.
+It does not hold up the 15-pass-per-day Ghidra/Rizin/angr decompiler workflow. The 5–6 GB installation is
 checksum-verified and cached separately from per-binary output. Output is
 cached by the exact `ags206/orig/ac.coff` content hash and retained as a
 90-day artifact with input/output SHA-256, command, exit code, timing and log.
