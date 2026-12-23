@@ -302,7 +302,7 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                          and all(value in {"ok", "not_applicable", "partial", "timeout",
                                            "failed", "unavailable", "deferred"}
                                  for name, value in engine_status.items()
-                                 if name in optional or name not in required))
+                                 if name in optional or (name not in required and value is not None)))
                 optional_complete = all(engine_status.get(name) == "ok" for name in optional)
                 cache_complete = valid and optional_complete
                 attempt_reports.append({
