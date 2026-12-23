@@ -7,6 +7,11 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 
+try:
+    from .coff_address_map import verify_address_map
+except ImportError:
+    from coff_address_map import verify_address_map
+
 
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
@@ -42,26 +47,35 @@ def safe_repo_dir(root: Path, value: str) -> Path:
     return resolved
 
 
-def build_catalog(repo_root: Path, index_path: Path, output: Path) -> dict:
+def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filter: str | None = None) -> dict:
     root = repo_root.resolve()
     index_file = index_path if index_path.is_absolute() else root / index_path
     index = json.loads(index_file.read_text(encoding="utf-8"))
     if not isinstance(index, dict) or not isinstance(index.get("results"), list):
         raise ValueError("decompilation index must contain a results array")
+    items = index["results"]
+    if version_filter:
+        digits = lambda value: "".join(char for char in str(value) if char.isdigit())
+        wanted = digits(version_filter)
+        items = [item for item in items
+                 if isinstance(item, dict) and digits(item.get("version", "")) == wanted]
 
     output.mkdir(parents=True, exist_ok=True)
     records_path = output / "functions.jsonl"
     summary = {
-        "schema": 1, "binary_results_seen": len(index["results"]),
+        "schema": 1, "binary_results_seen": len(items),
+        "binary_results_total": len(index["results"]),
         "binary_results_validated": 0, "binary_results_rejected": 0,
         "functions_seen": 0, "functions_with_pseudocode": 0,
         "functions_complete": 0, "functions_partial": 0,
         "functions_without_pseudocode": 0, "duplicate_function_keys": 0,
         "engines": {}, "rejected": [],
+        "address_maps_verified": 0, "address_maps_rejected": 0,
+        "address_mappings": [],
     }
     seen = set()
     with records_path.open("w", encoding="utf-8", newline="\n") as sink:
-        for item in index["results"]:
+        for item in items:
             if not isinstance(item, dict):
                 summary["binary_results_rejected"] += 1
                 summary["rejected"].append({"reason": "malformed index row"})
@@ -101,6 +115,7 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path) -> dict:
                     key = engine + ":" + str(status)
                     summary["engines"][key] = summary["engines"].get(key, 0) + 1
 
+                function_rows = []
                 with functions_path.open(encoding="utf-8") as source:
                     for line_number, line in enumerate(source, 1):
                         if not line.strip():
@@ -110,56 +125,70 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path) -> dict:
                             function = json.loads(line)
                             if not isinstance(function, dict):
                                 raise ValueError("function record is not an object")
-                            name, entry = function.get("name"), function.get("entry")
-                            pseudocode = function.get("pseudocode")
-                            if not isinstance(name, str) or not name:
-                                raise ValueError("function name missing")
-                            if not isinstance(entry, str) or not entry:
-                                raise ValueError("function entry missing")
-                            if not isinstance(pseudocode, str):
-                                pseudocode = ""
-                            if not pseudocode.strip():
-                                summary["functions_without_pseudocode"] += 1
-                                continue
-                            key = (input_sha, entry.lower())
-                            if key in seen:
-                                summary["duplicate_function_keys"] += 1
-                                continue
-                            seen.add(key)
-                            complete = function.get("decompile_completed") is True
-                            record = {
-                                "schema": 1, "version": version,
-                                "input_sha256": input_sha,
-                                "source_sha256": source_sha,
-                                "analysis_identity": identity,
-                                "source_path": source_path,
-                                "function": name, "entry": entry,
-                                "body_min": function.get("body_min"),
-                                "body_max": function.get("body_max"),
-                                "signature": function.get("signature", ""),
-                                "pseudocode": pseudocode,
-                                "decompilation_status": "complete" if complete else "partial",
-                                "decompile_error": function.get("decompile_error", ""),
-                                "evidence": {
-                                    "functions": str(functions_path.relative_to(root)),
-                                    "pseudocode": str((result_dir / "ghidra" / "pseudocode.c").relative_to(root)),
-                                    "manifest": str(manifest_path.relative_to(root)),
-                                },
-                            }
-                            sink.write(json.dumps(record, sort_keys=True) + "\n")
-                            summary["functions_with_pseudocode"] += 1
-                            summary["functions_complete" if complete else "functions_partial"] += 1
+                            function_rows.append((line_number, function))
                         except (ValueError, TypeError, json.JSONDecodeError) as exc:
                             summary["rejected"].append({
                                 "path": str(functions_path.relative_to(root)),
                                 "line": line_number, "reason": str(exc),
                             })
-            except (KeyError, OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
-                summary["binary_results_rejected"] += 1
-                summary["rejected"].append({
-                    "version": item.get("version"), "path": item.get("path"),
-                    "reason": str(exc),
+                address_map = verify_address_map(
+                    source_binary, input_sha,
+                    [row.get("entry") for _, row in function_rows
+                     if isinstance(row.get("entry"), str)]
+                )
+                summary["address_maps_verified" if address_map.get("verified") else "address_maps_rejected"] += 1
+                summary["address_mappings"].append({
+                    "version": version, "source_sha256": source_sha,
+                    "input_sha256": input_sha, **address_map,
                 })
+                for line_number, function in function_rows:
+                    try:
+                        name, entry = function.get("name"), function.get("entry")
+                        pseudocode = function.get("pseudocode")
+                        if not isinstance(name, str) or not name:
+                            raise ValueError("function name missing")
+                        if not isinstance(entry, str) or not entry:
+                            raise ValueError("function entry missing")
+                        if not isinstance(pseudocode, str):
+                            pseudocode = ""
+                        if not pseudocode.strip():
+                            summary["functions_without_pseudocode"] += 1
+                            continue
+                        key = (input_sha, entry.lower())
+                        if key in seen:
+                            summary["duplicate_function_keys"] += 1
+                            continue
+                        seen.add(key)
+                        complete = function.get("decompile_completed") is True
+                        record = {
+                            "schema": 1, "version": version,
+                            "input_sha256": input_sha,
+                            "source_sha256": source_sha,
+                            "address_mapping_verified": address_map.get("verified") is True,
+                            "address_mapping_method": address_map.get("method", ""),
+                            "analysis_identity": identity,
+                            "source_path": source_path,
+                            "function": name, "entry": entry,
+                            "body_min": function.get("body_min"),
+                            "body_max": function.get("body_max"),
+                            "signature": function.get("signature", ""),
+                            "pseudocode": pseudocode,
+                            "decompilation_status": "complete" if complete else "partial",
+                            "decompile_error": function.get("decompile_error", ""),
+                            "evidence": {
+                                "functions": str(functions_path.relative_to(root)),
+                                "pseudocode": str((result_dir / "ghidra" / "pseudocode.c").relative_to(root)),
+                                "manifest": str(manifest_path.relative_to(root)),
+                            },
+                        }
+                        sink.write(json.dumps(record, sort_keys=True) + "\n")
+                        summary["functions_with_pseudocode"] += 1
+                        summary["functions_complete" if complete else "functions_partial"] += 1
+                    except (ValueError, TypeError, json.JSONDecodeError) as exc:
+                        summary["rejected"].append({
+                            "path": str(functions_path.relative_to(root)),
+                            "line": line_number, "reason": str(exc),
+                        })
 
     summary["queue_path"] = "functions.jsonl"
     summary["queue_sha256"] = sha256_file(records_path)
@@ -175,12 +204,14 @@ def main(argv=None):
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
     parser.add_argument("--index", type=Path, default=Path("decompilations/index.json"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--version", default="", help="restrict catalogue and address-map verification to one AGS version")
     args = parser.parse_args(argv)
-    result = build_catalog(args.repo_root, args.index, args.output)
+    result = build_catalog(args.repo_root, args.index, args.output, args.version or None)
     print(json.dumps({key: result[key] for key in (
         "binary_results_seen", "binary_results_validated", "binary_results_rejected",
         "functions_seen", "functions_with_pseudocode", "functions_complete",
-        "functions_partial", "functions_without_pseudocode", "queue_bytes",
+        "functions_partial", "functions_without_pseudocode", "address_maps_verified",
+        "address_maps_rejected", "queue_bytes",
     )}, sort_keys=True))
     return 0 if result["binary_results_rejected"] == 0 else 1
 
