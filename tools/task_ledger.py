@@ -292,6 +292,34 @@ class TaskLedger:
                        (sha, len(data), relative.as_posix(), time.time()))
         return {"sha256": sha, "size": len(data), "path": str(target)}
 
+
+    def get_evidence(self, sha256: str) -> bytes | None:
+        """Load a content-addressed evidence object, verifying its index and bytes.
+
+        Missing objects return None. Malformed identifiers, inconsistent index
+        metadata, and corrupted objects fail closed rather than returning data.
+        """
+        if (not isinstance(sha256, str) or len(sha256) != 64
+                or any(char not in "0123456789abcdef" for char in sha256)):
+            raise ValueError("sha256 must be 64 lowercase hexadecimal characters")
+        expected_relative = (Path(sha256[:2]) / sha256[2:]).as_posix()
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT size,relative_path FROM evidence WHERE sha256=?", (sha256,)
+            ).fetchone()
+        if row is None:
+            return None
+        if row["relative_path"] != expected_relative or row["size"] < 0:
+            raise RuntimeError("evidence index metadata is inconsistent")
+        target = self.evidence_dir / expected_relative
+        try:
+            data = target.read_bytes()
+        except FileNotFoundError as exc:
+            raise RuntimeError("indexed evidence object is missing") from exc
+        if len(data) != row["size"] or digest(data) != sha256:
+            raise RuntimeError("evidence object failed size or SHA-256 verification")
+        return data
+
     def get(self, task_id: str) -> dict | None:
         with self._connect() as db:
             return self._row(db.execute("SELECT * FROM tasks WHERE task_id=?", (task_id,)).fetchone())
