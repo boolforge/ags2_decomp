@@ -723,8 +723,8 @@ jobs:
         if: steps.retdec-output-cache.outputs.cache-hit != 'true' && success()
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: work/retdec/ags${{ inputs.version || github.event.inputs.version || '2.06' }}
-          key: retdec-output-v5.0-${{ inputs.version || github.event.inputs.version || '2.06' }}-${{ hashFiles(format('ags{0}/orig/ac.coff', replace(inputs.version || github.event.inputs.version || '2.06', '.', ''))) }}
+          path: work/retdec/ags206
+          key: retdec-output-v5.0-ags206-${{ hashFiles('ags206/orig/ac.coff') }}
       - name: Preserve RetDec pseudocode, logs and exact input/output hashes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
