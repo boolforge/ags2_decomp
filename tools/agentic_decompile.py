@@ -326,7 +326,7 @@ def main():
    ghidra_binary,ghidra_input_info=stage_ghidra_input(binary,Path(staging_dir))
    cmd=[str(a.ghidra/"support"/"analyzeHeadless"),str(project_dir),f"ags_{a.version.replace('.','_')}",
     "-import",str(ghidra_binary),"-scriptPath",str(Path("tools/ghidra_scripts").resolve()),
-    "-postScript","AGSExport.java",str(gd),os.environ.get("AGS2_ANALYSIS_IDENTITY",""),
+    "-postScript","AGSExport.java",str(gd),os.environ.get("AGS2_ANALYSIS_IDENTITY",manifest["input_sha256"]),
     "-analysisTimeoutPerFile",str(a.timeout),
     "-max-cpu","2","-overwrite","-deleteProject"]
    g=run(cmd,a.timeout+300)
