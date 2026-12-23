@@ -127,7 +127,7 @@ jobs:
             ${{ runner.temp }}/angr-venv
             ~/.cache/pip
             ${{ runner.temp }}/angr-venv
-          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-py312-v2
+          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-py312-v3
       - name: Set up Python 3.12 for angr
         uses: actions/setup-python@v6
         with:
@@ -165,10 +165,10 @@ jobs:
       - name: Seed angr 9.2.147 environment
         run: |
           set -euo pipefail
-          if [[ ! -x "$RUNNER_TEMP/angr-venv/bin/python" ]] || ! "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; assert angr.__version__ == "9.2.147"' >/dev/null 2>&1; then
+          if [[ ! -x "$RUNNER_TEMP/angr-venv/bin/python" ]] || ! "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; from bitstring import ConstBitStream; assert angr.__version__ == "9.2.147"' >/dev/null 2>&1; then
             rm -rf "$RUNNER_TEMP/angr-venv"
             python -m venv "$RUNNER_TEMP/angr-venv"
-            "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147"
+            "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147" "bitstring==4.2.3"
           fi
           "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; print("angr", angr.__version__)'
 
@@ -208,7 +208,7 @@ jobs:
             ${{ runner.temp }}/rizin
             ${{ runner.temp }}/ghidra
             ~/.cache/pip
-          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-py312-v2
+          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-py312-v3
 
       - name: Install Rizin pinned static release
         env:
@@ -246,7 +246,7 @@ jobs:
       - name: Install independent angr analysis engine
         run: |
           set -euo pipefail
-          if [[ ! -x "$RUNNER_TEMP/angr-venv/bin/python" ]] || ! "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; assert angr.__version__ == "9.2.147"' >/dev/null 2>&1; then
+          if [[ ! -x "$RUNNER_TEMP/angr-venv/bin/python" ]] || ! "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; from bitstring import ConstBitStream; assert angr.__version__ == "9.2.147"' >/dev/null 2>&1; then
             echo "::error::Warm toolchain cache did not provide the pinned angr environment"
             exit 1
           fi
