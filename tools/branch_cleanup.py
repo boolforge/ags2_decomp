@@ -52,6 +52,11 @@ class GitHub:
         except urllib.error.HTTPError as exc:
             if exc.code == 404:
                 return None
+            # The Actions token may lack the administration scope required by
+            # the protection-detail endpoint. The branch object is checked
+            # separately and must explicitly report protected=false.
+            if exc.code == 403 and method == "GET" and path.endswith("/protection"):
+                return None
             raise RuntimeError(f"GitHub API {method} {path} returned HTTP {exc.code}") from None
 
     def list_all_prs(self):
