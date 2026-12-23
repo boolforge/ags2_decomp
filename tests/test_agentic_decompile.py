@@ -1,6 +1,6 @@
 import json, tempfile, unittest
 from pathlib import Path
-from tools.agentic_decompile import validate_ghidra_exports
+from tools.agentic_decompile import validate_ghidra_exports, select_required_engines
 
 class GhidraExportContractTests(unittest.TestCase):
     def setUp(self): self.temp=tempfile.TemporaryDirectory(); self.directory=Path(self.temp.name)
@@ -62,5 +62,19 @@ class GhidraExportContractTests(unittest.TestCase):
         self.write_exports(); (self.directory/"xrefs.jsonl").unlink()
         result=validate_ghidra_exports(self.directory)
         self.assertEqual(result["status"],"failed"); self.assertIn("missing exports",result["reason"])
+
+
+class RequiredEngineSelectionTests(unittest.TestCase):
+    def test_core_lane_excludes_optional_angr(self):
+        self.assertEqual(select_required_engines("pe", False), ("ghidra", "rizin"))
+        self.assertEqual(select_required_engines("coff", False), ("ghidra", "rizin"))
+
+    def test_explicit_angr_lane_requires_all_selected_engines(self):
+        self.assertEqual(select_required_engines("pe", True), ("ghidra", "rizin", "angr"))
+        self.assertEqual(select_required_engines("coff", True), ("ghidra", "rizin", "angr"))
+
+    def test_legacy_dos_lane_remains_ghidra_only(self):
+        self.assertEqual(select_required_engines("dos-mz", False), ("ghidra",))
+        self.assertEqual(select_required_engines("dos-com", True), ("ghidra",))
 
 if __name__=="__main__": unittest.main()
