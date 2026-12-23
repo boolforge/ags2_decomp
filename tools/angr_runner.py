@@ -159,12 +159,24 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, json.JSONDecodeError):
                 snapshot = {}
         snapshot_functions = snapshot.get("functions", [])
-        snapshot_complete = bool(snapshot_functions) and all(
-            isinstance(item, dict) and isinstance(item.get("address"), int)
-            and item["address"] in cached
-            and cached[item["address"]].get("pseudocode", "").strip()
-            and not cached[item["address"]].get("decompiler_errors")
-            for item in snapshot_functions
+        snapshot_addresses = {
+            item.get("address") for item in snapshot_functions
+            if isinstance(item, dict) and isinstance(item.get("address"), int)
+        } if isinstance(snapshot_functions, list) else set()
+        snapshot_edges = snapshot.get("edges", [])
+        valid_edges = isinstance(snapshot_edges, list) and all(
+            isinstance(edge, dict) and isinstance(edge.get("src"), int)
+            and isinstance(edge.get("dst"), int) and isinstance(edge.get("jumpkind"), str)
+            for edge in snapshot_edges
+        )
+        snapshot_complete = (
+            bool(snapshot_functions) and len(snapshot_addresses) == len(snapshot_functions)
+            and snapshot_addresses == set(cached) and valid_edges
+            and all(
+                cached[address].get("pseudocode", "").strip()
+                and not cached[address].get("decompiler_errors")
+                for address in snapshot_addresses
+            )
         )
 
         if snapshot_complete:
