@@ -64,6 +64,8 @@ class Project:
     def cfg(self, **kwargs):
         with open(os.environ["ANGR_CFG_OPTS"], "w", encoding="utf-8") as stream:
             json.dump(kwargs, stream)
+        with open(os.environ["ANGR_CFG_CALLS"], "a", encoding="utf-8") as stream:
+            stream.write("cfg\\n")
         return SimpleNamespace(model="cfg", graph=SimpleNamespace(edges=lambda: []))
     def decompile(self, function, **kwargs):
         with open(os.environ["ANGR_CALLS"], "a", encoding="utf-8") as stream:
@@ -83,6 +85,7 @@ class Project:
         env["ANGR_CALLS"] = str(root / "calls.txt")
         env["ANGR_MAIN_OPTS"] = str(root / "main-opts.json")
         env["ANGR_CFG_OPTS"] = str(root / "cfg-opts.json")
+        env["ANGR_CFG_CALLS"] = str(root / "cfg-calls.txt")
         if sleep:
             env["ANGR_SLEEP"] = "1"
         else:
@@ -118,6 +121,28 @@ class Project:
             self.assertEqual(data["status"], "ok")
             self.assertEqual(data["function_count"], 2)
 
+
+    def test_completed_checkpoint_reuses_cfg_snapshot_without_rebuilding_cfg(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_fake_angr(root)
+            binary = root / "sample.exe"
+            binary.write_bytes(b"MZ" + bytes(126))
+            output, checkpoint = root / "analysis.json", root / "checkpoint"
+
+            first = self.invoke(root, binary, output, checkpoint)
+            self.assertEqual(first.returncode, 0, first.stderr)
+            second = self.invoke(root, binary, output, checkpoint)
+            self.assertEqual(second.returncode, 0, second.stderr)
+
+            cfg_calls = (root / "cfg-calls.txt").read_text(encoding="utf-8").splitlines()
+            function_calls = (root / "calls.txt").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(cfg_calls, ["cfg"])
+            self.assertEqual(function_calls.count("1"), 1)
+            self.assertEqual(function_calls.count("2"), 1)
+            snapshot = json.loads((checkpoint / "cfg_snapshot.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(snapshot["functions"]), 2)
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8"))["status"], "ok")
 
     def test_blob_loader_options_are_passed_and_bound_to_checkpoint(self):
         with tempfile.TemporaryDirectory() as tmp:
