@@ -119,6 +119,20 @@ is never exposed to model/provider calls. The PR then enters the normal
 required CI and exact-head auto-merge path. Without that secret, validated
 patches and reports remain workflow artifacts.
 
+A push that changes `decompilations/**` also starts this reconstruction
+workflow. The decompiler promotion job emits a hash-bound Ghidra function
+catalogue; the per-version gate joins pseudocode only when AGS version, original
+COFF SHA-256 and function entry address match the current mismatch task exactly.
+This is untrusted prompt evidence: it does not change queue eligibility or
+weaken the repeated compiler and instruction-oracle checks. Conflicting
+catalogue records are discarded.
+
+RetDec v5.0 is a separate experimental engine with one representative AGS 2.06
+COFF run on the first daily decompiler pass. Its installation is checksum-pinned
+and cached; result reuse is keyed by the exact input hash. C output, logs and
+input/output hashes are retained as a 90-day artifact. RetDec output is not
+promoted as accepted source and cannot bypass the matching oracle.
+
 The 2.06 legacy accept loop remains hard-coded to its original workspace.
 Weekly release harvesting now downloads originals and extracts validated COFF
 artifacts, but chained symbol transfer, source recovery, and immutable
