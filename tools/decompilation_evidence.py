@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 
@@ -26,7 +27,9 @@ def load_function_evidence(catalog: Path | None, *, version: str,
                 continue
             if not isinstance(row, dict):
                 continue
-            if row.get("version") != version or row.get("source_sha256") != source_sha256:
+            row_version = re.sub(r"\D", "", str(row.get("version", "")))
+            task_version = re.sub(r"\D", "", version)
+            if row_version != task_version or row.get("source_sha256") != source_sha256:
                 continue
             try:
                 address = int(str(row.get("entry", "")), 16)
