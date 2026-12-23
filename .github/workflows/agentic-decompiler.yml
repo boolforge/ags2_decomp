@@ -542,7 +542,7 @@ jobs:
 
   promote-verified-results:
     name: promote verified decompilations to main
-    if: always() && needs.prepare.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    if: always() && needs.prepare.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     needs: [prepare, analyze]
     permissions:
       contents: write
