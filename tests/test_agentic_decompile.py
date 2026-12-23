@@ -449,3 +449,23 @@ class AngrCoffCompatibilityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OptionalAngrSelectionTests(unittest.TestCase):
+    def test_angr_is_omitted_from_core_only_runs(self):
+        self.assertEqual(
+            target.select_required_engines("coff", run_angr=False),
+            ("ghidra", "rizin"),
+        )
+
+    def test_angr_is_included_only_when_explicitly_enabled(self):
+        self.assertEqual(
+            target.select_required_engines("coff", run_angr=True),
+            ("ghidra", "rizin", "angr"),
+        )
+
+    def test_legacy_dos_lane_is_unchanged(self):
+        self.assertEqual(
+            target.select_required_engines("dos-mz", run_angr=False),
+            ("ghidra",),
+        )
