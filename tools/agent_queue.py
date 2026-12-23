@@ -4,6 +4,11 @@
 The model never decides which functions are eligible. Only the instruction
 oracle's current 'mismatch' rows enter this queue; matched, missing, unmeasured,
 and errored symbols are excluded.
+
+Prefer small functions first: bounded local models are much more likely to
+reconstruct a short body correctly. Within the same size, prefer a mismatch
+whose first divergence is later in the instruction stream (a longer verified
+prefix), then use stable symbol/address tie-breakers.
 """
 from __future__ import annotations
 
@@ -30,14 +35,20 @@ def build_queue(report: dict, limit: int = 0, min_instructions: int = 1):
         insns = row.get("target_insns", 0)
         if not isinstance(insns, int) or isinstance(insns, bool) or insns < min_instructions:
             continue
+        first_diff = row.get("first_diff_index")
+        if not isinstance(first_diff, int) or isinstance(first_diff, bool):
+            first_diff = -1
+        # A larger verified prefix is a useful tie-breaker, but never outweighs
+        # the primary preference for a smaller, cheaper function.
+        prefix = min(max(first_diff, 0), insns)
         identity = (name, start, end)
         if identity in seen:
             continue
         seen.add(identity)
         queue.append({"name": name, "start": start, "end": end,
-                      "target_insns": insns,
-                      "first_diff_index": row.get("first_diff_index")})
-    queue.sort(key=lambda x: (-x["target_insns"], x["name"], x["start"], x["end"]))
+                      "target_insns": insns, "verified_prefix": prefix})
+    queue.sort(key=lambda x: (x["target_insns"], -x["verified_prefix"],
+                              x["name"], x["start"], x["end"]))
     if limit > 0:
         queue = queue[:limit]
     return queue
@@ -58,7 +69,7 @@ def main(argv=None):
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(
         [[r["name"], hex(r["start"]), hex(r["end"])] for r in rows],
-        indent=2) + "\n", encoding="utf-8")
+        indent=2) + "\\n", encoding="utf-8")
     print("eligible mismatch tasks: %d" % len(rows))
     return 0
 
