@@ -17,7 +17,7 @@ on:
       - "tools/build_decompilation_catalog.py"
       - "decompilations/**"
   schedule:
-    - cron: "17 0,8,16 * * *"
+    - cron: "17 0,2,3,5,6,8,10,11,13,14,16,18,19,21,23 * * *"
   workflow_dispatch:
     inputs:
       max_tasks:
