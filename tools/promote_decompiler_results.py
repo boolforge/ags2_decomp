@@ -82,15 +82,26 @@ def _normal_address(value):
     return value
 
 def _compress_rizin_disassembly(source,destination,functions_run_path=None):
-    if not source.is_dir() or source.is_symlink(): return {}
-    files=sorted(source.glob("*.json"))
-    if not files: return {}
+    if source.is_symlink(): return {}
+    files=sorted(source.glob("*.json")) if source.is_dir() else []
     run,functions={},[]
     if functions_run_path and functions_run_path.is_file():
         run=json.loads(functions_run_path.read_text(encoding="utf-8"))
         try: functions=json.loads(run.get("stdout") or "null")
         except (TypeError,ValueError): functions=[]
     if not isinstance(functions,list): functions=[]
+    if not files:
+        if not functions_run_path or not functions_run_path.is_file(): return {}
+        status="ok" if run.get("status")=="ok" and run.get("returncode")==0 and not functions else ("partial" if functions else "failed")
+        destination.parent.mkdir(parents=True,exist_ok=True)
+        with destination.open("wb") as raw:
+            with gzip.GzipFile(filename="",mode="wb",fileobj=raw,mtime=0): pass
+        metadata={"schema":1,"format":"jsonl.gz","status":status,"function_count":len(functions),
+            "source_file_count":0,"record_count":0,"invalid_files":[],
+            "uncompressed_size_bytes":0,"compressed_size_bytes":destination.stat().st_size,
+            "sha256":hashlib.sha256(destination.read_bytes()).hexdigest()}
+        destination.with_name("function_disassembly.manifest.json").write_text(json.dumps(metadata,indent=2,sort_keys=True)+"\n")
+        return metadata
     function_offsets={_normal_address(x.get("offset")) for x in functions if isinstance(x,dict)}
     parsed_offsets,invalid,records,uncompressed_bytes=set(),[],0,0
     destination.parent.mkdir(parents=True,exist_ok=True)

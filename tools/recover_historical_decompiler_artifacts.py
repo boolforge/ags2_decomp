@@ -51,8 +51,14 @@ def _validate_current_artifact(binary_root,repo_root,output_root,run_id,source_c
     except (ValueError,IndexError,TypeError): raise ValueError("Ghidra runner lacks import argument")
     match=re.search(r"input-([0-9a-f]{16})\.[^/]+$",imported)
     if not match or not digest.startswith(match.group(1)): raise ValueError("Ghidra imported hash differs from immutable input")
-    from tools.agentic_decompile import validate_ghidra_exports
-    from tools.promote_decompiler_results import _compress_rizin_disassembly
+    try:
+        from tools.agentic_decompile import validate_ghidra_exports
+        from tools.promote_decompiler_results import _compress_rizin_disassembly
+    except ModuleNotFoundError as exc:
+        if exc.name != "tools":
+            raise
+        from agentic_decompile import validate_ghidra_exports
+        from promote_decompiler_results import _compress_rizin_disassembly
     ghidra_validation=validate_ghidra_exports(ghidra_root); rizin_run=rizin_root/"functions-run.json"
     if not rizin_run.is_file(): raise ValueError("Rizin functions-run.json missing")
     destination=output_root/key

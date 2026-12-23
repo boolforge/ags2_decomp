@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ags2-decompiler-main-${{ github.ref }}
+  group: ags2-historical-recovery-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

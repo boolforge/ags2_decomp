@@ -39,6 +39,23 @@ class PromoteDecompilerResultsTests(unittest.TestCase):
             meta=json.loads((dest/"rizin"/"function_disassembly.manifest.json").read_text())
             self.assertEqual(meta["status"],"ok"); self.assertFalse((dest/"angr"/"checkpoint").exists())
             self.assertEqual(json.loads((root/"decompilations"/"index.json").read_text())["result_count"],1)
+
+    def test_empty_rizin_function_list_is_preserved_as_valid_empty_export(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); repo,artifacts,key=self.make_artifact(root)
+            artifact=artifacts/key
+            (artifact/"rizin"/"functions-run.json").write_text(json.dumps({
+                "status":"ok","returncode":0,"stdout":"[]"}))
+            for path in (artifact/"rizin"/"function_disassembly").glob("*.json"):
+                path.unlink()
+            report=promote(artifacts,root/"decompilations",root/"report.json",repo)
+            self.assertEqual(len(report["published"]),1)
+            dest=root/"decompilations"/"2.06"/key/("a"*16)
+            meta=json.loads((dest/"rizin"/"function_disassembly.manifest.json").read_text())
+            self.assertEqual(meta["status"],"ok")
+            self.assertEqual(meta["function_count"],0)
+            self.assertTrue((dest/"rizin"/"function_disassembly.jsonl.gz").is_file())
+
     def test_does_not_replace_more_complete_existing_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); repo,artifacts,key=self.make_artifact(root,angr_status="ok"); output=root/"decompilations"
