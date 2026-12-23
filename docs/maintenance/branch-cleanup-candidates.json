@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "policy": "Exact-SHA allowlist. Every branch is revalidated at dispatch time. Divergent work may be deleted only after its exact head is an ancestor of the merged consolidation commit; no open PR may reference a candidate. Cleanup executor fixed to request the repository root without a trailing slash; exact-SHA and open-PR checks remain mandatory.",
+  "policy": "Exact-SHA allowlist. Every branch is revalidated at dispatch time. Divergent work may be deleted only after its exact head is an ancestor of the merged consolidation commit; no open PR may reference a candidate. Cleanup executor fixed to request the repository root without a trailing slash; exact-SHA and open-PR checks remain mandatory. Protection metadata is taken from each branch object; inaccessible detail endpoints do not override an explicit protected=false flag.",
   "candidates": {
     "agent/agentic-decompiler-foundation": {
       "expected_sha": "9c38f3536d3c4d2cf95e6b56998e3f2e1d135a2e",
