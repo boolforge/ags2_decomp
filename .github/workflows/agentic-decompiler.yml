@@ -205,6 +205,11 @@ jobs:
             "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147" "bitstring==4.2.3" "pycparser==2.22"
           fi
           "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; print("angr", angr.__version__)'
+      - name: Verify AGS2 COFF virtual-address Blob mapping with angr
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/angr-venv/bin/python" -m unittest discover -s tests -p test_angr_coff_loader_integration.py -v
 
   analyze:
     if: needs.prepare.outputs.inputs != '[]'
@@ -318,11 +323,6 @@ jobs:
           fi
           "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; print("angr cache hit", angr.__version__)'
           echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
-      - name: Verify AGS2 COFF virtual-address Blob mapping with angr
-        if: matrix.shard.id == 0
-        run: |
-          set -euo pipefail
-          "$RUNNER_TEMP/angr-venv/bin/python" -m unittest discover -s tests -p test_angr_coff_loader_integration.py -v
       - name: Install pinned Ghidra 12.2
         env:
           GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
