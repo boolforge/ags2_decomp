@@ -69,6 +69,23 @@ def partition_inputs(rows, shard_count):
     return buckets
 
 
+def schedule_inputs(rows, timing_history, repo_root, timeout):
+    """LPT order using verified per-input historical wall time, with size fallback."""
+    if not isinstance(timing_history, dict):
+        raise ValueError("timing history must be an object")
+    scheduled = []
+    for row in rows:
+        identity = analysis_cache_identity(repo_root, row, timeout)
+        sample = timing_history.get("inputs", {}).get(identity, {})
+        estimate = sample.get("ewma_seconds") if isinstance(sample, dict) else None
+        if isinstance(estimate, bool) or not isinstance(estimate, (int, float)) or estimate <= 0:
+            # Cold-start estimate only. Historical successful runtimes always win.
+            estimate = max(60.0, float(row["size"]) / (1024 * 1024) * 60.0)
+        scheduled.append({"row": row, "identity": identity,
+                          "estimated_seconds": round(float(estimate), 3)})
+    scheduled.sort(key=lambda item: (-item["estimated_seconds"], item["row"]["key"]))
+    return scheduled
+
 def file_sha256(path, chunk_size=1 << 20):
     digest = hashlib.sha256()
     with Path(path).open("rb") as stream:
