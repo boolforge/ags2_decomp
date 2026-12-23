@@ -177,6 +177,36 @@ def _write_cache_receipt(out, identity):
     (out / _CACHE_RECEIPT).write_text(
         json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
+def _reset_output_preserving_checkpoints(out, output_root, key):
+    """Discard stale exports while retaining durable per-engine progress."""
+    preserved_root = output_root / ("." + key + ".checkpoints")
+    if preserved_root.is_symlink():
+        preserved_root.unlink()
+    elif preserved_root.exists():
+        shutil.rmtree(preserved_root)
+    if out.is_symlink():
+        out.unlink()
+    elif out.exists():
+        for engine in ("angr", "ghidra"):
+            engine_dir = out / engine
+            if not engine_dir.is_dir() or engine_dir.is_symlink():
+                continue
+            checkpoint = engine_dir / "checkpoint"
+            if checkpoint.is_dir() and not checkpoint.is_symlink():
+                destination = preserved_root / engine / "checkpoint"
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(checkpoint), str(destination))
+        shutil.rmtree(out)
+    for engine in ("angr", "ghidra"):
+        checkpoint = preserved_root / engine / "checkpoint"
+        if checkpoint.is_dir() and not checkpoint.is_symlink():
+            destination = out / engine / "checkpoint"
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(checkpoint), str(destination))
+    if preserved_root.exists():
+        shutil.rmtree(preserved_root)
+
+
 def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=subprocess.run):
     if not rows:
         raise ValueError("empty shard is not valid work")
@@ -220,100 +250,114 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                     "cache_identity": identity, "input_immutable": True,
                 })
                 continue
-        # Keep angr's fsync'd per-function checkpoint across interrupted runs.
-        # All other stale outputs are discarded and rebuilt from verified inputs.
-        preserved_root = output_root / ("." + key + ".checkpoints")
-        if preserved_root.is_symlink():
-            preserved_root.unlink()
-        elif preserved_root.exists():
-            shutil.rmtree(preserved_root)
-        if out.is_symlink():
-            out.unlink()
-        elif out.exists():
-            for engine in ("angr", "ghidra"):
-                engine_dir = out / engine
-                if not engine_dir.is_dir() or engine_dir.is_symlink():
-                    continue
-                checkpoint = engine_dir / "checkpoint"
-                if checkpoint.is_dir() and not checkpoint.is_symlink():
-                    destination = preserved_root / engine / "checkpoint"
-                    destination.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.move(str(checkpoint), str(destination))
-            shutil.rmtree(out)
-        for engine in ("angr", "ghidra"):
-            checkpoint = preserved_root / engine / "checkpoint"
-            if checkpoint.is_dir() and not checkpoint.is_symlink():
-                destination = out / engine / "checkpoint"
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(str(checkpoint), str(destination))
-        if preserved_root.exists():
-            shutil.rmtree(preserved_root)
-        argv = [
-            sys.executable, str(repo_root / "tools/agentic_decompile.py"),
-            "--version", str(row["version"]),
-            "--binary", str(source),
-            "--ghidra", str(Path(ghidra).resolve()),
-            "--out", str(out),
-            "--timeout", str(timeout),
-        ]
         started = time.monotonic()
-        try:
-            angr_timeout = int(os.environ.get("AGS2_ANGR_TIMEOUT", str(timeout)))
-            outer_timeout = (timeout * 5) + 600 + max(0, angr_timeout - timeout)
-            child_env = os.environ.copy()
-            if identity is not None:
-                child_env["AGS2_ANALYSIS_IDENTITY"] = identity
-            completed = runner(argv, cwd=repo_root, capture_output=True, text=True,
-                               timeout=outer_timeout, check=False, env=child_env)
-            rc = completed.returncode
-            manifest_path = out / "manifest.json"
-            manifest = None
-            if manifest_path.is_file():
-                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            engine_status = {
-                name: (manifest or {}).get("engines", {}).get(name, {}).get("status")
-                for name in ("ghidra", "rizin", "angr")
-            }
-            immutable = bool((manifest or {}).get("input_immutable"))
-            required = (manifest or {}).get("required_engines", ["ghidra", "rizin", "angr"])
-            optional = set((manifest or {}).get("optional_engines", []))
-            core_required = [name for name in required if name not in optional]
-            valid = (rc == 0 and immutable
-                     and all(engine_status.get(name) == "ok" for name in core_required)
-                     and all(value in {"ok", "not_applicable", "partial", "timeout", "failed", "unavailable", "deferred"}
-                             for name, value in engine_status.items()
-                             if name in optional or name not in required))
-            optional_complete = all(engine_status.get(name) == "ok" for name in optional)
-            cache_complete = valid and optional_complete
-            if identity is not None and manifest is not None:
-                manifest["analysis_identity"] = identity
-                manifest["input_key"] = key
-                manifest["source_path"] = row.get("source_path")
-                manifest["source_sha256"] = row.get("source_sha256")
-                manifest["analysis_lane"] = row.get("analysis_lane")
-                if cache_complete:
-                    manifest["cache_identity"] = identity
-                manifest_path.write_text(
-                    json.dumps(manifest, indent=2, sort_keys=True) + "\n",
-                    encoding="utf-8")
-                if cache_complete:
-                    _write_cache_receipt(out, identity)
+        max_attempts = int(os.environ.get("AGS2_ENGINE_ATTEMPTS", "2"))
+        if not 1 <= max_attempts <= 3:
+            raise ValueError("AGS2_ENGINE_ATTEMPTS must be between 1 and 3")
+        angr_timeout = int(os.environ.get("AGS2_ANGR_TIMEOUT", str(timeout)))
+        outer_timeout = (timeout * 5) + 600 + max(0, angr_timeout - timeout)
+        child_env = os.environ.copy()
+        if identity is not None:
+            child_env["AGS2_ANALYSIS_IDENTITY"] = identity
+        attempt_reports = []
+        completed = None
+        manifest = None
+        engine_status = {name: None for name in ("ghidra", "rizin", "angr")}
+        immutable = False
+        valid = False
+        cache_complete = False
+        last_error = ""
+        for attempt in range(1, max_attempts + 1):
+            _reset_output_preserving_checkpoints(out, output_root, key)
+            try:
+                completed = runner(
+                    argv, cwd=repo_root, capture_output=True, text=True,
+                    timeout=outer_timeout, check=False, env=child_env,
+                )
+                rc = completed.returncode
+                manifest_path = out / "manifest.json"
+                manifest = None
+                if manifest_path.is_file():
+                    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                engine_status = {
+                    name: (manifest or {}).get("engines", {}).get(name, {}).get("status")
+                    for name in ("ghidra", "rizin", "angr")
+                }
+                immutable = bool((manifest or {}).get("input_immutable"))
+                required = (manifest or {}).get("required_engines", ["ghidra", "rizin", "angr"])
+                optional = set((manifest or {}).get("optional_engines", []))
+                core_required = [name for name in required if name not in optional]
+                valid = (rc == 0 and immutable and bool(core_required)
+                         and all(engine_status.get(name) == "ok" for name in core_required)
+                         and all(value in {"ok", "not_applicable", "partial", "timeout",
+                                           "failed", "unavailable", "deferred"}
+                                 for name, value in engine_status.items()
+                                 if name in optional or name not in required))
+                optional_complete = all(engine_status.get(name) == "ok" for name in optional)
+                cache_complete = valid and optional_complete
+                attempt_reports.append({
+                    "attempt": attempt, "returncode": rc,
+                    "valid_core": valid, "optional_complete": optional_complete,
+                    "engine_status": engine_status,
+                })
+                last_error = (completed.stderr or "")[-3000:]
+                if valid and optional_complete:
+                    break
+                if attempt < max_attempts:
+                    continue
+                break
+            except subprocess.TimeoutExpired as exc:
+                last_error = str(exc.stderr or exc.stdout or "outer analysis timeout")[-3000:]
+                attempt_reports.append({"attempt": attempt, "status": "timeout"})
+                completed = None
+                manifest = None
+                valid = False
+                cache_complete = False
+                if attempt < max_attempts:
+                    continue
+                break
+            except Exception as exc:
+                last_error = repr(exc)
+                attempt_reports.append({"attempt": attempt, "status": "failed", "reason": last_error})
+                completed = None
+                manifest = None
+                valid = False
+                cache_complete = False
+                if attempt < max_attempts:
+                    continue
+                break
+        manifest_path = out / "manifest.json"
+        if identity is not None and manifest is not None:
+            manifest["analysis_identity"] = identity
+            manifest["input_key"] = key
+            manifest["source_path"] = row.get("source_path")
+            manifest["source_sha256"] = row.get("source_sha256")
+            manifest["analysis_lane"] = row.get("analysis_lane")
+            if cache_complete:
+                manifest["cache_identity"] = identity
+            manifest_path.write_text(
+                json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8")
+            if cache_complete:
+                _write_cache_receipt(out, identity)
+        if completed is None:
+            results.append({
+                "key": key, "status": "timeout" if attempt_reports and attempt_reports[-1].get("status") == "timeout" else "failed",
+                "cached": False, "attempts": attempt_reports,
+                "elapsed_seconds": round(time.monotonic() - started, 3),
+                "reason": last_error,
+            })
+        else:
             results.append({
                 "key": key, "status": "ok" if valid else "failed",
                 "cached": False, "cache_complete": cache_complete,
-                "returncode": rc, "elapsed_seconds": round(time.monotonic() - started, 3),
+                "attempts": attempt_reports,
+                "returncode": completed.returncode,
+                "elapsed_seconds": round(time.monotonic() - started, 3),
                 "engine_status": engine_status, "input_immutable": immutable,
                 "stdout_tail": (completed.stdout or "")[-2000:],
                 "stderr_tail": (completed.stderr or "")[-3000:],
             })
-        except subprocess.TimeoutExpired as exc:
-            results.append({"key": key, "status": "timeout",
-                            "elapsed_seconds": round(time.monotonic() - started, 3),
-                            "stdout_tail": str(exc.stdout or "")[-2000:],
-                            "stderr_tail": str(exc.stderr or "")[-3000:]})
-        except Exception as exc:
-            results.append({"key": key, "status": "failed", "reason": repr(exc),
-                            "elapsed_seconds": round(time.monotonic() - started, 3)})
     # Keep restored cache archives bounded to this shard's current inputs.
     # Per-input receipts are verified above; unrelated historical directories
     # are not allowed to leak into artifacts or grow the next saved cache.
