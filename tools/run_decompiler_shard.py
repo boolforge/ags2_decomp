@@ -102,6 +102,7 @@ def analysis_cache_identity(repo_root, row, timeout):
         "toolchain": os.environ.get(
             "AGS2_TOOLCHAIN_ID",
             "ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312"),
+        "timeout_seconds": timeout,
         "scripts": scripts,
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
