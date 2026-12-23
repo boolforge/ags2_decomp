@@ -84,7 +84,7 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
   String analysisIdentity=args.length>1?args[1]:System.getenv("AGS2_ANALYSIS_IDENTITY");
   if(analysisIdentity==null||analysisIdentity.isEmpty())analysisIdentity="unbound:"+currentProgram.getName();
   String checkpointIdentity=analysisIdentity+"|"+currentProgram.getLanguageID()+"|"+
-   currentProgram.getCompilerSpec().getCompilerSpecID()+"|AGSExportCheckpointV1";
+   currentProgram.getCompilerSpec().getCompilerSpecID()+"|AGSExportCheckpointV2";
   Map<String,String[]> cached=loadCheckpoints(checkpoint,checkpointIdentity);
   DecompInterface d=new DecompInterface();d.toggleCCode(true);d.toggleSyntaxTree(true);
   if(!d.openProgram(currentProgram))throw new IllegalStateException("decompiler failed to open program");
