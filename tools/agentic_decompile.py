@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Bounded multi-engine analysis over immutable AGS COFF evidence."""
-import argparse, hashlib, json, os, shutil, subprocess, sys, time
+import argparse, hashlib, json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 try:
@@ -274,11 +274,20 @@ def main():
   "input_size":binary.stat().st_size,"binary_format":binary_format,"required_engines":list(required),"generated_utc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"engines":{}}
  gd=out/"ghidra"; gd.mkdir(exist_ok=True)
  project_dir=out/"ghidra_project"; project_dir.mkdir(exist_ok=True)
- cmd=[str(a.ghidra/"support"/"analyzeHeadless"),str(project_dir),f"ags_{a.version.replace('.','_')}",
-  "-import",str(binary),"-scriptPath",str(Path("tools/ghidra_scripts").resolve()),
-  "-postScript","AGSExport.java",str(gd),"-analysisTimeoutPerFile",str(a.timeout),
-  "-max-cpu","2","-overwrite","-deleteProject"]
- g=run(cmd,a.timeout+300); dump(gd/"runner.json",g)
+ # Ghidra rejects several otherwise valid filesystem characters in input
+ # basenames (notably apostrophes). Analyze a byte-identical temporary alias;
+ # keep the original corpus path and its SHA-256 as the authoritative identity.
+ with tempfile.TemporaryDirectory(prefix="ags2-ghidra-") as temp_dir:
+  ghidra_binary=Path(temp_dir)/("ags2_input"+(binary.suffix.lower() or ".bin"))
+  shutil.copyfile(binary,ghidra_binary)
+  if sha(ghidra_binary)!=manifest["input_sha256"]:
+   raise RuntimeError("temporary Ghidra input copy failed SHA-256 verification")
+  cmd=[str(a.ghidra/"support"/"analyzeHeadless"),str(project_dir),f"ags_{a.version.replace('.','_')}",
+   "-import",str(ghidra_binary),"-scriptPath",str(Path("tools/ghidra_scripts").resolve()),
+   "-postScript","AGSExport.java",str(gd),"-analysisTimeoutPerFile",str(a.timeout),
+   "-max-cpu","2","-overwrite","-deleteProject"]
+  g=run(cmd,a.timeout+300)
+ dump(gd/"runner.json",g)
  required_exports=("functions.jsonl","pseudocode.c","listing.jsonl","xrefs.jsonl","summary.txt")
  exports_present=sorted(x.name for x in gd.iterdir())
  export_check=validate_ghidra_exports(gd)
