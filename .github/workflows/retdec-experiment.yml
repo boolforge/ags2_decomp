@@ -6,6 +6,9 @@ on:
     paths:
       - ".github/workflows/retdec-experiment.yml"
       - "tools/run_retdec.py"
+      - "tools/prepare_decompiler_inputs.py"
+      - "tools/fix_coff.py"
+      - "tools/corpus_inventory.py"
       - "tests/test_run_retdec.py"
       - "tools/coff_address_map.py"
       - "tools/build_decompilation_catalog.py"
@@ -76,21 +79,50 @@ jobs:
           path: ${{ runner.temp }}/retdec-v5.0
           key: retdec-v5.0-linux-x64-e5a7dd82987ff52b8c714892277d0b1d0190ab778c03036d01eb69c7658ab1a5
 
-      - name: Restore exact-binary RetDec result cache
+      - name: Stage and verify the exact Ghidra analysis input
+        run: |
+          set -euo pipefail
+          python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs \
+            --only-paths-json '["ags206/orig/ac.coff"]'
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import hashlib, json
+          from pathlib import Path
+          source=Path("ags206/orig/ac.coff")
+          source_sha=hashlib.sha256(source.read_bytes()).hexdigest()
+          staged=json.loads(Path("work/decompiler-inputs/inputs.json").read_text())
+          rows=[r for r in staged["inputs"] if r["version"]=="ags206" and r["source_path"]=="ags206/orig/ac.coff"]
+          if len(rows)!=1: raise SystemExit(f"expected one normalized input, found {len(rows)}")
+          row=rows[0]
+          binary=Path("work/decompiler-inputs")/row["path"]
+          digest=hashlib.sha256(binary.read_bytes()).hexdigest()
+          if digest!=row["sha256"] or row["source_sha256"]!=source_sha:
+              raise SystemExit("normalized input/source hash verification failed")
+          index=json.loads(Path("decompilations/index.json").read_text())
+          matches=[r for r in index["results"] if r["version"]=="ags206" and r["source_path"]=="ags206/orig/ac.coff"]
+          if len(matches)!=1 or matches[0]["input_sha256"]!=digest:
+              raise SystemExit("normalized RetDec input is not byte-identical to the indexed Ghidra input")
+          ghidra_manifest=json.loads((Path(matches[0]["path"])/"manifest.json").read_text())
+          if ghidra_manifest.get("source_sha256")!=source_sha:
+              raise SystemExit("Ghidra source provenance does not match original COFF")
+          print("RETDEC_NORMALIZED_INPUT="+str(binary.resolve()))
+          PY
+
+      - name: Restore exact-normalized-input RetDec result cache
         id: retdec-output-cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/retdec/ags206
-          key: retdec-output-v5.0-ags206-${{ hashFiles('ags206/orig/ac.coff') }}-${{ hashFiles('tools/run_retdec.py') }}
+          key: retdec-output-v5.0-ags206-normalized-${{ hashFiles('work/decompiler-inputs/normalized/ags206/*.coff') }}-${{ hashFiles('tools/run_retdec.py') }}
 
-      - name: Run RetDec on the immutable AGS 2.06 COFF image
+      - name: Run RetDec on the byte-identical Ghidra analysis image
+        id: retdec-run
         if: steps.retdec-output-cache.outputs.cache-hit != 'true'
         env:
           RETDEC_HOME: ${{ runner.temp }}/retdec-v5.0
           LD_LIBRARY_PATH: ${{ runner.temp }}/retdec-v5.0/lib
         run: |
           set -euo pipefail
-          binary="ags206/orig/ac.coff"
+          binary="$RETDEC_NORMALIZED_INPUT"
           test -s "$binary"
           python3 tools/run_retdec.py --binary "$binary" \
             --retdec "$RETDEC_HOME/bin/retdec-decompiler" \
@@ -104,23 +136,26 @@ jobs:
           python3 tools/evaluate_retdec_output.py --repo-root . \
             --index decompilations/index.json \
             --version ags206 --source-path ags206/orig/ac.coff \
-            --binary ags206/orig/ac.coff \
+            --binary "$RETDEC_NORMALIZED_INPUT" \
             --retdec-dir work/retdec/ags206 \
             --report work/retdec/ags206/quality.json
 
-      - name: Cache successful RetDec output for this exact input
-        if: steps.retdec-output-cache.outputs.cache-hit != 'true' && success()
+      - name: Cache RetDec output for this exact normalized input
+        if: always() && steps.retdec-output-cache.outputs.cache-hit != 'true' && steps.retdec-run.outcome == 'success'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/retdec/ags206
-          key: retdec-output-v5.0-ags206-${{ hashFiles('ags206/orig/ac.coff') }}-${{ hashFiles('tools/run_retdec.py') }}
+          key: retdec-output-v5.0-ags206-normalized-${{ hashFiles('work/decompiler-inputs/normalized/ags206/*.coff') }}-${{ hashFiles('tools/run_retdec.py') }}
 
       - name: Preserve RetDec pseudocode, logs and exact input/output hashes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ags-retdec-v5.0-ags206-${{ github.run_id }}
-          path: work/retdec/
+          path: |
+            work/retdec/
+            work/decompiler-inputs/inputs.json
+            work/decompiler-inputs/normalized/ags206/*.coff
           if-no-files-found: warn
           retention-days: 90
           compression-level: 1

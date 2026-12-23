@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure RetDec output quality without treating decompilation as source truth."""
+"""Measure RetDec output quality against the exact Ghidra analysis image."""
 from __future__ import annotations
 
 import argparse
@@ -37,11 +37,11 @@ def c_function_addresses(source: str) -> set[int]:
 def ghidra_evidence(repo_root: Path, index_path: Path, version: str,
                     source_path: str) -> tuple[str | None, str | None, set[int], int]:
     index = json.loads(index_path.read_text(encoding="utf-8"))
-    row = next((item for item in index.get("results", [])
-                if item.get("version") == version and item.get("source_path") == source_path), None)
-    if row is None:
+    rows = [item for item in index.get("results", [])
+            if item.get("version") == version and item.get("source_path") == source_path]
+    if len(rows) != 1:
         return None, None, set(), 0
-    result_dir = repo_root / row["path"]
+    result_dir = repo_root / rows[0]["path"]
     manifest = json.loads((result_dir / "manifest.json").read_text(encoding="utf-8"))
     function_file = result_dir / "ghidra" / "functions.jsonl"
     addresses = set()
@@ -88,16 +88,25 @@ def syntax_check(gcc: str, source: Path, timeout: int = 180) -> dict:
             "error_count": len(errors), "errors": errors[:30],
             "status": "passed" if result.returncode == 0 and not errors else "failed",
         }
-    except subprocess.TimeoutExpired as exc:
+    except subprocess.TimeoutExpired:
         return {"available": True, "returncode": None, "error_count": None,
                 "errors": [f"syntax check timed out after {timeout}s"], "status": "timeout"}
 
 
 def evaluate(repo_root: Path, index_path: Path, version: str, source_path: str,
              binary: Path, retdec_dir: Path, gcc: str = "gcc") -> dict:
+    root = repo_root.resolve()
+    source_relative = Path(source_path)
+    if source_relative.is_absolute() or ".." in source_relative.parts:
+        raise ValueError("unsafe original source path")
+    source_binary = (root / source_relative).resolve(strict=True)
+    if root not in source_binary.parents:
+        raise ValueError("original source binary is outside repository")
+    binary_path = binary.resolve(strict=True)
+    if root not in binary_path.parents:
+        raise ValueError("RetDec analysis input is outside repository")
+
     manifest_path = retdec_dir / "retdec.manifest.json"
-    output_path = retdec_dir / "ac.coff.c"
-    config_path = retdec_dir / "ac.coff.config.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("engine") != "retdec" or manifest.get("status") != "complete":
         raise ValueError("RetDec execution is not complete")
@@ -106,9 +115,15 @@ def evaluate(repo_root: Path, index_path: Path, version: str, source_path: str,
     if not (manifest.get("input_sha256") == manifest.get("input_sha256_before")
             == manifest.get("input_sha256_after")):
         raise ValueError("RetDec input hash changed during analysis")
-    binary_path = binary.resolve(strict=True)
     if Path(manifest.get("binary", "")).resolve(strict=True) != binary_path:
         raise ValueError("RetDec manifest binary path differs from the requested input")
+    binary_sha = sha256_file(binary_path)
+    retdec_input_sha = manifest.get("input_sha256")
+    if binary_sha != retdec_input_sha:
+        raise ValueError("RetDec input hash does not match the analysed file")
+
+    output_path = retdec_dir / (binary_path.name + ".c")
+    config_path = retdec_dir / (binary_path.name + ".config.json")
     if not output_path.is_file() or output_path.stat().st_size == 0:
         raise ValueError("RetDec C output is missing or empty")
     actual_output_sha = sha256_file(output_path)
@@ -117,29 +132,37 @@ def evaluate(repo_root: Path, index_path: Path, version: str, source_path: str,
     source = output_path.read_text(encoding="utf-8", errors="replace")
     retdec_addresses = c_function_addresses(source)
     config = json.loads(config_path.read_text(encoding="utf-8"))
+    index_file = index_path if index_path.is_absolute() else root / index_path
     ghidra_input_sha, ghidra_source_sha, ghidra_addresses, ghidra_count = ghidra_evidence(
-        repo_root.resolve(), index_path if index_path.is_absolute() else repo_root / index_path,
-        version, source_path
+        root, index_file, version, source_path
     )
-    retdec_input_sha = manifest.get("input_sha256")
-    binary_sha = sha256_file(binary.resolve(strict=True))
-    address_mapping = {"verified": False, "reason": "source binary identity mismatch"}
+    source_sha = sha256_file(source_binary)
+    address_mapping = {"verified": False, "reason": "source or analysis identity mismatch"}
     mapped_addresses = set()
-    if binary_sha == retdec_input_sha and ghidra_source_sha == retdec_input_sha:
-        if ghidra_input_sha == retdec_input_sha:
+    input_kind = "unmatched"
+    if source_sha == ghidra_source_sha:
+        if retdec_input_sha == ghidra_input_sha:
+            # RetDec consumed the exact normalized image used by Ghidra.
             mapped_addresses = set(ghidra_addresses)
-            address_mapping = {"verified": True, "method": "byte-identical",
-                               "verified_function_count": len(mapped_addresses)}
-        else:
+            address_mapping = {
+                "verified": True, "method": "byte-identical-analysis-input",
+                "verified_function_count": len(mapped_addresses),
+            }
+            input_kind = "byte-identical-ghidra-input"
+        elif retdec_input_sha == ghidra_source_sha:
+            # RetDec consumed the original COFF. Reproduce the normalizer and
+            # verify every Ghidra entry against retained executable section VMAs.
             address_mapping = verify_address_map(
-                binary, ghidra_input_sha, [format(value, "x") for value in ghidra_addresses]
+                source_binary, ghidra_input_sha,
+                [format(value, "x") for value in ghidra_addresses],
             )
             mapped_addresses = {
                 int(value, 16) for value in address_mapping.get("verified_entries", [])
             }
+            input_kind = "original-source-coff"
     if address_mapping.get("verified") and mapped_addresses:
         compared = compare_function_addresses(retdec_addresses, ghidra_addresses, mapped_addresses)
-        comparison = ("compared_exact_input_hash" if ghidra_input_sha == retdec_input_sha
+        comparison = ("compared_exact_input_hash" if retdec_input_sha == ghidra_input_sha
                       else "compared_verified_coff_address_map")
         overlap_count = compared["overlap_count"]
         overlap_ratio = compared["overlap_ratio"]
@@ -149,6 +172,7 @@ def evaluate(repo_root: Path, index_path: Path, version: str, source_path: str,
         overlap_count = None
         overlap_ratio = None
         eligible_ghidra_count = 0
+
     syntax = syntax_check(gcc, output_path)
     reasons = []
     if syntax["status"] != "passed":
@@ -161,19 +185,18 @@ def evaluate(repo_root: Path, index_path: Path, version: str, source_path: str,
         reasons.append("exact function-entry overlap with Ghidra is below 10 percent")
     config_functions = config.get("functions", [])
     comparison_gate_passed = comparison != "blocked_input_hash_or_address_map" and bool(overlap_count)
-    report = {
-        "schema": 1, "engine": "retdec", "engine_version": manifest.get("engine_version"),
+    return {
+        "schema": 2, "engine": "retdec", "engine_version": manifest.get("engine_version"),
         "version": version, "source_path": source_path,
+        "analysis_input_kind": input_kind,
         "execution_status": manifest.get("status"),
-        "input_sha256": retdec_input_sha,
+        "input_sha256": retdec_input_sha, "binary_sha256": binary_sha,
         "ghidra_source_sha256": ghidra_source_sha,
-        "binary_sha256": binary_sha,
-        "output_sha256": actual_output_sha,
-        "output_bytes": output_path.stat().st_size,
+        "ghidra_input_sha256": ghidra_input_sha,
+        "output_sha256": actual_output_sha, "output_bytes": output_path.stat().st_size,
         "output_lines": len(source.splitlines()),
         "c_function_definitions": len(retdec_addresses),
         "config_function_records": len(config_functions) if isinstance(config_functions, list) else None,
-        "ghidra_input_sha256": ghidra_input_sha,
         "ghidra_function_records": ghidra_count,
         "cross_engine_comparison": comparison,
         "address_mapping": {key: value for key, value in address_mapping.items()
@@ -186,7 +209,6 @@ def evaluate(repo_root: Path, index_path: Path, version: str, source_path: str,
         "quality_status": "complete" if not reasons else "partial",
         "reasons": reasons,
     }
-    return report
 
 
 def main(argv=None):
