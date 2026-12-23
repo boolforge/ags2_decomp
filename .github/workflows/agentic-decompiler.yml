@@ -145,7 +145,7 @@ jobs:
             ${{ runner.temp }}/ghidra
             ${{ runner.temp }}/angr-venv
             ~/.cache/pip
-          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4
+          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4-${{ inputs.run_angr || github.event.inputs.run_angr || 'core' }}
       - name: Set up Python 3.12 for angr
         if: inputs.run_angr || github.event.inputs.run_angr == 'true'
         uses: actions/setup-python@v6
@@ -229,7 +229,7 @@ jobs:
             ${{ runner.temp }}/ghidra
             ${{ runner.temp }}/angr-venv
             ~/.cache/pip
-          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4
+          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4-${{ inputs.run_angr || github.event.inputs.run_angr || 'core' }}
 
       - name: Install Rizin pinned static release
         env:
