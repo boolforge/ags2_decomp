@@ -36,6 +36,7 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
     fs.println("{\"name\":"+q(f.getName())+",\"entry\":"+q(f.getEntryPoint().toString())+
      ",\"body_min\":"+q(f.getBody().getMinAddress().toString())+",\"body_max\":"+q(f.getBody().getMaxAddress().toString())+
      ",\"signature\":"+q(f.getSignature().getPrototypeString())+",\"decompile_completed\":"+(!body.isEmpty())+
+     ",\"decompile_error\":"+q(r==null?"null DecompileResults":r.getErrorMessage())+
      ",\"pseudocode\":"+q(body)+"}");
     c.println("/* "+f.getName()+" @ "+f.getEntryPoint()+" */");c.println(body);count++;
    }
