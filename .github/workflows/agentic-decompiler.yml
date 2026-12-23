@@ -45,7 +45,7 @@ permissions:
   contents: read
 concurrency:
   group: agentic-decompiler-${{ inputs.run_mode || 'standalone' }}-${{ github.ref }}-${{ inputs.version || github.event.inputs.version || 'matrix' }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   prepare:
     runs-on: ubuntu-latest
