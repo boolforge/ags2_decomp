@@ -10,6 +10,11 @@ import shutil
 import subprocess
 from pathlib import Path
 
+try:
+    from .coff_address_map import verify_address_map
+except ImportError:
+    from coff_address_map import verify_address_map
+
 
 FUNCTION_RE = re.compile(
     r"^\s*[A-Za-z_][\w\s\*]*?\s+function_([0-9a-fA-F]+)\s*"
@@ -53,7 +58,18 @@ def ghidra_evidence(repo_root: Path, index_path: Path, version: str,
                     addresses.add(int(entry, 16))
                 except ValueError:
                     pass
-    return manifest.get("input_sha256"), addresses, count
+    return manifest.get("input_sha256"), manifest.get("source_sha256"), addresses, count
+
+
+def compare_function_addresses(retdec_addresses: set[int], ghidra_addresses: set[int],
+                               mapped_addresses: set[int] | None = None) -> dict:
+    eligible = ghidra_addresses if mapped_addresses is None else ghidra_addresses & mapped_addresses
+    overlap = retdec_addresses & eligible
+    return {
+        "eligible_ghidra_entries": len(eligible),
+        "overlap_count": len(overlap),
+        "overlap_ratio": round(len(overlap) / len(eligible), 6) if eligible else 0.0,
+    }
 
 
 def syntax_check(gcc: str, source: Path, timeout: int = 180) -> dict:
@@ -78,7 +94,7 @@ def syntax_check(gcc: str, source: Path, timeout: int = 180) -> dict:
 
 
 def evaluate(repo_root: Path, index_path: Path, version: str, source_path: str,
-             retdec_dir: Path, gcc: str = "gcc") -> dict:
+             binary: Path, retdec_dir: Path, gcc: str = "gcc") -> dict:
     manifest_path = retdec_dir / "retdec.manifest.json"
     output_path = retdec_dir / "ac.coff.c"
     config_path = retdec_dir / "ac.coff.config.json"
@@ -91,35 +107,56 @@ def evaluate(repo_root: Path, index_path: Path, version: str, source_path: str,
     source = output_path.read_text(encoding="utf-8", errors="replace")
     retdec_addresses = c_function_addresses(source)
     config = json.loads(config_path.read_text(encoding="utf-8"))
-    ghidra_input_sha, ghidra_addresses, ghidra_count = ghidra_evidence(
+    ghidra_input_sha, ghidra_source_sha, ghidra_addresses, ghidra_count = ghidra_evidence(
         repo_root.resolve(), index_path if index_path.is_absolute() else repo_root / index_path,
         version, source_path
     )
     retdec_input_sha = manifest.get("input_sha256")
-    same_address_space = bool(retdec_input_sha and ghidra_input_sha == retdec_input_sha)
-    if same_address_space:
-        overlap = retdec_addresses & ghidra_addresses
-        comparison = "compared_exact_input_hash"
-        overlap_count = len(overlap)
-        overlap_ratio = round(overlap_count / len(ghidra_addresses), 6) if ghidra_addresses else 0.0
+    binary_sha = sha256_file(binary.resolve(strict=True))
+    address_mapping = {"verified": False, "reason": "source binary identity mismatch"}
+    mapped_addresses = set()
+    if binary_sha == retdec_input_sha and ghidra_source_sha == retdec_input_sha:
+        if ghidra_input_sha == retdec_input_sha:
+            mapped_addresses = set(ghidra_addresses)
+            address_mapping = {"verified": True, "method": "byte-identical",
+                               "verified_function_count": len(mapped_addresses)}
+        else:
+            address_mapping = verify_address_map(
+                binary, ghidra_input_sha, [format(value, "x") for value in ghidra_addresses]
+            )
+            mapped_addresses = {
+                int(value, 16) for value in address_mapping.get("verified_entries", [])
+            }
+    if address_mapping.get("verified") and mapped_addresses:
+        compared = compare_function_addresses(retdec_addresses, ghidra_addresses, mapped_addresses)
+        comparison = ("compared_exact_input_hash" if ghidra_input_sha == retdec_input_sha
+                      else "compared_verified_coff_address_map")
+        overlap_count = compared["overlap_count"]
+        overlap_ratio = compared["overlap_ratio"]
+        eligible_ghidra_count = compared["eligible_ghidra_entries"]
     else:
-        comparison = "blocked_input_hash_mismatch"
+        comparison = "blocked_input_hash_or_address_map"
         overlap_count = None
         overlap_ratio = None
+        eligible_ghidra_count = 0
     syntax = syntax_check(gcc, output_path)
     reasons = []
     if syntax["status"] != "passed":
         reasons.append("RetDec C output does not pass the host C syntax check")
-    if comparison != "compared_exact_input_hash":
-        reasons.append("cross-engine address comparison blocked: analysis input hashes differ")
+    if comparison == "blocked_input_hash_or_address_map":
+        reasons.append("cross-engine address comparison blocked: source identity or address map not verified")
     elif not overlap_count:
         reasons.append("no exact function-entry overlap with Ghidra")
+    elif overlap_ratio < 0.1:
+        reasons.append("exact function-entry overlap with Ghidra is below 10 percent")
     config_functions = config.get("functions", [])
     report = {
         "schema": 1, "engine": "retdec", "engine_version": manifest.get("engine_version"),
         "version": version, "source_path": source_path,
         "execution_status": manifest.get("status"),
         "input_sha256": retdec_input_sha,
+        "ghidra_source_sha256": ghidra_source_sha,
+        "binary_sha256": binary_sha,
         "output_sha256": actual_output_sha,
         "output_bytes": output_path.stat().st_size,
         "output_lines": len(source.splitlines()),
@@ -128,6 +165,9 @@ def evaluate(repo_root: Path, index_path: Path, version: str, source_path: str,
         "ghidra_input_sha256": ghidra_input_sha,
         "ghidra_function_records": ghidra_count,
         "cross_engine_comparison": comparison,
+        "address_mapping": {key: value for key, value in address_mapping.items()
+                            if key not in {"verified_entries", "unmapped_entries"}},
+        "ghidra_mapped_function_records": eligible_ghidra_count,
         "exact_entry_overlap_count": overlap_count,
         "exact_entry_overlap_ratio": overlap_ratio,
         "gcc_syntax": syntax,
@@ -143,12 +183,13 @@ def main(argv=None):
     parser.add_argument("--index", type=Path, default=Path("decompilations/index.json"))
     parser.add_argument("--version", required=True)
     parser.add_argument("--source-path", required=True)
+    parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--retdec-dir", type=Path, required=True)
     parser.add_argument("--gcc", default="gcc")
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args(argv)
     result = evaluate(args.repo_root, args.index, args.version, args.source_path,
-                      args.retdec_dir, args.gcc)
+                      args.binary, args.retdec_dir, args.gcc)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n",
                            encoding="utf-8")
