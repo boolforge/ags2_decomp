@@ -131,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
                 if not main_object.contains_addr(start) or not main_object.contains_addr(end - 1):
                     raise ValueError("CFG region is outside the mapped main object")
         identity = {
-            "schema": 3,
+            "schema": 2,
             "binary_sha256": input_sha256,
             "angr_version": str(getattr(angr, "__version__", "unknown")),
             "architecture": project.arch.name,
