@@ -148,7 +148,7 @@ jobs:
           # setup-python supplies Python 3.12 with pip/venv; ubuntu-latest
           # already provides unzip and xz. Avoid apt indexes and package installs
           # in every ephemeral matrix runner.
-          command -v python
+          command -v python3
           command -v unzip
           command -v xz
           mkdir -p "$RUNNER_TEMP/tool-cache" "$RUNNER_TEMP/rizin"
