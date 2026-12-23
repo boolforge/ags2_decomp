@@ -53,6 +53,20 @@ class CoffAddressMapTests(unittest.TestCase):
             result = verify_address_map(source, expected, ["5000"])
             self.assertFalse(result["verified"])
 
+    def test_maps_valid_entries_without_claiming_unmapped_entries(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "input.coff"
+            source.write_bytes(synthetic_coff())
+            normalized = Path(temp) / "normalized.coff"
+            normalized.write_bytes(source.read_bytes())
+            fix_coff.fix(str(normalized))
+            fix_coff.prune_sections(str(normalized))
+            expected = hashlib.sha256(normalized.read_bytes()).hexdigest()
+            result = verify_address_map(source, expected, ["1010", "5000"])
+            self.assertTrue(result["verified"])
+            self.assertEqual(result["verified_entries"], ["1010"])
+            self.assertEqual(result["unmapped_entries"], ["5000"])
+
     def test_byte_identical_inputs_need_no_normalizer(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "input.bin"
