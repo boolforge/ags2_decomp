@@ -703,24 +703,21 @@ jobs:
         id: retdec-output-cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: work/retdec/ags${{ inputs.version || github.event.inputs.version || '2.06' }}
-          key: retdec-output-v5.0-${{ inputs.version || github.event.inputs.version || '2.06' }}-${{ hashFiles(format('ags{0}/orig/ac.coff', replace(inputs.version || github.event.inputs.version || '2.06', '.', ''))) }}
+          path: work/retdec/ags206
+          key: retdec-output-v5.0-ags206-${{ hashFiles('ags206/orig/ac.coff') }}
       - name: Run RetDec on the selected AGS COFF image
         if: steps.retdec-output-cache.outputs.cache-hit != 'true'
         env:
-          RETDEC_VERSION_LABEL: ${{ inputs.version || github.event.inputs.version || '2.06' }}
           RETDEC_HOME: ${{ runner.temp }}/retdec-v5.0
           LD_LIBRARY_PATH: ${{ runner.temp }}/retdec-v5.0/lib
         run: |
           set -euo pipefail
-          VERSION_TAG="$(printf '%s' "$RETDEC_VERSION_LABEL" | tr -cd '0-9')"
-          test -n "$VERSION_TAG"
-          binary="ags${VERSION_TAG}/orig/ac.coff"
+          binary="ags206/orig/ac.coff"
           test -s "$binary"
           python3 -m unittest discover -s tests -p 'test_run_retdec.py' -v
           python3 tools/run_retdec.py --binary "$binary" \
             --retdec "$RETDEC_HOME/bin/retdec-decompiler" \
-            --output-dir "work/retdec/ags${VERSION_TAG}" \
+            --output-dir "work/retdec/ags206" \
             --timeout 3600 --version v5.0
       - name: Cache successful RetDec output for this exact input
         if: steps.retdec-output-cache.outputs.cache-hit != 'true' && success()
