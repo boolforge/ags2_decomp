@@ -126,7 +126,6 @@ jobs:
             ${{ runner.temp }}/ghidra
             ${{ runner.temp }}/angr-venv
             ~/.cache/pip
-            ${{ runner.temp }}/angr-venv
           key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-py312-v3
       - name: Set up Python 3.12 for angr
         uses: actions/setup-python@v6
@@ -207,6 +206,7 @@ jobs:
             ${{ runner.temp }}/tool-cache
             ${{ runner.temp }}/rizin
             ${{ runner.temp }}/ghidra
+            ${{ runner.temp }}/angr-venv
             ~/.cache/pip
           key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-py312-v3
 
