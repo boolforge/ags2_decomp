@@ -141,7 +141,10 @@ also trigger validation. Its installation is checksum-pinned and cached;
 result reuse is keyed by the exact input hash. C output, logs and input/output
 hashes are retained as a 90-day artifact. This isolated workflow does not hold
 up the 15-pass-per-day Ghidra/Rizin/angr workflow. RetDec output is not promoted
-as accepted source and cannot bypass the matching oracle.
+as accepted source and cannot bypass the matching oracle. The measured AGS 2.06
+baseline produced 2,392 C function definitions but only 24 exact entry overlaps
+with 1,578 mapped Ghidra functions (1.5209%) and failed GCC syntax validation
+with 895 errors; its assessment is partial, not verified source.
 
 The 2.06 legacy accept loop remains hard-coded to its original workspace.
 Weekly release harvesting now downloads originals and extracts validated COFF
