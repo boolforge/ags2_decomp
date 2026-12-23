@@ -34,7 +34,7 @@ def _validate(manifest: dict) -> tuple[bool, str]:
     engines = manifest.get("engines")
     if not isinstance(engines, dict) or not engines:
         return False, "engine manifest is missing or malformed"
-    allowed = {"ok", "partial", "timeout", "failed", "skipped"}
+    allowed = {"ok", "not_applicable", "partial", "timeout", "failed", "unavailable", "deferred", "skipped"}
     if any(not isinstance(name, str) or not isinstance(data, dict)
            or data.get("status") not in allowed for name, data in engines.items()):
         return False, "engine status data is malformed"
@@ -119,11 +119,20 @@ def promote(artifact_root: Path, output_root: Path, report_path: Path) -> dict:
                 })
                 continue
             shutil.copy2(manifest_path, staging / "manifest.json")
-            shutil.rmtree(destination, ignore_errors=True)
-            staging.replace(destination)
+            backup = destination.with_name(destination.name + ".previous")
+            shutil.rmtree(backup, ignore_errors=True)
+            if destination.exists():
+                destination.replace(backup)
+            try:
+                staging.replace(destination)
+            except OSError:
+                if backup.exists() and not destination.exists():
+                    backup.replace(destination)
+                raise
+            shutil.rmtree(backup, ignore_errors=True)
             statuses = {name: data.get("status") for name, data in manifest["engines"].items()
                         if isinstance(data, dict)}
-            complete = bool(statuses) and all(value == "ok" for value in statuses.values())
+            complete = bool(statuses) and all(value in {"ok", "not_applicable"} for value in statuses.values())
             report["published"].append({
                 "version": version, "key": key, "identity": identity,
                 "path": destination.as_posix(), "copied_files": copied,
@@ -148,7 +157,7 @@ def promote(artifact_root: Path, output_root: Path, report_path: Path) -> dict:
                 "source_path": manifest.get("source_path"),
                 "engines": {name: data.get("status") for name, data in manifest.get("engines", {}).items()
                             if isinstance(data, dict)},
-                "status": ("complete" if all(data.get("status") == "ok"
+                "status": ("complete" if all(data.get("status") in {"ok", "not_applicable"}
                            for data in manifest.get("engines", {}).values()
                            if isinstance(data, dict)) else "partial"),
             })
