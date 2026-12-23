@@ -65,6 +65,7 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
   File[] children=checkpoint.listFiles();
   if(children==null)return rows;
   for(File child:children) {
+   if(child.isDirectory()&&child.getName().startsWith(".")){deleteTree(child);continue;}
    if(!child.isDirectory()||!child.getName().matches("[0-9a-f]{16}"))continue;
    File record=new File(child,"record.json"),body=new File(child,"body.c");
    if(!record.isFile()||!body.isFile()||body.length()==0)continue;
