@@ -39,8 +39,10 @@ of eligible tasks.
 
 Before drafting a candidate, `agent_loop.py` may add Ghidra pseudocode only
 when AGS version, original COFF SHA-256, analysed-input SHA-256 and function
-entry address match exactly. If analysis used normalized bytes, the pseudocode
-is rejected unless a verified address map is present. Conflicting catalogue
+entry address match exactly. If analysis used normalized bytes, the catalogue reproduces the exact
+COFF metadata repair and section-pruning transform, verifies its SHA-256,
+retained section headers and section bytes, then proves each function entry's
+identity VMA. Only mapped functions are admitted. Conflicting catalogue
 records are discarded. Partial Ghidra pseudocode is labelled partial and remains
 untrusted input. It cannot change the measured mismatch queue or bypass
 verification.
