@@ -166,7 +166,7 @@ def _write_cache_receipt(out, identity):
         raise ValueError("refusing to cache empty decompiler output")
     receipt = {"schema": 1, "identity": identity, "files": files}
     (out / _CACHE_RECEIPT).write_text(
-        json.dumps(receipt, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+        json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=subprocess.run):
     if not rows:
