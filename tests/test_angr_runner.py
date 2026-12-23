@@ -1,0 +1,109 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools import angr_runner
+
+
+class CheckpointFileTests(unittest.TestCase):
+    def test_only_matching_identity_reuses_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            metadata = root / "identity.json"
+            rows = root / "functions.jsonl"
+            identity = {"schema": 1, "binary_sha256": "a" * 64, "angr_version": "test"}
+            angr_runner.atomic_json(metadata, identity)
+            angr_runner.append_checkpoint(rows, {
+                "address": 4096, "pseudocode": "int f(void) { return 0; }",
+                "decompiler_errors": [],
+            })
+            self.assertIn(4096, angr_runner.load_checkpoint(metadata, rows, identity))
+            changed = {**identity, "binary_sha256": "b" * 64}
+            self.assertEqual(angr_runner.load_checkpoint(metadata, rows, changed), {})
+
+    def test_unterminated_final_record_is_ignored_but_complete_corruption_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            metadata, rows = root / "identity.json", root / "functions.jsonl"
+            identity = {"schema": 1}
+            angr_runner.atomic_json(metadata, identity)
+            rows.write_bytes(b'{"address":1,"pseudocode":"ok","decompiler_errors":[]}\n{"address":')
+            self.assertEqual(set(angr_runner.load_checkpoint(metadata, rows, identity)), {1})
+            rows.write_bytes(b'not-json\n')
+            with self.assertRaises(json.JSONDecodeError):
+                angr_runner.load_checkpoint(metadata, rows, identity)
+
+
+class AngrRunnerResumeTests(unittest.TestCase):
+    def write_fake_angr(self, root):
+        (root / "angr.py").write_text(
+            """
+import os
+from types import SimpleNamespace
+__version__ = "9.2.test"
+class Function:
+    def __init__(self, addr):
+        self.addr, self.name, self.size, self.blocks = addr, "f_" + str(addr), 4, [1]
+class Project:
+    def __init__(self, binary, auto_load_libs=False):
+        self.arch = SimpleNamespace(name="X86", bits=32)
+        self.entry = 1
+        self.loader = SimpleNamespace(main_object="fake")
+        self.kb = SimpleNamespace(functions={1: Function(1), 2: Function(2)})
+        self.analyses = SimpleNamespace(CFGFast=self.cfg, Decompiler=self.decompile)
+    def cfg(self, **kwargs):
+        return SimpleNamespace(model="cfg", graph=SimpleNamespace(edges=lambda: []))
+    def decompile(self, function, **kwargs):
+        with open(os.environ["ANGR_CALLS"], "a", encoding="utf-8") as stream:
+            stream.write(str(function.addr) + "\\n")
+            stream.flush()
+        if function.addr == 2 and os.environ.get("ANGR_SLEEP") == "1":
+            import time
+            time.sleep(20)
+        return SimpleNamespace(codegen=SimpleNamespace(text="int f(void) { return 0; }"), errors=[])
+""",
+            encoding="utf-8",
+        )
+
+    def invoke(self, root, binary, output, checkpoint, sleep=False, timeout=20):
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(root) + os.pathsep + env.get("PYTHONPATH", "")
+        env["ANGR_CALLS"] = str(root / "calls.txt")
+        if sleep:
+            env["ANGR_SLEEP"] = "1"
+        else:
+            env.pop("ANGR_SLEEP", None)
+        return subprocess.run(
+            [sys.executable, str(Path(angr_runner.__file__)), str(binary),
+             str(output), str(checkpoint)],
+            env=env, capture_output=True, text=True, timeout=timeout, check=False,
+        )
+
+    def test_interrupted_run_resumes_completed_functions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_fake_angr(root)
+            binary = root / "sample.exe"
+            binary.write_bytes(b"MZ" + bytes(126))
+            output, checkpoint = root / "analysis.json", root / "checkpoint"
+            with self.assertRaises(subprocess.TimeoutExpired):
+                self.invoke(root, binary, output, checkpoint, sleep=True, timeout=3)
+            calls = (root / "calls.txt").read_text(encoding="utf-8").splitlines()
+            self.assertIn("1", calls)
+            self.assertTrue((checkpoint / "functions.jsonl").is_file())
+            resumed = self.invoke(root, binary, output, checkpoint)
+            self.assertEqual(resumed.returncode, 0, resumed.stderr)
+            calls_after = (root / "calls.txt").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(calls_after.count("1"), 1)
+            self.assertEqual(calls_after.count("2"), 2)
+            data = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(data["status"], "ok")
+            self.assertEqual(data["function_count"], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
