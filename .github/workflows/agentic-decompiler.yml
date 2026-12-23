@@ -668,7 +668,7 @@ jobs:
 
   retdec-experiment:
     name: Optional RetDec v5.0 COFF experiment
-    if: inputs.run_retdec || github.event.inputs.run_retdec == 'true'
+    if: inputs.run_retdec || github.event.inputs.run_retdec == 'true' || github.event.schedule == '7 0 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -699,7 +699,14 @@ jobs:
         with:
           path: ${{ runner.temp }}/retdec-v5.0
           key: retdec-v5.0-linux-x64-e5a7dd82987ff52b8c714892277d0b1d0190ab778c03036d01eb69c7658ab1a5
+      - name: Restore exact-binary RetDec result cache
+        id: retdec-output-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/retdec/ags${{ inputs.version || github.event.inputs.version || '2.06' }}
+          key: retdec-output-v5.0-${{ inputs.version || github.event.inputs.version || '2.06' }}-${{ hashFiles(format('ags{0}/orig/ac.coff', replace(inputs.version || github.event.inputs.version || '2.06', '.', ''))) }}
       - name: Run RetDec on the selected AGS COFF image
+        if: steps.retdec-output-cache.outputs.cache-hit != 'true'
         env:
           RETDEC_VERSION_LABEL: ${{ inputs.version || github.event.inputs.version || '2.06' }}
           RETDEC_HOME: ${{ runner.temp }}/retdec-v5.0
@@ -715,6 +722,12 @@ jobs:
             --retdec "$RETDEC_HOME/bin/retdec-decompiler" \
             --output-dir "work/retdec/ags${VERSION_TAG}" \
             --timeout 3600 --version v5.0
+      - name: Cache successful RetDec output for this exact input
+        if: steps.retdec-output-cache.outputs.cache-hit != 'true' && success()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/retdec/ags${{ inputs.version || github.event.inputs.version || '2.06' }}
+          key: retdec-output-v5.0-${{ inputs.version || github.event.inputs.version || '2.06' }}-${{ hashFiles(format('ags{0}/orig/ac.coff', replace(inputs.version || github.event.inputs.version || '2.06', '.', ''))) }}
       - name: Preserve RetDec pseudocode, logs and exact input/output hashes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
