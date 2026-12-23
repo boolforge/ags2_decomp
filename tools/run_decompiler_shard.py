@@ -267,6 +267,15 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
         except Exception as exc:
             results.append({"key": key, "status": "failed", "reason": repr(exc),
                             "elapsed_seconds": round(time.monotonic() - started, 3)})
+    # Keep restored cache archives bounded to this shard's current inputs.
+    # Per-input receipts are verified above; unrelated historical directories
+    # are not allowed to leak into artifacts or grow the next saved cache.
+    expected_keys = {row["key"] for row in rows}
+    for child in output_root.iterdir():
+        if child.name not in expected_keys and child.is_dir() and not child.is_symlink():
+            shutil.rmtree(child)
+        elif child.name not in expected_keys and child.is_symlink():
+            child.unlink()
     summary = {
         "schema": 1, "input_count": len(rows),
         "passed": sum(row["status"] == "ok" for row in results),
