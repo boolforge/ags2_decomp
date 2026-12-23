@@ -4,6 +4,8 @@ import ghidra.app.decompiler.DecompileResults;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.FunctionIterator;
 import ghidra.program.model.listing.Instruction;
+import ghidra.program.model.listing.Variable;
+import ghidra.program.model.symbol.SourceType;
 import ghidra.program.model.symbol.Reference;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -84,7 +86,7 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
   String analysisIdentity=args.length>1?args[1]:System.getenv("AGS2_ANALYSIS_IDENTITY");
   if(analysisIdentity==null||analysisIdentity.isEmpty())analysisIdentity="unbound:"+currentProgram.getName();
   String checkpointIdentity=analysisIdentity+"|"+currentProgram.getLanguageID()+"|"+
-   currentProgram.getCompilerSpec().getCompilerSpecID()+"|AGSExportCheckpointV2";
+   currentProgram.getCompilerSpec().getCompilerSpecID()+"|AGSExportCheckpointV3";
   Map<String,String[]> cached=loadCheckpoints(checkpoint,checkpointIdentity);
   DecompInterface d=new DecompInterface();d.toggleCCode(true);d.toggleSyntaxTree(true);
   if(!d.openProgram(currentProgram))throw new IllegalStateException("decompiler failed to open program");
@@ -95,6 +97,7 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
    int managerTotal=currentProgram.getFunctionManager().getFunctionCount();
    FunctionIterator it=currentProgram.getFunctionManager().getFunctions(true);
    int count=0,done=0,instructionCount=0,cachedCount=0;
+   int fallbackCount=0,fallbackNoFormalCount=0,fallbackNoParamsCount=0,failedCount=0;
    while(it.hasNext()&&!monitor.isCancelled()){
     Function f=it.next();
     String address=String.format("%016x",f.getEntryPoint().getOffset());
@@ -103,40 +106,81 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
     String record="";
     if(previous!=null) {
      record=previous[0];body=previous[1];cachedCount++;
+     if(record.contains("\"decompile_strategy\":\"dynamic-no-formal-params\"")){fallbackCount++;fallbackNoFormalCount++;}
+     if(record.contains("\"decompile_strategy\":\"dynamic-no-params\"")){fallbackCount++;fallbackNoParamsCount++;}
     } else {
+     String originalSignature=f.getSignature().getPrototypeString();
+     String parameterStorage=parameterStorageJson(f);
+     String returnStorage=returnStorageJson(f);
      DecompileResults r=d.decompileFunction(f,90,monitor);
-     body=(r!=null&&r.decompileCompleted()&&r.getDecompiledFunction()!=null)?r.getDecompiledFunction().getC():"";
-     boolean isolatedRetry=false;String retryError="";
-     if(body.isEmpty()&&r!=null&&r.getErrorMessage()!=null
-        &&r.getErrorMessage().contains("Overlapping input varnodes")){
+     body=hasBody(r)?r.getDecompiledFunction().getC():"";
+     String initialError=r==null?"no DecompileResults":String.valueOf(r.getErrorMessage());
+     boolean isolatedRetry=false;
+     boolean fallbackTransactionRolledBack=false;
+     String strategy="default",fallbackSignature="",retryError="";
+     if(body.isEmpty()&&initialError.contains("Overlapping input varnodes")){
       isolatedRetry=true;
-      DecompInterface isolated=new DecompInterface();
-      isolated.toggleCCode(true);isolated.toggleSyntaxTree(true);
-      try {
-       if(isolated.openProgram(currentProgram)){
-        DecompileResults retry=isolated.decompileFunction(f,90,monitor);
-        if(retry!=null&&retry.decompileCompleted()&&retry.getDecompiledFunction()!=null){
-         r=retry;body=retry.getDecompiledFunction().getC();
-        } else retryError=retry==null?"null retry results":retry.getErrorMessage();
-       } else retryError="fresh decompiler could not open current program";
-      } finally {isolated.dispose();}
+      StringBuilder samePrototypeErrors=new StringBuilder();
+      DecompileResults retry=freshDecompile(f,samePrototypeErrors);
+      if(hasBody(retry)){
+       r=retry;body=retry.getDecompiledFunction().getC();strategy="fresh-interface-original-prototype";
+      } else {
+       retryError=samePrototypeErrors.toString();
+       int transaction=currentProgram.startTransaction("AGS2 temporary prototype-neutral decompile");
+       try {
+        f.updateFunction(null,null,Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS,true,SourceType.ANALYSIS,new Variable[0]);
+        fallbackSignature=f.getSignature().getPrototypeString();
+        StringBuilder noFormalErrors=new StringBuilder();
+        DecompileResults noFormal=freshDecompile(f,noFormalErrors);
+        if(hasBody(noFormal)){
+         r=noFormal;body=noFormal.getDecompiledFunction().getC();strategy="dynamic-no-formal-params";
+        } else {
+         if(retryError.length()>0)retryError+="; ";
+         retryError+="no-formal-params: "+noFormalErrors;
+         f.updateFunction(null,null,Function.FunctionUpdateType.DYNAMIC_STORAGE_ALL_PARAMS,true,SourceType.ANALYSIS,new Variable[0]);
+         fallbackSignature=f.getSignature().getPrototypeString();
+         StringBuilder noParamsErrors=new StringBuilder();
+         DecompileResults noParams=freshDecompile(f,noParamsErrors);
+         if(hasBody(noParams)){
+          r=noParams;body=noParams.getDecompiledFunction().getC();strategy="dynamic-no-params";
+         } else {
+          r=noParams;retryError+="; no-params: "+noParamsErrors;strategy="dynamic-no-params-failed";
+         }
+        }
+       } catch(Exception fallbackFailure) {
+        retryError+="; fallback exception: "+fallbackFailure.toString();strategy="dynamic-prototype-fallback-failed";
+       } finally {
+        currentProgram.endTransaction(transaction,false);fallbackTransactionRolledBack=true;
+       }
+       if(!originalSignature.equals(f.getSignature().getPrototypeString())){
+        body="";strategy="fallback-rollback-failed";retryError+="; original signature was not restored by transaction rollback";
+       }
+      }
      }
+     boolean completed=!body.isEmpty();
+     if(strategy.equals("dynamic-no-formal-params")){fallbackCount++;fallbackNoFormalCount++;}
+     if(strategy.equals("dynamic-no-params")){fallbackCount++;fallbackNoParamsCount++;}
+     if(!completed)failedCount++;
+     String finalError=completed?initialError:(r==null?"no DecompileResults":String.valueOf(r.getErrorMessage()));
      record="{\"name\":"+q(f.getName())+",\"entry\":"+q(f.getEntryPoint().toString())+
       ",\"body_min\":"+q(f.getBody().getMinAddress().toString())+",\"body_max\":"+q(f.getBody().getMaxAddress().toString())+
-      ",\"signature\":"+q(f.getSignature().getPrototypeString())+",\"decompile_completed\":"+(!body.isEmpty())+
-      ",\"decompile_error\":"+q(r==null?"no DecompileResults":r.getErrorMessage())+
+      ",\"signature\":"+q(originalSignature)+",\"parameter_storage\":"+parameterStorage+",\"return_storage\":"+returnStorage+
+      ",\"decompile_strategy\":"+q(strategy)+",\"decompile_fallback_reason\":"+q(initialError)+
+      ",\"decompile_fallback_signature\":"+q(fallbackSignature)+
+      ",\"decompile_fallback_transaction_rolled_back\":"+fallbackTransactionRolledBack+
+      ",\"decompile_completed\":"+completed+",\"decompile_error\":"+q(finalError)+
       ",\"decompile_timed_out\":"+(r!=null&&r.isTimedOut())+
       ",\"decompile_cancelled\":"+(r!=null&&r.isCancelled())+
       ",\"decompile_failed_to_start\":"+(r!=null&&r.failedToStart())+
       ",\"isolated_retry\":"+isolatedRetry+",\"retry_error\":"+q(retryError)+
       ",\"pseudocode\":"+q(body)+"}";
-     if(!body.isEmpty())saveCheckpoint(checkpoint,address,record,body);
+     if(completed)saveCheckpoint(checkpoint,address,record,body);
     }
     if(!body.isEmpty())done++;
     fs.println(record);
     c.println("/* "+f.getName()+" @ "+f.getEntryPoint()+" */");c.println(body);count++;
    }
-   var iter=currentProgram.getListing().getInstructions(true);
+      var iter=currentProgram.getListing().getInstructions(true);
    while(iter.hasNext()&&!monitor.isCancelled()){
     Instruction i=iter.next();instructionCount++;insns.println("{\"address\":"+q(i.getAddress().toString())+
      ",\"bytes\":"+q(hex(i.getBytes()))+",\"mnemonic\":"+q(i.getMnemonicString())+",\"operands\":"+q(i.toString())+"}");
@@ -149,7 +193,7 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
     s.println("compiler_spec="+currentProgram.getCompilerSpec().getCompilerSpecID());
     s.println("functions="+count);s.println("functions_total="+count);s.println("function_manager_total="+managerTotal);
     s.println("pseudocode_nonempty="+done);s.println("checkpoint_reused="+cachedCount);
-    s.println("instructions="+instructionCount);s.println("cancelled="+monitor.isCancelled());
+    s.println("instructions="+instructionCount);s.println("fallback_count="+fallbackCount);
    }
   } finally {d.dispose();}
  }
