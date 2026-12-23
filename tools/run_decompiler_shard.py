@@ -86,6 +86,9 @@ def analysis_cache_identity(repo_root, row, timeout):
         "tools/agentic_decompile.py",
         "tools/run_decompiler_shard.py",
         "tools/corpus_inventory.py",
+        "tools/binary_formats.py",
+        "tools/angr_coff_compat.py",
+        "tools/angr_runner.py",
         "tools/ghidra_scripts/AGSExport.java",
     )
     scripts = {}
