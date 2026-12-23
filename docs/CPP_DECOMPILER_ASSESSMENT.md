@@ -53,6 +53,26 @@ Only repeatable exact matches can be applied to the workflow checkout.
 RetDec is not yet a source of accepted reconstruction candidates; its output
 is preserved for independent comparison and future function-level extraction.
 
+## AGS 2.06 baseline result (2026-12-23)
+
+The first pinned v5.0 run completed successfully in 111.577 seconds on the
+original `ags206/orig/ac.coff` (SHA-256
+`dc3bfde4efcb05cae3c46e229037de306b21688e1276f1153a851cdac3e0bb07`). It
+emitted 6,259,860 bytes / 168,998 lines, 2,392 C function definitions and
+2,427 RetDec configuration function records. The deterministic COFF address
+map was independently reproduced: all 1,578 Ghidra function entries mapped
+through three retained executable sections. This makes an address-level
+comparison legitimate, not assumed.
+
+The comparison found only 24 exact function-entry overlaps (1.5209% of the
+mapped Ghidra entries). A host GCC syntax-only check reported 895 errors,
+including missing RetDec-specific x86 intrinsics, pointer/integer type
+mismatches and invalid `break` statements. The execution status is complete,
+but the assessed output quality is **partial**. These figures are why RetDec
+remains an independent evidence artifact rather than an accepted source
+producer, correctness oracle or required engine. Its larger raw function
+count must not be interpreted as higher verified coverage.
+
 ## Admission and quality gates
 
 Before RetDec can become a required engine:
