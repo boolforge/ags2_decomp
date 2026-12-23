@@ -33,6 +33,10 @@ class AgentQueueTests(unittest.TestCase):
         ]}
         self.assertEqual([x["name"] for x in build_queue(report)], ["late", "early"])
 
+    def test_offset_rotates_all_mismatches_before_limiting(self):
+        rows = build_queue(self.report, limit=1, offset=1)
+        self.assertEqual([x["name"] for x in rows], ["large"])
+
     def test_empty_or_malformed_report_fails_closed(self):
         with self.assertRaises(ValueError):
             build_queue({})
