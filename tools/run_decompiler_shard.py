@@ -259,6 +259,16 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
         child_env = os.environ.copy()
         if identity is not None:
             child_env["AGS2_ANALYSIS_IDENTITY"] = identity
+        # Build the child command for this exact staged binary.
+        argv = [
+            sys.executable,
+            str(repo_root / "tools" / "agentic_decompile.py"),
+            "--binary", str(source),
+            "--version", str(row["version"]),
+            "--out", str(out),
+            "--ghidra", str(Path(ghidra).resolve()),
+            "--timeout", str(timeout),
+        ]
         attempt_reports = []
         completed = None
         manifest = None
