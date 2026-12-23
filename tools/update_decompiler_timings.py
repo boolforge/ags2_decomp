@@ -14,7 +14,7 @@ def merge_history(history, reports, alpha=0.3):
     if not isinstance(inputs, dict):
         inputs = history["inputs"] = {}
     for report in reports:
-        if not isinstance(report, dict) or report.get("status") != "ok":
+        if not isinstance(report, dict) or report.get("status") not in {"ok", "timeout", "failed"}:
             continue
         identity = report.get("identity")
         elapsed = report.get("elapsed_seconds")
