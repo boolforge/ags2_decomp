@@ -47,6 +47,12 @@ def run(argv, timeout):
   return {"argv":argv,"returncode":127,"stdout":"","stderr":str(e),
           "elapsed_seconds":round(time.monotonic()-t,3),"status":"unavailable"}
 
+def select_required_engines(binary_format, run_angr):
+    """Keep angr opt-in while preserving the direct CLI's historical default."""
+    engines = required_engines(binary_format)
+    return tuple(name for name in engines if run_angr or name != "angr")
+
+
 def dump(path,obj): path.write_text(json.dumps(obj,indent=2,sort_keys=True)+"\n",encoding="utf-8")
 
 
@@ -305,7 +311,8 @@ def main():
  binary=a.binary.resolve(); out=a.out.resolve()
  if not binary.is_file(): p.error("binary does not exist")
  binary_format=detect_format(binary)["format"]
- required=required_engines(binary_format)
+ run_angr=os.environ.get("AGS2_RUN_ANGR","true").strip().lower() in {"1","true","yes","on"}
+ required=select_required_engines(binary_format,run_angr)
  if not required: p.error("unsupported binary format: "+binary_format)
  if not (a.ghidra/"support"/"analyzeHeadless").is_file(): p.error("Ghidra analyzeHeadless missing")
  if not 60<=a.timeout<=7200: p.error("timeout must be 60..7200 seconds")
