@@ -244,10 +244,13 @@ def main():
   manifest["engines"]["rizin"]=rizin(binary,out,a.timeout)
  else:
   manifest["engines"]["rizin"]={"status":"not_applicable","reason":"legacy 16-bit format"}
+ # angr remains an independent best-effort lane: retain timeout/partial evidence,
+ # but do not discard complete Ghidra/Rizin exports when its bounded run expires.
  if "angr" in required:
   manifest["engines"]["angr"]=angr(binary,out,a.timeout)
  else:
   manifest["engines"]["angr"]={"status":"not_applicable","reason":"legacy 16-bit format"}
+ manifest["optional_engines"]=["angr"] if "angr" in required else []
  manifest["tools"]={}
  for tool in ("java","rizin","rz-bin","llvm-objdump","objdump"):
   path=shutil.which(tool)
@@ -259,6 +262,7 @@ def main():
  dump(out/"manifest.json",manifest)
  print(json.dumps({"engines":{k:v.get("status") for k,v in manifest["engines"].items()},
                    "input_immutable":manifest["input_immutable"]},sort_keys=True))
+ core_required=[k for k in required if k != "angr"]
  return 0 if manifest["input_immutable"] and all(
-  manifest["engines"][k].get("status")=="ok" for k in required) else 2
+  manifest["engines"][k].get("status")=="ok" for k in core_required) else 2
 if __name__=="__main__": raise SystemExit(main())
