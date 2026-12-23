@@ -78,9 +78,9 @@ jobs:
           REQUESTED_VERSION: ${{ inputs.version || github.event.inputs.version }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os
+          import hashlib, json, os
           from pathlib import Path
-          from tools.run_decompiler_shard import partition_inputs
+          from tools.run_decompiler_shard import partition_inputs, file_sha256
           data=json.loads(Path("work/decompiler-inputs/inputs.json").read_text())
           rows=data["inputs"]
           requested=os.environ.get("REQUESTED_VERSION","").strip()
@@ -89,7 +89,16 @@ jobs:
               if not rows: raise SystemExit(f"no validated native binary inputs for {requested}")
           if not rows: raise SystemExit("no validated native-format inputs")
           shards=partition_inputs(rows,16)
-          matrix=[{"id":i,"inputs":items} for i,items in enumerate(shards)]
+          identity_sources=("tools/agentic_decompile.py","tools/run_decompiler_shard.py",
+                            "tools/corpus_inventory.py","tools/ghidra_scripts/AGSExport.java")
+          toolchain_id="ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312"
+          source_hashes={name:file_sha256(name) for name in identity_sources}
+          matrix=[]
+          for i,items in enumerate(shards):
+              payload={"schema":1,"toolchain":toolchain_id,"scripts":source_hashes,
+                       "inputs":sorted(items,key=lambda row:row["key"])}
+              digest=hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+              matrix.append({"id":i,"inputs":items,"cache_key":digest})
           print("shards="+json.dumps(matrix,separators=(",",":")))
           PY
       - name: Preserve source binaries, unpacking evidence and input manifest
@@ -270,14 +279,27 @@ jobs:
             unzip -q "$GHIDRA_ARCHIVE" -d "$RUNNER_TEMP/ghidra"
           fi
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
+      - name: Restore verified decompiler outputs for this exact shard
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/decompiler
+          key: ags2-results-${{ runner.os }}-${{ matrix.shard.cache_key }}
       - name: Run every input in this shard through all engines
+        id: analysis
         env:
+          AGS2_TOOLCHAIN_ID: ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312
           SHARD_JSON: ${{ toJSON(matrix.shard.inputs) }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
         run: |
           set -euo pipefail
           printf '%s' "$SHARD_JSON" > work/shard-inputs.json
           python3 tools/run_decompiler_shard.py --inputs-json work/shard-inputs.json --input-root work/decompiler-inputs --output-root work/decompiler --ghidra "$GHIDRA_HOME" --timeout "$ANALYSIS_TIMEOUT"
+      - name: Save complete decompiler results for future identical shards
+        if: steps.analysis.outcome == 'success'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/decompiler
+          key: ags2-results-${{ runner.os }}-${{ matrix.shard.cache_key }}
       - name: Preserve all decompiler outputs, logs, manifests and hashes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
