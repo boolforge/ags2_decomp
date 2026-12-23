@@ -196,6 +196,12 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
                             "path": str(functions_path.relative_to(root)),
                             "line": line_number, "reason": str(exc),
                         })
+            except (KeyError, OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+                summary["binary_results_rejected"] += 1
+                summary["rejected"].append({
+                    "version": item.get("version"), "path": item.get("path"),
+                    "reason": str(exc),
+                })
 
     summary["queue_path"] = "functions.jsonl"
     summary["queue_sha256"] = sha256_file(records_path)
