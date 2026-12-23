@@ -226,11 +226,11 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
             else:
                 preserved_checkpoint.unlink()
         checkpoint = out / "angr" / "checkpoint"
-        if checkpoint.is_dir() and not checkpoint.is_symlink():
-            shutil.move(str(checkpoint), str(preserved_checkpoint))
         if out.is_symlink():
             out.unlink()
         elif out.exists():
+            if checkpoint.is_dir() and not checkpoint.is_symlink():
+                shutil.move(str(checkpoint), str(preserved_checkpoint))
             shutil.rmtree(out)
         if preserved_checkpoint.is_dir():
             checkpoint.parent.mkdir(parents=True, exist_ok=True)
