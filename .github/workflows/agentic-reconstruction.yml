@@ -31,7 +31,9 @@ permissions:
 
 concurrency:
   group: agentic-reconstruction-${{ github.ref }}
-  cancel-in-progress: true
+  # Never kill a running reconstruction when another push or schedule arrives.
+  # A newer pending run may wait; accepted work and evidence must finish first.
+  cancel-in-progress: false
 
 jobs:
   discover-and-draft:
