@@ -14,7 +14,7 @@ class DecompilationEvidenceTests(unittest.TestCase):
 
     def row(self, **overrides):
         value = {
-            "version": "2.06", "source_sha256": "a" * 64,
+            "version": "2.06", "source_sha256": "a" * 64, "input_sha256": "a" * 64,
             "entry": "00401000", "function": "FUN_00401000",
             "pseudocode": "int f(void) { return 1; }",
             "decompilation_status": "partial",
@@ -34,6 +34,15 @@ class DecompilationEvidenceTests(unittest.TestCase):
             result = load_function_evidence(catalog, version="2.06",
                 source_sha256="a" * 64, entry="401000")
             self.assertEqual(result["pseudocode"], "int f(void) { return 1; }")
+
+    def test_normalized_input_without_verified_address_map_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            catalog = self.write_catalog(root, [
+                self.row(input_sha256="b" * 64),
+            ])
+            self.assertIsNone(load_function_evidence(catalog, version="2.06",
+                source_sha256="a" * 64, entry="401000"))
 
     def test_conflicting_matches_are_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
