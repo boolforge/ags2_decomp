@@ -65,54 +65,88 @@ def read_jsonl(path):
   rows.append(value)
  return rows
 
-def validate_ghidra_exports(directory):
- required=("functions.jsonl","pseudocode.c","listing.jsonl","xrefs.jsonl","summary.txt")
- missing=[name for name in required if not (directory/name).is_file()]
- if missing: return {"status":"failed","reason":"missing exports: "+", ".join(missing)}
- empty=[name for name in required if name != "xrefs.jsonl" and (directory/name).stat().st_size==0]
- if empty: return {"status":"failed","reason":"empty exports: "+", ".join(empty)}
- try:
-  functions=read_jsonl(directory/"functions.jsonl")
-  listing=read_jsonl(directory/"listing.jsonl")
-  xrefs=read_jsonl(directory/"xrefs.jsonl")
-  summary={}
-  for line in (directory/"summary.txt").read_text(encoding="utf-8").splitlines():
-   if "=" in line:
-    key,value=line.split("=",1)
-    summary[key]=value
-  if not functions: raise ValueError("Ghidra exported zero functions")
-  entries=[row.get("entry") for row in functions]
-  if any(not isinstance(value,str) or not value for value in entries) or len(entries)!=len(set(entries)):
-   raise ValueError("Ghidra function entries are missing or duplicated")
-  incomplete=[row for row in functions if not row.get("name") or not row.get("entry")
-              or row.get("decompile_completed") is not True
-              or not str(row.get("pseudocode") or "").strip()]
-  if incomplete:
-   details=[{key:row.get(key) for key in ("name","entry","signature","body_min","body_max","decompile_error","decompile_timed_out","decompile_cancelled","decompile_failed_to_start")} for row in incomplete]
-   return {"status":"failed", "reason":f"{len(incomplete)}/{len(functions)} functions lack complete pseudocode",
-           "incomplete_functions":details}
-  addresses=[row.get("address") for row in listing]
-  if not listing or any(not row.get("bytes") or not row.get("mnemonic") for row in listing):
-   raise ValueError("Ghidra instruction listing is empty or incomplete")
-  if len(addresses)!=len(set(addresses)):
-   raise ValueError("Ghidra instruction addresses are duplicated")
-  for row in xrefs:
-   if not row.get("from") or not row.get("to") or not row.get("type"):
-    raise ValueError("Ghidra xref record lacks source, destination or type")
-  if int(summary.get("functions","-1")) != len(functions):
-   raise ValueError("summary function count disagrees with functions.jsonl")
-  if int(summary.get("pseudocode_nonempty","-1")) != len(functions):
-   raise ValueError("summary pseudocode count disagrees with function evidence")
-  if int(summary.get("functions_total","-1")) != len(functions):
-   raise ValueError("Ghidra cancelled or skipped functions")
-  if int(summary.get("instructions","-1")) != len(listing):
-   raise ValueError("summary instruction count disagrees with listing evidence")
-  if summary.get("cancelled") != "false":
-   raise ValueError("Ghidra analysis was cancelled")
-  return {"status":"ok","function_count":len(functions),
-          "instruction_count":len(listing),"xref_count":len(xrefs)}
- except Exception as exc:
-  return {"status":"failed","reason":repr(exc)}
+def validate_ghidra_exports(directory: Path) -> dict:
+    """Validate Ghidra exports without discarding useful, explicitly partial functions."""
+    required = ("functions.jsonl", "pseudocode.c", "listing.jsonl", "xrefs.jsonl", "summary.txt")
+    missing = [name for name in required if not (directory / name).is_file()]
+    if missing:
+        return {"status": "failed", "reason": "missing exports: " + ", ".join(missing)}
+    empty = [name for name in required if name != "xrefs.jsonl" and (directory / name).stat().st_size == 0]
+    if empty:
+        return {"status": "failed", "reason": "empty exports: " + ", ".join(empty)}
+    try:
+        functions = _read_jsonl(directory / "functions.jsonl")
+        listing = _read_jsonl(directory / "listing.jsonl")
+        xrefs = _read_jsonl(directory / "xrefs.jsonl")
+        summary = {}
+        for line in (directory / "summary.txt").read_text(encoding="utf-8").splitlines():
+            if "=" in line:
+                key, value = line.split("=", 1)
+                summary[key] = value
+        if not functions:
+            raise ValueError("Ghidra exported zero functions")
+        entries = [row.get("entry") for row in functions]
+        if any(not isinstance(value, str) or not value for value in entries) or len(entries) != len(set(entries)):
+            raise ValueError("Ghidra function entries are missing or duplicated")
+        incomplete = [
+            row for row in functions
+            if row.get("decompile_completed") is not True or not str(row.get("pseudocode") or "").strip()
+        ]
+        completed_count = len(functions) - len(incomplete)
+        fallback_strategies = {"dynamic-no-formal-params", "dynamic-no-params"}
+        fallback = [
+            row for row in functions
+            if row.get("decompile_completed") is True and row.get("decompile_strategy") in fallback_strategies
+        ]
+        if not listing or any(not row.get("bytes") or not row.get("mnemonic") for row in listing):
+            raise ValueError("Ghidra instruction listing is empty or incomplete")
+        addresses = [row.get("address") for row in listing]
+        if len(addresses) != len(set(addresses)):
+            raise ValueError("Ghidra instruction addresses are duplicated")
+        for row in xrefs:
+            if not row.get("from") or not row.get("to") or not row.get("type"):
+                raise ValueError("Ghidra xref record lacks source, destination or type")
+        if int(summary.get("functions", "-1")) != len(functions):
+            raise ValueError("summary function count disagrees with functions.jsonl")
+        if int(summary.get("functions_total", "-1")) != len(functions):
+            raise ValueError("Ghidra function enumeration is incomplete")
+        if int(summary.get("pseudocode_nonempty", "-1")) != completed_count:
+            raise ValueError("summary pseudocode count disagrees with completed function evidence")
+        if int(summary.get("instructions", "-1")) != len(listing):
+            raise ValueError("summary instruction count disagrees with listing evidence")
+        if summary.get("cancelled") != "false":
+            raise ValueError("Ghidra analysis was cancelled")
+        declared_fallbacks = int(summary.get("fallback_count", str(len(fallback))))
+        if declared_fallbacks != len(fallback):
+            raise ValueError("summary fallback count disagrees with function records")
+        details = {
+            "function_count": len(functions),
+            "pseudocode_nonempty": completed_count,
+            "instruction_count": len(listing),
+            "xref_count": len(xrefs),
+            "incomplete_functions": [
+                {"entry": row.get("entry"), "name": row.get("name"),
+                 "error": row.get("decompile_error")} for row in incomplete[:100]
+            ],
+            "fallback_function_count": len(fallback),
+            "fallback_functions": [
+                {"entry": row.get("entry"), "name": row.get("name"),
+                 "strategy": row.get("decompile_strategy"),
+                 "reason": row.get("decompile_fallback_reason")} for row in fallback[:100]
+            ],
+        }
+        if incomplete and completed_count == 0:
+            return {"status": "failed", "reason": "no function has complete pseudocode", **details}
+        if incomplete or fallback:
+            reasons = []
+            if incomplete:
+                reasons.append(f"{len(incomplete)} function(s) lack complete pseudocode")
+            if fallback:
+                reasons.append(f"{len(fallback)} function(s) required a prototype-neutral fallback")
+            return {"status": "partial", "reason": "; ".join(reasons), **details}
+        return {"status": "ok", **details}
+    except Exception as exc:
+        return {"status": "failed", "reason": repr(exc)}
 
 def rizin(binary,out,timeout):
  rz,rb=shutil.which("rizin"),shutil.which("rz-bin")
@@ -340,7 +374,15 @@ def main():
  required_exports=("functions.jsonl","pseudocode.c","listing.jsonl","xrefs.jsonl","summary.txt")
  exports_present=sorted(x.name for x in gd.iterdir())
  export_check=validate_ghidra_exports(gd)
- manifest["engines"]["ghidra"]={"status":"ok" if g["status"]=="ok" and export_check["status"]=="ok" else "failed",
+ if g.get("status") == "ok" and export_check.get("status") == "ok":
+  ghidra_status = "ok"
+ elif export_check.get("status") == "partial":
+  ghidra_status = "partial"
+ elif export_check.get("status") == "ok":
+  ghidra_status = "partial"
+ else:
+  ghidra_status = "failed"
+ manifest["engines"]["ghidra"]={"status":ghidra_status,
   "returncode":g["returncode"],"elapsed_seconds":g["elapsed_seconds"],
   "stderr_tail":g["stderr"][-3000:],"exports_present":exports_present,
   "export_validation":export_check}
