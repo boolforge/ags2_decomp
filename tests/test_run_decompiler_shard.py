@@ -237,7 +237,7 @@ class ShardPartitionTests(unittest.TestCase):
             exporter.write_text("// exporter v1")
             row = {"key": "one", "version": "2.06", "sha256": "a" * 64,
                    "size": 2, "kind": "pe"}
-            before = target.analysis_cache_identity(root, row)
+            before = target.analysis_cache_identity(root, row, 60)
             exporter.write_text("// exporter v2")
             self.assertNotEqual(before, target.analysis_cache_identity(root, row))
 
