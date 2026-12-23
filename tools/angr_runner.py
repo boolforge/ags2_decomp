@@ -130,10 +130,8 @@ def main(argv: list[str] | None = None) -> int:
             for start, end in cfg_options["regions"]:
                 if not main_object.contains_addr(start) or not main_object.contains_addr(end - 1):
                     raise ValueError("CFG region is outside the mapped main object")
-        stage = "build_cfg"
-        cfg = project.analyses.CFGFast(**cfg_options)
         identity = {
-            "schema": 2,
+            "schema": 3,
             "binary_sha256": input_sha256,
             "angr_version": str(getattr(angr, "__version__", "unknown")),
             "architecture": project.arch.name,
@@ -144,51 +142,89 @@ def main(argv: list[str] | None = None) -> int:
         }
         stage = "load_checkpoint"
         cached = load_checkpoint(metadata_path, rows_path, identity)
-        # A mismatched checkpoint is discarded, never mixed with this analysis.
         if not cached:
             rows_path.write_bytes(b"")
         atomic_json(metadata_path, identity)
 
-        edges = [
-            {"src": int(src.addr), "dst": int(dst.addr),
-             "jumpkind": str(getattr(src, "jumpkind", "unknown"))}
-            for src, dst in cfg.graph.edges()
-        ]
-        edge_tmp = edges_path.with_suffix(".jsonl.tmp")
-        with edge_tmp.open("w", encoding="utf-8") as stream:
-            for edge in edges:
-                stream.write(json.dumps(edge, sort_keys=True) + "\n")
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(edge_tmp, edges_path)
+        # Reuse CFG metadata only when the identity matches and every
+        # discovered function has a successful durable pseudocode checkpoint.
+        # Partial runs still rebuild the live CFG model to resume safely.
+        snapshot_path = checkpoint_dir / "cfg_snapshot.json"
+        snapshot = {}
+        if snapshot_path.is_file():
+            try:
+                candidate = json.loads(snapshot_path.read_text(encoding="utf-8"))
+                if candidate.get("identity") == identity:
+                    snapshot = candidate
+            except (OSError, json.JSONDecodeError):
+                snapshot = {}
+        snapshot_functions = snapshot.get("functions", [])
+        snapshot_complete = bool(snapshot_functions) and all(
+            isinstance(item, dict) and isinstance(item.get("address"), int)
+            and item["address"] in cached
+            and cached[item["address"]].get("pseudocode", "").strip()
+            and not cached[item["address"]].get("decompiler_errors")
+            for item in snapshot_functions
+        )
+
+        if snapshot_complete:
+            functions = snapshot_functions
+            edges = snapshot.get("edges", [])
+        else:
+            stage = "build_cfg"
+            cfg = project.analyses.CFGFast(**cfg_options)
+            functions = sorted(project.kb.functions.values(), key=lambda item: item.addr)
+            edges = [
+                {"src": int(src.addr), "dst": int(dst.addr),
+                 "jumpkind": str(getattr(src, "jumpkind", "unknown"))}
+                for src, dst in cfg.graph.edges()
+            ]
+            snapshot = {
+                "identity": identity,
+                "functions": [
+                    {"address": int(function.addr), "name": function.name,
+                     "size": int(function.size or 0), "blocks": len(list(function.blocks))}
+                    for function in functions
+                ],
+                "edges": edges,
+            }
+            atomic_json(snapshot_path, snapshot)
+
+            edge_tmp = edges_path.with_suffix(".jsonl.tmp")
+            with edge_tmp.open("w", encoding="utf-8") as stream:
+                for edge in edges:
+                    stream.write(json.dumps(edge, sort_keys=True) + "\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(edge_tmp, edges_path)
 
         stage = "decompile_functions"
-        functions = sorted(project.kb.functions.values(), key=lambda item: item.addr)
-        for function in functions:
-            address = int(function.addr)
-            previous = cached.get(address)
-            if (previous and previous.get("pseudocode", "").strip()
-                    and not previous.get("decompiler_errors")):
-                continue
-            row = {
-                "address": address,
-                "name": function.name,
-                "size": int(function.size or 0),
-                "blocks": len(list(function.blocks)),
-            }
-            try:
-                decompiled = project.analyses.Decompiler(
-                    function, cfg=cfg.model, fail_fast=False
-                )
-                row["pseudocode"] = decompiled.codegen.text if decompiled.codegen else ""
-                row["decompiler_errors"] = [
-                    str(error) for error in (decompiled.errors or [])
-                ]
-            except Exception as error:
-                row["pseudocode"] = ""
-                row["decompiler_errors"] = [repr(error)]
-            append_checkpoint(rows_path, row)
-            cached[address] = row
+        if not snapshot_complete:
+            for function in functions:
+                address = int(function.addr)
+                previous = cached.get(address)
+                if (previous and previous.get("pseudocode", "").strip()
+                        and not previous.get("decompiler_errors")):
+                    continue
+                row = {
+                    "address": address,
+                    "name": function.name,
+                    "size": int(function.size or 0),
+                    "blocks": len(list(function.blocks)),
+                }
+                try:
+                    decompiled = project.analyses.Decompiler(
+                        function, cfg=cfg.model, fail_fast=False
+                    )
+                    row["pseudocode"] = decompiled.codegen.text if decompiled.codegen else ""
+                    row["decompiler_errors"] = [
+                        str(error) for error in (decompiled.errors or [])
+                    ]
+                except Exception as error:
+                    row["pseudocode"] = ""
+                    row["decompiler_errors"] = [repr(error)]
+                append_checkpoint(rows_path, row)
+                cached[address] = row
 
         result["functions"] = [cached[key] for key in sorted(cached)]
         result["cfg_edges"] = edges
