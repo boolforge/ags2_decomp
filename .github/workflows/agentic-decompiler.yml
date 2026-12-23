@@ -127,7 +127,7 @@ jobs:
             ${{ runner.temp }}/angr-venv
             ~/.cache/pip
             ${{ runner.temp }}/angr-venv
-          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-py312-v1
+          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-py312-v2
       - name: Set up Python 3.12 for angr
         uses: actions/setup-python@v6
         with:
@@ -208,7 +208,7 @@ jobs:
             ${{ runner.temp }}/rizin
             ${{ runner.temp }}/ghidra
             ~/.cache/pip
-          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-py312-v1
+          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-py312-v2
 
       - name: Install Rizin pinned static release
         env:
