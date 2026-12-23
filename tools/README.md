@@ -84,3 +84,10 @@ Unchanged: `diff_symbol.sh` plus `make diff OBJECT=... SYMBOL=...`, which
 compares the original image against the recompiled object function by
 function.  It needs the original compiler (DJGPP GCC 2.8.1 for DOS, MSVC for
 Windows) - see `docs/BUILD.MD`.
+
+
+## Maintenance boundaries
+
+The tools directory contains version-specific exporters, CI entry points, analysis helpers, and research utilities. A missing direct text reference is not sufficient proof that a script is unused: workflows, dynamic imports, subprocess calls, and version-specific invocations must be checked before retirement.
+
+The old coordination-board helper now lives in `tools/legacy/coord.py`; it is archival and is not part of the decompiler CI. New runtime tooling belongs in the relevant subdirectory and should have a focused test or an explicit workflow contract.

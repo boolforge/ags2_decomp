@@ -96,3 +96,9 @@ For information regarding instruction matching and GCC2 specific patterns refer 
 See [CI and bounded drafting](./docs/CI.md) for pull-request checks, the nightly
 2.06 DOSBox instruction gate, scheduled draft limits, and the auto-merge safety
 boundary.
+
+
+## Maintainer entry points
+
+- [Repository structure and cleanup boundaries](docs/REPOSITORY_STRUCTURE.md)
+- [Historical CI recovery record](docs/HISTORICAL_DECOMPILER_RECOVERY.md)

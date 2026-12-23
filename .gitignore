@@ -87,3 +87,14 @@ work/symtransfer_new/
 work/ags205/
 work/ags206_dump.txt
 work/ags205_functions.json
+
+
+# Runtime-only decompiler scratch. Historical evidence already tracked under work/ remains tracked.
+work/decompiler/
+work/decompiler-inputs/
+work/decompiler-artifacts/
+work/historical-artifacts/
+work/cached-export/
+work/recovered/
+work/promotion-report.json
+work/recovery-report.json

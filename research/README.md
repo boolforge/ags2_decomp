@@ -40,3 +40,10 @@ image is extracted and normalised with `../tools/djp_unpack.py`,
 `extract_coff.py` and `fix_coff.py`; identity is recovered with
 `symtransfer.py` / `resolve_externals.py` and verified function-by-function by
 `judge.py`.
+
+
+## Canonical document locations
+
+- `docs/research/re_knowledge_pack.md` is the canonical knowledge pack; the duplicate in this directory was removed.
+- `research/version_deltas.md` and `research/version_deltas.json` are canonical; duplicate copies under `docs/research/` were removed.
+- Do not create a second copy of these datasets when updating them. Link to the canonical source instead.
