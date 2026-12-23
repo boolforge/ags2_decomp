@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import signal
 import subprocess
 import time
@@ -49,7 +50,12 @@ def run_retdec(binary: Path, output_dir: Path, executable: str,
         stdout, _ = process.communicate()
     elapsed = time.monotonic() - started
     log.write_text(stdout or "", encoding="utf-8", errors="replace")
-    valid_output = output.is_file() and output.stat().st_size > 0
+    output_text = output.read_text(encoding="utf-8", errors="replace") if output.is_file() else ""
+    valid_output = (
+        len(output_text.strip()) >= 16
+        and re.search(r"\\b(?:void|int|char|unsigned|long|float|double|struct|typedef|static|extern)\\b",
+                      output_text) is not None
+    )
     status = "complete" if process.returncode == 0 and not timed_out and valid_output else (
         "partial" if valid_output else "failed")
     metadata = {
@@ -58,7 +64,8 @@ def run_retdec(binary: Path, output_dir: Path, executable: str,
         "argv": argv, "exit_code": process.returncode,
         "timed_out": timed_out, "elapsed_seconds": round(elapsed, 3),
         "output": output.name if valid_output else None,
-        "output_bytes": output.stat().st_size if valid_output else 0,
+        "output_bytes": output.stat().st_size if output.is_file() else 0,
+        "output_validated_as_c": valid_output,
         "output_sha256": sha256_file(output) if valid_output else None,
         "log": log.name, "status": status,
     }
