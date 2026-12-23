@@ -99,6 +99,7 @@ jobs:
           python3 tools/evaluate_retdec_output.py --repo-root . \
             --index decompilations/index.json \
             --version ags206 --source-path ags206/orig/ac.coff \
+            --binary ags206/orig/ac.coff \
             --retdec-dir work/retdec/ags206 \
             --report work/retdec/ags206/quality.json
 
