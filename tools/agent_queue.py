@@ -69,7 +69,7 @@ def main(argv=None):
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(
         [[r["name"], hex(r["start"]), hex(r["end"])] for r in rows],
-        indent=2) + "\\n", encoding="utf-8")
+        indent=2) + "\n", encoding="utf-8")
     print("eligible mismatch tasks: %d" % len(rows))
     return 0
 
