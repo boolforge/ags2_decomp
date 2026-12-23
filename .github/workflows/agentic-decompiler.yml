@@ -63,8 +63,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: agentic-decompiler-${{ inputs.run_mode || 'standalone' }}-${{ github.ref }}-${{ inputs.version || github.event.inputs.version || 'matrix' }}
-  cancel-in-progress: true
+  group: agentic-decompiler-${{ github.event_name }}-${{ github.event.schedule || inputs.run_mode || 'standalone' }}-${{ github.ref }}-${{ inputs.version || github.event.inputs.version || 'matrix' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   prepare:
     runs-on: ubuntu-latest
@@ -392,9 +392,8 @@ jobs:
             unzip -q "$GHIDRA_ARCHIVE" -d "$RUNNER_TEMP/ghidra"
           fi
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
-      - name: Restore this binary's resumable angr checkpoint
+      - name: Restore this binary's resumable Ghidra and angr checkpoints
         id: checkpoint-cache
-        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/ags2-checkpoint
@@ -409,13 +408,18 @@ jobs:
           key: ags2-result-${{ runner.os }}-${{ matrix.input.identity }}-${{ github.run_id }}
           restore-keys: |
             ags2-result-${{ runner.os }}-${{ matrix.input.identity }}-
-      - name: Reattach checkpoint only when no complete result was restored
+      - name: Reattach Ghidra and angr checkpoints only when no complete result was restored
         if: steps.result-cache.outputs.cache-hit != 'true' && steps.checkpoint-cache.outputs.cache-hit == 'true'
         run: |
           set -euo pipefail
-          target="work/decompiler/${{ matrix.input.row.key }}/angr/checkpoint"
-          mkdir -p "$target"
-          cp -a "$RUNNER_TEMP/ags2-checkpoint/." "$target/"
+          for engine in ghidra angr; do
+            source="$RUNNER_TEMP/ags2-checkpoint/$engine/checkpoint"
+            if [[ -d "$source" ]]; then
+              target="work/decompiler/${{ matrix.input.row.key }}/$engine/checkpoint"
+              mkdir -p "$target"
+              cp -a "$source/." "$target/"
+            fi
+          done
       - name: Run this single binary through the required engines
         id: analysis
         env:
@@ -436,22 +440,29 @@ jobs:
           fi
           printf '%s' "$SHARD_JSON" > work/shard-inputs.json
           python3 tools/run_decompiler_shard.py --inputs-json work/shard-inputs.json --input-root work/decompiler-inputs --output-root work/decompiler --ghidra "$GHIDRA_HOME" --timeout "$ANALYSIS_TIMEOUT"
-      - name: Stage durable checkpoint for the next interrupted-run retry
+      - name: Stage durable Ghidra and angr checkpoints for the next retry
         id: checkpoint-stage
-        if: always() && (inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0')
+        if: always()
         run: |
           set -euo pipefail
-          source="work/decompiler/${{ matrix.input.row.key }}/angr/checkpoint"
-          if [[ -s "$source/identity.json" && -f "$source/functions.jsonl" ]]; then
-            mkdir -p "$RUNNER_TEMP/ags2-checkpoint"
-            cp -a "$source/." "$RUNNER_TEMP/ags2-checkpoint/"
-            echo "has_checkpoint=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_checkpoint=false" >> "$GITHUB_OUTPUT"
-            echo "No durable angr checkpoint was produced."
-          fi
-      - name: Save resumable angr checkpoint even when the optional engine is incomplete
-        if: always() && steps.checkpoint-stage.outputs.has_checkpoint == 'true' && (inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0')
+          root="work/decompiler/${{ matrix.input.row.key }}"
+          mkdir -p "$RUNNER_TEMP/ags2-checkpoint"
+          has_checkpoint=false
+          for engine in ghidra angr; do
+            source="$root/$engine/checkpoint"
+            if [[ -d "$source" ]]; then
+              if [[ "$engine" == "ghidra" && -s "$source/identity.txt" ]] ||
+                 [[ "$engine" == "angr" && -s "$source/identity.json" ]]; then
+                target="$RUNNER_TEMP/ags2-checkpoint/$engine/checkpoint"
+                mkdir -p "$target"
+                cp -a "$source/." "$target/"
+                has_checkpoint=true
+              fi
+            fi
+          done
+          echo "has_checkpoint=$has_checkpoint" >> "$GITHUB_OUTPUT"
+      - name: Save resumable engine checkpoints even when an analysis is incomplete
+        if: always() && steps.checkpoint-stage.outputs.has_checkpoint == 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/ags2-checkpoint
