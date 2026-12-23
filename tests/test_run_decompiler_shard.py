@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from tools import run_decompiler_shard as target
+from tools import decompiler_schedule as scheduler
 
 
 class ShardPartitionTests(unittest.TestCase):
@@ -22,7 +23,7 @@ class ShardPartitionTests(unittest.TestCase):
                  "sha256": "b" * 64, "size": 1, "kind": "pe"},
             ]
             identity = target.analysis_cache_identity(root, rows[1], 60)
-            ordered = target.schedule_inputs(
+            ordered = scheduler.schedule_inputs(
                 rows, {"schema": 1, "inputs": {identity: {"ewma_seconds": 900.0}}},
                 root, 60)
             self.assertEqual([item["row"]["key"] for item in ordered], ["slow", "fast"])
