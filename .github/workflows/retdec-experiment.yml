@@ -1,0 +1,97 @@
+name: retdec-experiment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/retdec-experiment.yml"
+      - "tools/run_retdec.py"
+      - "tests/test_run_retdec.py"
+  schedule:
+    - cron: "17 2 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: retdec-experiment-ags206-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  retdec:
+    name: RetDec v5.0 on AGS 2.06 COFF
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Test RetDec runner failure and output validation
+        run: python3 -m unittest discover -s tests -p 'test_run_retdec.py' -v
+
+      - name: Restore pinned RetDec distribution cache
+        id: retdec-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/retdec-v5.0
+          key: retdec-v5.0-linux-x64-e5a7dd82987ff52b8c714892277d0b1d0190ab778c03036d01eb69c7658ab1a5
+
+      - name: Download and verify RetDec v5.0 Linux release
+        if: steps.retdec-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/RetDec-v5.0-Linux-Release.tar.xz"
+          curl --fail --location --retry 5 --retry-all-errors \
+            https://github.com/avast/retdec/releases/download/v5.0/RetDec-v5.0-Linux-Release.tar.xz \
+            -o "$archive"
+          echo 'e5a7dd82987ff52b8c714892277d0b1d0190ab778c03036d01eb69c7658ab1a5  '"$archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/retdec-v5.0"
+          tar -xJf "$archive" -C "$RUNNER_TEMP/retdec-v5.0"
+          test -x "$RUNNER_TEMP/retdec-v5.0/bin/retdec-decompiler"
+
+      - name: Cache the verified RetDec installation
+        if: steps.retdec-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/retdec-v5.0
+          key: retdec-v5.0-linux-x64-e5a7dd82987ff52b8c714892277d0b1d0190ab778c03036d01eb69c7658ab1a5
+
+      - name: Restore exact-binary RetDec result cache
+        id: retdec-output-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/retdec/ags206
+          key: retdec-output-v5.0-ags206-${{ hashFiles('ags206/orig/ac.coff') }}
+
+      - name: Run RetDec on the immutable AGS 2.06 COFF image
+        if: steps.retdec-output-cache.outputs.cache-hit != 'true'
+        env:
+          RETDEC_HOME: ${{ runner.temp }}/retdec-v5.0
+          LD_LIBRARY_PATH: ${{ runner.temp }}/retdec-v5.0/lib
+        run: |
+          set -euo pipefail
+          binary="ags206/orig/ac.coff"
+          test -s "$binary"
+          python3 tools/run_retdec.py --binary "$binary" \
+            --retdec "$RETDEC_HOME/bin/retdec-decompiler" \
+            --output-dir "work/retdec/ags206" \
+            --timeout 3600 --version v5.0
+
+      - name: Cache successful RetDec output for this exact input
+        if: steps.retdec-output-cache.outputs.cache-hit != 'true' && success()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/retdec/ags206
+          key: retdec-output-v5.0-ags206-${{ hashFiles('ags206/orig/ac.coff') }}
+
+      - name: Preserve RetDec pseudocode, logs and exact input/output hashes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ags-retdec-v5.0-ags206-${{ github.run_id }}
+          path: work/retdec/
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 1
