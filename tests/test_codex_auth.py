@@ -30,10 +30,11 @@ class CodexAuthImportTests(unittest.TestCase):
         }), encoding="utf-8")
         return source
 
-    def test_validates_real_export_schema_without_exposing_values(self):
-        data = validate_auth(Path("/mnt/data/codex-auth.json"))
-        self.assertEqual(data["auth_mode"], "chatgpt")
-        self.assertFalse(data["OPENAI_API_KEY"])
+    def test_validates_chatgpt_oauth_export_shape(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data = validate_auth(self._source(Path(directory)))
+            self.assertEqual(data["auth_mode"], "chatgpt")
+            self.assertFalse(data["OPENAI_API_KEY"])
 
     def test_installs_atomically_with_private_permissions(self):
         with tempfile.TemporaryDirectory() as directory:
