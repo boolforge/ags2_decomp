@@ -355,7 +355,7 @@ jobs:
                   result=results[0]
                   report["status"]="cached" if result.get("cached") else result.get("status","failed")
                   if "elapsed_seconds" in result: report["elapsed_seconds"]=result["elapsed_seconds"]
-          Path("work/timing/report-${{ matrix.input.row.key }}.json").write_text(json.dumps(report)+"\\n")
+          Path("work/timing/report-${{ matrix.input.row.key }}.json").write_text(json.dumps(report)+"\n")
           PY
       - name: Preserve timing observation for future LPT runs
         if: always()
