@@ -15,7 +15,8 @@ class ShardPartitionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "tools/ghidra_scripts").mkdir(parents=True)
-            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py"):
+            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py",
+                         "binary_formats.py", "angr_coff_compat.py", "angr_runner.py"):
                 (root / "tools" / name).write_text("# " + name)
             (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
             rows = [
@@ -35,7 +36,8 @@ class ShardPartitionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "tools/ghidra_scripts").mkdir(parents=True)
-            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py"):
+            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py",
+                         "binary_formats.py", "angr_coff_compat.py", "angr_runner.py"):
                 (root / "tools" / name).write_text("# " + name)
             (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
             rows = [
@@ -253,7 +255,8 @@ class ShardPartitionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "tools/ghidra_scripts").mkdir(parents=True)
-            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py"):
+            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py",
+                         "binary_formats.py", "angr_coff_compat.py", "angr_runner.py"):
                 (root / "tools" / name).write_text("# " + name)
             (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
             inputs = root / "inputs"
@@ -301,7 +304,8 @@ class ShardPartitionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "tools/ghidra_scripts").mkdir(parents=True)
-            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py"):
+            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py",
+                         "binary_formats.py", "angr_coff_compat.py", "angr_runner.py"):
                 (root / "tools" / name).write_text("# " + name)
             exporter = root / "tools/ghidra_scripts/AGSExport.java"
             exporter.write_text("// exporter v1")
@@ -343,7 +347,8 @@ class OptionalEngineCheckpointTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "tools/ghidra_scripts").mkdir(parents=True)
-            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py"):
+            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py",
+                         "binary_formats.py", "angr_coff_compat.py", "angr_runner.py"):
                 (root / "tools" / name).write_text("# " + name)
             (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
             inputs = root / "inputs"
