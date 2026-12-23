@@ -1,0 +1,197 @@
+name: recover-historical-decompiler-results
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/recover-historical-decompiler-results.yml"
+      - "tools/recover_historical_decompiler_artifacts.py"
+      - "tools/promote_decompiler_results.py"
+      - "tools/agentic_decompile.py"
+      - "tools/ghidra_scripts/AGSExport.java"
+      - "tests/test_recover_historical_decompiler_artifacts.py"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: ags2-decompiler-main-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  restore-cache-only-results:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - key: 2.22.171-a640fb8775f1
+            identity: 364bbee39437f6ff51565ca19effe0f1088473ffad31b9cb2e41b4557b624e01
+          - key: 2.40.299-dd72c2f10f04
+            identity: 0a468ff1919881363594fb77847e03118fe0584b7c9912374b6f73170921cd03
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore exact per-binary result cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: work/decompiler
+          key: ags2-result-Linux-${{ matrix.identity }}-historical-recovery
+          restore-keys: |
+            ags2-result-Linux-${{ matrix.identity }}-
+      - name: Stage cache result with provenance
+        env:
+          KEY: ${{ matrix.key }}
+          CACHE_IDENTITY: ${{ matrix.identity }}
+          CACHE_MATCHED_KEY: ${{ steps.cache.outputs.cache-matched-key }}
+          CACHE_PRIMARY_KEY: ${{ steps.cache.outputs.cache-primary-key }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source_dir="work/decompiler/$KEY"
+          if [[ ! -s "$source_dir/manifest.json" ]]; then
+            echo "::warning::No retained cache found for $KEY; other historical artifacts will still be recovered."
+            exit 0
+          fi
+          mkdir -p "work/cached-export/$KEY"
+          cp -a "$source_dir/." "work/cached-export/$KEY/"
+          matched="${CACHE_MATCHED_KEY:-$CACHE_PRIMARY_KEY}"
+          cache_run_id="${matched##*-}"
+          source_commit=""
+          if [[ "$cache_run_id" =~ ^[0-9]+$ ]]; then
+            source_commit="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$cache_run_id" --jq .head_sha 2>/dev/null || true)"
+          else
+            cache_run_id=""
+          fi
+          export CACHE_RUN_ID="$cache_run_id" SOURCE_COMMIT="$source_commit"
+          python3 - <<'PY'
+          import json, os
+          value = {
+              "kind": "actions-cache",
+              "cache_key": os.environ.get("CACHE_MATCHED_KEY") or os.environ.get("CACHE_PRIMARY_KEY"),
+              "cache_identity": os.environ["CACHE_IDENTITY"],
+              "source_run_id": os.environ.get("CACHE_RUN_ID") or None,
+              "source_commit": os.environ.get("SOURCE_COMMIT") or None,
+          }
+          with open(os.path.join("work/cached-export", os.environ["KEY"], "cache-provenance.json"), "w") as stream:
+              json.dump(value, stream, sort_keys=True)
+              stream.write("\n")
+          PY
+      - name: Upload recovered cache result
+        if: hashFiles('work/cached-export/**/manifest.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ags-decompiler-cached-result-${{ matrix.key }}
+          path: work/cached-export/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  recover-and-promote:
+    if: github.ref == 'refs/heads/main'
+    needs: restore-cache-only-results
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download cache-only result artifacts
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: ags-decompiler-cached-result-*
+          path: work/historical-artifacts/current/cache
+          merge-multiple: false
+      - name: Download historical CI artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_RUN_ID: "51249551891"
+          ANGR_RUN_ID: "51240587098"
+        run: |
+          set -euo pipefail
+          mkdir -p work/historical-artifacts/current/uploaded work/historical-artifacts/angr
+          gh run download "$CURRENT_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'ags-decompiler-input-*' --dir work/historical-artifacts/current/uploaded
+          gh run download "$ANGR_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'ags-decompiler-shard-*' --dir work/historical-artifacts/angr
+          CURRENT_SHA="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CURRENT_RUN_ID" --jq .head_sha)"
+          ANGR_SHA="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ANGR_RUN_ID" --jq .head_sha)"
+          git fetch origin main
+          git merge-base --is-ancestor "$CURRENT_SHA" origin/main
+          git merge-base --is-ancestor "$ANGR_SHA" origin/main
+          printf 'CURRENT_SHA=%s\nANGR_SHA=%s\n' "$CURRENT_SHA" "$ANGR_SHA" >> "$GITHUB_ENV"
+      - name: Validate, recover partial exports, and merge old angr checkpoints
+        run: |
+          set -euo pipefail
+          python3 tools/recover_historical_decompiler_artifacts.py \
+            --current-artifacts work/historical-artifacts/current \
+            --angr-artifacts work/historical-artifacts/angr \
+            --repo-root . --output work/recovered --report work/recovery-report.json \
+            --current-run-id 51249551891 --current-source-commit "$CURRENT_SHA" \
+            --angr-run-id 51240587098 --angr-source-commit "$ANGR_SHA"
+          python3 - <<'PY'
+          import json
+          r=json.load(open("work/recovery-report.json"))
+          assert r["current_artifacts_seen"] >= 50, r
+          assert len(r["recovered"]) == r["current_artifacts_seen"], r
+          assert not r["rejected"], r["rejected"]
+          assert r["angr_artifacts_seen"] == 8, r
+          assert len(r["angr_merged"]) == 8, r
+          assert not r["angr_rejected"], r["angr_rejected"]
+          print("recovered",len(r["recovered"]),"current outputs; merged",len(r["angr_merged"]),"angr checkpoints")
+          PY
+      - name: Promote recovered outputs
+        run: |
+          set -euo pipefail
+          python3 tools/promote_decompiler_results.py --artifacts work/recovered \
+            --output decompilations --report work/promotion-report.json --repo-root .
+          python3 - <<'PY'
+          import json
+          r=json.load(open("work/promotion-report.json"))
+          assert r["artifacts_seen"] >= 50, r
+          assert len(r["published"]) == r["artifacts_seen"], r
+          assert not r["rejected"], r["rejected"]
+          print("promoted",len(r["published"]),"hash-verified binary results")
+          PY
+      - name: Commit recovered results on latest main
+        env:
+          TESTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          current_main="$(git rev-parse origin/main)"
+          git merge-base --is-ancestor "$TESTED_SHA" "$current_main"
+          if [[ "$current_main" != "$TESTED_SHA" ]]; then
+            git reset --hard "$current_main"
+            git clean -fd decompilations/
+            python3 tools/promote_decompiler_results.py --artifacts work/recovered \
+              --output decompilations --report work/promotion-report.json --repo-root .
+          fi
+          git add decompilations/
+          if git diff --cached --quiet; then
+            echo "No new historical outputs to commit."
+            exit 0
+          fi
+          git commit -m "data(decomp): recover verified historical CI analyses"
+          git fetch origin main
+          if [[ "$(git rev-parse origin/main)" != "$current_main" ]]; then
+            echo "::error::main advanced during recovery commit; rerun without force-pushing."
+            exit 1
+          fi
+          git push origin HEAD:main
+      - name: Upload recovery and promotion reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ags2-historical-recovery-${{ github.run_id }}
+          path: |
+            work/recovery-report.json
+            work/promotion-report.json
+          if-no-files-found: ignore
+          retention-days: 30

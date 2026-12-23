@@ -193,7 +193,7 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
     s.println("compiler_spec="+currentProgram.getCompilerSpec().getCompilerSpecID());
     s.println("functions="+count);s.println("functions_total="+count);s.println("function_manager_total="+managerTotal);
     s.println("pseudocode_nonempty="+done);s.println("checkpoint_reused="+cachedCount);
-    s.println("instructions="+instructionCount);s.println("fallback_count="+fallbackCount);
+    s.println("instructions="+instructionCount);s.println("fallback_count="+fallbackCount);s.println("fallback_no_formal_params="+fallbackNoFormalCount);s.println("fallback_no_params="+fallbackNoParamsCount);s.println("decompile_failed="+failedCount);s.println("cancelled="+monitor.isCancelled());
    }
   } finally {d.dispose();}
  }

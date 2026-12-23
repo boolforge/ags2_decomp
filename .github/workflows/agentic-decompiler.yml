@@ -77,7 +77,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: agentic-decompiler-${{ github.event_name }}-${{ github.event.schedule || inputs.run_mode || 'standalone' }}-${{ github.ref }}-${{ inputs.version || github.event.inputs.version || 'matrix' }}
+  group: ags2-decompiler-main-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   prepare:
@@ -146,11 +146,13 @@ jobs:
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
           AGS2_TOOLCHAIN_ID: ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312
           AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event_name == 'schedule' }}
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE_CRON: ${{ github.event.schedule || '' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
           from pathlib import Path
-          from tools.decompiler_schedule import schedule_inputs
+          from tools.decompiler_schedule import schedule_inputs, schedule_slot_for_cron, select_schedule_batch, SCHEDULE_CRONS
           data=json.loads(Path("work/decompiler-inputs/inputs.json").read_text())
           rows=data["inputs"]
           requested=os.environ.get("REQUESTED_VERSION","").strip()
@@ -161,6 +163,11 @@ jobs:
           history_path=Path("work/decompiler-timings.json")
           history=json.loads(history_path.read_text()) if history_path.is_file() else {"schema":1,"inputs":{}}
           timeout=int(os.environ["ANALYSIS_TIMEOUT"])
+          if os.environ.get("EVENT_NAME") == "schedule":
+              slot=schedule_slot_for_cron(os.environ.get("SCHEDULE_CRON",""))
+              total_inputs=len(rows)
+              rows=select_schedule_batch(rows,slot)
+              print(f"daily refresh slot {slot+1}/{len(SCHEDULE_CRONS)}: {len(rows)}/{total_inputs} binaries")
           scheduled=schedule_inputs(rows,history,Path.cwd(),timeout)
           matrix=[{"id":i,"row":item["row"],"identity":item["identity"],
                    "estimated_seconds":item["estimated_seconds"]}
@@ -258,7 +265,7 @@ jobs:
     needs: [prepare, warm-toolchains]
     strategy:
       fail-fast: false
-      max-parallel: 16
+      max-parallel: ${{ github.event_name == 'schedule' && 4 || 16 }}
       matrix:
         input: ${{ fromJSON(needs.prepare.outputs.inputs) }}
     runs-on: ubuntu-latest
@@ -586,14 +593,45 @@ jobs:
           pattern: ags-decompiler-input-*-${{ github.run_id }}
           path: work/decompiler-artifacts
           merge-multiple: false
-      - name: Promote only immutable, core-verified outputs
+      - name: Promote hash-bound outputs, including validated partial engine results
         run: |
           set -euo pipefail
           mkdir -p work/decompiler-artifacts
           python3 tools/promote_decompiler_results.py \
             --artifacts work/decompiler-artifacts \
             --output decompilations \
-            --report work/promotion-report.json
+            --report work/promotion-report.json --repo-root .
+      - name: Commit hash-verified outputs to main
+        env:
+          TESTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          current_main="$(git rev-parse origin/main)"
+          if ! git merge-base --is-ancestor "$TESTED_SHA" "$current_main"; then
+            echo "::error::main no longer descends from the tested source commit; refusing promotion."
+            exit 1
+          fi
+          if [[ "$current_main" != "$TESTED_SHA" ]]; then
+            echo "main advanced during analysis; rebuilding promotion against latest main."
+            git reset --hard "$current_main"
+            git clean -fd decompilations/
+            python3 tools/promote_decompiler_results.py --artifacts work/decompiler-artifacts --output decompilations --report work/promotion-report.json --repo-root .
+          fi
+          git add decompilations/
+          if git diff --cached --quiet; then
+            echo "No new hash-verified outputs to commit."
+            exit 0
+          fi
+          git config user.name "ags-decomp-agent"
+          git config user.email "ags-decomp-agent@users.noreply.github.com"
+          git commit -m "decompilation: refresh hash-verified AGS engine outputs"
+          git fetch origin main
+          if [[ "$(git rev-parse origin/main)" != "$current_main" ]]; then
+            echo "::error::main advanced again during promotion; rerun instead of force-pushing."
+            exit 1
+          fi
+          git push origin HEAD:main
       - name: Preserve promotion and rejection report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -602,23 +640,3 @@ jobs:
           path: work/promotion-report.json
           if-no-files-found: warn
           retention-days: 90
-      - name: Commit newly verified decompilation outputs to main
-        env:
-          TESTED_SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          git add decompilations/
-          if git diff --cached --quiet; then
-            echo "No new verified decompilation outputs; main is already current."
-            exit 0
-          fi
-          git fetch origin main
-          current_main="$(git rev-parse origin/main)"
-          if [[ "$current_main" != "$TESTED_SHA" ]]; then
-            echo "::warning::main advanced while the corpus was analysed; preserving artifacts and refusing stale promotion."
-            exit 0
-          fi
-          git config user.name "ags-decomp-agent"
-          git config user.email "ags-decomp-agent@users.noreply.github.com"
-          git commit -m "decompilation: refresh verified AGS engine outputs"
-          git push origin HEAD:main
