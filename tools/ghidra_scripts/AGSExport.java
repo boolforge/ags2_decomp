@@ -34,7 +34,8 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
   }
  }
  private void deleteTree(File file) throws Exception {
-  if(!file.exists())return;
+  if(!file.exists()&&!Files.isSymbolicLink(file.toPath()))return;
+  if(Files.isSymbolicLink(file.toPath())){Files.delete(file.toPath());return;}
   if(file.isDirectory())for(File child:file.listFiles())deleteTree(child);
   if(!file.delete())throw new IllegalStateException("cannot delete stale checkpoint "+file);
  }
@@ -65,6 +66,7 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
   File[] children=checkpoint.listFiles();
   if(children==null)return rows;
   for(File child:children) {
+   if(Files.isSymbolicLink(child.toPath())){Files.delete(child.toPath());continue;}
    if(child.isDirectory()&&child.getName().startsWith(".")){deleteTree(child);continue;}
    if(!child.isDirectory()||!child.getName().matches("[0-9a-f]{16}"))continue;
    File record=new File(child,"record.json"),body=new File(child,"body.c");
