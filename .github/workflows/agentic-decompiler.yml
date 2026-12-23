@@ -27,7 +27,8 @@ on:
         type: string
         default: "[]"
   schedule:
-    - cron: "41 2 * * 1"
+    - cron: "41 2 * * *"
+    - cron: "11 3 * * 0"
   workflow_dispatch:
     inputs:
       version:
@@ -73,17 +74,44 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Install UPX decompressor
+      - name: Install UPX only when a staged MZ input is UPX-packed
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends upx-ucl
+          if command -v upx >/dev/null 2>&1 || command -v upx-ucl >/dev/null 2>&1; then
+            exit 0
+          fi
+          needs_upx="$(python3 - <<'PY'
+          from pathlib import Path
+          suffixes={".exe",".bin",".com",".dll",".coff",".obj",".o"}
+          roots=[Path("recovered"), *Path(".").glob("ags*/orig")]
+          for root in roots:
+              if not root.exists():
+                  continue
+              for path in root.rglob("*"):
+                  if not path.is_file() or path.suffix.lower() not in suffixes:
+                      continue
+                  try:
+                      data=path.read_bytes()
+                  except OSError:
+                      continue
+                  if data[:2] == b"MZ" and b"UPX!" in data:
+                      print("true")
+                      raise SystemExit(0)
+          print("false")
+          PY
+          )"
+          if [[ "$needs_upx" == "true" ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends upx-ucl
+          else
+            echo "No UPX-packed MZ input; skipping package installation."
+          fi
       - name: Stage every or selected engine/game binary without coercing native formats
         env:
           REQUESTED_PATHS: ${{ inputs.input_paths || github.event.inputs.input_paths || '[]' }}
         run: |
           set -euo pipefail
-          UPX_BIN="$(command -v upx || command -v upx-ucl)"
+          UPX_BIN="$(command -v upx || command -v upx-ucl || true)"
           if [[ -n "$REQUESTED_PATHS" && "$REQUESTED_PATHS" != "[]" ]]; then
             python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs \
               --upx "$UPX_BIN" --only-paths-json "$REQUESTED_PATHS"
@@ -103,7 +131,7 @@ jobs:
           REQUESTED_VERSION: ${{ inputs.version || github.event.inputs.version }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
           AGS2_TOOLCHAIN_ID: ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312
-          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' }}
+          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
@@ -159,9 +187,9 @@ jobs:
             ${{ runner.temp }}/ghidra
             ${{ runner.temp }}/angr-venv
             ~/.cache/pip
-          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4-${{ inputs.run_angr || github.event.inputs.run_angr || 'core' }}
+          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4-${{ (inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0') && 'angr' || 'core' }}
       - name: Set up Python 3.12 for angr
-        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0'
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -196,7 +224,7 @@ jobs:
           fi
           test -x "$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d -name 'ghidra*' -print -quit)/support/analyzeHeadless"
       - name: Seed angr 9.2.147 environment
-        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0'
         run: |
           set -euo pipefail
           if [[ ! -x "$RUNNER_TEMP/angr-venv/bin/python" ]] || ! "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; from bitstring import ConstBitStream; assert angr.__version__ == "9.2.147"' >/dev/null 2>&1; then
@@ -206,7 +234,7 @@ jobs:
           fi
           "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; print("angr", angr.__version__)'
       - name: Verify AGS2 COFF virtual-address Blob mapping with angr
-        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0'
         run: |
           set -euo pipefail
           "$RUNNER_TEMP/angr-venv/bin/python" -m unittest discover -s tests -p test_angr_coff_loader_integration.py -v
@@ -225,12 +253,27 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Install UPX only for DOS MZ inputs
+      - name: Install UPX only when this DOS MZ input is packed
         if: matrix.input.row.analysis_lane == 'dos-mz-normalized-coff'
+        env:
+          SELECTED_PATH: ${{ matrix.input.row.source_path }}
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends upx-ucl
+          if command -v upx >/dev/null 2>&1 || command -v upx-ucl >/dev/null 2>&1; then
+            exit 0
+          fi
+          if python3 - <<'PY'
+          import os
+          from pathlib import Path
+          data=Path(os.environ["SELECTED_PATH"]).read_bytes()
+          raise SystemExit(0 if data[:2] == b"MZ" and b"UPX!" in data else 1)
+          PY
+          then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends upx-ucl
+          else
+            echo "This MZ input is not UPX-packed; skipping package installation."
+          fi
       - name: Stage only this binary from the checked-out corpus
         env:
           SELECTED_PATH: ${{ matrix.input.row.source_path }}
@@ -239,8 +282,16 @@ jobs:
           set -euo pipefail
           UPX_BIN="$(command -v upx || command -v upx-ucl || true)"
           if [[ "${{ matrix.input.row.analysis_lane }}" == "dos-mz-normalized-coff" && -z "$UPX_BIN" ]]; then
-            echo "::error::UPX is required for this DOS MZ input"
-            exit 1
+            if python3 - <<'PY'
+          import os
+          from pathlib import Path
+          data=Path(os.environ["SELECTED_PATH"]).read_bytes()
+          raise SystemExit(0 if data[:2] == b"MZ" and b"UPX!" in data else 1)
+          PY
+            then
+              echo "::error::UPX is required for this packed DOS MZ input"
+              exit 1
+            fi
           fi
           python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs \
             --upx "${UPX_BIN:-upx}" \
@@ -277,7 +328,7 @@ jobs:
             ${{ runner.temp }}/ghidra
             ${{ runner.temp }}/angr-venv
             ~/.cache/pip
-          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4-${{ inputs.run_angr || github.event.inputs.run_angr || 'core' }}
+          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4-${{ (inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0') && 'angr' || 'core' }}
 
       - name: Install Rizin pinned static release
         env:
@@ -309,12 +360,12 @@ jobs:
           java -version
           "$RIZIN_BIN" -v
       - name: Set up Python 3.12 for angr compatibility
-        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0'
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install independent angr analysis engine
-        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0'
         run: |
           set -euo pipefail
           if [[ ! -x "$RUNNER_TEMP/angr-venv/bin/python" ]] || ! "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; from bitstring import ConstBitStream; assert angr.__version__ == "9.2.147"' >/dev/null 2>&1; then
@@ -343,7 +394,7 @@ jobs:
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
       - name: Restore this binary's resumable angr checkpoint
         id: checkpoint-cache
-        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/ags2-checkpoint
@@ -369,7 +420,7 @@ jobs:
         id: analysis
         env:
           AGS2_TOOLCHAIN_ID: ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312
-          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' }}
+          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0' }}
           SHARD_JSON: ${{ format('[{0}]', toJSON(matrix.input.row)) }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
           ANGR_ANALYSIS_TIMEOUT: ${{ inputs.angr_timeout || github.event.inputs.angr_timeout || '1800' }}
@@ -387,7 +438,7 @@ jobs:
           python3 tools/run_decompiler_shard.py --inputs-json work/shard-inputs.json --input-root work/decompiler-inputs --output-root work/decompiler --ghidra "$GHIDRA_HOME" --timeout "$ANALYSIS_TIMEOUT"
       - name: Stage durable checkpoint for the next interrupted-run retry
         id: checkpoint-stage
-        if: always() && (inputs.run_angr || github.event.inputs.run_angr == 'true')
+        if: always() && (inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0')
         run: |
           set -euo pipefail
           source="work/decompiler/${{ matrix.input.row.key }}/angr/checkpoint"
@@ -400,7 +451,7 @@ jobs:
             echo "No durable angr checkpoint was produced."
           fi
       - name: Save resumable angr checkpoint even when the optional engine is incomplete
-        if: always() && steps.checkpoint-stage.outputs.has_checkpoint == 'true' && (inputs.run_angr || github.event.inputs.run_angr == 'true')
+        if: always() && steps.checkpoint-stage.outputs.has_checkpoint == 'true' && (inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0')
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/ags2-checkpoint
@@ -488,3 +539,61 @@ jobs:
           set -euo pipefail
           test "$PREPARE" = success
           test "$ANALYZE" = success
+
+  promote-verified-results:
+    name: promote verified decompilations to main
+    if: always() && needs.prepare.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    needs: [prepare, analyze]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the exact commit that was analysed
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Download every per-binary result artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        continue-on-error: true
+        with:
+          pattern: ags-decompiler-input-*-${{ github.run_id }}
+          path: work/decompiler-artifacts
+          merge-multiple: false
+      - name: Promote only immutable, core-verified outputs
+        run: |
+          set -euo pipefail
+          mkdir -p work/decompiler-artifacts
+          python3 tools/promote_decompiler_results.py \
+            --artifacts work/decompiler-artifacts \
+            --output decompilations \
+            --report work/promotion-report.json
+      - name: Preserve promotion and rejection report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-decompiler-promotion-report-${{ github.run_id }}
+          path: work/promotion-report.json
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Commit newly verified decompilation outputs to main
+        env:
+          TESTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git add decompilations/
+          if git diff --cached --quiet; then
+            echo "No new verified decompilation outputs; main is already current."
+            exit 0
+          fi
+          git fetch origin main
+          current_main="$(git rev-parse origin/main)"
+          if [[ "$current_main" != "$TESTED_SHA" ]]; then
+            echo "::warning::main advanced while the corpus was analysed; preserving artifacts and refusing stale promotion."
+            exit 0
+          fi
+          git config user.name "ags-decomp-agent"
+          git config user.email "ags-decomp-agent@users.noreply.github.com"
+          git commit -m "decompilation: refresh verified AGS engine outputs"
+          git push origin HEAD:main
