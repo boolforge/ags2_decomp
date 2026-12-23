@@ -43,7 +43,7 @@ def main():
     args = parser.parse_args()
     history = json.loads(args.history.read_text()) if args.history.is_file() else {"schema": 1, "inputs": {}}
     reports = []
-    for path in sorted(args.reports.glob("*.json")):
+    for path in sorted(args.reports.rglob("*.json")):
         if path.resolve() == args.history.resolve():
             continue
         try:
