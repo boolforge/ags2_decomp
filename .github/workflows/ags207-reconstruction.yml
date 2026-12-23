@@ -1,0 +1,39 @@
+name: ags207-reconstruction
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ags207/src/**"
+      - "ags207/orig/ac_symbols.txt"
+      - "tools/judge.py"
+      - "tools/judge_symbols_207.json"
+      - ".github/workflows/ags207-reconstruction.yml"
+      - ".github/workflows/engine-gate.yml"
+  schedule:
+    - cron: "17 0,8,16 * * *"
+  workflow_dispatch:
+    inputs:
+      max_tasks:
+        description: Maximum mismatch tasks for this iteration (1-8)
+        required: false
+        default: "4"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ags207-reconstruction-main
+  cancel-in-progress: false
+
+jobs:
+  reconstruct:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/engine-gate.yml
+    with:
+      version: "2.07"
+      agent_drafts: true
+      agent_limit: ${{ fromJSON(inputs.max_tasks || '4') }}
+      promote_to_main: true
+    secrets: inherit
