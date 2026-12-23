@@ -50,7 +50,8 @@ def _copy_engine(source: Path, destination: Path) -> int:
         if not path.is_file() or path.is_symlink():
             continue
         relative = path.relative_to(source)
-        if any(part in {"input", "checkpoint", "ghidra_project", "project"} for part in relative.parts):
+        if any(part in {"input", "checkpoint", "function_disassembly", "ghidra_project", "project"}
+               for part in relative.parts):
             continue
         if path.suffix.lower() in {".exe", ".dll", ".so", ".o", ".obj", ".coff", ".bin"}:
             continue
