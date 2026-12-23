@@ -162,22 +162,6 @@ jobs:
           fi
           python3 -m unittest discover -s tests -p 'test_decompilation_evidence.py' -v
 
-      - name: Build hash-bound decompiler evidence for reconstruction
-        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
-        run: |
-          set -euo pipefail
-          mkdir -p work/decompilation-catalog
-          if [[ -f decompilations/index.json ]]; then
-            python3 tools/build_decompilation_catalog.py --repo-root . \
-              --index decompilations/index.json --output work/decompilation-catalog || {
-                echo "::warning::Rejected historical rows are excluded; validated rows remain usable."
-                test -s work/decompilation-catalog/functions.jsonl
-              }
-          else
-            : > work/decompilation-catalog/functions.jsonl
-          fi
-          python3 -m unittest discover -s tests -p 'test_decompilation_evidence.py' -v
-
       - name: Run closed-loop agent with deterministic verifier feedback
         if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
         env:
