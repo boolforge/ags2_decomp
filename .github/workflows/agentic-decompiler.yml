@@ -14,6 +14,10 @@ on:
         required: false
         type: string
         default: "required"
+      run_angr:
+        required: false
+        type: boolean
+        default: false
       input_paths:
         required: false
         type: string
@@ -36,6 +40,11 @@ on:
         required: false
         default: "required"
         type: string
+      run_angr:
+        description: "Run optional angr analysis in the same job (slow); default false keeps core decompilation fast"
+        required: false
+        default: false
+        type: boolean
       input_paths:
         description: Optional JSON array of changed binary paths; empty means full corpus
         required: false
@@ -292,6 +301,7 @@ jobs:
         id: analysis
         env:
           AGS2_TOOLCHAIN_ID: ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312
+          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' }}
           SHARD_JSON: ${{ toJSON(matrix.shard.inputs) }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
         run: |
