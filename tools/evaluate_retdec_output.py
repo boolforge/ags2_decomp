@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Measure RetDec output quality without treating decompilation as source truth."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+
+FUNCTION_RE = re.compile(
+    r"^\\s*[A-Za-z_][\\w\\s\\*]*?\\s+function_([0-9a-fA-F]+)\\s*"
+    r"\\([^;]*\\)\\s*\\{", re.MULTILINE
+)
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def c_function_addresses(source: str) -> set[int]:
+    return {int(value, 16) for value in FUNCTION_RE.findall(source)}
+
+
+def ghidra_evidence(repo_root: Path, index_path: Path, version: str,
+                    source_path: str) -> tuple[str | None, set[int], int]:
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    row = next((item for item in index.get("results", [])
+                if item.get("version") == version and item.get("source_path") == source_path), None)
+    if row is None:
+        return None, set(), 0
+    result_dir = repo_root / row["path"]
+    manifest = json.loads((result_dir / "manifest.json").read_text(encoding="utf-8"))
+    function_file = result_dir / "ghidra" / "functions.jsonl"
+    addresses = set()
+    count = 0
+    with function_file.open(encoding="utf-8") as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            count += 1
+            entry = record.get("entry")
+            if isinstance(entry, str):
+                try:
+                    addresses.add(int(entry, 16))
+                except ValueError:
+                    pass
+    return manifest.get("input_sha256"), addresses, count
+
+
+def syntax_check(gcc: str, source: Path, timeout: int = 180) -> dict:
+    executable = shutil.which(gcc) if "/" not in gcc else gcc
+    if not executable:
+        return {"available": False, "returncode": None, "error_count": None,
+                "errors": [], "status": "unavailable"}
+    try:
+        result = subprocess.run(
+            [executable, "-fsyntax-only", "-w", str(source)],
+            capture_output=True, text=True, timeout=timeout, check=False,
+        )
+        errors = [line for line in result.stderr.splitlines() if ": error:" in line]
+        return {
+            "available": True, "returncode": result.returncode,
+            "error_count": len(errors), "errors": errors[:30],
+            "status": "passed" if result.returncode == 0 and not errors else "failed",
+        }
+    except subprocess.TimeoutExpired as exc:
+        return {"available": True, "returncode": None, "error_count": None,
+                "errors": [f"syntax check timed out after {timeout}s"], "status": "timeout"}
+
+
+def evaluate(repo_root: Path, index_path: Path, version: str, source_path: str,
+             retdec_dir: Path, gcc: str = "gcc") -> dict:
+    manifest_path = retdec_dir / "retdec.manifest.json"
+    output_path = retdec_dir / "ac.coff.c"
+    config_path = retdec_dir / "ac.coff.config.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not output_path.is_file() or output_path.stat().st_size == 0:
+        raise ValueError("RetDec C output is missing or empty")
+    actual_output_sha = sha256_file(output_path)
+    if manifest.get("output_sha256") != actual_output_sha:
+        raise ValueError("RetDec output hash does not match its execution manifest")
+    source = output_path.read_text(encoding="utf-8", errors="replace")
+    retdec_addresses = c_function_addresses(source)
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    ghidra_input_sha, ghidra_addresses, ghidra_count = ghidra_evidence(
+        repo_root.resolve(), index_path if index_path.is_absolute() else repo_root / index_path,
+        version, source_path
+    )
+    retdec_input_sha = manifest.get("input_sha256")
+    same_address_space = bool(retdec_input_sha and ghidra_input_sha == retdec_input_sha)
+    if same_address_space:
+        overlap = retdec_addresses & ghidra_addresses
+        comparison = "compared_exact_input_hash"
+        overlap_count = len(overlap)
+        overlap_ratio = round(overlap_count / len(ghidra_addresses), 6) if ghidra_addresses else 0.0
+    else:
+        comparison = "blocked_input_hash_mismatch"
+        overlap_count = None
+        overlap_ratio = None
+    syntax = syntax_check(gcc, output_path)
+    reasons = []
+    if syntax["status"] != "passed":
+        reasons.append("RetDec C output does not pass the host C syntax check")
+    if comparison != "compared_exact_input_hash":
+        reasons.append("cross-engine address comparison blocked: analysis input hashes differ")
+    elif not overlap_count:
+        reasons.append("no exact function-entry overlap with Ghidra")
+    config_functions = config.get("functions", [])
+    report = {
+        "schema": 1, "engine": "retdec", "engine_version": manifest.get("engine_version"),
+        "version": version, "source_path": source_path,
+        "execution_status": manifest.get("status"),
+        "input_sha256": retdec_input_sha,
+        "output_sha256": actual_output_sha,
+        "output_bytes": output_path.stat().st_size,
+        "output_lines": len(source.splitlines()),
+        "c_function_definitions": len(retdec_addresses),
+        "config_function_records": len(config_functions) if isinstance(config_functions, list) else None,
+        "ghidra_input_sha256": ghidra_input_sha,
+        "ghidra_function_records": ghidra_count,
+        "cross_engine_comparison": comparison,
+        "exact_entry_overlap_count": overlap_count,
+        "exact_entry_overlap_ratio": overlap_ratio,
+        "gcc_syntax": syntax,
+        "quality_status": "complete" if not reasons else "partial",
+        "reasons": reasons,
+    }
+    return report
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo-root", type=Path, default=Path.cwd())
+    parser.add_argument("--index", type=Path, default=Path("decompilations/index.json"))
+    parser.add_argument("--version", required=True)
+    parser.add_argument("--source-path", required=True)
+    parser.add_argument("--retdec-dir", type=Path, required=True)
+    parser.add_argument("--gcc", default="gcc")
+    parser.add_argument("--report", type=Path, required=True)
+    args = parser.parse_args(argv)
+    result = evaluate(args.repo_root, args.index, args.version, args.source_path,
+                      args.retdec_dir, args.gcc)
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    args.report.write_text(json.dumps(result, indent=2, sort_keys=True) + "\\n",
+                           encoding="utf-8")
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
