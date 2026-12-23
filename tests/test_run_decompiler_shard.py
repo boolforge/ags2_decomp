@@ -8,6 +8,44 @@ from tools import run_decompiler_shard as target
 
 
 class ShardPartitionTests(unittest.TestCase):
+    def test_historical_lpt_schedules_slowest_inputs_first(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools/ghidra_scripts").mkdir(parents=True)
+            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py"):
+                (root / "tools" / name).write_text("# " + name)
+            (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
+            rows = [
+                {"key": "fast", "path": "fast.exe", "version": "2.06",
+                 "sha256": "a" * 64, "size": 1000000, "kind": "pe"},
+                {"key": "slow", "path": "slow.exe", "version": "2.06",
+                 "sha256": "b" * 64, "size": 1, "kind": "pe"},
+            ]
+            identity = target.analysis_cache_identity(root, rows[1], 60)
+            ordered = target.schedule_inputs(
+                rows, {"schema": 1, "inputs": {identity: {"ewma_seconds": 900.0}}},
+                root, 60)
+            self.assertEqual([item["row"]["key"] for item in ordered], ["slow", "fast"])
+            self.assertEqual(ordered[0]["estimated_seconds"], 900.0)
+
+    def test_cold_start_lpt_uses_size_fallback_deterministically(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools/ghidra_scripts").mkdir(parents=True)
+            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py"):
+                (root / "tools" / name).write_text("# " + name)
+            (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
+            rows = [
+                {"key": "small", "path": "small.exe", "version": "2.06",
+                 "sha256": "a" * 64, "size": 1024, "kind": "pe"},
+                {"key": "large", "path": "large.exe", "version": "2.06",
+                 "sha256": "b" * 64, "size": 8 * 1024 * 1024, "kind": "pe"},
+            ]
+            first = target.schedule_inputs(rows, {"schema": 1, "inputs": {}}, root, 60)
+            second = target.schedule_inputs(rows, {"schema": 1, "inputs": {}}, root, 60)
+            self.assertEqual([x["row"]["key"] for x in first], ["large", "small"])
+            self.assertEqual(first, second)
+
     def test_partition_is_balanced_lossless_and_deterministic(self):
         rows = [{"key": f"v-{i}", "path": f"raw/{i}.exe", "version": "2.06",
                  "sha256": "a" * 64, "size": 1, "kind": "coff"} for i in range(19)]
