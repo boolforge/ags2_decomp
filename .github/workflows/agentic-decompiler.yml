@@ -18,6 +18,10 @@ on:
         required: false
         type: string
         default: "required"
+      run_angr:
+        required: false
+        type: boolean
+        default: false
       input_paths:
         required: false
         type: string
@@ -45,6 +49,11 @@ on:
         required: false
         default: "required"
         type: string
+      run_angr:
+        description: "Run optional angr analysis in the same job (slow); default false keeps core decompilation fast"
+        required: false
+        default: false
+        type: boolean
       input_paths:
         description: Optional JSON array of changed binary paths; empty means full corpus
         required: false
@@ -54,12 +63,12 @@ permissions:
   contents: read
 concurrency:
   group: agentic-decompiler-${{ inputs.run_mode || 'standalone' }}-${{ github.ref }}-${{ inputs.version || github.event.inputs.version || 'matrix' }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   prepare:
     runs-on: ubuntu-latest
     outputs:
-      shards: ${{ steps.matrix.outputs.shards }}
+      inputs: ${{ steps.matrix.outputs.inputs }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -81,15 +90,25 @@ jobs:
           else
             python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs --upx "$UPX_BIN"
           fi
+      - name: Restore historical per-binary timing estimates
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/decompiler-timings.json
+          key: ags2-timing-history-${{ github.run_id }}
+          restore-keys: |
+            ags2-timing-history-
       - id: matrix
-        name: Partition the complete input set into bounded toolchain shards
+        name: Schedule individual binaries by historical longest-processing-time-first
         env:
           REQUESTED_VERSION: ${{ inputs.version || github.event.inputs.version }}
+          ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
+          AGS2_TOOLCHAIN_ID: ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312
+          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
           from pathlib import Path
-          from tools.run_decompiler_shard import partition_inputs
+          from tools.decompiler_schedule import schedule_inputs
           data=json.loads(Path("work/decompiler-inputs/inputs.json").read_text())
           rows=data["inputs"]
           requested=os.environ.get("REQUESTED_VERSION","").strip()
@@ -97,54 +116,192 @@ jobs:
               rows=[r for r in rows if r["version"]==requested or r.get("build_directory")==requested or r.get("version_directory")==requested]
               if not rows: raise SystemExit(f"no validated native binary inputs for {requested}")
           if not rows: raise SystemExit("no validated native-format inputs")
-          shards=partition_inputs(rows,16)
-          matrix=[{"id":i,"inputs":items} for i,items in enumerate(shards)]
-          print("shards="+json.dumps(matrix,separators=(",",":")))
+          history_path=Path("work/decompiler-timings.json")
+          history=json.loads(history_path.read_text()) if history_path.is_file() else {"schema":1,"inputs":{}}
+          timeout=int(os.environ["ANALYSIS_TIMEOUT"])
+          scheduled=schedule_inputs(rows,history,Path.cwd(),timeout)
+          matrix=[{"id":i,"row":item["row"],"identity":item["identity"],
+                   "estimated_seconds":item["estimated_seconds"]}
+                  for i,item in enumerate(scheduled)]
+          print("inputs="+json.dumps(matrix,separators=(",",":")))
           PY
-      - name: Preserve source binaries, unpacking evidence and input manifest
+      - name: Preserve timing history for the update job
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ags-coff-inputs-${{ github.run_id }}
-          path: work/decompiler-inputs/
-          if-no-files-found: error
+          name: ags-decompiler-timing-history-${{ github.run_id }}
+          path: work/decompiler-timings.json
+          if-no-files-found: warn
           retention-days: 30
-          compression-level: 9
+          compression-level: 1
+  warm-toolchains:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Restore Temurin JDK 25 from runner tool cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk
+          key: temurin-jdk-25-${{ runner.os }}-${{ runner.arch }}-v1
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Restore or seed the complete pinned decompiler toolchain
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ${{ runner.temp }}/tool-cache
+            ${{ runner.temp }}/rizin
+            ${{ runner.temp }}/ghidra
+            ${{ runner.temp }}/angr-venv
+            ~/.cache/pip
+          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4-${{ inputs.run_angr || github.event.inputs.run_angr || 'core' }}
+      - name: Set up Python 3.12 for angr
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Seed verified Rizin distribution
+        env:
+          RIZIN_URL: https://github.com/rizinorg/rizin/releases/download/v0.9.1/rizin-v0.9.1-static-x86_64.tar.xz
+          RIZIN_SHA256: 9102249a9f0b6319c5334a2e5cf8d9cc3f2035e1d3def027c41f6a90f647e8cf
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tool-cache" "$RUNNER_TEMP/rizin"
+          archive="$RUNNER_TEMP/tool-cache/rizin-0.9.1.tar.xz"
+          if [[ ! -s "$archive" ]]; then curl --fail --location --retry 5 --retry-all-errors "$RIZIN_URL" -o "$archive"; fi
+          echo "$RIZIN_SHA256  $archive" | sha256sum --check
+          if [[ -z "$(find "$RUNNER_TEMP/rizin" -type f -name rizin -executable -print -quit)" ]]; then
+            rm -rf "$RUNNER_TEMP/rizin"; mkdir -p "$RUNNER_TEMP/rizin"
+            tar -xJf "$archive" -C "$RUNNER_TEMP/rizin"
+          fi
+          test -n "$(find "$RUNNER_TEMP/rizin" -type f -name rizin -executable -print -quit)"
+      - name: Seed verified Ghidra 12.2 distribution
+        env:
+          GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
+          GHIDRA_SHA256: 2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tool-cache" "$RUNNER_TEMP/ghidra"
+          archive="$RUNNER_TEMP/tool-cache/ghidra-12.2.zip"
+          if [[ ! -s "$archive" ]]; then curl --fail --location --retry 5 --retry-all-errors "$GHIDRA_URL" -o "$archive"; fi
+          echo "$GHIDRA_SHA256  $archive" | sha256sum --check
+          if [[ -z "$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d -print -quit)" ]]; then
+            rm -rf "$RUNNER_TEMP/ghidra"; mkdir -p "$RUNNER_TEMP/ghidra"
+            unzip -q "$archive" -d "$RUNNER_TEMP/ghidra"
+          fi
+          test -x "$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d -name 'ghidra*' -print -quit)/support/analyzeHeadless"
+      - name: Seed angr 9.2.147 environment
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
+        run: |
+          set -euo pipefail
+          if [[ ! -x "$RUNNER_TEMP/angr-venv/bin/python" ]] || ! "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; from bitstring import ConstBitStream; assert angr.__version__ == "9.2.147"' >/dev/null 2>&1; then
+            rm -rf "$RUNNER_TEMP/angr-venv"
+            python -m venv "$RUNNER_TEMP/angr-venv"
+            "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147" "bitstring==4.2.3" "pycparser==2.22"
+          fi
+          "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; print("angr", angr.__version__)'
+      - name: Verify AGS2 COFF virtual-address Blob mapping with angr
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/angr-venv/bin/python" -m unittest discover -s tests -p test_angr_coff_loader_integration.py -v
 
   analyze:
-    if: needs.prepare.outputs.shards != '[]'
-    needs: prepare
+    if: needs.prepare.outputs.inputs != '[]'
+    needs: [prepare, warm-toolchains]
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 16
       matrix:
-        shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
+        input: ${{ fromJSON(needs.prepare.outputs.inputs) }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Retrieve immutable native-format inputs and provenance
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - name: Install UPX only for DOS MZ inputs
+        if: matrix.input.row.analysis_lane == 'dos-mz-normalized-coff'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends upx-ucl
+      - name: Stage only this binary from the checked-out corpus
+        env:
+          SELECTED_PATH: ${{ matrix.input.row.source_path }}
+          EXPECTED_ROW: ${{ toJSON(matrix.input.row) }}
+        run: |
+          set -euo pipefail
+          UPX_BIN="$(command -v upx || command -v upx-ucl || true)"
+          if [[ "${{ matrix.input.row.analysis_lane }}" == "dos-mz-normalized-coff" && -z "$UPX_BIN" ]]; then
+            echo "::error::UPX is required for this DOS MZ input"
+            exit 1
+          fi
+          python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs \
+            --upx "${UPX_BIN:-upx}" \
+            --only-paths-json "$(python3 -c 'import json,os; print(json.dumps([os.environ["SELECTED_PATH"]]))')"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          expected=json.loads(os.environ["EXPECTED_ROW"])
+          actual=json.loads(Path("work/decompiler-inputs/inputs.json").read_text())["inputs"]
+          if len(actual)!=1:
+              raise SystemExit(f"expected exactly one staged input, found {len(actual)}")
+          row=actual[0]
+          fields=("key","version","source_path","sha256","size","format")
+          mismatches={field:(expected.get(field),row.get(field)) for field in fields
+                      if expected.get(field)!=row.get(field)}
+          if mismatches:
+              raise SystemExit("staged input identity mismatch: "+json.dumps(mismatches,sort_keys=True))
+          PY
+      - name: Restore Temurin JDK 25 from runner tool cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          name: ags-coff-inputs-${{ github.run_id }}
-          path: work/decompiler-inputs
+          path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk
+          key: temurin-jdk-25-${{ runner.os }}-${{ runner.arch }}-v1
       - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
         with:
           distribution: temurin
           java-version: "25"
+      - name: Restore pinned decompiler toolchain downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ${{ runner.temp }}/tool-cache
+            ${{ runner.temp }}/rizin
+            ${{ runner.temp }}/ghidra
+            ${{ runner.temp }}/angr-venv
+            ~/.cache/pip
+          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4-${{ inputs.run_angr || github.event.inputs.run_angr || 'core' }}
+
       - name: Install Rizin pinned static release
         env:
           RIZIN_URL: https://github.com/rizinorg/rizin/releases/download/v0.9.1/rizin-v0.9.1-static-x86_64.tar.xz
           RIZIN_SHA256: 9102249a9f0b6319c5334a2e5cf8d9cc3f2035e1d3def027c41f6a90f647e8cf
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends python3-pip python3-venv unzip xz-utils
-          curl --fail --location --retry 5 --retry-all-errors "$RIZIN_URL" -o /tmp/rizin.tar.xz
-          echo "$RIZIN_SHA256  /tmp/rizin.tar.xz" | sha256sum --check
-          mkdir -p "$RUNNER_TEMP/rizin"
-          tar -xJf /tmp/rizin.tar.xz -C "$RUNNER_TEMP/rizin"
+          # setup-python supplies Python 3.12 with pip/venv; ubuntu-latest
+          # already provides unzip and xz. Avoid apt indexes and package installs
+          # in every ephemeral matrix runner.
+          command -v python3
+          command -v unzip
+          command -v xz
+          mkdir -p "$RUNNER_TEMP/tool-cache" "$RUNNER_TEMP/rizin"
+          RIZIN_ARCHIVE="$RUNNER_TEMP/tool-cache/rizin-0.9.1.tar.xz"
+          if [[ ! -s "$RIZIN_ARCHIVE" ]]; then
+            curl --fail --location --retry 5 --retry-all-errors "$RIZIN_URL" -o "$RIZIN_ARCHIVE"
+          fi
+          echo "$RIZIN_SHA256  $RIZIN_ARCHIVE" | sha256sum --check
+          if [[ -z "$(find "$RUNNER_TEMP/rizin" -type f -name rizin -executable -print -quit)" ]]; then
+            rm -rf "$RUNNER_TEMP/rizin"
+            mkdir -p "$RUNNER_TEMP/rizin"
+            tar -xJf "$RIZIN_ARCHIVE" -C "$RUNNER_TEMP/rizin"
+          fi
           RIZIN_BIN="$(find "$RUNNER_TEMP/rizin" -type f -name rizin -executable | head -n1)"
           test -n "$RIZIN_BIN"
           dirname "$RIZIN_BIN" >> "$GITHUB_PATH"
@@ -152,56 +309,133 @@ jobs:
           java -version
           "$RIZIN_BIN" -v
       - name: Set up Python 3.12 for angr compatibility
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install independent angr analysis engine
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
         run: |
           set -euo pipefail
-          python -m venv "$RUNNER_TEMP/angr-venv"
-          "$RUNNER_TEMP/angr-venv/bin/pip" install --disable-pip-version-check "angr==9.2.147" "bitstring==4.2.3" "pycparser==2.22"
-          "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr, bitstring, pycparser; from bitstring import ConstBitStream; print("angr", angr.__version__, "bitstring", bitstring.__version__, "pycparser", pycparser.__version__, "imports: OK")'
+          if [[ ! -x "$RUNNER_TEMP/angr-venv/bin/python" ]] || ! "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; from bitstring import ConstBitStream; assert angr.__version__ == "9.2.147"' >/dev/null 2>&1; then
+            echo "::error::Warm toolchain cache did not provide the pinned angr environment"
+            exit 1
+          fi
+          "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; print("angr cache hit", angr.__version__)'
           echo "$RUNNER_TEMP/angr-venv/bin" >> "$GITHUB_PATH"
-      - name: Verify AGS2 COFF virtual-address Blob mapping with angr
-        if: matrix.shard.id == 0
-        run: |
-          set -euo pipefail
-          "$RUNNER_TEMP/angr-venv/bin/python" -m unittest discover -s tests -p test_angr_coff_loader_integration.py -v
       - name: Install pinned Ghidra 12.2
         env:
           GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
           GHIDRA_SHA256: 2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67
         run: |
           set -euo pipefail
-          curl --fail --location --retry 5 --retry-all-errors "$GHIDRA_URL" -o /tmp/ghidra.zip
-          echo "$GHIDRA_SHA256  /tmp/ghidra.zip" | sha256sum --check
-          mkdir -p "$RUNNER_TEMP/ghidra"
-          unzip -q /tmp/ghidra.zip -d "$RUNNER_TEMP/ghidra"
+          mkdir -p "$RUNNER_TEMP/tool-cache" "$RUNNER_TEMP/ghidra"
+          GHIDRA_ARCHIVE="$RUNNER_TEMP/tool-cache/ghidra-12.2.zip"
+          if [[ ! -s "$GHIDRA_ARCHIVE" ]]; then
+            curl --fail --location --retry 5 --retry-all-errors "$GHIDRA_URL" -o "$GHIDRA_ARCHIVE"
+          fi
+          echo "$GHIDRA_SHA256  $GHIDRA_ARCHIVE" | sha256sum --check
+          if [[ -z "$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d -print -quit)" ]]; then
+            rm -rf "$RUNNER_TEMP/ghidra"
+            mkdir -p "$RUNNER_TEMP/ghidra"
+            unzip -q "$GHIDRA_ARCHIVE" -d "$RUNNER_TEMP/ghidra"
+          fi
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
-      - name: Run every input in this shard through all engines
+      - name: Restore this binary's independent verified result cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/decompiler
+          key: ags2-result-${{ runner.os }}-${{ matrix.input.identity }}-${{ github.run_id }}
+          restore-keys: |
+            ags2-result-${{ runner.os }}-${{ matrix.input.identity }}-
+      - name: Run this single binary through the required engines
+        id: analysis
         env:
-          SHARD_JSON: ${{ toJSON(matrix.shard.inputs) }}
+          AGS2_TOOLCHAIN_ID: ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312
+          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' }}
+          SHARD_JSON: ${{ format('[{0}]', toJSON(matrix.input.row)) }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
           ANGR_ANALYSIS_TIMEOUT: ${{ inputs.angr_timeout || github.event.inputs.angr_timeout || '1800' }}
         run: |
           set -euo pipefail
           # agentic_decompile.py launches angr with AGS2_ANGR_PYTHON;
           # changing GITHUB_PATH alone does not change sys.executable.
-          export AGS2_ANGR_PYTHON="$RUNNER_TEMP/angr-venv/bin/python"
-          export AGS2_ANGR_TIMEOUT="$ANGR_ANALYSIS_TIMEOUT"
-          test -x "$AGS2_ANGR_PYTHON"
-          "$AGS2_ANGR_PYTHON" -c 'import angr, bitstring, pycparser; from bitstring import ConstBitStream; print("angr runtime:", angr.__version__, bitstring.__version__, pycparser.__version__)'
+          if [[ "$AGS2_RUN_ANGR" == "true" ]]; then
+            export AGS2_ANGR_PYTHON="$RUNNER_TEMP/angr-venv/bin/python"
+            export AGS2_ANGR_TIMEOUT="$ANGR_ANALYSIS_TIMEOUT"
+            test -x "$AGS2_ANGR_PYTHON"
+            "$AGS2_ANGR_PYTHON" -c 'import angr, bitstring, pycparser; from bitstring import ConstBitStream; print("angr runtime:", angr.__version__, bitstring.__version__, pycparser.__version__)'
+          fi
           printf '%s' "$SHARD_JSON" > work/shard-inputs.json
           python3 tools/run_decompiler_shard.py --inputs-json work/shard-inputs.json --input-root work/decompiler-inputs --output-root work/decompiler --ghidra "$GHIDRA_HOME" --timeout "$ANALYSIS_TIMEOUT"
+      - name: Save this binary's independently reusable verified result
+        if: steps.analysis.outcome == 'success'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/decompiler
+          key: ags2-result-${{ runner.os }}-${{ matrix.input.identity }}-${{ github.run_id }}
       - name: Preserve all decompiler outputs, logs, manifests and hashes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ags-decompiler-shard-${{ matrix.shard.id }}-${{ github.run_id }}
+          name: ags-decompiler-input-${{ matrix.input.row.key }}-${{ github.run_id }}
           path: work/decompiler/
           if-no-files-found: warn
           retention-days: 30
-          compression-level: 9
+          compression-level: 1
+      - name: Emit successful per-binary timing observation
+        if: always()
+        run: |
+          mkdir -p work/timing
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          summary=Path("work/decompiler/shard-summary.json")
+          report={"identity":"${{ matrix.input.identity }}","key":"${{ matrix.input.row.key }}","status":"failed"}
+          if summary.is_file():
+              results=json.loads(summary.read_text()).get("results",[])
+              if results:
+                  result=results[0]
+                  report["status"]="cached" if result.get("cached") else result.get("status","failed")
+                  if "elapsed_seconds" in result: report["elapsed_seconds"]=result["elapsed_seconds"]
+          Path("work/timing/report-${{ matrix.input.row.key }}.json").write_text(json.dumps(report)+"\n")
+          PY
+      - name: Preserve timing observation for future LPT runs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-decompiler-timing-report-${{ matrix.input.row.key }}-${{ github.run_id }}
+          path: work/timing/report-${{ matrix.input.row.key }}.json
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 1
+
+  update-timing-history:
+    if: always() && needs.prepare.result == 'success'
+    needs: [prepare, analyze]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Retrieve previous history and new per-binary observations
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: ags-decompiler-timing-*
+          path: work/timing-inbox
+      - name: Merge verified observations into timing history
+        run: |
+          set -euo pipefail
+          history="$(find work/timing-inbox -name decompiler-timings.json -type f -print -quit)"
+          if [[ -z "$history" ]]; then history=/dev/null; fi
+          mkdir -p work/timing-history
+          python3 tools/update_decompiler_timings.py --history "$history" --reports work/timing-inbox \
+            --output work/decompiler-timings.json
+      - name: Persist rolling timing history
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/decompiler-timings.json
+          key: ags2-timing-history-${{ github.run_id }}
 
   decompiler-final-gate:
     name: decompiler internal final gate
