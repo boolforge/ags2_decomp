@@ -73,6 +73,29 @@ def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
                                new[n].get("status") == "match" for n in old)}
 
 
+def build_failure_diagnostics(stdout: str, stderr: str, doswork: Path) -> str:
+    """Preserve compiler/build evidence when a candidate removes its object symbol."""
+    chunks = []
+    summary = [line.strip() for line in (stdout or "").splitlines()
+               if line.strip().startswith("[build]")]
+    if summary:
+        chunks.append("sweep build summary:\n" + "\n".join(summary[-12:]))
+    for name in ("JBUILD.LOG", "jbuild.log"):
+        path = Path(doswork) / name
+        if path.is_file():
+            try:
+                lines = path.read_text(encoding="latin-1", errors="replace").splitlines()
+                if lines:
+                    chunks.append(name + " tail:\n" + "\n".join(lines[-100:]))
+            except OSError as exc:
+                chunks.append(name + " unreadable: " + str(exc))
+    if stderr:
+        chunks.append("sweep stderr tail:\n" + stderr[-3000:])
+    if not chunks:
+        return "no compiler log was retained; inspect the candidate build before retrying"
+    return "\n\n".join(chunks)[-9000:]
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--repo-root", type=Path, required=True)
@@ -113,8 +136,24 @@ def main(argv=None):
         data = json.loads(a.report.read_text(encoding="utf-8"))
         rows = [x for x in data.get("results", [])
                 if isinstance(x, dict) and x.get("name") == a.symbol]
-        if len(rows) != 1 or rows[0].get("status") != "match":
+        if len(rows) != 1:
             p.exit(1, "candidate rejected: expected exactly one matching oracle result")
+        if rows[0].get("status") != "match":
+            status = rows[0].get("status")
+            if status == "not_in_objects":
+                diagnostics = build_failure_diagnostics(
+                    sweep.stdout, sweep.stderr, doswork
+                )
+                p.exit(
+                    1,
+                    "candidate rejected: target function is absent from built objects "
+                    "(usually a compile failure); build evidence follows:\n" + diagnostics
+                )
+            p.exit(
+                1,
+                "candidate rejected by instruction oracle: "
+                + json.dumps(rows[0], sort_keys=True)[:3500]
+            )
         full_report = a.report.with_name(a.report.stem + ".full.json")
         full = run([sys.executable, "tools/sweep.py", *common,
                     "--json", str(full_report), "--quiet"], a.timeout)
