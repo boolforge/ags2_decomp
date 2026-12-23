@@ -7,6 +7,12 @@ on:
       - ".github/workflows/retdec-experiment.yml"
       - "tools/run_retdec.py"
       - "tests/test_run_retdec.py"
+      - "tools/coff_address_map.py"
+      - "tools/build_decompilation_catalog.py"
+      - "tools/decompilation_evidence.py"
+      - "tests/test_coff_address_map.py"
+      - "tests/test_build_decompilation_catalog.py"
+      - "tests/test_decompilation_evidence.py"
   schedule:
     - cron: "17 2 * * 0"
   workflow_dispatch:
@@ -27,6 +33,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+
+      - name: Test COFF address mapping and catalogue join
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_coff_address_map.py' -v
+          python3 -m unittest discover -s tests -p 'test_build_decompilation_catalog.py' -v
+          python3 -m unittest discover -s tests -p 'test_decompilation_evidence.py' -v
 
       - name: Test RetDec runner failure and output validation
         run: python3 -m unittest discover -s tests -p 'test_run_retdec.py' -v
