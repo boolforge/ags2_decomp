@@ -601,6 +601,22 @@ jobs:
             --artifacts work/decompiler-artifacts \
             --output decompilations \
             --report work/promotion-report.json --repo-root .
+      - name: Build function-level reconstruction catalogue from all retained decompiler outputs
+        run: |
+          set -euo pipefail
+          python3 tools/build_decompilation_catalog.py --repo-root . --index decompilations/index.json \
+            --output work/decompilation-catalog
+          cat work/decompilation-catalog/summary.json
+      - name: Preserve function-level C pseudocode and reconstruction queue
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-decompilation-catalog-${{ github.run_id }}
+          path: work/decompilation-catalog/
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 1
+
       - name: Commit hash-verified outputs to main
         env:
           TESTED_SHA: ${{ github.sha }}

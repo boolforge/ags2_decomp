@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Build a hash-bound, function-level catalogue from durable Ghidra exports.
+
+The catalogue is a derived CI artifact. Raw engine exports remain immutable and
+canonical under decompilations/. Partial functions are retained with explicit
+status; no model-generated source is silently promoted as decompiler output.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def safe_repo_file(root: Path, value: str) -> Path:
+    relative = PurePosixPath(value.replace("\\", "/"))
+    if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+        raise ValueError("unsafe repository-relative path")
+    path = root.joinpath(*relative.parts)
+    if path.is_symlink():
+        raise ValueError("symlink evidence path")
+    resolved = path.resolve()
+    if root.resolve() not in resolved.parents or not resolved.is_file():
+        raise ValueError("evidence file missing or outside repository")
+    return resolved
+
+
+def build_catalog(repo_root: Path, index_path: Path, output: Path) -> dict:
+    root = repo_root.resolve()
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    if not isinstance(index, dict) or not isinstance(index.get("results"), list):
+        raise ValueError("decompilation index must contain a results array")
+
+    output.mkdir(parents=True, exist_ok=True)
+    records_path = output / "functions.jsonl"
+    summary = {
+        "schema": 1, "binary_results_seen": len(index["results"]),
+        "binary_results_validated": 0, "binary_results_rejected": 0,
+        "functions_seen": 0, "functions_with_pseudocode": 0,
+        "functions_complete": 0, "functions_partial": 0,
+        "functions_without_pseudocode": 0, "duplicate_function_keys": 0,
+        "engines": {}, "rejected": [],
+    }
+    seen = set()
+    with records_path.open("w", encoding="utf-8", newline="\n") as sink:
+        for item in index["results"]:
+            if not isinstance(item, dict):
+                summary["binary_results_rejected"] += 1
+                summary["rejected"].append({"reason": "malformed index row"})
+                continue
+            try:
+                version = item["version"]
+                input_sha = item["input_sha256"]
+                identity = item["identity"]
+                binary_root = safe_repo_file(root, item["source_path"])
+                if sha256_file(binary_root) != input_sha:
+                    raise ValueError("source binary hash differs from indexed input hash")
+                result_dir = Path(item["path"])
+                if result_dir.is_absolute() or ".." in result_dir.parts:
+                    raise ValueError("unsafe result directory")
+                result_dir = root / result_dir
+                manifest_path = result_dir / "manifest.json"
+                functions_path = result_dir / "ghidra" / "functions.jsonl"
+                if not manifest_path.is_file() or not functions_path.is_file():
+                    raise ValueError("manifest or Ghidra function export missing")
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                if (manifest.get("version") != version
+                        or manifest.get("input_sha256") != input_sha
+                        or manifest.get("analysis_identity") != identity
+                        or manifest.get("source_path") != item["source_path"]):
+                    raise ValueError("manifest identity does not match index row")
+                if manifest.get("input_sha256_after") != input_sha:
+                    raise ValueError("input changed during analysis")
+                engine_status = item.get("engines", {})
+                summary["binary_results_validated"] += 1
+                for engine, status in engine_status.items():
+                    key = engine + ":" + str(status)
+                    summary["engines"][key] = summary["engines"].get(key, 0) + 1
+
+                with functions_path.open(encoding="utf-8") as source:
+                    for line_number, line in enumerate(source, 1):
+                        if not line.strip():
+                            continue
+                        summary["functions_seen"] += 1
+                        try:
+                            function = json.loads(line)
+                            if not isinstance(function, dict):
+                                raise ValueError("function record is not an object")
+                            name = function.get("name")
+                            entry = function.get("entry")
+                            pseudocode = function.get("pseudocode")
+                            if not isinstance(name, str) or not name:
+                                raise ValueError("function name missing")
+                            if not isinstance(entry, str) or not entry:
+                                raise ValueError("function entry missing")
+                            if not isinstance(pseudocode, str):
+                                pseudocode = ""
+                            if not pseudocode.strip():
+                                summary["functions_without_pseudocode"] += 1
+                                continue
+                            key = (input_sha, entry.lower())
+                            if key in seen:
+                                summary["duplicate_function_keys"] += 1
+                                continue
+                            seen.add(key)
+                            complete = function.get("decompile_completed") is True
+                            record = {
+                                "schema": 1, "version": version,
+                                "input_sha256": input_sha,
+                                "analysis_identity": identity,
+                                "source_path": item["source_path"],
+                                "function": name, "entry": entry,
+                                "body_min": function.get("body_min"),
+                                "body_max": function.get("body_max"),
+                                "signature": function.get("signature", ""),
+                                "pseudocode": pseudocode,
+                                "decompilation_status": "complete" if complete else "partial",
+                                "decompile_error": function.get("decompile_error", ""),
+                                "evidence": {
+                                    "functions": str(functions_path.relative_to(root)),
+                                    "pseudocode": str((result_dir / "ghidra" / "pseudocode.c").relative_to(root)),
+                                    "manifest": str(manifest_path.relative_to(root)),
+                                },
+                            }
+                            sink.write(json.dumps(record, sort_keys=True) + "\n")
+                            summary["functions_with_pseudocode"] += 1
+                            summary["functions_complete" if complete else "functions_partial"] += 1
+                        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+                            summary["rejected"].append({
+                                "path": str(functions_path.relative_to(root)),
+                                "line": line_number, "reason": str(exc),
+                            })
+            except (KeyError, OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+                summary["binary_results_rejected"] += 1
+                summary["rejected"].append({
+                    "version": item.get("version"),
+                    "path": item.get("path"), "reason": str(exc),
+                })
+
+    summary["queue_path"] = "functions.jsonl"
+    summary["queue_sha256"] = sha256_file(records_path)
+    summary["queue_bytes"] = records_path.stat().st_size
+    (output / "summary.json").write_text(
+        json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    return summary
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo-root", type=Path, default=Path.cwd())
+    parser.add_argument("--index", type=Path, default=Path("decompilations/index.json"))
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args(argv)
+    result = build_catalog(args.repo_root, args.index, args.output)
+    print(json.dumps({key: result[key] for key in (
+        "binary_results_seen", "binary_results_validated", "binary_results_rejected",
+        "functions_seen", "functions_with_pseudocode", "functions_complete",
+        "functions_partial", "functions_without_pseudocode", "queue_bytes",
+    )}, sort_keys=True))
+    return 0 if result["binary_results_rejected"] == 0 else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
