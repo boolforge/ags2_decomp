@@ -35,6 +35,17 @@ class DecompilationEvidenceTests(unittest.TestCase):
                 source_sha256="a" * 64, entry="401000")
             self.assertEqual(result["pseudocode"], "int f(void) { return 1; }")
 
+    def test_normalized_input_with_verified_address_map_is_accepted(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            catalog = self.write_catalog(root, [
+                self.row(input_sha256="b" * 64, address_mapping_verified=True),
+            ])
+            result = load_function_evidence(catalog, version="2.06",
+                source_sha256="a" * 64, entry="401000")
+            self.assertIsNotNone(result)
+            self.assertEqual(result["pseudocode"], "int f(void) { return 1; }")
+
     def test_normalized_input_without_verified_address_map_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
