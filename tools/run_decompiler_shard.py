@@ -269,12 +269,18 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                              if name in optional or name not in required))
             optional_complete = all(engine_status.get(name) == "ok" for name in optional)
             cache_complete = valid and optional_complete
-            if cache_complete and identity is not None and manifest is not None:
-                manifest["cache_identity"] = identity
+            if identity is not None and manifest is not None:
+                manifest["analysis_identity"] = identity
+                manifest["input_key"] = key
+                manifest["source_path"] = row.get("source_path")
+                manifest["source_sha256"] = row.get("source_sha256")
+                manifest["analysis_lane"] = row.get("analysis_lane")
+                if cache_complete:
+                    manifest["cache_identity"] = identity
+                    _write_cache_receipt(out, identity)
                 manifest_path.write_text(
                     json.dumps(manifest, indent=2, sort_keys=True) + "\n",
                     encoding="utf-8")
-                _write_cache_receipt(out, identity)
             results.append({
                 "key": key, "status": "ok" if valid else "failed",
                 "cached": False, "cache_complete": cache_complete,
