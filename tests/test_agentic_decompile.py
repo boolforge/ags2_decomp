@@ -117,7 +117,7 @@ class RizinEvidenceTests(unittest.TestCase):
                 {"status": "ok", "returncode": 0, "stdout": "[]", "stderr": ""},
                 {"status": "ok", "returncode": 0, "stdout": json.dumps(functions), "stderr": ""},
                 {"status": "ok", "returncode": 0,
-                 "stdout": json.dumps(records[0]) + "\\n" + json.dumps(records[1]), "stderr": ""},
+                 "stdout": json.dumps(records[0]) + "\n" + json.dumps(records[1]), "stderr": ""},
             ]
             with patch.object(target.shutil, "which", side_effect=lambda name: f"/fake/{name}"):
                 with patch.object(target, "run", side_effect=outputs) as run_mock:
