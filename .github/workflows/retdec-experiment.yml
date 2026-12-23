@@ -79,6 +79,16 @@ jobs:
             --output-dir "work/retdec/ags206" \
             --timeout 3600 --version v5.0
 
+      - name: Assess C syntax and exact-input cross-engine coverage
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_evaluate_retdec_output.py' -v
+          python3 tools/evaluate_retdec_output.py --repo-root . \
+            --index decompilations/index.json \
+            --version ags206 --source-path ags206/orig/ac.coff \
+            --retdec-dir work/retdec/ags206 \
+            --report work/retdec/ags206/quality.json
+
       - name: Cache successful RetDec output for this exact input
         if: steps.retdec-output-cache.outputs.cache-hit != 'true' && success()
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
