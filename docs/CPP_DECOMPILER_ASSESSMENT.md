@@ -1,60 +1,81 @@
-# Native C++ decompilation engine assessment
+# Native C++ decompilation and reconstruction
 
 ## Decision
 
-Do not claim that any current open-source native decompiler can recover the
-original C++ source faithfully. Native decompilers generally emit C-like
-pseudocode. Class recovery, RTTI, vtables and demangled names are valuable
-evidence, but they do not reconstruct templates, original headers, overload
-sets, STL abstractions or source-level class semantics reliably.
+Do not claim that a native decompiler recovers original C++ source faithfully.
+RetDec emits C, not C++. RTTI, vtables, demangled symbols and recovered types
+are evidence for a later C++ reconstruction hypothesis, not proof of original
+headers, templates, overloads, STL abstractions or source semantics.
 
-## Candidate: RetDec
+## RetDec experiment now wired into CI
 
-RetDec is the strongest open-source *additional native analysis candidate*
-for this corpus because its upstream project documents PE/COFF support,
-32-bit x86, C output, C++ demangling, RTTI/vtable-based class-hierarchy
-recovery and high-level type reconstruction:
-https://github.com/avast/retdec
+The optional RetDec v5.0 experiment runs against the AGS 2.06 COFF baseline.
+It can be requested with the `run_retdec` workflow-dispatch input and is also
+scheduled on the first daily decompiler pass. The 5–6 GB installation is
+checksum-verified and cached separately from per-binary output. Output is
+cached by the exact `ags206/orig/ac.coff` content hash and retained as a
+90-day artifact with input/output SHA-256, command, exit code, timing and log.
 
-It is not a C++ source emitter. Its native output is C (plus a Python-like
-representation), so it must be labelled as an independent C-oriented
-decompiler and C++ metadata source, not a C++ decompiler. Upstream currently
-describes the project as being in limited maintenance. The documented
-installation footprint is approximately 5–6 GB.
+The runner writes into `work/retdec/`; it never modifies the input or
+promotes RetDec output as verified source. A zero exit code without a
+non-empty C output is a failure. A non-zero exit with output is partial and
+still fails the experiment gate. The experiment is deliberately independent
+of Ghidra and the exact-match reconstruction oracle.
 
-## Pipeline admission gate
+The pinned upstream v5.0 Linux release is used. Its archive SHA-256 is
+`e5a7dd82987ff52b8c714892277d0b1d0190ab778c03036d01eb69c7658ab1a5`.
+RetDec's upstream README documents PE/COFF, 32-bit x86, C output,
+C++ demangling, RTTI/vtable class-hierarchy recovery and an approximately
+5–6 GB installation footprint. Upstream also describes the project as being
+in limited maintenance.
 
-RetDec should be trialled as an optional, non-blocking engine only after:
-1. Pinning a release/commit and verifying checksums and licence.
-2. Running it against representative recovered AGS PE files and normalized
-   COFF inputs, recording loader/architecture success separately.
-3. Comparing function discovery, pseudocode yield, RTTI/vtable recovery,
-   symbol demangling, elapsed time and peak memory against Ghidra.
-4. Preserving output under a separate `retdec/` namespace with exact input
-   SHA-256, tool fingerprint, argv, exit code, logs and per-function status.
-5. Rejecting empty output as success and never using RetDec output as a
-   correctness oracle or replacing Ghidra evidence.
+## Reconstruction pipeline integration
 
-Do not install its multi-gigabyte toolchain on every runner. Use a pinned,
-content-addressed tool cache and a small representative benchmark first.
+The decompiler promotion workflow creates a function-level catalogue from
+hash-validated Ghidra exports. The reconstruction workflow is triggered when
+`decompilations/**` changes. Its mismatch-only queue remains the sole source
+of eligible tasks.
+
+Before drafting a candidate, `agent_loop.py` may add Ghidra pseudocode only
+when all three identifiers match exactly: AGS version, SHA-256 of the original
+COFF image, and function entry address. Conflicting catalogue records are
+discarded. Partial Ghidra pseudocode is labelled partial and remains
+untrusted input. It cannot change the measured mismatch queue or bypass
+verification.
+
+Every candidate still passes the existing isolated DJGPP build, repeated
+clean build and instruction-level comparison/full-tree regression checks.
+Only repeatable exact matches can be applied to the workflow checkout.
+RetDec is not yet a source of accepted reconstruction candidates; its output
+is preserved for independent comparison and future function-level extraction.
+
+## Admission and quality gates
+
+Before RetDec can become a required engine:
+1. Measure loader/architecture success on representative PE and COFF inputs.
+2. Compare function discovery and useful pseudocode yield with Ghidra.
+3. Record RTTI/vtable recovery, demangling, elapsed time and peak memory.
+4. Preserve a separate `retdec/` namespace and reject empty outputs.
+5. Demonstrate repeatability and cross-engine corroboration on known functions.
+
+Do not install its multi-gigabyte toolchain on every decompiler shard. Keep it
+isolated in the cached experimental job until measured yield justifies
+expanding coverage.
 
 ## Actual C++ reconstruction
 
-For a useful C++ result, add a separate reconstruction layer that combines
-demangled symbols, RTTI, vtables, class layouts, calling conventions,
-constructor/destructor patterns, exception metadata, imports and cross-version
-evidence. It should emit *hypothesis* headers/classes and function bodies with
-confidence/provenance, then compile and test candidates. It must preserve the
-C-like decompiler output alongside the C++ hypothesis.
-
-Commercial products such as Hex-Rays/IDA or Binary Ninja may offer additional
-C++-aware analysis, but licensing and headless automation must be verified
-before they become CI dependencies.
+A useful C++ reconstruction layer must combine demangled symbols, RTTI,
+vtables, class layouts, calling conventions, constructor/destructor patterns,
+exception metadata, imports and cross-version evidence. It should emit
+hypothesis headers/classes and function bodies with confidence and provenance,
+then compile and test candidates. Preserve the C-like decompiler output
+alongside every C++ hypothesis.
 
 ## References
 
 - RetDec upstream capabilities and maintenance status:
   https://github.com/avast/retdec
-- Decompiler Explorer's list of independent engines (useful for candidate
-  discovery, not an automation API):
-  https://dogbolt.org/faq
+- RetDec v5.0 release:
+  https://github.com/avast/retdec/releases/tag/v5.0
+- RetDec output files and `-o/--output`:
+  https://github.com/avast/retdec/wiki/Decompiler-outputs
