@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -76,6 +77,99 @@ def file_sha256(path, chunk_size=1 << 20):
     return digest.hexdigest()
 
 
+_CACHE_RECEIPT = "cache-receipt.json"
+
+
+def analysis_cache_identity(repo_root, row, timeout):
+    """Identity of every input that can change the deterministic engine output."""
+    names = (
+        "tools/agentic_decompile.py",
+        "tools/run_decompiler_shard.py",
+        "tools/corpus_inventory.py",
+        "tools/ghidra_scripts/AGSExport.java",
+    )
+    scripts = {}
+    for name in names:
+        path = Path(repo_root) / name
+        if not path.is_file():
+            raise ValueError("cache identity source is missing: " + name)
+        scripts[name] = file_sha256(path)
+    payload = {
+        "schema": 1,
+        "input": {"key": row["key"], "version": row["version"],
+                  "sha256": row["sha256"], "size": row["size"],
+                  "kind": row.get("kind") or row.get("format")},
+        "toolchain": os.environ.get(
+            "AGS2_TOOLCHAIN_ID",
+            "ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312"),
+        "timeout_seconds": timeout,
+        "optional_angr": os.environ.get("AGS2_RUN_ANGR", "").strip().lower() in {"1", "true", "yes"},
+        "scripts": scripts,
+    }
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _verify_cached_output(out, row, identity):
+    """Accept only a complete, content-verified output for this exact identity."""
+    receipt_path = out / _CACHE_RECEIPT
+    manifest_path = out / "manifest.json"
+    if not receipt_path.is_file() or not manifest_path.is_file():
+        return False
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        if receipt.get("schema") != 1 or receipt.get("identity") != identity:
+            return False
+        if manifest.get("cache_identity") != identity:
+            return False
+        if manifest.get("input_sha256") != row.get("sha256"):
+            return False
+        if manifest.get("input_size") != row.get("size") or not manifest.get("input_immutable"):
+            return False
+        required = manifest.get("required_engines", ["ghidra", "rizin", "angr"])
+        optional = set(manifest.get("optional_engines", []))
+        core = [name for name in required if name not in optional]
+        engines = manifest.get("engines", {})
+        if not core or any(engines.get(name, {}).get("status") != "ok" for name in core):
+            return False
+        files = receipt.get("files")
+        if not isinstance(files, dict) or not files:
+            return False
+        actual = set()
+        for relative, expected in files.items():
+            rel = Path(relative)
+            if rel.is_absolute() or ".." in rel.parts or relative == _CACHE_RECEIPT:
+                return False
+            path = out / rel
+            if path.is_symlink() or not path.is_file():
+                return False
+            actual.add(relative)
+            if file_sha256(path) != expected:
+                return False
+        present = {
+            path.relative_to(out).as_posix()
+            for path in out.rglob("*")
+            if path.is_file() and not path.is_symlink() and path.name != _CACHE_RECEIPT
+        }
+        return actual == present
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return False
+
+
+def _write_cache_receipt(out, identity):
+    files = {}
+    for path in sorted(out.rglob("*")):
+        if path.is_symlink():
+            raise ValueError("symlink in decompiler output cannot be cached")
+        if path.is_file() and path.name != _CACHE_RECEIPT:
+            files[path.relative_to(out).as_posix()] = file_sha256(path)
+    if not files:
+        raise ValueError("refusing to cache empty decompiler output")
+    receipt = {"schema": 1, "identity": identity, "files": files}
+    (out / _CACHE_RECEIPT).write_text(
+        json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
 def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=subprocess.run):
     if not rows:
         raise ValueError("empty shard is not valid work")
@@ -107,6 +201,21 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                                 "actual_sha256": actual_sha256})
                 continue
         out = output_root / key
+        identity = None
+        cache_eligible = (isinstance(row.get("sha256"), str)
+                          and isinstance(row.get("size"), int)
+                          and not isinstance(row.get("size"), bool))
+        if cache_eligible:
+            identity = analysis_cache_identity(repo_root, row, timeout)
+            if _verify_cached_output(out, row, identity):
+                results.append({
+                    "key": key, "status": "ok", "cached": True,
+                    "cache_identity": identity, "input_immutable": True,
+                })
+                continue
+        # A stale or partially restored directory must never contaminate a fresh run.
+        if out.exists():
+            shutil.rmtree(out)
         argv = [
             sys.executable, str(repo_root / "tools/agentic_decompile.py"),
             "--version", str(row["version"]),
@@ -132,11 +241,22 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
             }
             immutable = bool((manifest or {}).get("input_immutable"))
             required = (manifest or {}).get("required_engines", ["ghidra", "rizin", "angr"])
+            optional = set((manifest or {}).get("optional_engines", []))
+            core_required = [name for name in required if name not in optional]
             valid = (rc == 0 and immutable
-                     and all(engine_status.get(name) == "ok" for name in required)
-                     and all(value in {"ok", "not_applicable"} for value in engine_status.values()))
+                     and all(engine_status.get(name) == "ok" for name in core_required)
+                     and all(value in {"ok", "not_applicable", "partial", "timeout", "failed", "unavailable", "deferred"}
+                             for name, value in engine_status.items()
+                             if name in optional or name not in required))
+            if valid and identity is not None and manifest is not None:
+                manifest["cache_identity"] = identity
+                manifest_path.write_text(
+                    json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8")
+                _write_cache_receipt(out, identity)
             results.append({
                 "key": key, "status": "ok" if valid else "failed",
+                "cached": False,
                 "returncode": rc, "elapsed_seconds": round(time.monotonic() - started, 3),
                 "engine_status": engine_status, "input_immutable": immutable,
                 "stdout_tail": (completed.stdout or "")[-2000:],
@@ -150,6 +270,15 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
         except Exception as exc:
             results.append({"key": key, "status": "failed", "reason": repr(exc),
                             "elapsed_seconds": round(time.monotonic() - started, 3)})
+    # Keep restored cache archives bounded to this shard's current inputs.
+    # Per-input receipts are verified above; unrelated historical directories
+    # are not allowed to leak into artifacts or grow the next saved cache.
+    expected_keys = {row["key"] for row in rows}
+    for child in output_root.iterdir():
+        if child.name not in expected_keys and child.is_dir() and not child.is_symlink():
+            shutil.rmtree(child)
+        elif child.name not in expected_keys and child.is_symlink():
+            child.unlink()
     summary = {
         "schema": 1, "input_count": len(rows),
         "passed": sum(row["status"] == "ok" for row in results),
