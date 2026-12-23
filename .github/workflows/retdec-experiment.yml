@@ -10,6 +10,8 @@ on:
       - "tools/coff_address_map.py"
       - "tools/build_decompilation_catalog.py"
       - "tools/decompilation_evidence.py"
+      - "tools/evaluate_retdec_output.py"
+      - "tests/test_evaluate_retdec_output.py"
       - "tests/test_coff_address_map.py"
       - "tests/test_build_decompilation_catalog.py"
       - "tests/test_decompilation_evidence.py"
@@ -40,6 +42,9 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_coff_address_map.py' -v
           python3 -m unittest discover -s tests -p 'test_build_decompilation_catalog.py' -v
           python3 -m unittest discover -s tests -p 'test_decompilation_evidence.py' -v
+
+      - name: Test RetDec output parsing and comparison
+        run: python3 -m unittest discover -s tests -p 'test_evaluate_retdec_output.py' -v
 
       - name: Test RetDec runner failure and output validation
         run: python3 -m unittest discover -s tests -p 'test_run_retdec.py' -v
