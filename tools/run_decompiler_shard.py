@@ -231,7 +231,10 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
             out.unlink()
         elif out.exists():
             for engine in ("angr", "ghidra"):
-                checkpoint = out / engine / "checkpoint"
+                engine_dir = out / engine
+                if not engine_dir.is_dir() or engine_dir.is_symlink():
+                    continue
+                checkpoint = engine_dir / "checkpoint"
                 if checkpoint.is_dir() and not checkpoint.is_symlink():
                     destination = preserved_root / engine / "checkpoint"
                     destination.parent.mkdir(parents=True, exist_ok=True)
