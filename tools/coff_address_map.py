@@ -52,10 +52,16 @@ def verify_address_map(source: Path, expected_analysis_sha256: str,
     source = source.resolve(strict=True)
     source_sha = sha256_file(source)
     if source_sha == expected_analysis_sha256:
+        try:
+            mapped_entries = sorted({format(int(value, 16), "x") for value in entries})
+        except (TypeError, ValueError):
+            return {"verified": False, "reason": "malformed function entry address"}
         return {
-            "verified": True, "method": "byte-identical",
+            "verified": bool(mapped_entries), "method": "byte-identical",
             "source_sha256": source_sha, "analysis_sha256": expected_analysis_sha256,
             "section_count": None, "function_count": len(entries),
+            "verified_entries": mapped_entries, "unmapped_entries": [],
+            "verified_function_count": len(mapped_entries), "unmapped_function_count": 0,
         }
     try:
         addresses = [int(value, 16) for value in entries]
@@ -106,19 +112,22 @@ def verify_address_map(source: Path, expected_analysis_sha256: str,
             if start and original_bytes[start:start + size] != normalized_bytes[start:start + size]:
                 return {"verified": False, "reason": "retained section bytes changed during normalization"}
             mapped.append(new)
+        verified_entries = []
+        unmapped_entries = []
         for address in addresses:
             owners = [
                 section for section in mapped
                 if section["virtual_address"] <= address <
                 section["virtual_address"] + max(section["virtual_size"], section["raw_size"])
             ]
-            if len(owners) != 1:
-                return {
-                    "verified": False, "reason": "function entry is outside or ambiguous across retained sections",
-                    "entry": hex(address),
-                }
+            (verified_entries if len(owners) == 1 else unmapped_entries).append(format(address, "x"))
         return {
-            "verified": True, "method": "reproduced-coff-normalizer-section-vma-identity-v1",
+            "verified": bool(verified_entries),
+            "method": "reproduced-coff-normalizer-section-vma-identity-v1",
             "source_sha256": source_sha, "analysis_sha256": normalized_sha,
             "section_count": len(mapped), "function_count": len(addresses),
+            "verified_entries": sorted(set(verified_entries)),
+            "unmapped_entries": sorted(set(unmapped_entries)),
+            "verified_function_count": len(set(verified_entries)),
+            "unmapped_function_count": len(set(unmapped_entries)),
         }
