@@ -13,9 +13,11 @@ The isolated `.github/workflows/retdec-experiment.yml` runs against the AGS
 2.06 COFF baseline. It is independently scheduled weekly and can be started
 manually; changes to its runner, tests or workflow also trigger a validation run.
 It does not hold up the 15-pass-per-day Ghidra/Rizin/angr decompiler workflow. The 5–6 GB installation is
-checksum-verified and cached separately from per-binary output. Output is
-cached by the exact `ags206/orig/ac.coff` content hash and retained as a
-90-day artifact with input/output SHA-256, command, exit code, timing and log.
+checksum-verified and cached separately from per-binary output. RetDec now
+receives the exact normalized COFF image analysed by Ghidra; the cache key
+covers that image and the runner implementation. The artifact retains the
+normalized input, input/output SHA-256, command, exit code, timing and log for
+90 days.
 
 The runner writes into `work/retdec/`; it never modifies the input or
 promotes RetDec output as verified source. A zero exit code without a
@@ -33,8 +35,8 @@ in limited maintenance.
 ## Reconstruction pipeline integration
 
 The decompiler promotion workflow creates a function-level catalogue from
-hash-validated Ghidra exports. The reconstruction workflow is triggered when
-`decompilations/**` changes. Its mismatch-only queue remains the sole source
+hash-validated Ghidra exports. After each successful promotion it dispatches
+the reconstruction workflow. Its mismatch-only queue remains the sole source
 of eligible tasks.
 
 Before drafting a candidate, `agent_loop.py` may add Ghidra pseudocode only
@@ -72,6 +74,32 @@ but the assessed output quality is **partial**. These figures are why RetDec
 remains an independent evidence artifact rather than an accepted source
 producer, correctness oracle or required engine. Its larger raw function
 count must not be interpreted as higher verified coverage.
+
+
+### Exact-normalized-input follow-up (2026-12-23)
+
+A second v5.0 run used the exact normalized COFF image from
+`prepare_decompiler_inputs.py` (SHA-256
+`cb1ed1ff5882732e23ca8a842eee4163e218766ec6230f4474936f17d4391d4e`),
+which is byte-identical to the Ghidra analysis input. It completed in 116.199
+seconds and emitted 6,259,716 bytes, again with 2,392 C function definitions
+and 2,427 configuration records. The exact-input comparison still found only
+24 overlaps out of 1,578 Ghidra entries (1.5209%), and GCC again reported 895
+syntax errors. Normalizing the COFF therefore removes address-mapping
+uncertainty but does not improve RetDec's function-boundary concordance or C
+validity. RetDec remains experimental and is not passed to the reconstruction
+agent as trusted function evidence.
+
+## Agent/verifier integration trial (2026-12-23)
+
+The 2.00 reconstruction job built a hash-bound catalogue with 1,517 complete
+Ghidra pseudocode records and verified address mappings. It queued two known
+mismatches and produced four candidate drafts across the available local
+Ollama providers. None passed the exact-binary oracle; the verifier rejected
+them and no source change was promoted. This confirms the evidence-to-agent-to-
+verifier path is active and fail-closed, but it does not yet demonstrate
+successful source reconstruction. In this run the OpenAI API preflight found
+no configured API key, so the loop relied on small local coder models.
 
 ## Admission and quality gates
 
