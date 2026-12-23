@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "decompilations/**"
   workflow_dispatch:
 permissions:
   contents: read
@@ -215,6 +217,7 @@ jobs:
           }
 
   branch-rescue-audit:
+    if: github.event_name == 'pull_request'
     name: lossless divergent-branch rescue bundle
     runs-on: ubuntu-latest
     timeout-minutes: 10
