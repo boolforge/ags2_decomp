@@ -116,6 +116,15 @@ jobs:
                   for i,item in enumerate(scheduled)]
           print("inputs="+json.dumps(matrix,separators=(",",":")))
           PY
+      - name: Preserve timing history for the update job
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-decompiler-timing-history-${{ github.run_id }}
+          path: work/decompiler-timings.json
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 1
       - name: Preserve source binaries, unpacking evidence and input manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -310,7 +319,7 @@ jobs:
         env:
           AGS2_TOOLCHAIN_ID: ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312
           AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' }}
-          SHARD_JSON: ${{ toJSON(fromJSON(format('[{0}]', toJSON(matrix.input.row)))) }}
+          SHARD_JSON: ${{ format('[{0}]', toJSON(matrix.input.row)) }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
         run: |
           set -euo pipefail
