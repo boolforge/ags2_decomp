@@ -12,8 +12,8 @@ from pathlib import Path
 
 
 FUNCTION_RE = re.compile(
-    r"^\\s*[A-Za-z_][\\w\\s\\*]*?\\s+function_([0-9a-fA-F]+)\\s*"
-    r"\\([^;]*\\)\\s*\\{", re.MULTILINE
+    r"^\s*[A-Za-z_][\w\s\*]*?\s+function_([0-9a-fA-F]+)\s*"
+    r"\([^;]*\)\s*\{", re.MULTILINE
 )
 
 
@@ -150,7 +150,7 @@ def main(argv=None):
     result = evaluate(args.repo_root, args.index, args.version, args.source_path,
                       args.retdec_dir, args.gcc)
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps(result, indent=2, sort_keys=True) + "\\n",
+    args.report.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n",
                            encoding="utf-8")
     print(json.dumps(result, sort_keys=True))
     return 0
