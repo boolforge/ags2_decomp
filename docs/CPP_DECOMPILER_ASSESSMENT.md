@@ -38,9 +38,10 @@ hash-validated Ghidra exports. The reconstruction workflow is triggered when
 of eligible tasks.
 
 Before drafting a candidate, `agent_loop.py` may add Ghidra pseudocode only
-when all three identifiers match exactly: AGS version, SHA-256 of the original
-COFF image, and function entry address. Conflicting catalogue records are
-discarded. Partial Ghidra pseudocode is labelled partial and remains
+when AGS version, original COFF SHA-256, analysed-input SHA-256 and function
+entry address match exactly. If analysis used normalized bytes, the pseudocode
+is rejected unless a verified address map is present. Conflicting catalogue
+records are discarded. Partial Ghidra pseudocode is labelled partial and remains
 untrusted input. It cannot change the measured mismatch queue or bypass
 verification.
 
