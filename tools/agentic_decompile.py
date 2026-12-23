@@ -135,32 +135,76 @@ def rizin(binary,out,timeout):
  dump(d/"functions-run.json",analysis)
  good=0
  bad=0
+ batch_invocations=0
+ individual_fallback_invocations=0
  dis=d/"function_disassembly"
  dis.mkdir(exist_ok=True)
- for i,fn in enumerate(funcs):
+ decoded_rows=[]
+ # One Rizin process exports up to 32 functions. If a batch is malformed,
+ # fall back to isolated per-function calls for that chunk; never accept
+ # ambiguous concatenated output or silently lose individual evidence.
+ chunk_size=32
+ for start_index in range(0,len(funcs),chunk_size):
+  chunk=funcs[start_index:start_index+chunk_size]
+  argv=[rz,"-q"]
+  for fn in chunk:
+   off=fn["offset"]
+   argv.extend(["-c",f"af @ {off:#x}","-c",f"pdfj @ {off:#x}"])
+  argv.extend(["-c","q",str(binary)])
+  batch=bounded_run(argv)
+  batch_invocations+=1
+  parsed_batch=[]
+  if batch["status"]=="ok":
+   try:
+    decoder=json.JSONDecoder()
+    stream=batch["stdout"]
+    position=0
+    while position<len(stream):
+     while position<len(stream) and stream[position].isspace(): position+=1
+     if position==len(stream): break
+     value,position=decoder.raw_decode(stream,position)
+     parsed_batch.append(value)
+    if len(parsed_batch)!=len(chunk):
+     raise ValueError(f"expected {len(chunk)} JSON function records, got {len(parsed_batch)}")
+    if any(not isinstance(value,dict) or not isinstance(value.get("ops"),list) or not value["ops"]
+           for value in parsed_batch):
+     raise ValueError("batch contains an empty or malformed function disassembly")
+   except Exception:
+    parsed_batch=[]
+  if parsed_batch:
+   for fn,parsed in zip(chunk,parsed_batch):
+    decoded_rows.append((fn,{"status":"ok","returncode":0,"stdout":"","stderr":""},parsed))
+  else:
+   for fn in chunk:
+    off=fn["offset"]
+    result=bounded_run([rz,"-q","-c",f"af @ {off:#x}","-c",f"pdfj @ {off:#x}","-c","q",str(binary)])
+    individual_fallback_invocations+=1
+    parsed=None
+    if result["status"]=="ok":
+     try:
+      parsed=json.loads(result["stdout"])
+      if not isinstance(parsed,dict) or not isinstance(parsed.get("ops"),list) or not parsed["ops"]:
+       raise ValueError("pdfj has no non-empty ops array")
+     except Exception as exc:
+      result["status"]="failed"
+      result["parse_error"]=repr(exc)
+    decoded_rows.append((fn,result,parsed))
+ for i,(fn,result,parsed) in enumerate(decoded_rows):
   off=fn["offset"]
-  result=bounded_run([rz,"-q","-c",f"af @ {off:#x}","-c",f"pdfj @ {off:#x}","-c","q",str(binary)])
   name=str(fn.get("name") or f"sub_{off:x}")
   safe="".join(c if c.isalnum() or c in "_-." else "_" for c in name)[:80]
-  parsed=None
-  if result["status"]=="ok":
-   try:
-    parsed=json.loads(result["stdout"])
-    if not isinstance(parsed,dict) or not isinstance(parsed.get("ops"),list) or not parsed["ops"]:
-     raise ValueError("pdfj has no non-empty ops array")
-   except Exception as exc:
-    result["status"]="failed"
-    result["parse_error"]=repr(exc)
   (dis/f"{i:05d}_{off:x}_{safe}.json").write_text(
    json.dumps({**result,"parsed":parsed},indent=2,sort_keys=True)+"\n",encoding="utf-8")
-  if result["status"]=="ok": good+=1
+  if result["status"]=="ok" and parsed is not None: good+=1
   else: bad+=1
  metadata_ok=all(x["status"]=="ok" for x in steps if x["name"] in
                  ("info","sections","symbols","strings","relocations"))
  functions_ok=analysis["status"]=="ok" and bool(funcs) and good==len(funcs) and bad==0
  status="ok" if metadata_ok and functions_ok else "partial"
  return {"status":status,"function_count":len(funcs),"function_disassemblies":good,
-         "function_disassembly_failed_or_empty":bad,"metadata_ok":metadata_ok,"steps":steps}
+         "function_disassembly_failed_or_empty":bad,"batch_invocations":batch_invocations,
+         "individual_fallback_invocations":individual_fallback_invocations,
+         "metadata_ok":metadata_ok,"steps":steps}
 
 def angr(binary,out,timeout):
  d=out/"angr"; d.mkdir(parents=True,exist_ok=True)
