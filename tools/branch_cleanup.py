@@ -129,6 +129,32 @@ def verify_candidate(api: GitHub, repository: str, branch: str, entry: dict, prs
             or comparison.get("status") not in {"behind", "identical"}
         ):
             raise ValueError(f"{branch}: branch is not proven to be identical to or behind {default_branch}")
+    elif mode == "integrated_pr":
+        proof_number = entry.get("proof_pr")
+        proof_head_sha = entry.get("proof_head_sha")
+        proof = next(
+            (
+                pr for pr in prs
+                if pr.get("number") == proof_number
+                and pr.get("merged_at")
+                and (pr.get("head") or {}).get("sha") == proof_head_sha
+                and (pr.get("base") or {}).get("ref") == default_branch
+            ),
+            None,
+        )
+        if proof is None:
+            raise ValueError(f"{branch}: exact integration PR #{proof_number} is not merged into {default_branch}")
+        proof_files = api.request("GET", f"pulls/{proof_number}/files?per_page=100")
+        changed_paths = {
+            item.get("filename") for item in (proof_files or [])
+            if isinstance(item, dict) and isinstance(item.get("filename"), str)
+        }
+        required_paths = entry.get("proof_files")
+        if not isinstance(required_paths, list) or not required_paths:
+            raise ValueError(f"{branch}: integrated_pr requires non-empty proof_files")
+        missing = sorted(set(required_paths) - changed_paths)
+        if missing:
+            raise ValueError(f"{branch}: integration PR #{proof_number} does not cover: {', '.join(missing)}")
     else:
         raise ValueError(f"{branch}: unsupported cleanup mode {mode!r}")
 
