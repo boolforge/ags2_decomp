@@ -284,7 +284,10 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/decompiler
-          key: ags2-results-${{ runner.os }}-${{ matrix.shard.cache_key }}
+          key: ags2-results-${{ runner.os }}-shard-${{ matrix.shard.id }}-${{ matrix.shard.cache_key }}
+          restore-keys: |
+            ags2-results-${{ runner.os }}-shard-${{ matrix.shard.id }}-
+            ags2-results-${{ runner.os }}-
       - name: Run every input in this shard through all engines
         id: analysis
         env:
@@ -300,7 +303,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/decompiler
-          key: ags2-results-${{ runner.os }}-${{ matrix.shard.cache_key }}
+          key: ags2-results-${{ runner.os }}-shard-${{ matrix.shard.id }}-${{ matrix.shard.cache_key }}
       - name: Preserve all decompiler outputs, logs, manifests and hashes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
