@@ -17,9 +17,9 @@ on:
         default: 4
         type: number
       promote_to_main:
-        description: Commit only oracle-accepted source changes directly to main using a lease
+        description: Always commit only oracle-accepted source changes directly to main using a lease
         required: false
-        default: false
+        default: true
         type: boolean
 jobs:
   gate:
