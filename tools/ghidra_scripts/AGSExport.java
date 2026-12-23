@@ -1,4 +1,4 @@
-// Ghidra headless exporter. Argument: output directory.
+// Ghidra headless exporter with content-bound per-function checkpoints.
 import ghidra.app.decompiler.DecompInterface;
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.program.model.listing.Function;
@@ -6,21 +6,83 @@ import ghidra.program.model.listing.FunctionIterator;
 import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.symbol.Reference;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.HashMap;
+import java.util.Map;
+
 public class AGSExport extends ghidra.app.script.GhidraScript {
  private String q(String s) {
-  if(s==null)return "null"; StringBuilder b=new StringBuilder("\"");
+  if(s==null)return "null";
+  StringBuilder b=new StringBuilder("\"");
   for(int i=0;i<s.length();i++){char c=s.charAt(i);switch(c){
    case '\\':b.append("\\\\");break; case '"':b.append("\\\"");break;
    case '\n':b.append("\\n");break;case '\r':b.append("\\r");break;case '\t':b.append("\\t");break;
    default:if(c<32)b.append(String.format("\\u%04x",(int)c));else b.append(c);
-  }} return b.append("\"").toString();
+  }}
+  return b.append("\"").toString();
  }
  private String hex(byte[] a){StringBuilder b=new StringBuilder();for(byte x:a)b.append(String.format("%02x",x&255));return b.toString();}
+ private void writeSynced(File file,String value) throws Exception {
+  File parent=file.getParentFile();if(parent!=null&&!parent.exists()&&!parent.mkdirs())throw new IllegalStateException("cannot create "+parent);
+  try(FileOutputStream stream=new FileOutputStream(file)){
+   stream.write(value.getBytes(StandardCharsets.UTF_8));stream.flush();stream.getFD().sync();
+  }
+ }
+ private void deleteTree(File file) throws Exception {
+  if(!file.exists())return;
+  if(file.isDirectory())for(File child:file.listFiles())deleteTree(child);
+  if(!file.delete())throw new IllegalStateException("cannot delete stale checkpoint "+file);
+ }
+ private void saveCheckpoint(File checkpoint,String address,String record,String body) throws Exception {
+  File temporary=new File(checkpoint,"."+address+".tmp-"+Long.toUnsignedString(System.nanoTime()));
+  if(!temporary.mkdir())throw new IllegalStateException("cannot create checkpoint staging directory");
+  writeSynced(new File(temporary,"record.json"),record+"\n");
+  writeSynced(new File(temporary,"body.c"),body);
+  File destination=new File(checkpoint,address);
+  if(destination.exists())deleteTree(destination);
+  try {
+   Files.move(temporary.toPath(),destination.toPath(),StandardCopyOption.ATOMIC_MOVE);
+  } catch(AtomicMoveNotSupportedException error) {
+   Files.move(temporary.toPath(),destination.toPath());
+  }
+ }
+ private Map<String,String[]> loadCheckpoints(File checkpoint,String identity) throws Exception {
+  Map<String,String[]> rows=new HashMap<>();
+  File metadata=new File(checkpoint,"identity.txt");
+  if(metadata.isFile()) {
+   String previous=Files.readString(metadata.toPath(),StandardCharsets.UTF_8);
+   if(!previous.equals(identity+"\n"))deleteTree(checkpoint);
+  } else if(checkpoint.exists()) {
+   deleteTree(checkpoint);
+  }
+  if(!checkpoint.exists()&&!checkpoint.mkdirs())throw new IllegalStateException("cannot create Ghidra checkpoint");
+  writeSynced(metadata,identity+"\n");
+  File[] children=checkpoint.listFiles();
+  if(children==null)return rows;
+  for(File child:children) {
+   if(!child.isDirectory()||!child.getName().matches("[0-9a-f]{16}"))continue;
+   File record=new File(child,"record.json"),body=new File(child,"body.c");
+   if(!record.isFile()||!body.isFile()||body.length()==0)continue;
+   String line=Files.readString(record.toPath(),StandardCharsets.UTF_8).trim();
+   if(line.contains("\"decompile_completed\":true"))
+    rows.put(child.getName(),new String[]{line,Files.readString(body.toPath(),StandardCharsets.UTF_8)});
+  }
+  return rows;
+ }
  @Override public void run() throws Exception {
   String[] args=getScriptArgs();if(args.length<1)throw new IllegalArgumentException("output directory required");
   File out=new File(args[0]);if(!out.exists()&&!out.mkdirs())throw new IllegalStateException("cannot create output");
+  File checkpoint=new File(out,"checkpoint");
+  String analysisIdentity=args.length>1?args[1]:System.getenv("AGS2_ANALYSIS_IDENTITY");
+  if(analysisIdentity==null||analysisIdentity.isEmpty())analysisIdentity="unbound:"+currentProgram.getName();
+  String checkpointIdentity=analysisIdentity+"|"+currentProgram.getLanguageID()+"|"+
+   currentProgram.getCompilerSpec().getCompilerSpecID()+"|AGSExportCheckpointV1";
+  Map<String,String[]> cached=loadCheckpoints(checkpoint,checkpointIdentity);
   DecompInterface d=new DecompInterface();d.toggleCCode(true);d.toggleSyntaxTree(true);
   if(!d.openProgram(currentProgram))throw new IllegalStateException("decompiler failed to open program");
   try(PrintWriter fs=new PrintWriter(new File(out,"functions.jsonl"),StandardCharsets.UTF_8);
@@ -28,36 +90,47 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
       PrintWriter insns=new PrintWriter(new File(out,"listing.jsonl"),StandardCharsets.UTF_8);
       PrintWriter refs=new PrintWriter(new File(out,"xrefs.jsonl"),StandardCharsets.UTF_8)) {
    int managerTotal=currentProgram.getFunctionManager().getFunctionCount();
-   FunctionIterator it=currentProgram.getFunctionManager().getFunctions(true);int count=0,done=0,instructionCount=0;
+   FunctionIterator it=currentProgram.getFunctionManager().getFunctions(true);
+   int count=0,done=0,instructionCount=0,cachedCount=0;
    while(it.hasNext()&&!monitor.isCancelled()){
-    Function f=it.next();DecompileResults r=d.decompileFunction(f,90,monitor);
-    String body=(r!=null&&r.decompileCompleted()&&r.getDecompiledFunction()!=null)?r.getDecompiledFunction().getC():"";
-    boolean isolatedRetry=false;String retryError="";
-    // Retry this specific low-level failure in a fresh process. Accept it only
-    // when Ghidra itself reports completed C output; never downgrade validation.
-    if(body.isEmpty()&&r!=null&&r.getErrorMessage()!=null
-       &&r.getErrorMessage().contains("Overlapping input varnodes")){
-     isolatedRetry=true;
-     DecompInterface isolated=new DecompInterface();
-     isolated.toggleCCode(true);isolated.toggleSyntaxTree(true);
-     try {
-      if(isolated.openProgram(currentProgram)){
-       DecompileResults retry=isolated.decompileFunction(f,90,monitor);
-       if(retry!=null&&retry.decompileCompleted()&&retry.getDecompiledFunction()!=null){
-        r=retry;body=retry.getDecompiledFunction().getC();
-       } else retryError=retry==null?"null retry results":retry.getErrorMessage();
-      } else retryError="fresh decompiler could not open current program";
-     } finally {isolated.dispose();}
+    Function f=it.next();
+    String address=String.format("%016x",f.getEntryPoint().getOffset());
+    String[] previous=cached.get(address);
+    String body="";
+    String record="";
+    if(previous!=null) {
+     record=previous[0];body=previous[1];cachedCount++;
+    } else {
+     DecompileResults r=d.decompileFunction(f,90,monitor);
+     body=(r!=null&&r.decompileCompleted()&&r.getDecompiledFunction()!=null)?r.getDecompiledFunction().getC():"";
+     boolean isolatedRetry=false;String retryError="";
+     if(body.isEmpty()&&r!=null&&r.getErrorMessage()!=null
+        &&r.getErrorMessage().contains("Overlapping input varnodes")){
+      isolatedRetry=true;
+      DecompInterface isolated=new DecompInterface();
+      isolated.toggleCCode(true);isolated.toggleSyntaxTree(true);
+      try {
+       if(isolated.openProgram(currentProgram)){
+        DecompileResults retry=isolated.decompileFunction(f,90,monitor);
+        if(retry!=null&&retry.decompileCompleted()&&retry.getDecompiledFunction()!=null){
+         r=retry;body=retry.getDecompiledFunction().getC();
+        } else retryError=retry==null?"null retry results":retry.getErrorMessage();
+       } else retryError="fresh decompiler could not open current program";
+      } finally {isolated.dispose();}
+     }
+     record="{\"name\":"+q(f.getName())+",\"entry\":"+q(f.getEntryPoint().toString())+
+      ",\"body_min\":"+q(f.getBody().getMinAddress().toString())+",\"body_max\":"+q(f.getBody().getMaxAddress().toString())+
+      ",\"signature\":"+q(f.getSignature().getPrototypeString())+",\"decompile_completed\":"+(!body.isEmpty())+
+      ",\"decompile_error\":"+q(r==null?"no DecompileResults":r.getErrorMessage())+
+      ",\"decompile_timed_out\":"+(r!=null&&r.isTimedOut())+
+      ",\"decompile_cancelled\":"+(r!=null&&r.isCancelled())+
+      ",\"decompile_failed_to_start\":"+(r!=null&&r.failedToStart())+
+      ",\"isolated_retry\":"+isolatedRetry+",\"retry_error\":"+q(retryError)+
+      ",\"pseudocode\":"+q(body)+"}";
+     if(!body.isEmpty())saveCheckpoint(checkpoint,address,record,body);
     }
     if(!body.isEmpty())done++;
-    fs.println("{\"name\":"+q(f.getName())+",\"entry\":"+q(f.getEntryPoint().toString())+
-     ",\"body_min\":"+q(f.getBody().getMinAddress().toString())+",\"body_max\":"+q(f.getBody().getMaxAddress().toString())+
-     ",\"signature\":"+q(f.getSignature().getPrototypeString())+",\"decompile_completed\":"+(!body.isEmpty())+
-     ",\"decompile_error\":"+q(r==null?"no DecompileResults":r.getErrorMessage())+
-     ",\"decompile_timed_out\":"+(r!=null&&r.isTimedOut())+
-     ",\"decompile_cancelled\":"+(r!=null&&r.isCancelled())+
-     ",\"decompile_failed_to_start\":"+(r!=null&&r.failedToStart())+
-     ",\"pseudocode\":"+q(body)+"}");
+    fs.println(record);
     c.println("/* "+f.getName()+" @ "+f.getEntryPoint()+" */");c.println(body);count++;
    }
    var iter=currentProgram.getListing().getInstructions(true);
@@ -71,7 +144,9 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
    try(PrintWriter s=new PrintWriter(new File(out,"summary.txt"),StandardCharsets.UTF_8)){
     s.println("program="+currentProgram.getName());s.println("language="+currentProgram.getLanguageID());
     s.println("compiler_spec="+currentProgram.getCompilerSpec().getCompilerSpecID());
-    s.println("functions="+count);s.println("functions_total="+count);s.println("function_manager_total="+managerTotal);s.println("pseudocode_nonempty="+done);s.println("instructions="+instructionCount);s.println("cancelled="+monitor.isCancelled());
+    s.println("functions="+count);s.println("functions_total="+count);s.println("function_manager_total="+managerTotal);
+    s.println("pseudocode_nonempty="+done);s.println("checkpoint_reused="+cachedCount);
+    s.println("instructions="+instructionCount);s.println("cancelled="+monitor.isCancelled());
    }
   } finally {d.dispose();}
  }
