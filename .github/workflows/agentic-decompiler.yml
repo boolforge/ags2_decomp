@@ -59,7 +59,7 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     outputs:
-      shards: ${{ steps.matrix.outputs.shards }}
+      inputs: ${{ steps.matrix.outputs.inputs }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -81,16 +81,25 @@ jobs:
           else
             python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs --upx "$UPX_BIN"
           fi
+      - name: Restore historical per-binary timing estimates
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/decompiler-timings.json
+          key: ags2-timing-history-${{ github.run_id }}
+          restore-keys: |
+            ags2-timing-history-
       - id: matrix
-        name: Partition the complete input set into bounded toolchain shards
+        name: Schedule individual binaries by historical longest-processing-time-first
         env:
           REQUESTED_VERSION: ${{ inputs.version || github.event.inputs.version }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
+          AGS2_TOOLCHAIN_ID: ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312
+          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import hashlib, json, os
+          import json, os
           from pathlib import Path
-          from tools.run_decompiler_shard import partition_inputs, file_sha256
+          from tools.run_decompiler_shard import schedule_inputs
           data=json.loads(Path("work/decompiler-inputs/inputs.json").read_text())
           rows=data["inputs"]
           requested=os.environ.get("REQUESTED_VERSION","").strip()
@@ -98,18 +107,14 @@ jobs:
               rows=[r for r in rows if r["version"]==requested or r.get("build_directory")==requested or r.get("version_directory")==requested]
               if not rows: raise SystemExit(f"no validated native binary inputs for {requested}")
           if not rows: raise SystemExit("no validated native-format inputs")
-          shards=partition_inputs(rows,16)
-          identity_sources=("tools/agentic_decompile.py","tools/run_decompiler_shard.py",
-                            "tools/corpus_inventory.py","tools/ghidra_scripts/AGSExport.java")
-          toolchain_id="ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312"
-          source_hashes={name:file_sha256(name) for name in identity_sources}
-          matrix=[]
-          for i,items in enumerate(shards):
-              payload={"schema":1,"toolchain":toolchain_id,"timeout_seconds":int(os.environ["ANALYSIS_TIMEOUT"]),"scripts":source_hashes,
-                       "inputs":sorted(items,key=lambda row:row["key"])}
-              digest=hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-              matrix.append({"id":i,"inputs":items,"cache_key":digest})
-          print("shards="+json.dumps(matrix,separators=(",",":")))
+          history_path=Path("work/decompiler-timings.json")
+          history=json.loads(history_path.read_text()) if history_path.is_file() else {"schema":1,"inputs":{}}
+          timeout=int(os.environ["ANALYSIS_TIMEOUT"])
+          scheduled=schedule_inputs(rows,history,Path.cwd(),timeout)
+          matrix=[{"id":i,"row":item["row"],"identity":item["identity"],
+                   "estimated_seconds":item["estimated_seconds"]}
+                  for i,item in enumerate(scheduled)]
+          print("inputs="+json.dumps(matrix,separators=(",",":")))
           PY
       - name: Preserve source binaries, unpacking evidence and input manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -193,13 +198,13 @@ jobs:
           "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; print("angr", angr.__version__)'
 
   analyze:
-    if: needs.prepare.outputs.shards != '[]'
+    if: needs.prepare.outputs.inputs != '[]'
     needs: [prepare, warm-toolchains]
     strategy:
       fail-fast: false
       max-parallel: 16
       matrix:
-        shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
+        input: ${{ fromJSON(needs.prepare.outputs.inputs) }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -293,40 +298,92 @@ jobs:
             unzip -q "$GHIDRA_ARCHIVE" -d "$RUNNER_TEMP/ghidra"
           fi
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
-      - name: Restore verified decompiler outputs for this exact shard
+      - name: Restore this binary's independent verified result cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/decompiler
-          key: ags2-results-${{ runner.os }}-shard-${{ matrix.shard.id }}-${{ matrix.shard.cache_key }}
+          key: ags2-result-${{ runner.os }}-${{ matrix.input.identity }}-${{ github.run_id }}
           restore-keys: |
-            ags2-results-${{ runner.os }}-shard-${{ matrix.shard.id }}-
-            ags2-results-${{ runner.os }}-
-      - name: Run every input in this shard through all engines
+            ags2-result-${{ runner.os }}-${{ matrix.input.identity }}-
+      - name: Run this single binary through the required engines
         id: analysis
         env:
           AGS2_TOOLCHAIN_ID: ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312
           AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' }}
-          SHARD_JSON: ${{ toJSON(matrix.shard.inputs) }}
+          SHARD_JSON: ${{ toJSON(fromJSON(format('[{0}]', toJSON(matrix.input.row)))) }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
         run: |
           set -euo pipefail
           printf '%s' "$SHARD_JSON" > work/shard-inputs.json
           python3 tools/run_decompiler_shard.py --inputs-json work/shard-inputs.json --input-root work/decompiler-inputs --output-root work/decompiler --ghidra "$GHIDRA_HOME" --timeout "$ANALYSIS_TIMEOUT"
-      - name: Save complete decompiler results for future identical shards
+      - name: Save this binary's independently reusable verified result
         if: steps.analysis.outcome == 'success'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/decompiler
-          key: ags2-results-${{ runner.os }}-shard-${{ matrix.shard.id }}-${{ matrix.shard.cache_key }}
+          key: ags2-result-${{ runner.os }}-${{ matrix.input.identity }}-${{ github.run_id }}
       - name: Preserve all decompiler outputs, logs, manifests and hashes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ags-decompiler-shard-${{ matrix.shard.id }}-${{ github.run_id }}
+          name: ags-decompiler-input-${{ matrix.input.row.key }}-${{ github.run_id }}
           path: work/decompiler/
           if-no-files-found: warn
           retention-days: 30
           compression-level: 1
+      - name: Emit successful per-binary timing observation
+        if: always()
+        run: |
+          mkdir -p work/timing
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          summary=Path("work/decompiler/shard-summary.json")
+          report={"identity":"${{ matrix.input.identity }}","key":"${{ matrix.input.row.key }}","status":"failed"}
+          if summary.is_file():
+              results=json.loads(summary.read_text()).get("results",[])
+              if results:
+                  result=results[0]
+                  report["status"]="cached" if result.get("cached") else result.get("status","failed")
+                  if "elapsed_seconds" in result: report["elapsed_seconds"]=result["elapsed_seconds"]
+          Path("work/timing/report-${{ matrix.input.row.key }}.json").write_text(json.dumps(report)+"\\n")
+          PY
+      - name: Preserve timing observation for future LPT runs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-decompiler-timing-report-${{ matrix.input.row.key }}-${{ github.run_id }}
+          path: work/timing/report-${{ matrix.input.row.key }}.json
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 1
+
+  update-timing-history:
+    if: always() && needs.prepare.result == 'success'
+    needs: [prepare, analyze]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Retrieve previous history and new per-binary observations
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: ags-decompiler-timing-*
+          path: work/timing-inbox
+      - name: Merge verified observations into timing history
+        run: |
+          set -euo pipefail
+          history="$(find work/timing-inbox -name decompiler-timings.json -type f -print -quit)"
+          if [[ -z "$history" ]]; then history=/dev/null; fi
+          mkdir -p work/timing-history
+          python3 tools/update_decompiler_timings.py --history "$history" --reports work/timing-inbox \
+            --output work/decompiler-timings.json
+      - name: Persist rolling timing history
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/decompiler-timings.json
+          key: ags2-timing-history-${{ github.run_id }}
 
   decompiler-final-gate:
     name: decompiler internal final gate
