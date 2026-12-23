@@ -42,8 +42,8 @@ class ShardPartitionTests(unittest.TestCase):
                 {"key": "large", "path": "large.exe", "version": "2.06",
                  "sha256": "b" * 64, "size": 8 * 1024 * 1024, "kind": "pe"},
             ]
-            first = target.schedule_inputs(rows, {"schema": 1, "inputs": {}}, root, 60)
-            second = target.schedule_inputs(rows, {"schema": 1, "inputs": {}}, root, 60)
+            first = scheduler.schedule_inputs(rows, {"schema": 1, "inputs": {}}, root, 60)
+            second = scheduler.schedule_inputs(rows, {"schema": 1, "inputs": {}}, root, 60)
             self.assertEqual([x["row"]["key"] for x in first], ["large", "small"])
             self.assertEqual(first, second)
 
