@@ -17,6 +17,8 @@ class PromoteDecompilerResultsTests(unittest.TestCase):
         (item / "ghidra" / "pseudocode.c").write_text("int main(void) { return 0; }\n")
         (item / "ghidra" / "functions.jsonl").write_text('{"address":4096}\n')
         (item / "rizin" / "functions-run.json").write_text('{"status":"ok"}\n')
+        (item / "rizin" / "function_disassembly").mkdir()
+        (item / "rizin" / "function_disassembly" / "0x401000.json").write_text('{"asm":"mov"}')
         (item / "angr" / "checkpoint" / "functions.jsonl").write_text(
             '{"address":4096,"pseudocode":"partial"}\n')
         manifest = {
