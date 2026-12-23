@@ -341,13 +341,30 @@ jobs:
             unzip -q "$GHIDRA_ARCHIVE" -d "$RUNNER_TEMP/ghidra"
           fi
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
+      - name: Restore this binary's resumable angr checkpoint
+        id: checkpoint-cache
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/ags2-checkpoint
+          key: ags2-checkpoint-${{ runner.os }}-${{ matrix.input.identity }}-${{ github.run_id }}
+          restore-keys: |
+            ags2-checkpoint-${{ runner.os }}-${{ matrix.input.identity }}-
       - name: Restore this binary's independent verified result cache
+        id: result-cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/decompiler
           key: ags2-result-${{ runner.os }}-${{ matrix.input.identity }}-${{ github.run_id }}
           restore-keys: |
             ags2-result-${{ runner.os }}-${{ matrix.input.identity }}-
+      - name: Reattach checkpoint only when no complete result was restored
+        if: steps.result-cache.outputs.cache-hit != 'true' && steps.checkpoint-cache.outputs.cache-hit == 'true'
+        run: |
+          set -euo pipefail
+          target="work/decompiler/${{ matrix.input.row.key }}/angr/checkpoint"
+          mkdir -p "$target"
+          cp -a "$RUNNER_TEMP/ags2-checkpoint/." "$target/"
       - name: Run this single binary through the required engines
         id: analysis
         env:
@@ -368,8 +385,26 @@ jobs:
           fi
           printf '%s' "$SHARD_JSON" > work/shard-inputs.json
           python3 tools/run_decompiler_shard.py --inputs-json work/shard-inputs.json --input-root work/decompiler-inputs --output-root work/decompiler --ghidra "$GHIDRA_HOME" --timeout "$ANALYSIS_TIMEOUT"
+      - name: Stage durable checkpoint for the next interrupted-run retry
+        id: checkpoint-stage
+        if: always() && (inputs.run_angr || github.event.inputs.run_angr == 'true')
+        run: |
+          set -euo pipefail
+          source="work/decompiler/${{ matrix.input.row.key }}/angr/checkpoint"
+          if [[ -s "$source/identity.json" && -f "$source/functions.jsonl" ]]; then
+            mkdir -p "$RUNNER_TEMP/ags2-checkpoint"
+            cp -a "$source/." "$RUNNER_TEMP/ags2-checkpoint/"
+          else
+            echo "No durable angr checkpoint was produced."
+          fi
+      - name: Save resumable angr checkpoint even when the optional engine is incomplete
+        if: always() && steps.checkpoint-stage.outcome == 'success' && (inputs.run_angr || github.event.inputs.run_angr == 'true') && hashFiles(format('{0}/ags2-checkpoint/identity.json', runner.temp)) != ''
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/ags2-checkpoint
+          key: ags2-checkpoint-${{ runner.os }}-${{ matrix.input.identity }}-${{ github.run_id }}
       - name: Save this binary's independently reusable verified result
-        if: steps.analysis.outcome == 'success'
+        if: steps.analysis.outcome == 'success' && hashFiles(format('work/decompiler/{0}/cache-receipt.json', matrix.input.row.key)) != ''
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/decompiler
