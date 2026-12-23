@@ -27,8 +27,22 @@ on:
         type: string
         default: "[]"
   schedule:
-    - cron: "41 2 * * *"
-    - cron: "11 3 * * 0"
+    # Fifteen refresh passes per UTC day, spaced across the full day.
+    - cron: "7 0 * * *"
+    - cron: "43 1 * * *"
+    - cron: "19 3 * * *"
+    - cron: "55 4 * * *"
+    - cron: "31 6 * * *"
+    - cron: "7 8 * * *"
+    - cron: "43 9 * * *"
+    - cron: "19 11 * * *"
+    - cron: "55 12 * * *"
+    - cron: "31 14 * * *"
+    - cron: "7 16 * * *"
+    - cron: "43 17 * * *"
+    - cron: "19 19 * * *"
+    - cron: "55 20 * * *"
+    - cron: "31 22 * * *"
   workflow_dispatch:
     inputs:
       version:
@@ -131,7 +145,7 @@ jobs:
           REQUESTED_VERSION: ${{ inputs.version || github.event.inputs.version }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
           AGS2_TOOLCHAIN_ID: ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312
-          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0' }}
+          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event_name == 'schedule' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
@@ -187,9 +201,9 @@ jobs:
             ${{ runner.temp }}/ghidra
             ${{ runner.temp }}/angr-venv
             ~/.cache/pip
-          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4-${{ (inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0') && 'angr' || 'core' }}
+          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4-${{ (inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event_name == 'schedule') && 'angr' || 'core' }}
       - name: Set up Python 3.12 for angr
-        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0'
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event_name == 'schedule'
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -224,7 +238,7 @@ jobs:
           fi
           test -x "$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d -name 'ghidra*' -print -quit)/support/analyzeHeadless"
       - name: Seed angr 9.2.147 environment
-        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0'
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event_name == 'schedule'
         run: |
           set -euo pipefail
           if [[ ! -x "$RUNNER_TEMP/angr-venv/bin/python" ]] || ! "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; from bitstring import ConstBitStream; assert angr.__version__ == "9.2.147"' >/dev/null 2>&1; then
@@ -234,7 +248,7 @@ jobs:
           fi
           "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; print("angr", angr.__version__)'
       - name: Verify AGS2 COFF virtual-address Blob mapping with angr
-        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0'
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event_name == 'schedule'
         run: |
           set -euo pipefail
           "$RUNNER_TEMP/angr-venv/bin/python" -m unittest discover -s tests -p test_angr_coff_loader_integration.py -v
@@ -328,7 +342,7 @@ jobs:
             ${{ runner.temp }}/ghidra
             ${{ runner.temp }}/angr-venv
             ~/.cache/pip
-          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4-${{ (inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0') && 'angr' || 'core' }}
+          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-bitstring-4.2.3-pycparser-2.22-py312-v4-${{ (inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event_name == 'schedule') && 'angr' || 'core' }}
 
       - name: Install Rizin pinned static release
         env:
@@ -360,12 +374,12 @@ jobs:
           java -version
           "$RIZIN_BIN" -v
       - name: Set up Python 3.12 for angr compatibility
-        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0'
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event_name == 'schedule'
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install independent angr analysis engine
-        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0'
+        if: inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event_name == 'schedule'
         run: |
           set -euo pipefail
           if [[ ! -x "$RUNNER_TEMP/angr-venv/bin/python" ]] || ! "$RUNNER_TEMP/angr-venv/bin/python" -c 'import angr; from bitstring import ConstBitStream; assert angr.__version__ == "9.2.147"' >/dev/null 2>&1; then
@@ -424,7 +438,7 @@ jobs:
         id: analysis
         env:
           AGS2_TOOLCHAIN_ID: ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312
-          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '11 3 * * 0' }}
+          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event_name == 'schedule' }}
           SHARD_JSON: ${{ format('[{0}]', toJSON(matrix.input.row)) }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
           ANGR_ANALYSIS_TIMEOUT: ${{ inputs.angr_timeout || github.event.inputs.angr_timeout || '1800' }}
