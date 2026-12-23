@@ -75,9 +75,9 @@ def validate_ghidra_exports(directory: Path) -> dict:
     if empty:
         return {"status": "failed", "reason": "empty exports: " + ", ".join(empty)}
     try:
-        functions = _read_jsonl(directory / "functions.jsonl")
-        listing = _read_jsonl(directory / "listing.jsonl")
-        xrefs = _read_jsonl(directory / "xrefs.jsonl")
+        functions = read_jsonl(directory / "functions.jsonl")
+        listing = read_jsonl(directory / "listing.jsonl")
+        xrefs = read_jsonl(directory / "xrefs.jsonl")
         summary = {}
         for line in (directory / "summary.txt").read_text(encoding="utf-8").splitlines():
             if "=" in line:
