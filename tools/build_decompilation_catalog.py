@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Build a hash-bound, function-level catalogue from durable Ghidra exports.
-
-The catalogue is a derived CI artifact. Raw engine exports remain immutable and
-canonical under decompilations/. Partial functions are retained with explicit
-status; no model-generated source is silently promoted as decompiler output.
-"""
+"""Build a hash-bound, function-level catalogue from durable Ghidra exports."""
 from __future__ import annotations
 
 import argparse
@@ -34,9 +29,23 @@ def safe_repo_file(root: Path, value: str) -> Path:
     return resolved
 
 
+def safe_repo_dir(root: Path, value: str) -> Path:
+    relative = PurePosixPath(value.replace("\\", "/"))
+    if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+        raise ValueError("unsafe result directory")
+    path = root.joinpath(*relative.parts)
+    if path.is_symlink():
+        raise ValueError("symlink result directory")
+    resolved = path.resolve()
+    if root.resolve() not in resolved.parents or not resolved.is_dir():
+        raise ValueError("result directory missing or outside repository")
+    return resolved
+
+
 def build_catalog(repo_root: Path, index_path: Path, output: Path) -> dict:
     root = repo_root.resolve()
-    index = json.loads(index_path.read_text(encoding="utf-8"))
+    index_file = index_path if index_path.is_absolute() else root / index_path
+    index = json.loads(index_file.read_text(encoding="utf-8"))
     if not isinstance(index, dict) or not isinstance(index.get("results"), list):
         raise ValueError("decompilation index must contain a results array")
 
@@ -61,26 +70,32 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path) -> dict:
                 version = item["version"]
                 input_sha = item["input_sha256"]
                 identity = item["identity"]
-                binary_root = safe_repo_file(root, item["source_path"])
-                if sha256_file(binary_root) != input_sha:
-                    raise ValueError("source binary hash differs from indexed input hash")
-                result_dir = Path(item["path"])
-                if result_dir.is_absolute() or ".." in result_dir.parts:
-                    raise ValueError("unsafe result directory")
-                result_dir = root / result_dir
+                source_path = item["source_path"]
+                source_binary = safe_repo_file(root, source_path)
+                result_dir = safe_repo_dir(root, item["path"])
                 manifest_path = result_dir / "manifest.json"
                 functions_path = result_dir / "ghidra" / "functions.jsonl"
-                if not manifest_path.is_file() or not functions_path.is_file():
-                    raise ValueError("manifest or Ghidra function export missing")
-                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                if (manifest_path.is_symlink() or functions_path.is_symlink()
+                        or not manifest_path.is_file() or not functions_path.is_file()):
+                    raise ValueError("manifest or Ghidra function export missing/unsafe")
+                manifest_bytes = manifest_path.read_bytes()
+                manifest = json.loads(manifest_bytes)
+                manifest_identity = (manifest.get("analysis_identity")
+                                     or manifest.get("cache_identity")
+                                     or hashlib.sha256(manifest_bytes).hexdigest())
+                source_sha = manifest.get("source_sha256")
+                if not isinstance(source_sha, str) or sha256_file(source_binary) != source_sha:
+                    raise ValueError("original source binary SHA-256 mismatch")
                 if (manifest.get("version") != version
                         or manifest.get("input_sha256") != input_sha
-                        or manifest.get("analysis_identity") != identity
-                        or manifest.get("source_path") != item["source_path"]):
+                        or manifest_identity != identity
+                        or manifest.get("source_path") != source_path):
                     raise ValueError("manifest identity does not match index row")
                 if manifest.get("input_sha256_after") != input_sha:
-                    raise ValueError("input changed during analysis")
+                    raise ValueError("analysis input changed during analysis")
                 engine_status = item.get("engines", {})
+                if not isinstance(engine_status, dict):
+                    raise ValueError("engine status map is malformed")
                 summary["binary_results_validated"] += 1
                 for engine, status in engine_status.items():
                     key = engine + ":" + str(status)
@@ -95,8 +110,7 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path) -> dict:
                             function = json.loads(line)
                             if not isinstance(function, dict):
                                 raise ValueError("function record is not an object")
-                            name = function.get("name")
-                            entry = function.get("entry")
+                            name, entry = function.get("name"), function.get("entry")
                             pseudocode = function.get("pseudocode")
                             if not isinstance(name, str) or not name:
                                 raise ValueError("function name missing")
@@ -116,8 +130,9 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path) -> dict:
                             record = {
                                 "schema": 1, "version": version,
                                 "input_sha256": input_sha,
+                                "source_sha256": source_sha,
                                 "analysis_identity": identity,
-                                "source_path": item["source_path"],
+                                "source_path": source_path,
                                 "function": name, "entry": entry,
                                 "body_min": function.get("body_min"),
                                 "body_max": function.get("body_max"),
@@ -142,8 +157,8 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path) -> dict:
             except (KeyError, OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
                 summary["binary_results_rejected"] += 1
                 summary["rejected"].append({
-                    "version": item.get("version"),
-                    "path": item.get("path"), "reason": str(exc),
+                    "version": item.get("version"), "path": item.get("path"),
+                    "reason": str(exc),
                 })
 
     summary["queue_path"] = "functions.jsonl"

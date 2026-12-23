@@ -12,14 +12,15 @@ class DecompilationCatalogTests(unittest.TestCase):
         binary = root / "recovered" / "sample.exe"
         binary.parent.mkdir(parents=True)
         binary.write_bytes(b"immutable-binary")
-        digest = hashlib.sha256(binary.read_bytes()).hexdigest()
+        source_digest = hashlib.sha256(binary.read_bytes()).hexdigest()
+        input_digest = hashlib.sha256(b"normalized-coff-input").hexdigest()
         identity = "a" * 64
         result = root / "decompilations" / "2.06" / "sample" / identity[:16]
         (result / "ghidra").mkdir(parents=True)
         manifest = {
-            "version": "2.06", "input_sha256": digest,
-            "input_sha256_after": digest, "analysis_identity": identity,
-            "source_path": "recovered/sample.exe",
+            "version": "2.06", "input_sha256": input_digest,
+            "input_sha256_after": input_digest, "analysis_identity": identity,
+            "source_path": "recovered/sample.exe", "source_sha256": source_digest,
         }
         (result / "manifest.json").write_text(json.dumps(manifest))
         rows = [
@@ -36,7 +37,7 @@ class DecompilationCatalogTests(unittest.TestCase):
         )
         (result / "ghidra" / "pseudocode.c").write_text("int f(void) { return 1; }\n")
         index = {"results": [{
-            "version": "2.06", "input_sha256": digest, "identity": identity,
+            "version": "2.06", "input_sha256": input_digest, "identity": identity,
             "source_path": "recovered/sample.exe",
             "path": "decompilations/2.06/sample/" + identity[:16],
             "engines": {"ghidra": "ok"},
@@ -45,7 +46,7 @@ class DecompilationCatalogTests(unittest.TestCase):
         index_path.write_text(json.dumps(index))
         return index_path
 
-    def test_keeps_complete_and_partial_pseudocode(self):
+    def test_keeps_complete_and_partial_pseudocode_and_separates_hashes(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             index = self.fixture(root)
@@ -56,6 +57,7 @@ class DecompilationCatalogTests(unittest.TestCase):
             self.assertEqual(summary["functions_complete"], 1)
             self.assertEqual(summary["functions_partial"], 1)
             self.assertEqual(rows[1]["decompilation_status"], "partial")
+            self.assertNotEqual(rows[0]["input_sha256"], rows[0]["source_sha256"])
 
     def test_rejects_source_binary_hash_mismatch(self):
         with tempfile.TemporaryDirectory() as temp:
