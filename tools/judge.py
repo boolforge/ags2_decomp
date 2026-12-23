@@ -144,6 +144,8 @@ def configure(repo_root=None, version=None, doswork=None, toolchain=None,
         EXTRA_SYMBOLS = os.path.join(REPO, 'tools', 'judge_symbols_206.json')
     elif VER == 'ags206':
         EXTRA_SYMBOLS = '/workspace/tools/judge_symbols_206.json'
+    elif os.path.exists(os.path.join(REPO, 'tools', 'judge_symbols_%s.json' % VER[3:])):
+        EXTRA_SYMBOLS = os.path.join(REPO, 'tools', 'judge_symbols_%s.json' % VER[3:])
     else:
         EXTRA_SYMBOLS = os.path.join(REPO, 'tools', 'does_not_exist_%s.json' % VER[3:])
     BUILD_TREE = os.path.join(DOSWORK, VER)
@@ -464,14 +466,27 @@ def symbol_matches(sym, want):
 
 
 def find_object_symbol(name):
-    """Return list of (objpath, sym, sec, offset) candidates."""
+    """Return direct and version-specific alias candidates for an image symbol.
+
+    Keep both spellings when both exist: an export alias can coexist with its
+    implementation symbol in the COFF image, and callers must compare every
+    candidate rather than silently selecting the first same-named function.
+    """
+    aliases = load_aliases()
+    wanted = [name]
+    alias = aliases.get(name)
+    if isinstance(alias, str) and alias and alias != name:
+        wanted.append(alias)
     cands = []
+    seen = set()
     for path in list_objects():
         for sym, (sec, off) in object_symbol_table(path).items():
-            if symbol_matches(sym, name):
-                cands.append((path, sym, sec, off))
-    # prefer .text (sec 1)
-    cands.sort(key=lambda c: (c[2] != 1, len(c[1])))
+            if any(symbol_matches(sym, candidate) for candidate in wanted):
+                item = (path, sym, sec, off)
+                if item not in seen:
+                    seen.add(item)
+                    cands.append(item)
+    cands.sort(key=lambda c: (c[2] != 1, len(c[1]), c[0], c[3]))
     return cands
 
 

@@ -1,0 +1,17 @@
+{
+  "version": "2.07",
+  "source": "ags207/README.md measured alias inventory",
+  "aliases": {
+    "SetPalette": "scSetPal",
+    "DisplaySpeech": "__sc_displayspeech",
+    "RestoreGameDialog": "restore_game_dialog",
+    "SaveGameDialog": "save_game_dialog",
+    "SetMouseCursor": "set_mouse_cursor",
+    "SetDefaultCursor": "set_default_cursor",
+    "SetCursorMode": "set_cursor_mode",
+    "PlayFlic": "play_flc_file",
+    "PlaySound": "play_audio_clip_by_index",
+    "Random": "__Rand",
+    "StrCat": "_sc_strcat"
+  }
+}
