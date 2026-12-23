@@ -161,6 +161,8 @@ jobs:
           else
             : > work/decompilation-catalog/functions.jsonl
           fi
+          python3 -m unittest discover -s tests -p 'test_coff_address_map.py' -v
+          python3 -m unittest discover -s tests -p 'test_build_decompilation_catalog.py' -v
           python3 -m unittest discover -s tests -p 'test_decompilation_evidence.py' -v
 
       - name: Run closed-loop agent with deterministic verifier feedback
