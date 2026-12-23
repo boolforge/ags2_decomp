@@ -120,8 +120,10 @@ required CI and exact-head auto-merge path. Without that secret, validated
 patches and reports remain workflow artifacts.
 
 A push that changes `decompilations/**` also starts this reconstruction
-workflow. The decompiler promotion job emits a hash-bound Ghidra function
-catalogue; the per-version gate joins pseudocode only when AGS version, original
+workflow. Because the decompiler promotion uses `GITHUB_TOKEN` (whose ordinary
+push events do not fan out), its promotion job explicitly dispatches this
+workflow after a successful new index commit. The decompiler promotion job emits
+a hash-bound Ghidra function catalogue; the per-version gate joins pseudocode only when AGS version, original
 COFF SHA-256 and function entry address match the current mismatch task exactly.
 This is untrusted prompt evidence: it does not change queue eligibility or
 weaken the repeated compiler and instruction-oracle checks. Conflicting
