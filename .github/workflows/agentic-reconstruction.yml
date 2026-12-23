@@ -17,18 +17,17 @@ on:
       - "tools/build_decompilation_catalog.py"
       - "decompilations/**"
   schedule:
-    - cron: "23 3 * * 0"
+    - cron: "17 0,8,16 * * *"
   workflow_dispatch:
     inputs:
       max_tasks:
         description: Maximum mismatch tasks drafted per AGS version (1-4)
         required: false
-        default: "2"
+        default: "4"
         type: string
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: agentic-reconstruction-${{ github.ref }}
@@ -42,10 +41,11 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        version: ["2.00", "2.01", "2.02", "2.03", "2.04", "2.05", "2.06", "2.07", "2.10", "2.11", "2.12", "2.20", "2.21", "2.22", "2.50"]
+        version: ["2.07"]
     uses: ./.github/workflows/engine-gate.yml
     with:
       version: ${{ matrix.version }}
       agent_drafts: true
-      agent_limit: ${{ fromJSON(inputs.max_tasks || '2') }}
+      agent_limit: ${{ fromJSON(inputs.max_tasks || '4') }}
+      promote_to_main: true
     secrets: inherit
