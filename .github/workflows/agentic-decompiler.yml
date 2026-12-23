@@ -124,6 +124,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
+      - name: Restore pinned decompiler toolchain downloads
+        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9 # v4
+        with:
+          path: |
+            ${{ runner.temp }}/tool-cache
+            ${{ runner.temp }}/rizin
+            ${{ runner.temp }}/ghidra
+            ~/.cache/pip
+          key: decompiler-tools-${{ runner.os }}-ghidra-12.2-2c2cd776-rizin-0.9.1-9102249a-angr-9.2.147-py312-v1
+
       - name: Install Rizin pinned static release
         env:
           RIZIN_URL: https://github.com/rizinorg/rizin/releases/download/v0.9.1/rizin-v0.9.1-static-x86_64.tar.xz
@@ -132,10 +142,17 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends python3-pip python3-venv unzip xz-utils
-          curl --fail --location --retry 5 --retry-all-errors "$RIZIN_URL" -o /tmp/rizin.tar.xz
-          echo "$RIZIN_SHA256  /tmp/rizin.tar.xz" | sha256sum --check
-          mkdir -p "$RUNNER_TEMP/rizin"
-          tar -xJf /tmp/rizin.tar.xz -C "$RUNNER_TEMP/rizin"
+          mkdir -p "$RUNNER_TEMP/tool-cache" "$RUNNER_TEMP/rizin"
+          RIZIN_ARCHIVE="$RUNNER_TEMP/tool-cache/rizin-0.9.1.tar.xz"
+          if [[ ! -s "$RIZIN_ARCHIVE" ]]; then
+            curl --fail --location --retry 5 --retry-all-errors "$RIZIN_URL" -o "$RIZIN_ARCHIVE"
+          fi
+          echo "$RIZIN_SHA256  $RIZIN_ARCHIVE" | sha256sum --check
+          if ! find "$RUNNER_TEMP/rizin" -type f -name rizin -executable -print -quit | grep -q .; then
+            rm -rf "$RUNNER_TEMP/rizin"
+            mkdir -p "$RUNNER_TEMP/rizin"
+            tar -xJf "$RIZIN_ARCHIVE" -C "$RUNNER_TEMP/rizin"
+          fi
           RIZIN_BIN="$(find "$RUNNER_TEMP/rizin" -type f -name rizin -executable | head -n1)"
           test -n "$RIZIN_BIN"
           dirname "$RIZIN_BIN" >> "$GITHUB_PATH"
@@ -158,10 +175,17 @@ jobs:
           GHIDRA_SHA256: 2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67
         run: |
           set -euo pipefail
-          curl --fail --location --retry 5 --retry-all-errors "$GHIDRA_URL" -o /tmp/ghidra.zip
-          echo "$GHIDRA_SHA256  /tmp/ghidra.zip" | sha256sum --check
-          mkdir -p "$RUNNER_TEMP/ghidra"
-          unzip -q /tmp/ghidra.zip -d "$RUNNER_TEMP/ghidra"
+          mkdir -p "$RUNNER_TEMP/tool-cache" "$RUNNER_TEMP/ghidra"
+          GHIDRA_ARCHIVE="$RUNNER_TEMP/tool-cache/ghidra-12.2.zip"
+          if [[ ! -s "$GHIDRA_ARCHIVE" ]]; then
+            curl --fail --location --retry 5 --retry-all-errors "$GHIDRA_URL" -o "$GHIDRA_ARCHIVE"
+          fi
+          echo "$GHIDRA_SHA256  $GHIDRA_ARCHIVE" | sha256sum --check
+          if ! find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d -print -quit | grep -q .; then
+            rm -rf "$RUNNER_TEMP/ghidra"
+            mkdir -p "$RUNNER_TEMP/ghidra"
+            unzip -q "$GHIDRA_ARCHIVE" -d "$RUNNER_TEMP/ghidra"
+          fi
           echo "GHIDRA_HOME=$(find "$RUNNER_TEMP/ghidra" -mindepth 1 -maxdepth 1 -type d | head -n1)" >> "$GITHUB_ENV"
       - name: Run every input in this shard through all engines
         env:
