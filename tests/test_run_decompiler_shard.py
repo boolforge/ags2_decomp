@@ -336,5 +336,66 @@ class TimingHistoryTests(unittest.TestCase):
         self.assertEqual(merged["inputs"][identity]["ewma_seconds"], 3600.0)
 
 
+
+class OptionalEngineCheckpointTests(unittest.TestCase):
+    def test_partial_optional_angr_is_not_cached_and_checkpoint_survives_retry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools/ghidra_scripts").mkdir(parents=True)
+            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py"):
+                (root / "tools" / name).write_text("# " + name)
+            (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            source = inputs / "one.exe"
+            source.write_bytes(b"MZ")
+            digest = hashlib.sha256(b"MZ").hexdigest()
+            row = {"key": "one", "path": "one.exe", "version": "2.06",
+                   "sha256": digest, "size": 2, "kind": "pe"}
+            output = root / "outputs"
+            calls = []
+
+            def interrupted_runner(argv, **kwargs):
+                calls.append("first")
+                out = Path(argv[argv.index("--out") + 1])
+                checkpoint = out / "angr" / "checkpoint"
+                checkpoint.mkdir(parents=True)
+                (checkpoint / "identity.json").write_text('{"binary_sha256":"' + digest + '"}')
+                (checkpoint / "functions.jsonl").write_text(
+                    '{"address":4096,"pseudocode":"int f(void) { return 1; }"}\\n')
+                (out / "manifest.json").write_text(json.dumps({
+                    "input_immutable": True, "input_sha256": digest, "input_size": 2,
+                    "required_engines": ["ghidra", "rizin", "angr"],
+                    "optional_engines": ["angr"],
+                    "engines": {"ghidra": {"status": "ok"}, "rizin": {"status": "ok"},
+                                "angr": {"status": "timeout"}},
+                }))
+                return SimpleNamespace(returncode=0, stdout="core ok", stderr="angr timed out")
+
+            self.assertEqual(target.run_shard([row], root, inputs, output, root / "ghidra",
+                                              60, runner=interrupted_runner), 0)
+            self.assertFalse((output / "one" / target._CACHE_RECEIPT).exists())
+
+            def resumed_runner(argv, **kwargs):
+                calls.append("retry")
+                out = Path(argv[argv.index("--out") + 1])
+                checkpoint = out / "angr" / "checkpoint"
+                self.assertTrue((checkpoint / "functions.jsonl").is_file())
+                self.assertIn("return 1", (checkpoint / "functions.jsonl").read_text())
+                (out / "manifest.json").write_text(json.dumps({
+                    "input_immutable": True, "input_sha256": digest, "input_size": 2,
+                    "required_engines": ["ghidra", "rizin", "angr"],
+                    "optional_engines": ["angr"],
+                    "engines": {"ghidra": {"status": "ok"}, "rizin": {"status": "ok"},
+                                "angr": {"status": "ok"}},
+                }))
+                (out / "evidence.json").write_text('{"complete":true}')
+                return SimpleNamespace(returncode=0, stdout="all ok", stderr="")
+
+            self.assertEqual(target.run_shard([row], root, inputs, output, root / "ghidra",
+                                              60, runner=resumed_runner), 0)
+            self.assertEqual(calls, ["first", "retry"])
+            self.assertTrue((output / "one" / target._CACHE_RECEIPT).is_file())
+
 if __name__ == "__main__":
     unittest.main()
