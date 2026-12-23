@@ -356,3 +356,18 @@ This section supersedes any assumption that PR #42 or #51 was merged.
 5. Keep optional engines separate from core gates, but never report an engine as successful when its import or output validation fails.
 
 No branches were manually deleted, no PR was merged, and no acceptance gate was weakened in this reconciliation.
+
+
+### Subsequent integration and cleanup — PR #53
+- PR #53 merged into main with merge commit `43d055015a2eb6d5048cfa5a399291b7e961ddcf`, head `1586976c8411a780ac97ce78ac17c4f5d8f6faf1`.
+- Its scope includes the per-binary cache, timing-aware LPT scheduling, pinned warm toolchains and pycparser pin. The cleanup policy explicitly verified the deleted `perf/cache-decompiler-toolchains-20261223` head `d7405fd0449952d533aacad163c7fe2aaeacad48` as integrated in PR #53. Thus the useful #51 cache work was recovered through #53; #51 itself remains closed and unmerged.
+- PR #53's security review passed, but its repo-ci run `51243988335` failed: all analysis shards failed. The warm-toolchains job itself succeeded, saved the 1.366 GB cache, and matrix logs show cache hits. This demonstrates toolchain-cache restoration, but not successful decompilation.
+- A downloaded per-input artifact for `2.40.291` confirms Ghidra (2,198 functions / 199,335 instructions) and Rizin (1,832 functions with 1,832 valid disassemblies) both passed. The manifest's angr status was `unsupported_or_failed` because `No module named 'angr'`, despite the workflow selecting core-only mode. The PR #53 source still called the legacy `required_engines()` directly and did not honor `AGS2_RUN_ANGR`; the later current-main helper `select_required_engines(binary_format, run_angr)` corrects this.
+- The current-main follow-up commit `026e97d67fac09639d4985362c44dae4f74964be` passed repo-ci run `51255035387`, but that run skipped the decompiler matrix and DOSBox gate. The core-only selection correction is therefore syntax/unit-CI covered, not yet validated by a fresh full decompiler run.
+- A regression-test PR #55 now exercises PE/COFF core selection, explicit angr selection, and legacy DOS behavior.
+
+### Automated branch cleanup
+- Cleanup run `51244813019` succeeded. Its job verified four exact branch heads and then deleted four branches only after the script reported them eligible as integrated in merged PR #53. The #51 cache branch was deleted by this workflow after verification; it was not manually deleted in this run.
+- Earlier cleanup run `51244529317` failed closed because `agent/agentic-decompiler-foundation` no longer existed. It stopped before deleting candidates. This is correct fail-closed behavior.
+- The consolidation-specific cleanup job was skipped because PR #42 was closed unmerged. It did not trigger a cleanup based on the PR #42 close event.
+
