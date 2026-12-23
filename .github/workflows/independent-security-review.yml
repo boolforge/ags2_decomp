@@ -4,6 +4,8 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+    paths-ignore:
+      - "decompilations/**"
   workflow_dispatch:
 
 permissions:
