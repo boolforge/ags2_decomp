@@ -1,0 +1,21 @@
+{
+  "checkpoint_files": {},
+  "checkpoint_identity": {
+    "angr_version": "9.2.147",
+    "architecture": "X86",
+    "binary_sha256": "b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c",
+    "bits": 32,
+    "cfg_options": {
+      "data_references": true,
+      "normalize": true
+    },
+    "decompiler": "angr.Decompiler",
+    "loader_config": {},
+    "schema": 2
+  },
+  "function_records": 0,
+  "schema": 1,
+  "source_commit": "903ac2790e727b9f0c657b1389b69855feaae5c7",
+  "source_run_id": "51240587098",
+  "status": "deferred"
+}

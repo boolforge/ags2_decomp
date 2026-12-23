@@ -1,0 +1,10 @@
+program=input-ce0fc766714a3eed.coff
+language=x86:LE:32:default
+compiler_spec=gcc
+functions=1805
+functions_total=1805
+function_manager_total=1805
+pseudocode_nonempty=1805
+checkpoint_reused=0
+instructions=209141
+cancelled=false

@@ -1,0 +1,34 @@
+{
+  "checkpoint_files": {
+    "cfg_edges.jsonl.gz": {
+      "compressed_size_bytes": 380876,
+      "path": "cfg_edges.jsonl.gz",
+      "sha256": "b5e9b3cdb66b3b821264eb3030d68c67b544e0720c3c5b5ca4ca110f0591b11b",
+      "size_bytes": 4165728
+    },
+    "cfg_snapshot.json.gz": {
+      "compressed_size_bytes": 441687,
+      "path": "cfg_snapshot.json.gz",
+      "sha256": "00fab0166dbccb0b7453688ac9a6febc4b7027692661184f7ccc43052b7c5842",
+      "size_bytes": 6757560
+    }
+  },
+  "checkpoint_identity": {
+    "angr_version": "9.2.147",
+    "architecture": "X86",
+    "binary_sha256": "7289b19122e365b2584960cfa06f3e875d2c39915dc6f7428c334d93882193ae",
+    "bits": 32,
+    "cfg_options": {
+      "data_references": true,
+      "normalize": true
+    },
+    "decompiler": "angr.Decompiler",
+    "loader_config": {},
+    "schema": 2
+  },
+  "function_records": 345,
+  "schema": 1,
+  "source_commit": "903ac2790e727b9f0c657b1389b69855feaae5c7",
+  "source_run_id": "51240587098",
+  "status": "partial"
+}
