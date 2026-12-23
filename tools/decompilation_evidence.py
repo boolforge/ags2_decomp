@@ -31,6 +31,12 @@ def load_function_evidence(catalog: Path | None, *, version: str,
             task_version = re.sub(r"\D", "", version)
             if row_version != task_version or row.get("source_sha256") != source_sha256:
                 continue
+            # The catalogue may analyse a normalized COFF image. Until a
+            # verified address map exists, only consume pseudocode when the
+            # analysed bytes are exactly the original bytes being reconstructed.
+            if row.get("input_sha256") != source_sha256:
+                if row.get("address_mapping_verified") is not True:
+                    continue
             try:
                 address = int(str(row.get("entry", "")), 16)
             except ValueError:
