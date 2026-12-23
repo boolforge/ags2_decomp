@@ -104,20 +104,34 @@ jobs:
           OLLAMA_HOST: 127.0.0.1:11434
           OLLAMA_NUM_PARALLEL: "1"
           OLLAMA_MAX_LOADED_MODELS: "1"
-          # The harness prompt is ~20 KB; Ollama's 4K default truncates its
-          # contract/evidence. 8K leaves room for the prompt and 2K completion.
-          OLLAMA_CONTEXT_LENGTH: "8192"
+          # The evidence prompt can exceed 50 KB. Own the daemon lifecycle so
+          # the context setting is applied instead of racing the installer's
+          # default system service (which previously bound port 11434 first).
+          OLLAMA_CONTEXT_LENGTH: "16384"
         run: |
           set -euo pipefail
           if ! command -v ollama >/dev/null 2>&1; then
             export OLLAMA_VERSION=0.40.24
             curl -fsSL https://ollama.com/install.sh | sh
           fi
-          if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
-            nohup ollama serve >/tmp/ollama.log 2>&1 &
-          fi
+          # The installer may enable/start a system service with a 2K context.
+          # Stop it and launch exactly one daemon with the explicit context.
+          sudo systemctl stop ollama.service 2>/dev/null || true
+          sudo systemctl disable ollama.service 2>/dev/null || true
+          pkill -x ollama 2>/dev/null || true
+          for ((attempt=1; attempt<=20; attempt++)); do
+            if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          nohup env OLLAMA_HOST="$OLLAMA_HOST" \
+            OLLAMA_CONTEXT_LENGTH="$OLLAMA_CONTEXT_LENGTH" \
+            OLLAMA_NUM_PARALLEL="$OLLAMA_NUM_PARALLEL" \
+            OLLAMA_MAX_LOADED_MODELS="$OLLAMA_MAX_LOADED_MODELS" \
+            ollama serve >/tmp/ollama.log 2>&1 &
           ready=false
-          for ((attempt=1; attempt<=60; attempt++)); do
+          for ((attempt=1; attempt<=90; attempt++)); do
             if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
               ready=true
               break
@@ -129,11 +143,9 @@ jobs:
           ollama pull qwen2.5-coder:1.5b
           curl -fsS http://127.0.0.1:11434/api/tags | jq -e '.models[] | select(.name == "qwen2.5-coder:3b")' >/dev/null
           curl -fsS http://127.0.0.1:11434/api/tags | jq -e '.models[] | select(.name == "qwen2.5-coder:1.5b")' >/dev/null
-          # Exercise the fallback model before expensive reconstruction. This makes
-          # runtime failures explicit and leaves the server log in the evidence artifact.
           curl -fsS --retry 3 --retry-all-errors --retry-delay 2 \
             -H 'Content-Type: application/json' \
-            -d '{"model":"qwen2.5-coder:1.5b","messages":[{"role":"user","content":"Reply with READY."}],"stream":false,"options":{"num_predict":16}}' \
+            -d '{"model":"qwen2.5-coder:1.5b","messages":[{"role":"user","content":"Reply with READY."}],"stream":false,"options":{"num_predict":16,"num_ctx":16384}}' \
             http://127.0.0.1:11434/api/chat | jq -e '.message.content | length > 0' >/dev/null
 
       - name: Verify official OpenAI API access (when configured)
