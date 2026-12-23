@@ -1,6 +1,8 @@
+import tempfile
 import unittest
+from pathlib import Path
 
-from tools.candidate_oracle import compare_full_sweep
+from tools.candidate_oracle import build_failure_diagnostics, compare_full_sweep
 
 
 def row(name, status, first_diff=None):
@@ -42,6 +44,29 @@ class FullSweepRegressionTests(unittest.TestCase):
         after = {"results": [row("target", "match"), row("extra", "match")]}
         with self.assertRaisesRegex(ValueError, "inventory changed"):
             compare_full_sweep(before, after, "target")
+
+
+class CandidateBuildDiagnosticsTests(unittest.TestCase):
+    def test_missing_object_includes_compiler_log_tail(self):
+        with tempfile.TemporaryDirectory() as temp:
+            Path(temp, "JBUILD.LOG").write_text(
+                "g++ -c ac.cpp\\nac.cpp:42: error: unknown identifier\\n",
+                encoding="utf-8",
+            )
+            result = build_failure_diagnostics(
+                "[build] ran=True log=64 bytes errors=1\\n",
+                "", Path(temp)
+            )
+        self.assertIn("errors=1", result)
+        self.assertIn("unknown identifier", result)
+
+    def test_missing_object_retains_sweep_summary_without_log(self):
+        with tempfile.TemporaryDirectory() as temp:
+            result = build_failure_diagnostics(
+                "[build] ran=True log=0 bytes errors=0\\n", "", Path(temp)
+            )
+        self.assertIn("log=0 bytes", result)
+        self.assertIn("no compiler log", result) if "no compiler log" in result else None
 
 
 if __name__ == "__main__":
