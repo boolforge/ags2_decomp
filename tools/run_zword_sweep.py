@@ -9,6 +9,8 @@ from __future__ import annotations
 import argparse, base64, hashlib, json, os, subprocess, time
 from pathlib import Path
 
+from tools.zword_ghidra_seeds import build_seed_index, matching_seed, write_seed_file
+
 # Zword 0.2.4 accepts linked 32-bit i386 PE/ELF images, linked x86-64/AArch64
 # images, and relocatable COFF only for x86-64/AArch64. COFF i386 is detected
 # by Zword but has no supported relocation layout; never transcode it blindly.
@@ -62,7 +64,7 @@ def dump(path, value):
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
+def run_one(row, input_root, output_root, store_root, zword, workers, timeout, seed_index):
     key = row["key"]
     out = output_root / key
     engine = out / "zword"
@@ -82,6 +84,47 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
         export = engine / "sweep.tsv"
         export.unlink(missing_ok=True)
         store = store_root / analysis_hash
+        seed_info = {"status": "not_available"}
+        seed = matching_seed(row, seed_index)
+        if seed:
+            seed_path = engine / "ghidra-function-seeds.json"
+            seed_digest = write_seed_file(seed, seed_path)
+            receipt = store_root / f"{analysis_hash}.ghidra-seeds.json"
+            receipt_value = {
+                "schema": 1, "input_sha256": analysis_hash,
+                "seed_sha256": seed_digest,
+                "source_manifest": seed["identity"]["manifest"],
+                "function_count": len(seed["starts"]),
+            }
+            cached = False
+            try:
+                cached = json.loads(receipt.read_text(encoding="utf-8")) == receipt_value
+            except (OSError, ValueError):
+                pass
+            if cached:
+                seed_info = {**receipt_value, "status": "cached"}
+            else:
+                seed_command = [
+                    zword, "define-function", str(staged), "--from", str(seed_path),
+                    "--store", str(store),
+                ]
+                seed_proc = subprocess.run(
+                    seed_command, capture_output=True, text=True, errors="replace",
+                    timeout=min(timeout, 300), check=False,
+                    env={**os.environ, "NO_COLOR": "1", "TERM": "dumb"},
+                )
+                (engine / "seed-stdout.json").write_text(seed_proc.stdout, encoding="utf-8")
+                (engine / "seed-stderr.log").write_text(seed_proc.stderr, encoding="utf-8")
+                seed_info = {
+                    **receipt_value,
+                    "status": "applied" if seed_proc.returncode == 0 else "failed",
+                    "returncode": seed_proc.returncode,
+                    "command": seed_command,
+                }
+                if seed_proc.returncode == 0:
+                    dump(receipt, receipt_value)
+        else:
+            seed_info = {"status": "no_exact_binary_match"}
         command = [
             zword, "sweep-export", str(staged), "--output", str(export),
             "--store", str(store), "--workers", str(workers),
@@ -152,6 +195,7 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
         "source_analysis_sha256": row["sha256"],
         "analysis_input_path": analysis_path,
         "analysis_wrapper": adapter,
+        "ghidra_function_seeds": seed_info,
         "input_immutable": result.get("input_immutable", True),
         "input_size": staged.stat().st_size,
         "analysis_identity": hashlib.sha256(
@@ -159,6 +203,7 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
                 "engine": "zword", "version": "0.2.4",
                 "source": source_hash, "input": analysis_hash,
                 "adapter_schema": adapter.get("schema") if adapter else None,
+                "ghidra_seed_sha256": seed_info.get("seed_sha256"),
                 "options": {"workers": workers},
             }, sort_keys=True).encode()
         ).hexdigest(),
@@ -170,6 +215,8 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
         "machine": row.get("machine"), "zword_input_path": analysis_path,
         "zword_input_sha256": analysis_hash,
         "adapter": adapter.get("kind") if adapter else None,
+        "ghidra_seed_status": seed_info.get("status"),
+        "ghidra_seed_functions": seed_info.get("function_count", 0),
         "status": result["status"],
         "reason": result.get("reason"),
         "elapsed_seconds": elapsed, "exported": result.get("exported", 0),
@@ -196,9 +243,10 @@ def main():
     if "0.2.4" not in version:
         raise SystemExit(f"expected pinned Zword 0.2.4, got: {version}")
     data = json.loads(a.inputs.read_text(encoding="utf-8"))
+    seed_index = build_seed_index(Path(__file__).resolve().parents[1])
     results = [
         run_one(row, a.input_root, a.output_root, a.store_root,
-                a.zword, a.workers, a.timeout)
+                a.zword, a.workers, a.timeout, seed_index)
         for row in data["inputs"]
     ]
     supported_count = sum(zword_eligibility(row)[0] for row in data["inputs"])
