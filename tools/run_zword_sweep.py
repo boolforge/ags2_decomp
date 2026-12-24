@@ -20,17 +20,31 @@ SUPPORTED_MACHINES = {
 
 
 def zword_eligibility(row):
+    adapter = row.get("zword_adapter")
+    if adapter is not None:
+        if adapter.get("status") == "unsupported":
+            return False, adapter.get("reason", "COFF i386 could not be represented safely")
+        if not (
+            adapter.get("kind") == "analysis-only-pe32-wrapper"
+            and adapter.get("analysis_only") is True
+            and adapter.get("format") == "pe"
+            and adapter.get("machine") == 0x014C
+            and adapter.get("path")
+            and adapter.get("sha256")
+        ):
+            return False, "invalid or incomplete COFF i386 Zword adapter manifest"
+        return True, None
+
     fmt = row.get("format")
     machine = row.get("machine")
     if fmt not in SUPPORTED_FORMATS:
         return False, f"unsupported file format: {fmt}"
-    if fmt in SUPPORTED_MACHINES:
-        if machine not in SUPPORTED_MACHINES[fmt]:
-            arch = row.get("architecture", "unknown")
-            return False, (
-                f"Zword 0.2.4 has no verified {fmt} analysis path for "
-                f"architecture {arch} (machine={machine!r})"
-            )
+    if fmt in SUPPORTED_MACHINES and machine not in SUPPORTED_MACHINES[fmt]:
+        arch = row.get("architecture", "unknown")
+        return False, (
+            f"Zword 0.2.4 has no verified {fmt} analysis path for "
+            f"architecture {arch} (machine={machine!r})"
+        )
     return True, None
 
 
@@ -52,18 +66,21 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
     out = output_root / key
     engine = out / "zword"
     engine.mkdir(parents=True, exist_ok=True)
-    staged = input_root / row["path"]
+    adapter = row.get("zword_adapter")
+    analysis_path = adapter["path"] if adapter and adapter.get("path") else row["path"]
+    analysis_hash = adapter["sha256"] if adapter and adapter.get("sha256") else row["sha256"]
+    staged = input_root / analysis_path
     source_hash = row.get("source_sha256") or row["sha256"]
     eligible, eligibility_reason = zword_eligibility(row)
     result = {"status": "not_applicable", "reason": eligibility_reason}
     started = time.monotonic()
     before = sha(staged)
-    if before != row["sha256"]:
-        raise ValueError(f"{key}: staged input SHA-256 mismatch")
+    if before != analysis_hash:
+        raise ValueError(f"{key}: Zword analysis input SHA-256 mismatch")
     if eligible:
         export = engine / "sweep.tsv"
         export.unlink(missing_ok=True)
-        store = store_root / row["sha256"]
+        store = store_root / analysis_hash
         command = [
             zword, "sweep-export", str(staged), "--output", str(export),
             "--store", str(store), "--workers", str(workers),
@@ -130,12 +147,17 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
     manifest = {
         "schema": 1, "version": row["version"], "input_key": key,
         "source_path": row["source_path"], "source_sha256": source_hash,
-        "input_sha256": row["sha256"], "input_sha256_after": row["sha256"],
+        "input_sha256": analysis_hash, "input_sha256_after": analysis_hash,
+        "source_analysis_sha256": row["sha256"],
+        "analysis_input_path": analysis_path,
+        "analysis_wrapper": adapter,
         "input_immutable": result.get("input_immutable", True),
-        "input_size": row["size"],
+        "input_size": staged.stat().st_size,
         "analysis_identity": hashlib.sha256(
             json.dumps({
-                "engine": "zword", "version": "0.2.4", "input": row["sha256"],
+                "engine": "zword", "version": "0.2.4",
+                "source": source_hash, "input": analysis_hash,
+                "adapter_schema": adapter.get("schema") if adapter else None,
                 "options": {"workers": workers},
             }, sort_keys=True).encode()
         ).hexdigest(),
@@ -144,7 +166,10 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
     dump(out / "manifest.json", manifest)
     return {
         "key": key, "format": row["format"], "architecture": row.get("architecture"),
-        "machine": row.get("machine"), "status": result["status"],
+        "machine": row.get("machine"), "zword_input_path": analysis_path,
+        "zword_input_sha256": analysis_hash,
+        "adapter": adapter.get("kind") if adapter else None,
+        "status": result["status"],
         "reason": result.get("reason"),
         "elapsed_seconds": elapsed, "exported": result.get("exported", 0),
     }
