@@ -55,7 +55,6 @@ clear missing-reference error.
 
 ## Verified reconstruction status
 
-<badge></badge>
 
 The later deterministic report, generated **2026-12-20 02:02:20**, records:
 
