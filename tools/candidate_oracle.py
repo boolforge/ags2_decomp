@@ -67,6 +67,21 @@ def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
             "byte_exact_functions": sum(new[n].get("bitmatch_status") == "exact" for n in new),
             "new_byte_exact": sum(old[n].get("bitmatch_status") != "exact" and new[n].get("bitmatch_status") == "exact" for n in old)}
 
+def reuse_object_cache(source_cache: Path, build_src: Path) -> int:
+    """Copy only compiled objects, preserving mtimes for make incremental checks."""
+    cache = source_cache.resolve()
+    if not cache.is_dir():
+        raise ValueError("baseline object cache directory is missing: " + str(cache))
+    objects = sorted(path for path in cache.iterdir()
+                     if path.is_file() and path.suffix.lower() == ".o")
+    if not objects:
+        raise ValueError("baseline object cache contains no compiled .o files")
+    build_src.mkdir(parents=True, exist_ok=True)
+    for object_path in objects:
+        shutil.copy2(object_path, build_src / object_path.name)
+    return len(objects)
+
+
 def full_sweep_command(common: list[str], report: Path) -> list[str]:
     """Compile once and measure the complete symbol inventory in one oracle pass."""
     return [sys.executable, "tools/sweep.py", *common, "--build",
@@ -115,16 +130,11 @@ def main(argv=None):
         if setup.returncode: p.exit(2, "candidate build-tree setup failed: " + setup.stderr[-3000:])
         cached_objects = []
         if a.object_cache is not None:
-            cache = a.object_cache.resolve()
-            if not cache.is_dir():
-                p.exit(2, "baseline object cache directory is missing: " + str(cache))
-            cached_objects = sorted(path for path in cache.iterdir()
-                                    if path.is_file() and path.suffix.lower() == ".o")
-            if not cached_objects:
-                p.exit(2, "baseline object cache contains no compiled .o files")
-            build_src = doswork / version / "src"
-            for object_path in cached_objects:
-                shutil.copy2(object_path, build_src / object_path.name)
+            try:
+                cached_objects_count = reuse_object_cache(a.object_cache, doswork / version / 'src')
+                cached_objects = [True] * cached_objects_count
+            except ValueError as exc:
+                p.exit(2, str(exc))
         # One full sweep per independent build: it compiles once, measures every
         # anchored symbol, and supplies both the target verdict and tree-wide
         # regression evidence. The previous target-only + full-sweep pair did
