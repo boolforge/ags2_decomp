@@ -202,7 +202,8 @@ def resolve_target_symbol_candidates(relocation_symbol, symbol_addresses, target
 
 
 def apply_linked_instruction_bytes(target_items, object_items, target_start, object_start,
-                                   symbol_addresses, callsite_addresses=None):
+                                   symbol_addresses, callsite_addresses=None,
+                                   coff_candidates=None, section_bases=None):
     """Apply exact COFF relocations and canonicalize same-length recognized pad encodings.
 
     For i386 DISP32/REL32, the object field contains the section-relative addend.
@@ -248,31 +249,39 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                 unresolved.append('%s at %s: relocation field is outside instruction' %
                                   (relocation_symbol, hex(relocation_address)))
                 continue
-            symbol_address = resolve_target_symbol(relocation_symbol, symbol_addresses,
-                                                  target.get('addr'), callsite_addresses)
-            if symbol_address is None:
-                unresolved.append('%s at %s: no unique exact original symbol address' %
+            candidate_addresses = resolve_target_symbol_candidates(
+                relocation_symbol, symbol_addresses, target.get('addr'),
+                callsite_addresses, coff_candidates, section_bases)
+            if not candidate_addresses:
+                unresolved.append('%s at %s: no exact original symbol/section address' %
                                   (relocation_symbol, hex(relocation_address)))
                 continue
             kind = relocation_type.upper()
             addend_unsigned = int.from_bytes(object_bytes[field_offset:field_offset + width],
                                              'little', signed=False)
-            if kind in ('DISP32', 'REL32', 'R_386_PC32'):
-                addend = int.from_bytes(object_bytes[field_offset:field_offset + width],
-                                        'little', signed=True)
-                value = symbol_address + addend - base_delta
-            elif kind in ('DIR32', 'R_386_32'):
-                value = symbol_address + addend_unsigned
-            else:
+            target_field = target_bytes[field_offset:field_offset + width]
+            matching_expected = set()
+            for symbol_address in candidate_addresses:
+                if kind in ('DISP32', 'REL32', 'R_386_PC32'):
+                    addend = int.from_bytes(object_bytes[field_offset:field_offset + width],
+                                            'little', signed=True)
+                    value = symbol_address + addend - base_delta
+                elif kind in ('DIR32', 'R_386_32'):
+                    value = symbol_address + addend_unsigned
+                else:
+                    continue
+                expected_candidate = (value & 0xffffffff).to_bytes(width, 'little')
+                if expected_candidate == target_field:
+                    matching_expected.add(expected_candidate)
+            if kind not in ('DISP32', 'REL32', 'R_386_PC32', 'DIR32', 'R_386_32'):
                 unresolved.append('%s at %s: unsupported relocation type %s' %
                                   (relocation_symbol, hex(relocation_address), relocation_type))
                 continue
-            expected = (value & 0xffffffff).to_bytes(width, 'little')
-            target_field = target_bytes[field_offset:field_offset + width]
-            if expected != target_field:
-                unresolved.append('%s at %s: relocation formula does not reproduce original bytes' %
+            if len(matching_expected) != 1:
+                unresolved.append('%s at %s: no unique relocation result reproduces original bytes' %
                                   (relocation_symbol, hex(relocation_address)))
                 continue
+            expected = next(iter(matching_expected))
             object_bytes[field_offset:field_offset + width] = expected
             applied += 1
         output.append(bytes(object_bytes))
@@ -330,9 +339,9 @@ def compare_one(name, start, end, cand):
     object_raw = b''.join(bytes.fromhex(i['bytes']) for i in obj if i.get('bytes'))
     relocation_insns = [i for i in obj if i.get('relocs')]
     relocation_record_count = sum(len(i.get('relocs', [])) for i in relocation_insns)
-    symbol_addresses, callsite_addresses = load_target_symbol_addresses()
+    symbol_addresses, callsite_addresses, coff_candidates, section_bases = load_target_symbol_addresses()
     linked_object_raw, relocation_applied_count, padding_repair_count, relocation_apply_errors, semantic_equal, padding_complete = apply_linked_instruction_bytes(
-        tgt, obj, start, off, symbol_addresses, callsite_addresses)
+        tgt, obj, start, off, symbol_addresses, callsite_addresses, coff_candidates, section_bases)
     res['target_raw_sha256'] = hashlib.sha256(target_raw).hexdigest()
     res['object_raw_sha256'] = hashlib.sha256(object_raw).hexdigest()
     res['raw_bytes_equal'] = target_raw == object_raw
