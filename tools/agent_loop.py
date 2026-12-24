@@ -226,7 +226,13 @@ def main(argv=None):
     }
     symbols_path = (a.repo_root / ("ags" + "".join(ch for ch in a.version if ch.isdigit())) /
                     "orig" / "ac_symbols.txt")
-    anchored_symbols_sha256 = hashlib.sha256(symbols_path.read_bytes()).hexdigest()
+    symbol_evidence_paths = [symbols_path, symbols_path.with_name("ac_symbols_resolved.txt"),
+                            symbols_path.with_name("externals_report.json")]
+    symbol_evidence_hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                              for path in symbol_evidence_paths if path.is_file()}
+    anchored_symbols_sha256 = hashlib.sha256(
+        json.dumps(symbol_evidence_hashes, sort_keys=True).encode("utf-8")
+    ).hexdigest()
     version_root = symbols_path.parent.parent
     symbol_address_map = load_symbol_address_map(version_root)
     sec = providers.sections(str(a.coff))
@@ -414,6 +420,7 @@ def main(argv=None):
         "free_model_ids_detected": [p[0] for p in live if str(p[3] or "").lower().endswith(":free")],
         "original_coff_sha256": original_coff_sha256,
         "anchored_symbols_sha256": anchored_symbols_sha256,
+        "symbol_evidence_sha256": symbol_evidence_hashes,
         "budget_seconds": a.budget,
         "max_attempts_per_task": a.max_attempts,
         "max_attempts_per_provider_task": a.max_attempts_per_provider_task,
