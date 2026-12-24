@@ -31,7 +31,7 @@ class ProviderCredentialTests(unittest.TestCase):
         request, timeout = calls[0]
         self.assertNotIn("secret-value", request.full_url)
         self.assertEqual(request.get_header("X-goog-api-key"), "secret-value")
-        self.assertEqual(timeout, 120)
+        self.assertEqual(timeout, 60)
 
 
 if __name__ == "__main__":
