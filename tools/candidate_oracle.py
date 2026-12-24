@@ -16,7 +16,7 @@ def run(argv, timeout):
         except ProcessLookupError: pass
         stdout, stderr = proc.communicate()
         return subprocess.CompletedProcess(argv, 124, stdout,
-            (stderr or "") + "\\nTIMEOUT after %s seconds" % timeout)
+            (stderr or "") + "\nTIMEOUT after %s seconds" % timeout)
 
 def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
     """Reject missing rows and regressions; require byte-exact target improvement."""
@@ -67,21 +67,27 @@ def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
             "byte_exact_functions": sum(new[n].get("bitmatch_status") == "exact" for n in new),
             "new_byte_exact": sum(old[n].get("bitmatch_status") != "exact" and new[n].get("bitmatch_status") == "exact" for n in old)}
 
+def full_sweep_command(common: list[str], report: Path) -> list[str]:
+    """Compile once and measure the complete symbol inventory in one oracle pass."""
+    return [sys.executable, "tools/sweep.py", *common, "--build",
+            "--json", str(report), "--quiet"]
+
+
 def build_failure_diagnostics(stdout: str, stderr: str, doswork: Path) -> str:
     """Preserve compiler/build evidence when a candidate removes its object symbol."""
     chunks = []
     summary = [line.strip() for line in (stdout or "").splitlines() if line.strip().startswith("[build]")]
-    if summary: chunks.append("sweep build summary:\\n" + "\\n".join(summary[-12:]))
+    if summary: chunks.append("sweep build summary:\n" + "\n".join(summary[-12:]))
     for name in ("JBUILD.LOG", "jbuild.log"):
         path = Path(doswork) / name
         if path.is_file():
             try:
                 lines = path.read_text(encoding="latin-1", errors="replace").splitlines()
-                if lines: chunks.append(name + " tail:\\n" + "\\n".join(lines[-100:]))
+                if lines: chunks.append(name + " tail:\n" + "\n".join(lines[-100:]))
             except OSError as exc: chunks.append(name + " unreadable: " + str(exc))
-    if stderr: chunks.append("sweep stderr tail:\\n" + stderr[-3000:])
+    if stderr: chunks.append("sweep stderr tail:\n" + stderr[-3000:])
     if not chunks: return "no compiler log was retained; inspect the candidate build before retrying"
-    return "\\n\\n".join(chunks)[-9000:]
+    return "\n\n".join(chunks)[-9000:]
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
@@ -109,8 +115,7 @@ def main(argv=None):
         # anchored symbol, and supplies both the target verdict and tree-wide
         # regression evidence. The previous target-only + full-sweep pair did
         # duplicate work and doubled candidate validation time.
-        sweep = run([sys.executable, "tools/sweep.py", *common, "--build",
-                     "--json", str(a.report), "--quiet"], a.timeout)
+        sweep = run(full_sweep_command(common, a.report), a.timeout)
         if sweep.returncode:
             p.exit(2, "candidate compile/full-sweep oracle failed: " + sweep.stderr[-3000:])
         if not a.report.is_file():
@@ -124,7 +129,7 @@ def main(argv=None):
         if target.get("status") != "match" or target.get("bitmatch_status") != "exact":
             if target.get("status") == "not_in_objects":
                 diagnostics = build_failure_diagnostics(sweep.stdout, sweep.stderr, doswork)
-                p.exit(1, "candidate rejected: target function is absent from built objects; build evidence follows:\\n" + diagnostics)
+                p.exit(1, "candidate rejected: target function is absent from built objects; build evidence follows:\n" + diagnostics)
             p.exit(1, "candidate rejected by byte-exact full-sweep oracle: " +
                    json.dumps(target, sort_keys=True)[:3500])
         baseline = json.loads(a.baseline_report.read_text(encoding="utf-8"))
@@ -133,7 +138,7 @@ def main(argv=None):
         except ValueError as exc:
             p.exit(1, str(exc))
         data["full_sweep_regression"] = regression
-        a.report.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
+        a.report.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return 0
 
 if __name__ == "__main__": raise SystemExit(main())
