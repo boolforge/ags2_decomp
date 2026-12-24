@@ -189,14 +189,16 @@ def main():
         "schema": 1, "zword_version": version, "input_count": len(results),
         "supported_count": supported_count, "ok": ok_count,
         "partial": partial_count, "failed": failed_count,
-        "timeout": timeout_count, "not_applicable": not_applicable_count,\n        "unsupported_architecture": unsupported_architecture_count,
+        "timeout": timeout_count, "not_applicable": not_applicable_count,
+        "unsupported_architecture": unsupported_architecture_count,
         "complete": supported_count > 0 and ok_count == supported_count,
         "results": results,
     }
     dump(a.output_root / "summary.json", summary)
     print(json.dumps({key: summary[key] for key in (
         "zword_version", "input_count", "supported_count", "ok",
-        "partial", "failed", "timeout", "not_applicable",\n        "unsupported_architecture", "complete",
+        "partial", "failed", "timeout", "not_applicable",
+        "unsupported_architecture", "complete",
     )}, sort_keys=True))
     # Unsupported inputs remain preserved as explicit not_applicable evidence.
     # A run with zero eligible inputs, or any partial/failed/timeout input, must
