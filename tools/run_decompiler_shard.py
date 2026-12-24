@@ -80,6 +80,23 @@ def file_sha256(path, chunk_size=1 << 20):
 _CACHE_RECEIPT = "cache-receipt.json"
 
 
+def append_progress(path, row, phase, **fields):
+    """Durably record shard progress so a manual resume can identify its boundary."""
+    record = {
+        "schema": 1,
+        "time_unix": time.time(),
+        "phase": phase,
+        "key": row.get("key"),
+        "version": row.get("version"),
+        "source_path": row.get("source_path"),
+        **fields,
+    }
+    with Path(path).open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(record, sort_keys=True) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
 def analysis_cache_identity(repo_root, row, timeout):
     """Identity of every input that can change the deterministic engine output."""
     names = (
@@ -90,6 +107,7 @@ def analysis_cache_identity(repo_root, row, timeout):
         "tools/angr_coff_compat.py",
         "tools/angr_runner.py",
         "tools/ghidra_scripts/AGSExport.java",
+        "tools/ghidra_scripts/LimitConstantPropagation.java",
     )
     scripts = {}
     for name in names:
@@ -214,12 +232,15 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
     input_root = Path(input_root).resolve()
     output_root = Path(output_root).resolve()
     output_root.mkdir(parents=True, exist_ok=True)
+    progress_path = output_root / "shard-progress.jsonl"
     results = []
     for row in rows:
         key = row["key"]
+        append_progress(progress_path, row, "started")
         source = (input_root / row["path"]).resolve()
         if input_root not in source.parents or not source.is_file():
             results.append({"key": key, "status": "failed", "reason": "missing or out-of-root input"})
+            append_progress(progress_path, row, "finished", status="failed", reason="missing or out-of-root input")
             continue
         expected_size = row.get("size")
         if expected_size is not None and source.stat().st_size != expected_size:
@@ -227,6 +248,7 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                             "reason": "staged input size mismatch",
                             "expected_size": expected_size,
                             "actual_size": source.stat().st_size})
+            append_progress(progress_path, row, "finished", status="failed", reason="staged input size mismatch")
             continue
         expected_sha256 = row.get("sha256")
         if expected_sha256:
@@ -236,6 +258,7 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                                 "reason": "staged input SHA-256 mismatch",
                                 "expected_sha256": expected_sha256,
                                 "actual_sha256": actual_sha256})
+                append_progress(progress_path, row, "finished", status="failed", reason="staged input SHA-256 mismatch")
                 continue
         out = output_root / key
         identity = None
@@ -249,9 +272,13 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                     "key": key, "status": "ok", "cached": True,
                     "cache_identity": identity, "input_immutable": True,
                 })
+                append_progress(progress_path, row, "finished", status="ok", cached=True,
+                                cache_identity=identity, input_immutable=True)
                 continue
         started = time.monotonic()
-        max_attempts = int(os.environ.get("AGS2_ENGINE_ATTEMPTS", "2"))
+        # A failed/crashed analysis must be resumed deliberately; do not
+        # automatically rerun a heavy decompiler process on this device.
+        max_attempts = int(os.environ.get("AGS2_ENGINE_ATTEMPTS", "1"))
         if not 1 <= max_attempts <= 3:
             raise ValueError("AGS2_ENGINE_ATTEMPTS must be between 1 and 3")
         angr_timeout = int(os.environ.get("AGS2_ANGR_TIMEOUT", str(timeout)))
@@ -368,6 +395,9 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                 "stdout_tail": (completed.stdout or "")[-2000:],
                 "stderr_tail": (completed.stderr or "")[-3000:],
             })
+        append_progress(progress_path, row, "finished", status=results[-1]["status"],
+                        cached=False, cache_complete=cache_complete,
+                        engine_status=engine_status, input_immutable=immutable)
     # Keep restored cache archives bounded to this shard's current inputs.
     # Per-input receipts are verified above; unrelated historical directories
     # are not allowed to leak into artifacts or grow the next saved cache.

@@ -90,6 +90,15 @@ work/ags205_functions.json
 
 
 # Runtime-only decompiler scratch. Historical evidence already tracked under work/ remains tracked.
+local-tools/
+work/angr-venv/
+work/local-decompiler*/
+work/ghidra-validation/
+work/zword-target/
+work/retdec-build/
+work/zword-install*.log
+work/zword-install*.pid
+work/zword-install*.exit
 work/decompiler/
 work/decompiler-inputs/
 work/decompiler-artifacts/
