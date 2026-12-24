@@ -612,22 +612,24 @@ jobs:
   decompiler-final-gate:
     name: decompiler internal final gate
     if: always()
-    needs: [prepare, analyze]
+    needs: [prepare, analyze, zword-analyze]
     runs-on: ubuntu-latest
     steps:
       - name: Fail closed if input preparation or any engine matrix job failed
         env:
           PREPARE: ${{ needs.prepare.result }}
           ANALYZE: ${{ needs.analyze.result }}
+          ZWORD: ${{ needs.zword-analyze.result }}
         run: |
           set -euo pipefail
           test "$PREPARE" = success
           test "$ANALYZE" = success
+          test "$ZWORD" = success
 
   promote-verified-results:
     name: promote verified decompilations to main
     if: always() && needs.prepare.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
-    needs: [prepare, analyze]
+    needs: [prepare, analyze, zword-analyze]
     permissions:
       contents: write
       actions: write
