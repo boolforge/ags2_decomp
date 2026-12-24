@@ -1,6 +1,9 @@
 """Deterministic provider ordering and bounded attempt accounting.
 
 Provider pricing is never guessed: operators explicitly list free-tier IDs.
+The primary local model is tried before unclassified hosted providers; the
+local fallback is deliberately last so a small attempt budget still explores
+an independent provider instead of spending every attempt on local variants.
 """
 from __future__ import annotations
 
@@ -67,16 +70,19 @@ class AttemptLedger:
 
 
 def order_providers(providers, free_provider_ids=()):
-    """Order explicit free tiers first, then local endpoints, then other providers."""
+    """Order explicit free tiers, local primary, hosted, then local fallback."""
     free = set(free_provider_ids)
 
     def rank(provider):
         pid = provider[0]
         base = provider[2]
         model = str(provider[3] or "").lower()
+        local = "127.0.0.1" in base or "localhost" in base
         if pid in free or model.endswith(":free"):
             tier = 0
-        elif "127.0.0.1" in base or "localhost" in base:
+        elif local and (pid.endswith("-fallback") or "fallback" in pid):
+            tier = 3
+        elif local:
             tier = 1
         else:
             tier = 2
