@@ -62,6 +62,7 @@ def build_seed_index(repo_root: Path) -> dict[str, list[dict]]:
             if not starts or len(starts) != expected or len(starts) > 4096:
                 continue
 
+            ghidra_input = manifest.get("ghidra_input") or {}
             identity = {
                 "manifest": str(manifest_path.relative_to(repo_root)),
                 "input_sha256": manifest.get("input_sha256"),
@@ -71,8 +72,8 @@ def build_seed_index(repo_root: Path) -> dict[str, list[dict]]:
             for digest in {
                 _sha(manifest.get("input_sha256")),
                 _sha(manifest.get("source_sha256")),
-                _sha(manifest.get("ghidra_input", {}).get("sha256")),
-                _sha(manifest.get("ghidra_input", {}).get("source_sha256")),
+                _sha(ghidra_input.get("sha256")),
+                _sha(ghidra_input.get("source_sha256")),
             } - {None}:
                 index.setdefault(digest, []).append({
                     "identity": identity,
