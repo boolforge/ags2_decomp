@@ -8,7 +8,30 @@ from __future__ import annotations
 import argparse, base64, hashlib, json, os, subprocess, time
 from pathlib import Path
 
-SUPPORTED = {"pe", "elf", "ne", "mach-o"}
+# Zword 0.2.4 accepts linked 32-bit i386 PE/ELF images, linked x86-64/AArch64
+# images, and relocatable COFF only for x86-64/AArch64. COFF i386 is detected
+# by Zword but has no supported relocation layout; never transcode it blindly.
+SUPPORTED_FORMATS = {"pe", "elf", "ne", "mach-o", "coff"}
+SUPPORTED_MACHINES = {
+    "pe": {0x014C, 0x8664, 0xAA64},
+    "elf": {3, 62, 183},  # EM_386, EM_X86_64, EM_AARCH64
+    "coff": {0x8664, 0xAA64},
+}
+
+
+def zword_eligibility(row):
+    fmt = row.get("format")
+    machine = row.get("machine")
+    if fmt not in SUPPORTED_FORMATS:
+        return False, f"unsupported file format: {fmt}"
+    if fmt in SUPPORTED_MACHINES:
+        if machine not in SUPPORTED_MACHINES[fmt]:
+            arch = row.get("architecture", "unknown")
+            return False, (
+                f"Zword 0.2.4 has no verified {fmt} analysis path for "
+                f"architecture {arch} (machine={machine!r})"
+            )
+    return True, None
 
 
 def sha(path):
@@ -31,15 +54,13 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
     engine.mkdir(parents=True, exist_ok=True)
     staged = input_root / row["path"]
     source_hash = row.get("source_sha256") or row["sha256"]
-    result = {
-        "status": "not_applicable",
-        "reason": "Zword 0.2.4 native sweep does not claim support for " + row["format"],
-    }
+    eligible, eligibility_reason = zword_eligibility(row)
+    result = {"status": "not_applicable", "reason": eligibility_reason}
     started = time.monotonic()
-    if row["format"] in SUPPORTED:
-        before = sha(staged)
-        if before != row["sha256"]:
-            raise ValueError(f"{key}: staged input SHA-256 mismatch")
+    before = sha(staged)
+    if before != row["sha256"]:
+        raise ValueError(f"{key}: staged input SHA-256 mismatch")
+    if eligible:
         export = engine / "sweep.tsv"
         export.unlink(missing_ok=True)
         store = store_root / row["sha256"]
@@ -122,7 +143,9 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
     }
     dump(out / "manifest.json", manifest)
     return {
-        "key": key, "format": row["format"], "status": result["status"],
+        "key": key, "format": row["format"], "architecture": row.get("architecture"),
+        "machine": row.get("machine"), "status": result["status"],
+        "reason": result.get("reason"),
         "elapsed_seconds": elapsed, "exported": result.get("exported", 0),
     }
 
@@ -152,24 +175,28 @@ def main():
                 a.zword, a.workers, a.timeout)
         for row in data["inputs"]
     ]
-    supported_count = sum(item["format"] in SUPPORTED for item in results)
+    supported_count = sum(zword_eligibility(row)[0] for row in data["inputs"])
     ok_count = sum(item["status"] == "ok" for item in results)
     partial_count = sum(item["status"] == "partial" for item in results)
     failed_count = sum(item["status"] == "failed" for item in results)
     timeout_count = sum(item["status"] == "timeout" for item in results)
     not_applicable_count = sum(item["status"] == "not_applicable" for item in results)
+    unsupported_architecture_count = sum(
+        item["status"] == "not_applicable" and "architecture" in (item.get("reason") or "")
+        for item in results
+    )
     summary = {
         "schema": 1, "zword_version": version, "input_count": len(results),
         "supported_count": supported_count, "ok": ok_count,
         "partial": partial_count, "failed": failed_count,
-        "timeout": timeout_count, "not_applicable": not_applicable_count,
+        "timeout": timeout_count, "not_applicable": not_applicable_count,\n        "unsupported_architecture": unsupported_architecture_count,
         "complete": supported_count > 0 and ok_count == supported_count,
         "results": results,
     }
     dump(a.output_root / "summary.json", summary)
     print(json.dumps({key: summary[key] for key in (
         "zword_version", "input_count", "supported_count", "ok",
-        "partial", "failed", "timeout", "not_applicable", "complete",
+        "partial", "failed", "timeout", "not_applicable",\n        "unsupported_architecture", "complete",
     )}, sort_keys=True))
     # Unsupported inputs remain preserved as explicit not_applicable evidence.
     # A run with zero eligible inputs, or any partial/failed/timeout input, must
