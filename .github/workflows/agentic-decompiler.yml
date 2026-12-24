@@ -530,6 +530,58 @@ jobs:
           retention-days: 30
           compression-level: 1
 
+
+  zword-analyze:
+    name: Zword 0.2.4 full-corpus sweep
+    needs: [prepare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Restore Zword store and Cargo build cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/zword
+            work/zword-store
+          key: zword-0.2.4-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}
+          restore-keys: |
+            zword-0.2.4-${{ runner.os }}-
+      - name: Install pinned Rust toolchain and Zword 0.2.4
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable
+          rustup default stable
+          rustc --version
+          cargo install --locked --git https://github.com/sai2fast/zword.git --tag v0.2.4 --bin zword
+          zword --version
+      - name: Stage complete AGS 2.x input corpus
+        run: |
+          set -euo pipefail
+          python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs
+      - name: Run resumable Zword sweeps for every supported input
+        run: |
+          set -euo pipefail
+          python3 tools/run_zword_sweep.py \
+            --inputs work/decompiler-inputs/inputs.json \
+            --input-root work/decompiler-inputs \
+            --output-root work/zword-artifacts \
+            --store-root work/zword-store \
+            --workers 4 --timeout 1800
+      - name: Preserve Zword function pseudocode, provenance and sweep status
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ags-decompiler-zword-${{ github.run_id }}
+          path: work/zword-artifacts/
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 1
+
   update-timing-history:
     if: always() && needs.prepare.result == 'success'
     needs: [prepare, analyze]
@@ -592,6 +644,12 @@ jobs:
         continue-on-error: true
         with:
           pattern: ags-decompiler-input-*-${{ github.run_id }}
+          path: work/decompiler-artifacts
+          merge-multiple: false
+      - name: Download Zword full-corpus results
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: ags-decompiler-zword-${{ github.run_id }}
           path: work/decompiler-artifacts
           merge-multiple: false
       - name: Promote hash-bound outputs, including validated partial engine results
