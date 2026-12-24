@@ -106,12 +106,15 @@ _target_symbol_address_cache = None
 
 
 def load_target_symbol_addresses():
-    """Load exact symbols plus exact call-site/raw-symbol relocation anchors."""
+    """Load exact symbol, original COFF, section-base and call-site relocation evidence."""
     global _target_symbol_address_cache, _target_symbol_callsite_address_cache
     if _target_symbol_address_cache is not None:
-        return _target_symbol_address_cache, _target_symbol_callsite_address_cache
+        return (_target_symbol_address_cache, _target_symbol_callsite_address_cache,
+                _target_coff_symbol_candidates, _target_section_bases)
     mapping = {}
     callsite_mapping = {}
+    coff_candidates = {}
+    section_bases = {}
     symbols_path = getattr(J, 'SYMBOLS', None)
     orig_dir = os.path.dirname(symbols_path) if symbols_path else ''
     path = os.path.join(orig_dir, 'ac_symbols.txt')
@@ -126,6 +129,16 @@ def load_target_symbol_addresses():
                 except ValueError:
                     continue
                 mapping.setdefault(parts[0].strip(), address)
+    try:
+        section_bases = {section['name']: section['vma'] for section in J.image_sections()}
+        section_indices = {section['idx']: section['vma'] for section in J.image_sections()}
+        for name, (section_index, offset) in J.object_symbol_table(J.ORIG).items():
+            if section_index not in section_indices:
+                continue
+            vma = section_indices[section_index]
+            coff_candidates.setdefault(name, set()).update((offset, vma + offset))
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
     external_path = os.path.join(orig_dir, 'externals_report.json')
     if os.path.isfile(external_path):
         try:
@@ -158,24 +171,33 @@ def load_target_symbol_addresses():
             pass
     _target_symbol_address_cache = mapping
     _target_symbol_callsite_address_cache = callsite_mapping
-    return mapping, callsite_mapping
+    global _target_coff_symbol_candidates, _target_section_bases
+    _target_coff_symbol_candidates = coff_candidates
+    _target_section_bases = section_bases
+    return mapping, callsite_mapping, coff_candidates, section_bases
 
 
-def resolve_target_symbol(relocation_symbol, symbol_addresses, target_callsite=None,
-                          callsite_addresses=None):
-    """Resolve exact symbols, or exact raw-symbol/call-site pairs from the original image."""
-    matches = {address for name, address in symbol_addresses.items()
-               if J.symbol_matches(relocation_symbol.strip(), name)}
-    if len(matches) == 1:
-        return next(iter(matches))
-    if matches or target_callsite is None or not callsite_addresses:
-        return None
-    callsite_matches = {address
-                        for (site, raw_symbol), addresses in callsite_addresses.items()
-                        if site == target_callsite and
-                        J.symbol_matches(relocation_symbol.strip(), raw_symbol)
-                        for address in addresses}
-    return next(iter(callsite_matches)) if len(callsite_matches) == 1 else None
+def resolve_target_symbol_candidates(relocation_symbol, symbol_addresses, target_callsite=None,
+                                     callsite_addresses=None, coff_candidates=None,
+                                     section_bases=None):
+    """Return candidate addresses from exact symbols, COFF symbols, sections or exact call sites."""
+    candidates = {address for name, address in symbol_addresses.items()
+                  if J.symbol_matches(relocation_symbol.strip(), name)}
+    for name, addresses in (coff_candidates or {}).items():
+        if J.symbol_matches(relocation_symbol.strip(), name):
+            candidates.update(addresses)
+    section_match = re.match(r'^(\\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?$',
+                             relocation_symbol.strip())
+    if section_match:
+        section_name = section_match.group(1)
+        if section_name in (section_bases or {}):
+            addend = int(section_match.group(2), 0) if section_match.group(2) else 0
+            candidates.add(section_bases[section_name] + addend)
+    if target_callsite is not None:
+        for (site, raw_symbol), addresses in (callsite_addresses or {}).items():
+            if site == target_callsite and J.symbol_matches(relocation_symbol.strip(), raw_symbol):
+                candidates.update(addresses)
+    return candidates
 
 
 def apply_linked_instruction_bytes(target_items, object_items, target_start, object_start,
