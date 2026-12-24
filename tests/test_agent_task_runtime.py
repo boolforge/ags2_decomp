@@ -45,6 +45,31 @@ class BoundedTaskRuntimeTests(unittest.TestCase):
         self.assertEqual(restored, b'{"last_cycle":2}')
         self.assertEqual(row["attempts"], 1)
 
+    def test_retry_resumes_from_content_addressed_checkpoint(self):
+        spec = {"job": "resume"}
+        first = run_bounded_cycles(
+            self.ledger, spec, "worker-a",
+            lambda _spec, _previous, number: {
+                "done": False, "checkpoint": {"progress": number}, "result": None
+            }, max_cycles=1, lease_seconds=30,
+        )
+        self.assertEqual(first["status"], "retry_scheduled")
+        row = self.ledger.get(first["task_id"])
+        with self.ledger._connect() as db:
+            db.execute("UPDATE tasks SET available_at=0 WHERE task_id=?", (first["task_id"],))
+
+        observed = []
+        resumed = run_bounded_cycles(
+            self.ledger, spec, "worker-b",
+            lambda _spec, previous, number: (
+                observed.append((previous["progress"], number)) or
+                {"done": True, "checkpoint": {"progress": 2}, "result": {"resumed": True}}
+            ), max_cycles=3, lease_seconds=30,
+        )
+        self.assertEqual(observed, [(1, 2)])
+        self.assertEqual(resumed["status"], "completed")
+        self.assertEqual(self.ledger.get(first["task_id"])["attempts"], 2)
+
     def test_reenqueue_of_completed_spec_is_idempotent(self):
         calls = []
         first = run_bounded_cycles(
