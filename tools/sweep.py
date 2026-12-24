@@ -313,11 +313,13 @@ def extract_object(objpath, off, end):
 def section_base_samples(target_items, object_items, target_start, object_start,
                           object_path, function_name):
     """Infer object-local section bases from aligned instruction relocations."""
-    if len(target_items) != len(object_items):
+    target_body = J.strip_pads(J.trim_pads(target_items)[1])
+    object_body = J.strip_pads(J.trim_pads(object_items)[1])
+    if len(target_body) != len(object_body):
         return []
     samples = []
     section_rx = re.compile(r'^(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?$')
-    for target, obj in zip(target_items, object_items):
+    for (_, target), (_, obj) in zip(target_body, object_body):
         target_bytes = bytes.fromhex(target.get('bytes', ''))
         object_bytes = bytes.fromhex(obj.get('bytes', ''))
         if len(target_bytes) != len(object_bytes) or target.get('norm') != obj.get('norm'):
