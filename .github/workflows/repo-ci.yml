@@ -130,7 +130,7 @@ jobs:
 
   engine-gate:
     name: exact DOSBox instruction gate (${{ matrix.version }})
-    needs: detect
+    needs: [detect, syntax, workflow-lint, unit-tests, measured-data]
     if: needs.detect.outputs.engine_versions != '[]'
     strategy:
       fail-fast: false
@@ -145,7 +145,7 @@ jobs:
     name: full multi-format decompiler matrix
     permissions:
       contents: write
-    needs: detect
+    needs: [detect, syntax, workflow-lint, unit-tests, measured-data]
     if: needs.detect.outputs.decompiler_changed == 'true'
     uses: ./.github/workflows/agentic-decompiler.yml
     with:
