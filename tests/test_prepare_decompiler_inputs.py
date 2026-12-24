@@ -39,7 +39,7 @@ def make_linked_i386_coff():
         "<8sIIIIIIHHI", data, section_offset,
         b".text", 4, 0x1000, 4, raw_offset, 0, 0, 0, 0, 0x20,
     )
-    data[raw_offset:raw_offset + 4] = b"\\x90\\x90\\xC3\\x90"
+    data[raw_offset:raw_offset + 4] = b"\x90\x90\xC3\x90"
     return bytes(data)
 
 
