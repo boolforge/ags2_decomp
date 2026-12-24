@@ -364,6 +364,18 @@ def compare_one(name, start, end, cand):
         }
         for insn in relocation_insns
     ]
+    def _pk(k):
+        return k if isinstance(k, str) else ('%s/%dB' % k)
+    pad = {
+        'target_infn': {_pk(k): v for k, v in J.pad_summary(t_body).items()},
+        'object_infn': {_pk(k): v for k, v in J.pad_summary(o_body).items()},
+        'target_leading': sum(item['nbytes'] for item in t_lead),
+        'object_leading': sum(item['nbytes'] for item in o_lead),
+        'target_trailing': sum(item['nbytes'] for item in t_trail),
+        'object_trailing': sum(item['nbytes'] for item in o_trail),
+    }
+    pad['encoding_differs'] = (pad['target_infn'] != pad['object_infn'])
+
     def pad_gaps(body):
         gaps = {}
         si = 0
