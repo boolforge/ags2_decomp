@@ -450,8 +450,9 @@ class OptionalEngineCheckpointTests(unittest.TestCase):
                 (out / "ghidra" / "pseudocode.c").write_text("int main(void) { return 0; }")
                 return SimpleNamespace(returncode=0, stdout="ok", stderr="")
 
-            result = target.run_shard([row], root, inputs, root / "outputs",
-                                      root / "ghidra", 60, runner=flaky_runner)
+            with patch.dict("os.environ", {"AGS2_ENGINE_ATTEMPTS": "2"}):
+                result = target.run_shard([row], root, inputs, root / "outputs",
+                                          root / "ghidra", 60, runner=flaky_runner)
             self.assertEqual(result, 0)
             summary = json.loads((root / "outputs/shard-summary.json").read_text())
             self.assertEqual(summary["results"][0]["status"], "ok")
