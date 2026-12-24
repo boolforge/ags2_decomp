@@ -40,7 +40,8 @@ def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
         new_target_hash = after.get("target_raw_sha256")
         old_object_hash = before.get("object_raw_sha256")
         new_object_hash = after.get("object_raw_sha256")
-        if old_target_hash is not None and new_target_hash != old_target_hash:
+        old_linked_hash = before.get("relocation_applied_object_sha256", old_object_hash)
+        new_linked_hash = after.get("relocation_applied_object_sha256", new_object_hash)
             regressions.append(name + ": original target-byte evidence changed")
         if status == "match":
             stable = ("target_insns", "object_insns", "target_bytes", "object_bytes")
@@ -50,11 +51,11 @@ def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
             if before.get("bitmatch_status") == "exact":
                 if after.get("bitmatch_status") != "exact":
                     regressions.append(name + ": previously byte-exact function regressed")
-                if old_object_hash is not None and new_object_hash != old_object_hash:
-                    regressions.append(name + ": previously byte-exact object bytes changed")
+                if old_linked_hash is not None and new_linked_hash != old_linked_hash:
+                    regressions.append(name + ": previously byte-exact linked bytes changed")
             elif after.get("bitmatch_status") == "exact":
-                if new_object_hash is None or new_object_hash != new_target_hash:
-                    regressions.append(name + ": exact-match promotion lacks equal raw hashes")
+                if new_linked_hash is None or new_linked_hash != new_target_hash:
+                    regressions.append(name + ": exact-match promotion lacks equal relocation-applied hashes")
             elif old_object_hash is not None and new_object_hash != old_object_hash:
                 regressions.append(name + ": non-exact matched function bytes changed without exact improvement")
         elif status == "mismatch":
