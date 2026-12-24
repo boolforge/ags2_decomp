@@ -85,7 +85,12 @@ def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
 
 
 def reuse_object_cache(source_cache: Path, build_src: Path) -> int:
-    """Copy only compiled objects, preserving mtimes for make incremental checks."""
+    """Reuse unchanged objects, but invalidate the whole cache if any header changed.
+
+    The DJGPP makefile has no generated header dependency files. A header edit
+    can affect several translation units, so reusing any old object after a
+    header change would make the candidate oracle test stale code.
+    """
     cache = source_cache.resolve()
     if not cache.is_dir():
         raise ValueError("baseline object cache directory is missing: " + str(cache))
@@ -94,15 +99,24 @@ def reuse_object_cache(source_cache: Path, build_src: Path) -> int:
     if not objects:
         raise ValueError("baseline object cache contains no compiled .o files")
     build_src.mkdir(parents=True, exist_ok=True)
+    header_suffixes = {'.h', '.hpp', '.hh', '.hxx'}
+    baseline_headers = {path.name: path for path in cache.iterdir()
+                        if path.is_file() and path.suffix.lower() in header_suffixes}
+    candidate_headers = {path.name: path for path in build_src.iterdir()
+                         if path.is_file() and path.suffix.lower() in header_suffixes}
+    header_names = set(baseline_headers) | set(candidate_headers)
+    for name in header_names:
+        baseline = baseline_headers.get(name)
+        candidate = candidate_headers.get(name)
+        if baseline is None or candidate is None or baseline.read_bytes() != candidate.read_bytes():
+            # Fail safe: compile every translation unit against the candidate headers.
+            for stale in build_src.iterdir():
+                if stale.is_file() and stale.suffix.lower() == '.o':
+                    stale.unlink()
+            return 0
     for object_path in objects:
         shutil.copy2(object_path, build_src / object_path.name)
     return len(objects)
-
-
-def full_sweep_command(common: list[str], report: Path) -> list[str]:
-    """Compile once and measure the complete symbol inventory in one oracle pass."""
-    return [sys.executable, "tools/sweep.py", *common, "--build",
-            "--json", str(report), "--quiet"]
 
 
 def build_failure_diagnostics(stdout: str, stderr: str, doswork: Path) -> str:
