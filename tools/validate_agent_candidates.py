@@ -78,7 +78,7 @@ def normalized_verdict(report: dict, symbol: str):
              "target_insns", "object_insns", "target_bytes", "object_bytes",
              "target_raw_sha256", "object_raw_sha256",
              "relocation_applied_object_sha256", "relocation_applied_bytes_equal",
-             "relocation_applied_count", "padding_repair_count")
+             "relocation_applied_count", "padding_repair_count")}
 
 
 def apply_candidate(source: Path, symbol: str, candidate: Path):
