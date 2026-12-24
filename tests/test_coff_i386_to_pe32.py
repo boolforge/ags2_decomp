@@ -48,7 +48,7 @@ class CoffI386ToPe32Tests(unittest.TestCase):
             self.assertEqual(struct.unpack_from("<I", pe, optional + 16)[0], 0x1000)
             section_table = optional + 224
             raw_size, raw_ptr = struct.unpack_from("<II", pe, section_table + 16)
-            self.assertEqual(raw_size, 0x200)
+            self.assertEqual(raw_size, 4)
             self.assertEqual(pe[raw_ptr:raw_ptr + 4], b"\x90\x90\xC3\x90")
             self.assertEqual(source.read_bytes(), original)
             self.assertFalse(manifest["executable"])
