@@ -169,7 +169,7 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
         ]
         inferred, evidence = infer_section_base_consensus(samples)
         self.assertEqual(inferred["/tmp/AC.O"][".data"], 0xb2e9c)
-        self.assertEqual(evidence["/tmp/AC.O"][".data"]["function_count"], 3)
+        self.assertEqual(evidence["/tmp/AC.O"][".data"]["function_count"], 9)
         single_function = [dict(samples[0], function="only") for _ in range(4)]
         self.assertEqual(infer_section_base_consensus(single_function), ({}, {}))
 
