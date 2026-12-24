@@ -168,7 +168,7 @@ def main(argv=None):
         doswork = Path(temp) / "doswork"; doswork.mkdir()
         common = ["--repo-root", str(repo), "--version", a.version, "--doswork", str(doswork),
                   "--toolchain", str(a.toolchain), "--dosbox", str(a.dosbox)]
-        setup = run([sys.executable, "tools/ci_tree.py"] + common, 120)
+        setup = run([sys.executable, "tools/ci_tree.py"] + common, 60)
         if setup.returncode: p.exit(2, "candidate build-tree setup failed: " + setup.stderr[-3000:])
         cached_objects = []
         if a.object_cache is not None:
