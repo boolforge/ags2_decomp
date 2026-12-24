@@ -42,8 +42,9 @@ def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
     if set(old) != set(new):
         raise ValueError("full sweep symbol inventory changed")
     target = new.get(target_symbol)
-    if not target or target.get("status") != "match":
-        raise ValueError("target symbol did not match in full-tree regression sweep")
+    if (not target or target.get("status") != "match"
+            or target.get("bitmatch_status") != "exact"):
+        raise ValueError("target symbol did not achieve byte-exact identity in full-tree regression sweep")
     regressions = []
     for name, before in old.items():
         after = new[name]
@@ -56,6 +57,12 @@ def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
             stable = ("target_insns", "object_insns", "target_bytes", "object_bytes")
             if next_status != "match" or any(before.get(k) != after.get(k) for k in stable):
                 regressions.append(name + ": previously matched function changed")
+            if before.get("bitmatch_status") == "exact":
+                if after.get("bitmatch_status") != "exact":
+                    regressions.append(name + ": previously byte-exact function regressed")
+                for key in ("target_raw_sha256", "object_raw_sha256"):
+                    if before.get(key) != after.get(key):
+                        regressions.append(name + ": byte-exact evidence changed (" + key + ")")
         elif status == "mismatch":
             if next_status not in ("mismatch", "match"):
                 regressions.append(name + ": mismatch became " + str(next_status))
@@ -70,7 +77,11 @@ def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
         raise ValueError("full-tree regression check failed: " + "; ".join(regressions[:20]))
     return {"symbols": len(old), "regressions": 0,
             "new_matches": sum(old[n].get("status") == "mismatch" and
-                               new[n].get("status") == "match" for n in old)}
+                               new[n].get("status") == "match" for n in old),
+            "byte_exact_functions": sum(new[n].get("bitmatch_status") == "exact"
+                                        for n in new),
+            "new_byte_exact": sum(old[n].get("bitmatch_status") != "exact" and
+                                  new[n].get("bitmatch_status") == "exact" for n in old)}
 
 
 def build_failure_diagnostics(stdout: str, stderr: str, doswork: Path) -> str:
