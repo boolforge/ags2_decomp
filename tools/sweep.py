@@ -93,6 +93,14 @@ def extract_target(start, end):
 _obj_cache = {}
 
 
+def make_object_item(insn, objpath, notes):
+    """Retain relocation records alongside normalized instruction evidence."""
+    item = J.make_item(insn['addr'], insn['bytes'], insn['text'],
+                       J.normalize_object_text(insn['text'], insn, objpath, notes))
+    item['relocs'] = list(insn.get('relocs') or [])
+    return item
+
+
 def extract_object(objpath, off, end):
     key = (objpath, off, end)
     if key not in _obj_cache:
@@ -107,16 +115,7 @@ def extract_object(objpath, off, end):
             if dropped:
                 notes.append('%d trailing non-code instructions ignored' % len(dropped))
             insns = [i for i in insns if i['addr'] < code_end]
-        items = []
-        for insn in insns:
-            item = J.make_item(insn['addr'], insn['bytes'], insn['text'],
-                               J.normalize_object_text(insn['text'], insn, objpath, notes))
-            # make_item is shared with the linked-image side and intentionally
-            # has no relocation field. Preserve COFF relocations here so the
-            # byte-exact gate cannot silently treat an unlinked object field
-            # as final executable bytes.
-            item['relocs'] = list(insn.get('relocs') or [])
-            items.append(item)
+        items = [make_object_item(insn, objpath, notes) for insn in insns]
         _obj_cache[key] = (items, notes)
     return _obj_cache[key]
 
