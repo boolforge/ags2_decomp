@@ -120,7 +120,6 @@ def load_target_symbol_addresses():
             for line in stream:
                 parts = line.strip().split(';')
                 if len(parts) < 2 or not parts[0]:
-                    continue
                 try:
                     address = int(parts[1], 10)
                 except ValueError:
@@ -140,7 +139,6 @@ def load_target_symbol_addresses():
                 name = item.get('resolved_name')
                 if not isinstance(name, str):
                     continue
-                mapping.setdefault(name, int(item['target']))
                     continue
                 mapping.setdefault(name, int(item['target']))
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
