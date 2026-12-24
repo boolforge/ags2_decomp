@@ -7,6 +7,7 @@ or ambiguous inputs are recorded, and a partial sweep never passes the gate.
 """
 from __future__ import annotations
 import argparse, base64, hashlib, json, os, subprocess, time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 try:
@@ -240,11 +241,14 @@ def main():
     p.add_argument("--output-root", type=Path, required=True)
     p.add_argument("--store-root", type=Path, required=True)
     p.add_argument("--zword", default="zword")
-    p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--workers", type=int, default=2, help="Zword workers per binary")
+    p.add_argument("--parallel-inputs", type=int, default=1, help="independent binary groups to process concurrently")
     p.add_argument("--timeout", type=int, default=1800)
     a = p.parse_args()
     if not 1 <= a.workers <= 64:
         p.error("--workers must be between 1 and 64")
+    if not 1 <= a.parallel_inputs <= 8:
+        p.error("--parallel-inputs must be between 1 and 8")
     if a.timeout < 1:
         p.error("--timeout must be positive")
     version = subprocess.run(
@@ -254,11 +258,32 @@ def main():
         raise SystemExit(f"expected pinned Zword 0.2.4, got: {version}")
     data = json.loads(a.inputs.read_text(encoding="utf-8"))
     seed_index = build_seed_index(Path(__file__).resolve().parents[1])
-    results = [
-        run_one(row, a.input_root, a.output_root, a.store_root,
-                a.zword, a.workers, a.timeout, seed_index)
-        for row in data["inputs"]
-    ]
+    # Identical analysis hashes share a Zword store: serialize within each group.
+    groups = {}
+    for row in data["inputs"]:
+        adapter = row.get("zword_adapter") or {}
+        digest = adapter.get("sha256") if adapter.get("path") else row.get("sha256")
+        groups.setdefault(digest or row["key"], []).append(row)
+
+    def run_group(group):
+        completed = []
+        for row in group:
+            try:
+                completed.append(run_one(row, a.input_root, a.output_root, a.store_root,
+                                          a.zword, a.workers, a.timeout, seed_index))
+            except Exception as exc:
+                completed.append({"key": row.get("key"), "format": row.get("format"),
+                    "architecture": row.get("architecture"), "machine": row.get("machine"),
+                    "status": "failed", "reason": str(exc), "elapsed_seconds": 0, "exported": 0})
+        return completed
+
+    grouped_results = {}
+    with ThreadPoolExecutor(max_workers=a.parallel_inputs) as pool:
+        futures = [pool.submit(run_group, group) for group in groups.values()]
+        for future in futures:
+            for item in future.result():
+                grouped_results[item["key"]] = item
+    results = [grouped_results[row["key"]] for row in data["inputs"]]
     supported_count = sum(zword_eligibility(row)[0] for row in data["inputs"])
     ok_count = sum(item["status"] == "ok" for item in results)
     partial_count = sum(item["status"] == "partial" for item in results)
