@@ -115,7 +115,8 @@ def call_responses(base: str, model: str, api_key: str, prompt: str) -> tuple[st
             "max_output_tokens": 2048,
             "store": False,
         },
-        timeout=60,\n        api_base=(base.rstrip("/") if base else API_BASE),
+        timeout=60,
+        api_base=(base.rstrip("/") if base else API_BASE),
     )
     return extract_output_text(body), body.get("usage") or {}
 
