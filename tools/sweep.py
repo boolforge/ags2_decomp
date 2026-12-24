@@ -722,6 +722,11 @@ def main():
     syms = load_symbols()
     if args.only:
         syms = [s for s in syms if s[0] == args.only]
+    global _object_section_bases_by_path, _object_section_base_evidence
+    _object_section_bases_by_path = {}
+    _object_section_base_evidence = {}
+    if not args.only:
+        _object_section_bases_by_path, _object_section_base_evidence = infer_object_section_bases(syms)
     t0 = time.time()
     results = []
     for (name, s, e) in syms:
@@ -770,6 +775,7 @@ def main():
                    'functions_matched': n_match,
                    'bitmatch_exact': bitmatch_exact,
                    'bitmatch_checked': bitmatch_checked,
+                   'object_section_base_inference': _object_section_base_evidence,
                    'insn_total': insn_t, 'insn_matched': insn_m,
                    'results': results}, open(args.json, 'w'), indent=1)
     if args.tsv:
