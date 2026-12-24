@@ -111,7 +111,7 @@ def validate_one(repo: Path, version: str, candidate: Path,
         sys.executable, "tools/candidate_oracle.py",
         "--repo-root", "{repo_root}", "--version", "{version}",
         "--symbol", "{symbol}", "--report", "{report}",
-        "--baseline-report", str(baseline_report), "--toolchain", str(toolchain), "--dosbox", str(dosbox), "--timeout", "300",
+        "--baseline-report", str(baseline_report), "--toolchain", str(toolchain), "--dosbox", str(dosbox), "--timeout", "180",
     ]
     # Header edits can affect several translation units; only reuse baseline
     # objects when the candidate changes a single compiled source file.
