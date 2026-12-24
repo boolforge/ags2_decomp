@@ -117,10 +117,11 @@ def validate_one(repo: Path, version: str, candidate: Path,
     # objects when the candidate changes a single compiled source file.
     if object_cache is not None and source.suffix.lower() not in (".h", ".hpp"):
         oracle.extend(["--object-cache", str(object_cache)])
+    bounded_timeout = min(timeout, 270.0)
     first = guard.validate(repo, version, symbol, relative, candidate, oracle,
-                           min(timeout, 270.0), before)
+                           bounded_timeout, before)
     second = guard.validate(repo, version, symbol, relative, candidate, oracle,
-                            timeout, before)
+                            bounded_timeout, before)
     v1 = normalized_verdict(first["oracle_report"], symbol)
     v2 = normalized_verdict(second["oracle_report"], symbol)
     if v1 != v2:
