@@ -226,6 +226,18 @@ def compare_one(name, start, end, cand):
     res['bitmatch_status'] = 'exact' if not bitmatch_reasons else 'not_exact'
     res['bitmatch_reasons'] = bitmatch_reasons
     res['relocation_instruction_count'] = len(relocation_insns)
+    res['object_relocations'] = [
+        {
+            'instruction_addr': hex(insn['addr']),
+            'instruction_text': insn['text'],
+            'instruction_bytes': insn['bytes'],
+            'relocations': [
+                {'address': hex(addr), 'type': rtype, 'symbol': symbol}
+                for addr, rtype, symbol in insn.get('relocs', [])
+            ],
+        }
+        for insn in relocation_insns
+    ]
     res['unresolved_relocation_notes'] = unresolved_relocations
 
     first_diff = None
