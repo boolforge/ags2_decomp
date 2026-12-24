@@ -65,11 +65,18 @@ def normalized_verdict(report: dict, symbol: str):
     rows = [x for x in report.get("results", [])
             if isinstance(x, dict) and x.get("name") == symbol]
     if len(rows) != 1 or rows[0].get("status") != "match":
-        raise RuntimeError("oracle did not produce exactly one match")
+        raise RuntimeError("oracle did not produce exactly one normalized instruction match")
     row = rows[0]
+    if row.get("bitmatch_status") != "exact":
+        raise RuntimeError("candidate is not byte-exact: " +
+                           json.dumps({key: row.get(key) for key in
+                           ("name", "bitmatch_status", "bitmatch_reasons",
+                            "first_raw_diff", "target_raw_sha256", "object_raw_sha256")},
+                           sort_keys=True))
     return {key: row.get(key) for key in
-            ("name", "start", "end", "status", "target_insns",
-             "object_insns", "target_bytes", "object_bytes")}
+            ("name", "start", "end", "status", "bitmatch_status",
+             "target_insns", "object_insns", "target_bytes", "object_bytes",
+             "target_raw_sha256", "object_raw_sha256")}
 
 
 def apply_candidate(source: Path, symbol: str, candidate: Path):
