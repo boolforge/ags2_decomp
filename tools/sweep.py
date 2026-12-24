@@ -112,14 +112,13 @@ def load_target_symbol_addresses():
     mapping = {}
     symbols_path = getattr(J, 'SYMBOLS', None)
     orig_dir = os.path.dirname(symbols_path) if symbols_path else ''
-    for filename in ('ac_symbols.txt',):
-        path = os.path.join(orig_dir, filename)
-        if not os.path.isfile(path):
-            continue
+    path = os.path.join(orig_dir, 'ac_symbols.txt')
+    if os.path.isfile(path):
         with open(path, encoding='latin-1') as stream:
             for line in stream:
                 parts = line.strip().split(';')
                 if len(parts) < 2 or not parts[0]:
+                    continue
                 try:
                     address = int(parts[1], 10)
                 except ValueError:
@@ -138,7 +137,6 @@ def load_target_symbol_addresses():
                     continue
                 name = item.get('resolved_name')
                 if not isinstance(name, str):
-                    continue
                     continue
                 mapping.setdefault(name, int(item['target']))
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
