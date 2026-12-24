@@ -3,10 +3,26 @@ from unittest.mock import patch
 
 from tools.sweep import (apply_linked_instruction_bytes, make_object_item,
                          section_base_samples, infer_section_base_consensus,
-                         section_bases_for_object, _object_section_bases_by_path)
+                         section_bases_for_object, _object_section_bases_by_path, classify_bitmatch)
 
 
 class LinkedRelocationAndPaddingTests(unittest.TestCase):
+    def test_padding_canonicalization_is_not_counted_as_strict_exact(self):
+        verdict = classify_bitmatch([], padding_repair_count=1)
+        self.assertEqual(verdict["strict_status"], "not_exact")
+        self.assertEqual(verdict["canonical_status"], "exact")
+        self.assertIn("canonicalized", verdict["strict_reasons"][-1])
+
+    def test_relocation_exact_without_padding_remains_strict_exact(self):
+        verdict = classify_bitmatch([], padding_repair_count=0)
+        self.assertEqual(verdict["strict_status"], "exact")
+        self.assertEqual(verdict["canonical_status"], "exact")
+
+    def test_unresolved_relocation_never_becomes_exact_through_padding(self):
+        verdict = classify_bitmatch(["relocation unresolved"], padding_repair_count=1)
+        self.assertEqual(verdict["strict_status"], "not_exact")
+        self.assertEqual(verdict["canonical_status"], "not_exact")
+
     def test_disp32_relocation_reproduces_original_getshort_call(self):
         target = [{"addr": 6290, "bytes": "e855ec0900", "text": "call 0xa04ec",
                    "norm": "call T", "pad": False, "nbytes": 5}]
