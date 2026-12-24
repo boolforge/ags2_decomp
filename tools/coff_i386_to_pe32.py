@@ -92,18 +92,22 @@ def convert(source: Path, destination: Path) -> dict:
                 f"section {name!r} has {reloc_count} unresolved COFF relocations; "
                 "refusing to invent relocation results"
             )
+        is_bss = name.lower() == ".bss" or bool(flags & 0x80)
+        if line_count and line_ptr and line_ptr + line_count * 6 > len(data):
+            raise UnsupportedCoff(f"section {name!r} line table lies outside the file")
+        if is_bss:
+            # COFF BSS SizeOfRawData is a logical allocation size in some
+            # linked DJGPP images, not file-backed bytes. A zero raw pointer
+            # is the defining signal: map it as zero-filled virtual memory.
+            if raw_ptr:
+                raise UnsupportedCoff(f"BSS section {name!r} has a nonzero raw-data pointer")
+            bss_sections.append((index, name, vaddr, flags, raw_size))
+            continue
         if raw_size and (not raw_ptr or raw_ptr < section_table + count * 40
                          or raw_ptr + raw_size > len(data)):
             raise UnsupportedCoff(f"section {name!r} raw data lies outside the section payload")
         if raw_size:
             raw_ranges.append((raw_ptr, raw_ptr + raw_size, name))
-        if line_count and line_ptr and line_ptr + line_count * 6 > len(data):
-            raise UnsupportedCoff(f"section {name!r} line table lies outside the file")
-        if name.lower() == ".bss" or (flags & 0x80):
-            if raw_size:
-                raise UnsupportedCoff(f"BSS section {name!r} unexpectedly contains raw bytes")
-            bss_sections.append((index, name, vaddr, flags))
-            continue
         characteristics = _section_characteristics(name, flags, raw_size)
         sections.append({
             "index": index, "name": name, "vaddr": vaddr,
@@ -123,12 +127,17 @@ def convert(source: Path, destination: Path) -> dict:
     if len(bss_sections) > 1:
         raise UnsupportedCoff("multiple BSS sections make the original layout ambiguous")
     if bss_sections:
-        if not bss_size:
-            raise UnsupportedCoff("BSS section exists but the COFF optional header has no BSS size")
-        index, name, vaddr, flags = bss_sections[0]
+        index, name, vaddr, flags, section_bss_size = bss_sections[0]
+        if bss_size and section_bss_size and bss_size != section_bss_size:
+            raise UnsupportedCoff(
+                f"BSS section size {section_bss_size} disagrees with optional-header size {bss_size}"
+            )
+        virtual_bss_size = section_bss_size or bss_size
+        if not virtual_bss_size:
+            raise UnsupportedCoff("BSS section has no verifiable allocation size")
         sections.append({
             "index": index, "name": name, "vaddr": vaddr,
-            "raw_size": 0, "raw_ptr": 0, "virtual_size": bss_size,
+            "raw_size": 0, "raw_ptr": 0, "virtual_size": virtual_bss_size,
             "characteristics": _section_characteristics(name, flags, 0),
         })
     elif bss_size:

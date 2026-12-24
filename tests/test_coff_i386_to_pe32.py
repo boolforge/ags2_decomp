@@ -7,14 +7,15 @@ from tools.coff_i386_to_pe32 import UnsupportedCoff, convert
 from tools.corpus_inventory import detect_format
 
 
-def linked_i386_coff(relocations=0):
+def linked_i386_coff(relocations=0, bss_size=0):
     section_offset = 20 + 28
-    raw_offset = section_offset + 40
+    section_count = 1 + bool(bss_size)
+    raw_offset = section_offset + section_count * 40
     data = bytearray(raw_offset + 4)
-    struct.pack_into("<HHIIIHH", data, 0, 0x014C, 1, 0, 0, 0, 28, 0x0002)
+    struct.pack_into("<HHIIIHH", data, 0, 0x014C, section_count, 0, 0, 0, 28, 0x0002)
     struct.pack_into(
         "<HHIIIIII", data, 20,
-        0x010B, 0, 4, 0, 0, 0x1000, 0x1000, 0,
+        0x010B, 0, 4, 0, bss_size, 0x1000, 0x1000, 0,
     )
     struct.pack_into(
         "<8sIIIIIIHHI", data, section_offset,
@@ -23,6 +24,11 @@ def linked_i386_coff(relocations=0):
         relocations, 0, 0x20,
     )
     data[raw_offset:raw_offset + 4] = b"\x90\x90\xC3\x90"
+    if bss_size:
+        struct.pack_into(
+            "<8sIIIIIIHHI", data, section_offset + 40,
+            b".bss", 0, 0x2000, bss_size, 0, 0, 0, 0, 0x80,
+        )
     return bytes(data)
 
 
@@ -53,6 +59,29 @@ class CoffI386ToPe32Tests(unittest.TestCase):
             self.assertEqual(source.read_bytes(), original)
             self.assertFalse(manifest["executable"])
             self.assertEqual(manifest["relocations_applied"], 0)
+
+    def test_maps_djgpp_bss_as_zero_filled_virtual_memory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "linked-with-bss.coff"
+            output = root / "analysis.exe"
+            original = linked_i386_coff(bss_size=0x200)
+            source.write_bytes(original)
+
+            manifest = convert(source, output)
+
+            pe = output.read_bytes()
+            pe_offset = struct.unpack_from("<I", pe, 0x3C)[0]
+            optional = pe_offset + 4 + 20
+            section_table = optional + 224
+            bss_header = section_table + 40
+            virtual_size, virtual_address, raw_size, raw_ptr = struct.unpack_from(
+                "<IIII", pe, bss_header + 8
+            )
+            self.assertEqual((virtual_size, virtual_address), (0x200, 0x1000))
+            self.assertEqual((raw_size, raw_ptr), (0, 0))
+            self.assertEqual(manifest["sections"][1]["virtual_size"], 0x200)
+            self.assertEqual(source.read_bytes(), original)
 
     def test_refuses_unresolved_i386_coff_relocations(self):
         with tempfile.TemporaryDirectory() as temp:
