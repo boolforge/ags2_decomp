@@ -41,7 +41,7 @@ class AgentLoopPromptTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / 'ags206' / 'orig'
             root.mkdir(parents=True)
-            (root / "ac_symbols_resolved.txt").write_text("fread;656620;656917\nsetup_for_dialog;28444;28483\n", encoding="latin-1")
+            (root / "ac_symbols.txt").write_text("fread;656620;656917\nsetup_for_dialog;28444;28483\n", encoding="latin-1")
             (root / "externals_report.json").write_text(json.dumps({"targets": [{"target": 123, "resolved_name": "known_external", "confidence": 1.0, "status": "resolved", "evidence": {"mode": "exact"}}, {"target": 456, "resolved_name": "fuzzy_guess", "confidence": 0.998, "status": "resolved", "evidence": {"mode": "fuzzy"}}]}), encoding="utf-8")
             address_map = load_symbol_address_map(root.parent)
             rendered = render_symbol_address_context("FUN_000a04ec FUN_00006f1c FUN_0000007b FUN_000001c8", address_map)
