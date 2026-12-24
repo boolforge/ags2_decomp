@@ -36,6 +36,58 @@ class ZwordGhidraSeedTests(unittest.TestCase):
             encoding="utf-8",
         )
 
+    def make_rizin_export(self, root, name, function_rows, section_rows, status="ok", returncode=0):
+        base = root / "decompilations" / name / "rizin"
+        base.mkdir(parents=True, exist_ok=True)
+        functions = {
+            "status": status, "returncode": returncode,
+            "stdout": json.dumps(function_rows),
+        }
+        sections = {
+            "status": "ok", "returncode": 0,
+            "stdout": json.dumps({"sections": section_rows}),
+        }
+        (base / "functions-run.json").write_text(json.dumps(functions), encoding="utf-8")
+        (base / "sections.json").write_text(json.dumps(sections), encoding="utf-8")
+
+    def test_rizin_only_starts_merge_with_verified_ghidra_starts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_export(root, "mixed", "a" * 64, [
+                ("00001000", "ghidra_entry", True),
+                ("00001020", "ghidra_worker", True),
+            ])
+            self.make_rizin_export(root, "mixed", [
+                {"offset": 0x1000, "size": 8, "type": "fcn", "name": "rizin_entry"},
+                {"offset": 0x1010, "size": 8, "type": "fcn", "name": "rizin_only"},
+                {"offset": 0x9000, "size": 8, "type": "fcn", "name": "outside"},
+                {"offset": 0x1018, "size": 4, "type": "data", "name": "not_function"},
+            ], [{"vaddr": 0x1000, "vsize": 0x100, "perm": "-r-x", "flags": ["CNT_CODE"]}])
+            # Rizin command output is independently successful although its full
+            # per-function export may be partial.
+            manifest_path = root / "decompilations" / "mixed" / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["engines"]["rizin"] = {"status": "partial", "function_count": 4}
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            seed = matching_seed({"sha256": "a" * 64}, build_seed_index(root))
+            self.assertIsNotNone(seed)
+            self.assertEqual(seed["identity"]["ghidra_function_count"], 2)
+            self.assertEqual(seed["identity"]["rizin_function_count"], 2)
+            self.assertEqual(seed["identity"]["combined_function_count"], 3)
+            self.assertEqual([x["address"] for x in seed["starts"]],
+                             ["0x1000", "0x1010", "0x1020"])
+            self.assertEqual(seed["starts"][0]["name"], "ghidra_entry")
+
+    def test_failed_rizin_discovery_never_adds_seeds(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_export(root, "bad-rizin", "a" * 64, [])
+            self.make_rizin_export(root, "bad-rizin", [
+                {"offset": 0x1010, "size": 8, "type": "fcn", "name": "candidate"},
+            ], [{"vaddr": 0x1000, "vsize": 0x100, "perm": "-r-x"}],
+                status="failed", returncode=1)
+            self.assertIsNone(matching_seed({"sha256": "a" * 64}, build_seed_index(root)))
+
     def test_only_exact_binary_hash_matches_are_used(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
