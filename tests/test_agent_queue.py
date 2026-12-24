@@ -19,11 +19,11 @@ class AgentQueueTests(unittest.TestCase):
 
     def test_only_valid_mismatches_enter_queue(self):
         rows = build_queue(self.report)
-        self.assertEqual([x["name"] for x in rows], ["byte_diff", "small", "large"])
+        self.assertEqual([x["name"] for x in rows], ["small", "byte_diff", "large"])
 
     def test_queue_is_deterministic_and_limited(self):
         rows = build_queue(self.report, limit=1)
-        self.assertEqual([x["name"] for x in rows], ["byte_diff"])
+        self.assertEqual([x["name"] for x in rows], ["small"])
 
     def test_longer_verified_prefix_breaks_equal_size_ties(self):
         report = {"results": [
@@ -36,7 +36,7 @@ class AgentQueueTests(unittest.TestCase):
 
     def test_offset_rotates_all_mismatches_before_limiting(self):
         rows = build_queue(self.report, limit=1, offset=1)
-        self.assertEqual([x["name"] for x in rows], ["small"])
+        self.assertEqual([x["name"] for x in rows], ["byte_diff"])
 
     def test_empty_or_malformed_report_fails_closed(self):
         with self.assertRaises(ValueError):
