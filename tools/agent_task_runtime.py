@@ -54,7 +54,7 @@ def run_bounded_cycles(
     if existing["status"] == "dead":
         return {"status": "dead", "task_id": task_id, "error": existing["last_error"]}
 
-    claimed = ledger.claim(worker, lease_seconds=lease_seconds)
+    claimed = ledger.claim_task(task_id, worker, lease_seconds=lease_seconds)
     if claimed is None or claimed["task_id"] != task_id:
         current = ledger.get(task_id)
         return {"status": current["status"], "task_id": task_id, "available_at": current["available_at"]}
