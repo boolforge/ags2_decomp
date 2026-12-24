@@ -33,6 +33,7 @@ on:
       - "tools/coff_i386_to_pe32.py"
       - "tools/prepare_decompiler_inputs.py"
       - "tools/run_zword_sweep.py"
+      - "tools/zword_ghidra_seeds.py"
       - "tools/run_decompiler_shard.py"
       - "tools/ghidra_scripts/**"
   schedule:
