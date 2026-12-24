@@ -63,6 +63,16 @@ def sha(path):
     return h.hexdigest()
 
 
+def group_inputs_by_analysis_hash(rows):
+    """Serialize inputs that share a mutable Zword store; parallelize other hashes."""
+    groups = {}
+    for row in rows:
+        adapter = row.get("zword_adapter") or {}
+        digest = adapter.get("sha256") if adapter.get("path") else row.get("sha256")
+        groups.setdefault(digest or row["key"], []).append(row)
+    return list(groups.values())
+
+
 def dump(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -262,11 +272,7 @@ def main():
     data = json.loads(a.inputs.read_text(encoding="utf-8"))
     seed_index = build_seed_index(Path(__file__).resolve().parents[1])
     # Identical analysis hashes share a Zword store: serialize within each group.
-    groups = {}
-    for row in data["inputs"]:
-        adapter = row.get("zword_adapter") or {}
-        digest = adapter.get("sha256") if adapter.get("path") else row.get("sha256")
-        groups.setdefault(digest or row["key"], []).append(row)
+    groups = group_inputs_by_analysis_hash(data["inputs"])
 
     def run_group(group):
         completed = []
