@@ -31,9 +31,26 @@ class ProviderSchedulerTests(unittest.TestCase):
         ]
         self.assertEqual(order_providers(providers)[0][0], "router-free")
 
-    def test_local_is_preferred_to_unclassified_hosted_provider(self):
-        ordered = order_providers(self.providers)
-        self.assertEqual(ordered[0][0], "ollama-local")
+    def test_local_primary_precedes_hosted_but_fallback_does_not_consume_second_attempt(self):
+        providers = [
+            ("ollama-local", "openai", "http://127.0.0.1:11434/v1", "qwen", ""),
+            ("ollama-local-fallback", "openai", "http://127.0.0.1:11434/v1", "qwen-small", ""),
+            ("hosted", "openai", "https://api.example.test/v1", "model", "KEY"),
+        ]
+        ordered = order_providers(providers)
+        self.assertEqual([p[0] for p in ordered],
+                         ["ollama-local", "hosted", "ollama-local-fallback"])
+
+    def test_explicit_free_provider_stays_ahead_of_local_and_hosted(self):
+        providers = [
+            ("ollama-local", "openai", "http://127.0.0.1:11434/v1", "qwen", ""),
+            ("ollama-local-fallback", "openai", "http://127.0.0.1:11434/v1", "qwen-small", ""),
+            ("hosted", "openai", "https://api.example.test/v1", "model", "KEY"),
+            ("free", "openai", "https://api.example.test/v1", "model", "KEY"),
+        ]
+        ordered = order_providers(providers, {"free"})
+        self.assertEqual([p[0] for p in ordered],
+                         ["free", "ollama-local", "hosted", "ollama-local-fallback"])
 
     def test_task_and_provider_attempt_caps_are_enforced(self):
         ledger = AttemptLedger(max_per_task=2, max_per_provider_task=1)
