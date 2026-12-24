@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build and instruction-match one candidate in an isolated DOSBox workspace."""
 from __future__ import annotations
-import argparse, json, os, signal, subprocess, sys, tempfile
+import argparse, json, os, signal, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 def run(argv, timeout):
@@ -98,6 +98,8 @@ def main(argv=None):
     p.add_argument("--baseline-report", type=Path, required=True)
     p.add_argument("--toolchain", type=Path, required=True)
     p.add_argument("--dosbox", type=Path, required=True)
+    p.add_argument("--object-cache", type=Path, default=None,
+                   help="reuse baseline objects for unchanged translation units")
     p.add_argument("--timeout", type=int, default=1200)
     a = p.parse_args(argv)
     repo = a.repo_root.resolve()
@@ -111,6 +113,18 @@ def main(argv=None):
                   "--toolchain", str(a.toolchain), "--dosbox", str(a.dosbox)]
         setup = run([sys.executable, "tools/ci_tree.py"] + common, 120)
         if setup.returncode: p.exit(2, "candidate build-tree setup failed: " + setup.stderr[-3000:])
+        cached_objects = []
+        if a.object_cache is not None:
+            cache = a.object_cache.resolve()
+            if not cache.is_dir():
+                p.exit(2, "baseline object cache directory is missing: " + str(cache))
+            cached_objects = sorted(path for path in cache.iterdir()
+                                    if path.is_file() and path.suffix.lower() == ".o")
+            if not cached_objects:
+                p.exit(2, "baseline object cache contains no compiled .o files")
+            build_src = doswork / version / "src"
+            for object_path in cached_objects:
+                shutil.copy2(object_path, build_src / object_path.name)
         # One full sweep per independent build: it compiles once, measures every
         # anchored symbol, and supplies both the target verdict and tree-wide
         # regression evidence. The previous target-only + full-sweep pair did
@@ -138,6 +152,11 @@ def main(argv=None):
         except ValueError as exc:
             p.exit(1, str(exc))
         data["full_sweep_regression"] = regression
+        data["object_cache"] = {
+            "used": bool(cached_objects),
+            "reused_objects": len(cached_objects),
+            "rebuild_expected_for_changed_source": True,
+        }
         a.report.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return 0
 
