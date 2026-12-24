@@ -122,7 +122,11 @@ def validate_one(repo: Path, version: str, candidate: Path,
     v1 = normalized_verdict(first["oracle_report"], symbol)
     v2 = normalized_verdict(second["oracle_report"], symbol)
     if v1 != v2:
-        raise RuntimeError("independent clean builds produced nondeterministic target results")
+        raise RuntimeError("independent isolated builds produced nondeterministic target results")
+    cache1 = first["oracle_report"].get("object_cache")
+    cache2 = second["oracle_report"].get("object_cache")
+    if cache1 != cache2:
+        raise RuntimeError("independent builds used different baseline object-cache evidence")
     regression1 = first["oracle_report"].get("full_sweep_regression")
     regression2 = second["oracle_report"].get("full_sweep_regression")
     if not regression1 or regression1 != regression2 or regression1.get("regressions") != 0:
