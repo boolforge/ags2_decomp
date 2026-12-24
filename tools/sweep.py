@@ -101,15 +101,17 @@ def make_object_item(insn, objpath, notes):
     return item
 
 
+_target_symbol_callsite_address_cache = None
 _target_symbol_address_cache = None
 
 
 def load_target_symbol_addresses():
-    """Load exact original addresses for defined and confidently resolved symbols."""
-    global _target_symbol_address_cache
+    """Load exact symbols plus exact call-site/raw-symbol relocation anchors."""
+    global _target_symbol_address_cache, _target_symbol_callsite_address_cache
     if _target_symbol_address_cache is not None:
-        return _target_symbol_address_cache
+        return _target_symbol_address_cache, _target_symbol_callsite_address_cache
     mapping = {}
+    callsite_mapping = {}
     symbols_path = getattr(J, 'SYMBOLS', None)
     orig_dir = os.path.dirname(symbols_path) if symbols_path else ''
     path = os.path.join(orig_dir, 'ac_symbols.txt')
@@ -130,19 +132,33 @@ def load_target_symbol_addresses():
             with open(external_path, encoding='utf-8') as stream:
                 report = json.load(stream)
             for item in report.get('targets', []):
-                if not isinstance(item, dict) or item.get('status') != 'resolved':
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    target_address = int(item['target'])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                raw_symbol = item.get('raw_symbol')
+                if isinstance(raw_symbol, str):
+                    for callsite in item.get('call_sites', []):
+                        try:
+                            site = int(callsite)
+                        except (TypeError, ValueError):
+                            continue
+                        callsite_mapping.setdefault((site, raw_symbol), set()).add(target_address)
+                if item.get('status') != 'resolved':
                     continue
                 evidence = item.get('evidence') or {}
                 if evidence.get('mode') != 'exact' or float(item.get('confidence') or 0) != 1.0:
                     continue
                 name = item.get('resolved_name')
-                if not isinstance(name, str):
-                    continue
-                mapping.setdefault(name, int(item['target']))
+                if isinstance(name, str):
+                    mapping.setdefault(name, target_address)
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             pass
     _target_symbol_address_cache = mapping
-    return mapping
+    _target_symbol_callsite_address_cache = callsite_mapping
+    return mapping, callsite_mapping
 
 
 def resolve_target_symbol(relocation_symbol, symbol_addresses):
