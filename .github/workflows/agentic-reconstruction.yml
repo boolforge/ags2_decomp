@@ -16,6 +16,7 @@ on:
       - "tools/coff_address_map.py"
       - "tools/judge.py"
       - "tools/sweep206.py"
+      - "tools/sweep.py"
       - "ags206/src/**"
       - "ags206/orig/**"
       - "tools/build_decompilation_catalog.py"
