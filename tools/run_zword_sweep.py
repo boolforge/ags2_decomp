@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Run the pinned Zword native sweep over every supported staged AGS input.
+"""Run the pinned Zword sweep over native inputs and verified analysis wrappers.
 
-Zword is additive evidence: unsupported formats are recorded, never coerced to
-COFF/PE, and a partial sweep never becomes a successful complete result.
+Zword is additive evidence. A COFF i386 wrapper is a separate, hash-bound,
+analysis-only PE32 derivative; the original COFF remains unchanged. Unsupported
+or ambiguous inputs are recorded, and a partial sweep never passes the gate.
 """
 from __future__ import annotations
 import argparse, base64, hashlib, json, os, subprocess, time
