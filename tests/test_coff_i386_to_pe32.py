@@ -53,8 +53,8 @@ def unaligned_linked_i386_coff():
         "<8sIIIIIIHHI", data, section_offset + 80,
         b".bss", 0, 0xEE600, 0x200, 0, 0, 0, 0, 0, 0x80,
     )
-    data[raw_offset:raw_offset + 4] = b"\\x90\\x90\\xC3\\x90"
-    data[raw_offset + 4:raw_offset + 8] = b"\\x11\\x22\\x33\\x44"
+    data[raw_offset:raw_offset + 4] = b"\x90\x90\xC3\x90"
+    data[raw_offset + 4:raw_offset + 8] = b"\x11\x22\x33\x44"
     return bytes(data)
 
 
