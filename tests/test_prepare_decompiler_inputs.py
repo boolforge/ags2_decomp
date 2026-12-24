@@ -26,6 +26,23 @@ def make_pe():
     return bytes(data)
 
 
+def make_linked_i386_coff():
+    section_offset = 20 + 28
+    raw_offset = section_offset + 40
+    data = bytearray(raw_offset + 4)
+    struct.pack_into("<HHIIIHH", data, 0, 0x014C, 1, 0, 0, 0, 28, 0x0002)
+    struct.pack_into(
+        "<HHIIIIII", data, 20,
+        0x010B, 0, 4, 0, 0, 0x1000, 0x1000, 0,
+    )
+    struct.pack_into(
+        "<8sIIIIIIHHI", data, section_offset,
+        b".text", 4, 0x1000, 4, raw_offset, 0, 0, 0, 0, 0x20,
+    )
+    data[raw_offset:raw_offset + 4] = b"\\x90\\x90\\xC3\\x90"
+    return bytes(data)
+
+
 def make_malformed_coff():
     # Valid .text bytes, but stale symbol/line-table pointers beyond EOF.
     data = bytearray(64)
@@ -125,6 +142,34 @@ class PrepareNativeInputsTests(unittest.TestCase):
             self.assertEqual(struct.unpack_from("<H", repaired, section + 34)[0], 0)
             self.assertEqual(row["normalization"]["source_sha256"], row["source_sha256"])
             self.assertEqual(row["normalization"]["normalized_sha256"], row["sha256"])
+
+    def test_linked_i386_coff_gets_a_zword_only_pe32_analysis_wrapper(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            source = root / "ags206/orig/ac.coff"
+            source.parent.mkdir(parents=True)
+            original = make_linked_i386_coff()
+            source.write_bytes(original)
+            output = Path(tmp) / "staged"
+
+            self.assertEqual(target.main([
+                "--repo-root", str(root), "--output", str(output),
+            ]), 0)
+            manifest = json.loads((output / "inputs.json").read_text())
+            self.assertEqual(len(manifest["inputs"]), 1)
+            row = manifest["inputs"][0]
+            self.assertEqual(row["format"], "coff")
+            adapter = row["zword_adapter"]
+            self.assertEqual(adapter["status"], "converted")
+            self.assertEqual(adapter["format"], "pe")
+            self.assertEqual(adapter["machine"], 0x014C)
+            wrapper = output / adapter["path"]
+            self.assertTrue(wrapper.is_file())
+            from tools.corpus_inventory import detect_format
+            self.assertEqual(detect_format(wrapper)["format"], "pe")
+            self.assertEqual(detect_format(wrapper)["machine"], 0x014C)
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(adapter["sha256"], target.digest(wrapper))
 
     def test_native_pe_is_not_sent_through_dos_unpacker(self):
         self.assertEqual(self.run_prepare(), 0)
