@@ -173,14 +173,14 @@ def promote(artifact_root,output_root,report_path,repo_root=Path.cwd()):
             staging=destination.with_name(destination.name+".staging"); shutil.rmtree(staging,ignore_errors=True)
             if destination.is_dir(): shutil.copytree(destination,staging)
             else: staging.mkdir(parents=True)
-            copied={engine:_copy_engine(manifest_path.parent/engine,staging/engine) for engine in ("ghidra","rizin","angr")}
+            copied={engine:_copy_engine(manifest_path.parent/engine,staging/engine) for engine in ("ghidra","rizin","angr","zword")}
             meta_path=staging/"rizin"/"function_disassembly.manifest.json"
             if meta_path.is_file():
                 meta=json.loads(meta_path.read_text(encoding="utf-8")); engine=manifest.setdefault("engines",{}).setdefault("rizin",{})
                 if engine.get("status")=="ok" and meta.get("status")!="ok":
                     engine["status"]="partial" if meta.get("record_count",0) else "failed"
                 engine["promotion_validation"]=meta
-            present=any((staging/e).is_dir() and any(p.is_file() for p in (staging/e).rglob("*")) for e in ("ghidra","rizin","angr"))
+            present=any((staging/e).is_dir() and any(p.is_file() for p in (staging/e).rglob("*")) for e in ("ghidra","rizin","angr","zword"))
             if not present:
                 shutil.rmtree(staging,ignore_errors=True); report["rejected"].append({"path":str(manifest_path),"reason":"no export files available from any engine"}); continue
             (staging/"manifest.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\n")
