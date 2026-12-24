@@ -71,8 +71,8 @@ class AgentLoopPromptTests(unittest.TestCase):
         with patch.dict(os.environ, env, clear=True):
             providers = live_providers()
         self.assertEqual([p[0] for p in providers],
-                         ["gemini", "ollama-local", "ollama-local-fallback",
-                          "openai-official"])
+                         ["gemini", "ollama-local", "openai-official",
+                          "ollama-local-fallback"])
 
     def test_agent_loop_report_records_usage_and_repeatable_oracle_acceptance(self):
         with tempfile.TemporaryDirectory() as temp:
