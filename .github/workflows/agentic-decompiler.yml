@@ -30,6 +30,11 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/agentic-decompiler.yml"
+      - "tools/coff_i386_to_pe32.py"
+      - "tools/prepare_decompiler_inputs.py"
+      - "tools/run_zword_sweep.py"
+      - "tools/run_decompiler_shard.py"
+      - "tools/ghidra_scripts/**"
   schedule:
     # Fifteen refresh passes per UTC day, spaced across the full day.
     - cron: "7 0 * * *"
@@ -149,7 +154,7 @@ jobs:
           REQUESTED_VERSION: ${{ inputs.version || github.event.inputs.version }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
           AGS2_TOOLCHAIN_ID: ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312
-          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event_name == 'schedule' }}
+          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event_name == 'schedule' || github.event_name == 'push' }}
           EVENT_NAME: ${{ github.event_name }}
           SCHEDULE_CRON: ${{ github.event.schedule || '' }}
         run: |
