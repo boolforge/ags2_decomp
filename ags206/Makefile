@@ -52,7 +52,12 @@ prepare:
 ac: $(TARGET)
 	@echo OK!
 
+# Fail closed when the selected platform has no original reference image or
+# symbol map. AGS 2.06 is DOS-only in orig/: the MSVC recipe is experimental
+# and cannot produce a valid original-vs-object comparison.
 diff: $(OBJ_DIR)/$(OBJECT)
+	@test -f "$(BASE_BIN)" || { echo "ERROR: reference binary not found: $(BASE_BIN) (this platform/build has no original image in orig/)"; exit 2; }
+	@test -f "$(BASE_SYMBOLS)" || { echo "ERROR: reference symbol map not found: $(BASE_SYMBOLS)"; exit 2; }
 	@./diff_symbol.sh $(BASE_BIN) $(BASE_SYMBOLS) $(OBJ_DIR)/$(OBJECT) $(SYMBOL) $(SYMBOL_INDEX)
 
 clean:
