@@ -102,12 +102,14 @@ def make_object_item(insn, objpath, notes):
 
 
 _target_symbol_callsite_address_cache = None
+_target_coff_symbol_candidates = None
+_target_section_bases = None
 _target_symbol_address_cache = None
 
 
 def load_target_symbol_addresses():
     """Load exact symbol, original COFF, section-base and call-site relocation evidence."""
-    global _target_symbol_address_cache, _target_symbol_callsite_address_cache
+    global _target_symbol_address_cache, _target_symbol_callsite_address_cache, _target_coff_symbol_candidates, _target_section_bases
     if _target_symbol_address_cache is not None:
         return (_target_symbol_address_cache, _target_symbol_callsite_address_cache,
                 _target_coff_symbol_candidates, _target_section_bases)
@@ -171,7 +173,6 @@ def load_target_symbol_addresses():
             pass
     _target_symbol_address_cache = mapping
     _target_symbol_callsite_address_cache = callsite_mapping
-    global _target_coff_symbol_candidates, _target_section_bases
     _target_coff_symbol_candidates = coff_candidates
     _target_section_bases = section_bases
     return mapping, callsite_mapping, coff_candidates, section_bases
@@ -186,7 +187,7 @@ def resolve_target_symbol_candidates(relocation_symbol, symbol_addresses, target
     for name, addresses in (coff_candidates or {}).items():
         if J.symbol_matches(relocation_symbol.strip(), name):
             candidates.update(addresses)
-    section_match = re.match(r'^(\\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?$',
+    section_match = re.match(r'^(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?$',
                              relocation_symbol.strip())
     if section_match:
         section_name = section_match.group(1)
