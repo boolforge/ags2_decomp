@@ -294,9 +294,9 @@ def main(argv=None):
             "anchored_symbols_sha256: " + anchored_symbols_sha256 + "\n" +
             "existing_signature:\n" + signature +
             "\n<untrusted_existing_source_body>\n" + existing_body +
-            "\n<untrusted_existing_source_body>\n" + existing_body +
+            "\n</untrusted_existing_source_body>\n" +
             "\n<untrusted_symbol_address_map>\n" + symbol_map_context +
-            "\n<untrusted_symbol_address_map>\n" + symbol_map_context +
+            "\n</untrusted_symbol_address_map>\n" +
             "\n<untrusted_raw_byte_match_evidence>\n" +
             json.dumps(raw_match_context, sort_keys=True) +
             "\n</untrusted_raw_byte_match_evidence>\n" +
