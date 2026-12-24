@@ -1,0 +1,156 @@
+{
+  "analysis_identity": "c4fad585faf4d4353548f72bebb8c862f77364693471c6f134f192630ae72d1b",
+  "analysis_input_path": "raw/recovered/2.10.087/ACWIN.EXE",
+  "analysis_wrapper": null,
+  "engines": {
+    "zword": {
+      "command": [
+        "zword",
+        "sweep-export",
+        "work/decompiler-inputs/raw/recovered/2.10.087/ACWIN.EXE",
+        "--output",
+        "work/zword-artifacts/2.10.087-cfff5384ebbc/zword/sweep.tsv",
+        "--store",
+        "work/zword-store/cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a",
+        "--workers",
+        "4"
+      ],
+      "elapsed_seconds": 0.872,
+      "exported": 635,
+      "input_immutable": true,
+      "returncode": 0,
+      "status": "partial",
+      "summary": {
+        "binary_id": "cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a",
+        "candidate_count": 635,
+        "export_ms": 116,
+        "exported": 635,
+        "prepare": {
+          "binary_id": "cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a",
+          "candidate_count": 635,
+          "complete": 0,
+          "complete_under_assumptions": 0,
+          "complete_zero_assumptions": 0,
+          "decoded_bytes": 181348,
+          "decoded_instructions": 60136,
+          "discovery_limits": {
+            "max_candidates": 1048576,
+            "max_instructions": 134217728,
+            "max_scan_bytes": 536870912
+          },
+          "discovery_status": "partial",
+          "discovery_warnings": [
+            "control flow enters a previously decoded instruction",
+            "control flow has unresolved successors",
+            "direct branch target is unrepresentable",
+            "indirect calls have unresolved targets",
+            "instruction overlaps a previously decoded instruction",
+            "reachable instruction is invalid or truncated"
+          ],
+          "failed": 0,
+          "function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 8192
+          },
+          "large_pe_x64_function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 16384
+          },
+          "partial": 0,
+          "pending": 635,
+          "scanned_bytes": 65874,
+          "status": "pending",
+          "sweep_id": "2adc426bd41ca328aa733265a12e98aa1e468353151c9d3550b8f24851432299",
+          "unexplored_bytes": 65542,
+          "unexplored_range_count": 465,
+          "unsupported": 0,
+          "user_definitions": "0648a6ad59eb20a4ab5228bb9d066781c5684342d7c94c844665055daafc3645"
+        },
+        "prepare_ms": 12,
+        "prepared_pending": 635,
+        "status": "partial",
+        "sweep": {
+          "abandoned_workers": 0,
+          "deadline_expired": 0,
+          "elapsed_ms": 641,
+          "panicked": 0,
+          "progress": {
+            "binary_id": "cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a",
+            "candidate_count": 635,
+            "complete": 235,
+            "decoded_bytes": 181348,
+            "decoded_instructions": 60136,
+            "discovery_limits": {
+              "max_candidates": 1048576,
+              "max_instructions": 134217728,
+              "max_scan_bytes": 536870912
+            },
+            "discovery_status": "partial",
+            "discovery_warnings": [
+              "control flow enters a previously decoded instruction",
+              "control flow has unresolved successors",
+              "direct branch target is unrepresentable",
+              "indirect calls have unresolved targets",
+              "instruction overlaps a previously decoded instruction",
+              "reachable instruction is invalid or truncated"
+            ],
+            "failed": 0,
+            "function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 8192
+            },
+            "large_pe_x64_function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 16384
+            },
+            "partial": 400,
+            "pending": 0,
+            "processed_this_call": 635,
+            "scanned_bytes": 65874,
+            "status": "partial",
+            "sweep_id": "2adc426bd41ca328aa733265a12e98aa1e468353151c9d3550b8f24851432299",
+            "unexplored_bytes": 65542,
+            "unexplored_range_count": 465,
+            "unsupported": 0,
+            "user_definitions": "0648a6ad59eb20a4ab5228bb9d066781c5684342d7c94c844665055daafc3645"
+          },
+          "published": 635,
+          "retries_exhausted": 0,
+          "stop_reason": "finished",
+          "transient_retries": 0,
+          "workers": 4
+        },
+        "sweep_id": "2adc426bd41ca328aa733265a12e98aa1e468353151c9d3550b8f24851432299",
+        "sweep_ms": 642
+      }
+    }
+  },
+  "ghidra_function_seeds": {
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/recovered/2.10.087/ACWIN.EXE",
+      "--from",
+      "work/zword-artifacts/2.10.087-cfff5384ebbc/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a"
+    ],
+    "function_count": 640,
+    "input_sha256": "cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a",
+    "returncode": 0,
+    "schema": 1,
+    "seed_sha256": "03b0bc73d42245e27f393277c554c421911ac2383fb5e0efb8b519b2d19b30f5",
+    "source_manifest": "decompilations/2.10.087/2.10.087-cfff5384ebbc/f2fb303525258a2c/manifest.json",
+    "status": "applied"
+  },
+  "input_immutable": true,
+  "input_key": "2.10.087-cfff5384ebbc",
+  "input_sha256": "cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a",
+  "input_sha256_after": "cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a",
+  "input_size": 307200,
+  "schema": 1,
+  "source_analysis_sha256": "cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a",
+  "source_path": "recovered/2.10.087/ACWIN.EXE",
+  "source_sha256": "cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a",
+  "version": "2.10.087"
+}
