@@ -23,7 +23,7 @@ class AgentLoopPromptTests(unittest.TestCase):
         self.assertIn("compiler rejected candidate", prompt)
         self.assertTrue(prompt.endswith("unchanged."))
 
-    def test_prompt_marks_source_context_as_untrusted():
+    def test_prompt_marks_source_context_as_untrusted(self):
         prompt = make_prompt("disassembly", [], "int target(int x)")
         self.assertIn("<untrusted_source_context>", prompt)
         self.assertIn("int target(int x)", prompt)
