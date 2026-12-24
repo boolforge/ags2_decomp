@@ -6,7 +6,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tools import agent_loop
-from tools.agent_loop import CONTRACT, has_usable_provider_output, live_providers, make_prompt, source_signature
+from tools.agent_loop import (CONTRACT, has_usable_provider_output, live_providers, make_prompt, source_signature,
+    existing_source_body, load_symbol_address_map, render_symbol_address_context)
 
 
 class AgentLoopPromptTests(unittest.TestCase):
@@ -22,10 +23,32 @@ class AgentLoopPromptTests(unittest.TestCase):
         self.assertIn("compiler rejected candidate", prompt)
         self.assertTrue(prompt.endswith("unchanged."))
 
-    def test_prompt_includes_source_signature_but_not_existing_body(self):
+    def test_prompt_marks_source_context_as_untrusted():
         prompt = make_prompt("disassembly", [], "int target(int x)")
-        self.assertIn("<untrusted_source_signature>", prompt)
+        self.assertIn("<untrusted_source_context>", prompt)
         self.assertIn("int target(int x)", prompt)
+
+    def test_existing_source_body_is_supplied_separately(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / 'ags206' / 'src' / 'unit.cpp'
+            source.parent.mkdir(parents=True)
+            source.write_text("int target(int x) { return x + 7; }\\n", encoding="latin-1")
+            body = existing_source_body(root, "2.06", "target")
+            self.assertIn('return x + 7', body)
+
+    def test_exact_address_map_resolves_symbols_and_marks_unknowns(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / 'ags206' / 'orig'
+            root.mkdir(parents=True)
+            (root / "ac_symbols_resolved.txt").write_text("fread;656620;656917\\nsetup_for_dialog;28444;28483\\n", encoding="latin-1")
+            (root / "externals_report.json").write_text(json.dumps({"targets": [{"target": 123, "resolved_name": "known_external", "confidence": 1.0, "status": "resolved"}, {"target": 456, "resolved_name": "fuzzy_guess", "confidence": 0.6, "status": "candidate"}]}), encoding="utf-8")
+            address_map = load_symbol_address_map(root.parent)
+            rendered = render_symbol_address_context("FUN_000a04ec FUN_00006f1c FUN_0000007b FUN_000001c8", address_map)
+            self.assertIn('FUN_000a04ec -> fread', rendered)
+            self.assertIn('FUN_00006f1c -> setup_for_dialog', rendered)
+            self.assertIn('FUN_0000007b -> known_external', rendered)
+            self.assertIn('FUN_000001c8 -> unresolved; do not guess', rendered)
 
     def test_source_signature_is_extracted_without_existing_body(self):
         import tempfile
