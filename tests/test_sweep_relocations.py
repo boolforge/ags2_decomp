@@ -67,6 +67,34 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
         self.assertTrue(semantic)
         self.assertTrue(padding_ok)
 
+    def test_dir32_section_symbol_uses_original_section_vma(self):
+        target = [{"addr": 100, "bytes": "b8cc240c00", "text": "mov eax,0xc24cc",
+                   "norm": "mov eax,G", "pad": False, "nbytes": 5}]
+        obj = [{"addr": 20, "bytes": "b83c9d0200", "text": "mov eax,0x29d3c",
+                "norm": "mov eax,G", "pad": False, "nbytes": 5,
+                "relocs": [(21, "dir32", ".data-0x1a7b8")]}]
+        linked, applied, pads, unresolved, semantic, padding_ok = apply_linked_instruction_bytes(
+            target, obj, 100, 20, {}, None, None, {".data": 0xb3248})
+        self.assertEqual(linked, bytes.fromhex("b8cc240c00"))
+        self.assertEqual(applied, 1)
+        self.assertEqual(unresolved, [])
+        self.assertTrue(semantic)
+        self.assertTrue(padding_ok)
+
+    def test_dir32_global_uses_original_coff_symbol_candidates(self):
+        target = [{"addr": 100, "bytes": "68cc240c00", "text": "push 0xc24cc",
+                   "norm": "push G", "pad": False, "nbytes": 5}]
+        obj = [{"addr": 20, "bytes": "6800000000", "text": "push 0x0",
+                "norm": "push G", "pad": False, "nbytes": 5,
+                "relocs": [(21, "dir32", "_buffer2")]}]
+        linked, applied, pads, unresolved, semantic, padding_ok = apply_linked_instruction_bytes(
+            target, obj, 100, 20, {}, None, {"buffer2": {0xc24cc}}, {})
+        self.assertEqual(linked, bytes.fromhex("68cc240c00"))
+        self.assertEqual(applied, 1)
+        self.assertEqual(unresolved, [])
+        self.assertTrue(semantic)
+        self.assertTrue(padding_ok)
+
     def test_unknown_relocation_symbol_fails_closed(self):
         target = [{"addr": 100, "bytes": "e800000000", "text": "call 0x65",
                    "norm": "call T", "pad": False, "nbytes": 5}]
