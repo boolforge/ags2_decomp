@@ -227,6 +227,8 @@ def main(argv=None):
     symbols_path = (a.repo_root / ("ags" + "".join(ch for ch in a.version if ch.isdigit())) /
                     "orig" / "ac_symbols.txt")
     anchored_symbols_sha256 = hashlib.sha256(symbols_path.read_bytes()).hexdigest()
+    version_root = symbols_path.parent.parent
+    symbol_address_map = load_symbol_address_map(version_root)
     sec = providers.sections(str(a.coff))
     breaker = providers.Breaker()
     ledger = AttemptLedger(
@@ -281,12 +283,20 @@ def main(argv=None):
             "object_raw_sha256": measured.get("object_raw_sha256"),
             "padding": measured.get("padding"),
         }
+        existing_body = existing_source_body(a.repo_root.resolve(), a.version, name)
+        symbol_map_context = render_symbol_address_context(
+            base_evidence + ghidra_context, symbol_address_map)
+
         source_context = (
             "source_file: " + source_file + "\n" +
             "source_sha256: " + source_hash + "\n" +
             "original_coff_sha256: " + original_coff_sha256 + "\n" +
             "anchored_symbols_sha256: " + anchored_symbols_sha256 + "\n" +
-            "existing_signature (body intentionally omitted):\n" + signature +
+            "existing_signature:\\n" + signature +
+            "\\n<untrusted_existing_source_body>\\n" + existing_body +
+            "\\n</untrusted_existing_source_body>\\n" +
+            "\\n<untrusted_symbol_address_map>\\n" + symbol_map_context +
+            "\\n</untrusted_symbol_address_map>\\n" +
             "\n<untrusted_raw_byte_match_evidence>\n" +
             json.dumps(raw_match_context, sort_keys=True) +
             "\n</untrusted_raw_byte_match_evidence>\n" +
