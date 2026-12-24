@@ -27,7 +27,7 @@ def linked_i386_coff(relocations=0, bss_size=0):
     if bss_size:
         struct.pack_into(
             "<8sIIIIIIHHI", data, section_offset + 40,
-            b".bss", 0, 0x2000, bss_size, 0, 0, 0, 0, 0x80,
+            b".bss", 0, 0x2000, bss_size, 0, 0, 0, 0, 0, 0x80,
         )
     return bytes(data)
 
