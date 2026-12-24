@@ -112,7 +112,7 @@ def load_target_symbol_addresses():
     mapping = {}
     symbols_path = getattr(J, 'SYMBOLS', None)
     orig_dir = os.path.dirname(symbols_path) if symbols_path else ''
-    for filename in ('ac_symbols_resolved.txt', 'ac_symbols.txt'):
+    for filename in ('ac_symbols.txt',):
         path = os.path.join(orig_dir, filename)
         if not os.path.isfile(path):
             continue
@@ -134,8 +134,13 @@ def load_target_symbol_addresses():
             for item in report.get('targets', []):
                 if not isinstance(item, dict) or item.get('status') != 'resolved':
                     continue
+                evidence = item.get('evidence') or {}
+                if evidence.get('mode') != 'exact' or float(item.get('confidence') or 0) != 1.0:
+                    continue
                 name = item.get('resolved_name')
-                if not isinstance(name, str) or float(item.get('confidence') or 0) < 0.9:
+                if not isinstance(name, str):
+                    continue
+                mapping.setdefault(name, int(item['target']))
                     continue
                 mapping.setdefault(name, int(item['target']))
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
