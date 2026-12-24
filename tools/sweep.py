@@ -254,7 +254,7 @@ def judge_one(name, start, end):
                         x.get('object', ''))
             if rank(r) < rank(best):
                 best = r
-        if best.get('status') == 'match':
+        if best.get('bitmatch_status') == 'exact':
             break
     res.update(best)
     res['name'] = name
