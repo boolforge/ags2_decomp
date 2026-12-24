@@ -101,6 +101,133 @@ def make_object_item(insn, objpath, notes):
     return item
 
 
+_target_symbol_address_cache = None
+
+
+def load_target_symbol_addresses():
+    """Load exact original addresses for defined and confidently resolved symbols."""
+    global _target_symbol_address_cache
+    if _target_symbol_address_cache is not None:
+        return _target_symbol_address_cache
+    mapping = {}
+    symbols_path = getattr(J, 'SYMBOLS', None)
+    orig_dir = os.path.dirname(symbols_path) if symbols_path else ''
+    for filename in ('ac_symbols_resolved.txt', 'ac_symbols.txt'):
+        path = os.path.join(orig_dir, filename)
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding='latin-1') as stream:
+            for line in stream:
+                parts = line.strip().split(';')
+                if len(parts) < 2 or not parts[0]:
+                    continue
+                try:
+                    address = int(parts[1], 10)
+                except ValueError:
+                    continue
+                mapping.setdefault(parts[0].strip(), address)
+    external_path = os.path.join(orig_dir, 'externals_report.json')
+    if os.path.isfile(external_path):
+        try:
+            with open(external_path, encoding='utf-8') as stream:
+                report = json.load(stream)
+            for item in report.get('targets', []):
+                if not isinstance(item, dict) or item.get('status') != 'resolved':
+                    continue
+                name = item.get('resolved_name')
+                if not isinstance(name, str) or float(item.get('confidence') or 0) < 0.9:
+                    continue
+                mapping.setdefault(name, int(item['target']))
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            pass
+    _target_symbol_address_cache = mapping
+    return mapping
+
+
+def resolve_target_symbol(relocation_symbol, symbol_addresses):
+    """Resolve a COFF relocation symbol only when its original address is unique."""
+    matches = {address for name, address in symbol_addresses.items()
+               if J.symbol_matches(relocation_symbol.strip(), name)}
+    return next(iter(matches)) if len(matches) == 1 else None
+
+
+def apply_linked_instruction_bytes(target_items, object_items, target_start, object_start,
+                                   symbol_addresses):
+    """Apply exact COFF relocations and canonicalize same-length recognized pad encodings.
+
+    For i386 DISP32/REL32, the object field contains the section-relative addend.
+    The target/object function-start delta converts that addend into the original
+    linked image address. The result is accepted only when it reproduces the
+    original instruction field byte-for-byte.
+    """
+    if len(target_items) != len(object_items):
+        raw = b''.join(bytes.fromhex(item.get('bytes', '')) for item in object_items)
+        return raw, 0, 0, ['instruction count differs; cannot anchor relocations'], False, False
+    output = []
+    applied = 0
+    padding_repairs = 0
+    unresolved = []
+    semantic_equal = True
+    padding_complete = True
+    base_delta = target_start - object_start
+    for index, (target, obj) in enumerate(zip(target_items, object_items)):
+        target_bytes = bytes.fromhex(target.get('bytes', ''))
+        object_bytes = bytearray.fromhex(obj.get('bytes', ''))
+        if len(target_bytes) != len(object_bytes):
+            semantic_equal = False
+            padding_complete = False
+            if obj.get('relocs'):
+                unresolved.append('instruction %d: relocation instruction length differs' % index)
+            output.append(bytes(object_bytes))
+            continue
+        target_pad, object_pad = bool(target.get('pad')), bool(obj.get('pad'))
+        if target_pad and object_pad:
+            if object_bytes != target_bytes:
+                object_bytes[:] = target_bytes
+                padding_repairs += 1
+        elif target_pad != object_pad:
+            semantic_equal = False
+            if object_bytes != target_bytes:
+                padding_complete = False
+        elif target.get('norm') != obj.get('norm'):
+            semantic_equal = False
+        for relocation_address, relocation_type, relocation_symbol in obj.get('relocs', []):
+            field_offset = relocation_address - obj['addr']
+            width = 4
+            if field_offset < 0 or field_offset + width > len(object_bytes):
+                unresolved.append('%s at %s: relocation field is outside instruction' %
+                                  (relocation_symbol, hex(relocation_address)))
+                continue
+            symbol_address = resolve_target_symbol(relocation_symbol, symbol_addresses)
+            if symbol_address is None:
+                unresolved.append('%s at %s: no unique exact original symbol address' %
+                                  (relocation_symbol, hex(relocation_address)))
+                continue
+            kind = relocation_type.upper()
+            addend_unsigned = int.from_bytes(object_bytes[field_offset:field_offset + width],
+                                             'little', signed=False)
+            if kind in ('DISP32', 'REL32', 'R_386_PC32'):
+                addend = int.from_bytes(object_bytes[field_offset:field_offset + width],
+                                        'little', signed=True)
+                value = symbol_address + addend - base_delta
+            elif kind in ('DIR32', 'R_386_32'):
+                value = symbol_address + addend_unsigned
+            else:
+                unresolved.append('%s at %s: unsupported relocation type %s' %
+                                  (relocation_symbol, hex(relocation_address), relocation_type))
+                continue
+            expected = (value & 0xffffffff).to_bytes(width, 'little')
+            target_field = target_bytes[field_offset:field_offset + width]
+            if expected != target_field:
+                unresolved.append('%s at %s: relocation formula does not reproduce original bytes' %
+                                  (relocation_symbol, hex(relocation_address)))
+                continue
+            object_bytes[field_offset:field_offset + width] = expected
+            applied += 1
+        output.append(bytes(object_bytes))
+    return b''.join(output), applied, padding_repairs, unresolved, semantic_equal, padding_complete
+
+
 def extract_object(objpath, off, end):
     key = (objpath, off, end)
     if key not in _obj_cache:
