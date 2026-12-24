@@ -26,6 +26,10 @@ on:
         required: false
         type: string
         default: "[]"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/agentic-decompiler.yml"
   schedule:
     # Fifteen refresh passes per UTC day, spaced across the full day.
     - cron: "7 0 * * *"
