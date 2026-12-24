@@ -24,6 +24,9 @@ on:
 jobs:
   gate:
     name: ${{ inputs.version }} instruction gate
+    concurrency:
+      group: engine-gate-${{ inputs.version }}-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
