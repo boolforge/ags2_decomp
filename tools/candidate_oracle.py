@@ -105,26 +105,33 @@ def main(argv=None):
                   "--toolchain", str(a.toolchain), "--dosbox", str(a.dosbox)]
         setup = run([sys.executable, "tools/ci_tree.py"] + common, 120)
         if setup.returncode: p.exit(2, "candidate build-tree setup failed: " + setup.stderr[-3000:])
-        sweep = run([sys.executable, "tools/sweep.py", *common, "--build", "--only", a.symbol,
+        # One full sweep per independent build: it compiles once, measures every
+        # anchored symbol, and supplies both the target verdict and tree-wide
+        # regression evidence. The previous target-only + full-sweep pair did
+        # duplicate work and doubled candidate validation time.
+        sweep = run([sys.executable, "tools/sweep.py", *common, "--build",
                      "--json", str(a.report), "--quiet"], a.timeout)
-        if sweep.returncode: p.exit(2, "candidate compile/oracle failed: " + sweep.stderr[-3000:])
-        if not a.report.is_file(): p.exit(2, "candidate oracle produced no target report")
+        if sweep.returncode:
+            p.exit(2, "candidate compile/full-sweep oracle failed: " + sweep.stderr[-3000:])
+        if not a.report.is_file():
+            p.exit(2, "candidate oracle produced no full-sweep report")
         data = json.loads(a.report.read_text(encoding="utf-8"))
-        rows = [x for x in data.get("results", []) if isinstance(x, dict) and x.get("name") == a.symbol]
-        if len(rows) != 1: p.exit(1, "candidate rejected: expected exactly one matching oracle result")
-        if rows[0].get("status") != "match" or rows[0].get("bitmatch_status") != "exact":
-            status = rows[0].get("status")
-            if status == "not_in_objects":
+        rows = [x for x in data.get("results", [])
+                if isinstance(x, dict) and x.get("name") == a.symbol]
+        if len(rows) != 1:
+            p.exit(1, "candidate rejected: expected exactly one target row in full sweep")
+        target = rows[0]
+        if target.get("status") != "match" or target.get("bitmatch_status") != "exact":
+            if target.get("status") == "not_in_objects":
                 diagnostics = build_failure_diagnostics(sweep.stdout, sweep.stderr, doswork)
-                p.exit(1, "candidate rejected: target function is absent from built objects (usually a compile failure); build evidence follows:\\n" + diagnostics)
-            p.exit(1, "candidate rejected by byte-exact instruction oracle: " + json.dumps(rows[0], sort_keys=True)[:3500])
-        full_report = a.report.with_name(a.report.stem + ".full.json")
-        full = run([sys.executable, "tools/sweep.py", *common, "--json", str(full_report), "--quiet"], a.timeout)
-        if full.returncode or not full_report.is_file(): p.exit(2, "full-tree regression sweep failed: " + full.stderr[-3000:])
+                p.exit(1, "candidate rejected: target function is absent from built objects; build evidence follows:\\n" + diagnostics)
+            p.exit(1, "candidate rejected by byte-exact full-sweep oracle: " +
+                   json.dumps(target, sort_keys=True)[:3500])
         baseline = json.loads(a.baseline_report.read_text(encoding="utf-8"))
-        candidate_full = json.loads(full_report.read_text(encoding="utf-8"))
-        try: regression = compare_full_sweep(baseline, candidate_full, a.symbol)
-        except ValueError as exc: p.exit(1, str(exc))
+        try:
+            regression = compare_full_sweep(baseline, data, a.symbol)
+        except ValueError as exc:
+            p.exit(1, str(exc))
         data["full_sweep_regression"] = regression
         a.report.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
     return 0
