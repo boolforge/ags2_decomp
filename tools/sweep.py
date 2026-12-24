@@ -277,14 +277,22 @@ def compare_one(name, start, end, cand):
     res['object_bytes'] = sum(i['nbytes'] for i in obj)
     target_raw = b''.join(bytes.fromhex(i['bytes']) for i in tgt if i.get('bytes'))
     object_raw = b''.join(bytes.fromhex(i['bytes']) for i in obj if i.get('bytes'))
+    relocation_insns = [i for i in obj if i.get('relocs')]
+    relocation_record_count = sum(len(i.get('relocs', [])) for i in relocation_insns)
+    linked_object_raw, relocation_applied_count, padding_repair_count, relocation_apply_errors, semantic_equal, padding_complete = apply_linked_instruction_bytes(
+        tgt, obj, start, off, load_target_symbol_addresses())
     res['target_raw_sha256'] = hashlib.sha256(target_raw).hexdigest()
     res['object_raw_sha256'] = hashlib.sha256(object_raw).hexdigest()
     res['raw_bytes_equal'] = target_raw == object_raw
+    res['relocation_applied_object_sha256'] = hashlib.sha256(linked_object_raw).hexdigest()
+    res['relocation_applied_bytes_equal'] = target_raw == linked_object_raw
+    res['relocation_instruction_count'] = len(relocation_insns)
+    res['relocation_record_count'] = relocation_record_count
+    res['relocation_applied_count'] = relocation_applied_count
+    res['padding_repair_count'] = padding_repair_count
+    res['bitmatch_basis'] = 'original instruction bytes after exact i386 COFF relocation application and same-length recognized-pad canonicalization'
 
-    # Preserve a compact, actionable byte-level locator without bloating the
-    # artifact with full function dumps. Offsets refer to concatenated decoded
-    # instruction bytes; instruction addresses identify the corresponding
-    # original/object locations.
+    # Keep both the raw object diff and the transformed linked-byte verdict.
     if not res['raw_bytes_equal']:
         limit = min(len(target_raw), len(object_raw))
         diff_at = next((i for i in range(limit)
@@ -311,22 +319,22 @@ def compare_one(name, start, end, cand):
             'target_length': len(target_raw),
             'object_length': len(object_raw),
         }
-    relocation_insns = [i for i in obj if i.get('relocs')]
-    unresolved_relocations = [n for n in notes if any(t in n.lower() for t in
-                                ('unresolved relocation', 'guessed', 'no immediate token',
-                                 'stored value', 'fallback'))]
-    def _pk(k):
-        return k if isinstance(k, str) else ('%s/%dB' % k)
-    pad = {
-        'target_infn': {_pk(k): v for k, v in J.pad_summary(t_body).items()},
-        'object_infn': {_pk(k): v for k, v in J.pad_summary(o_body).items()},
-        'target_leading': sum(i['nbytes'] for i in t_lead),
-        'object_leading': sum(i['nbytes'] for i in o_lead),
-        'target_trailing': sum(i['nbytes'] for i in t_trail),
-        'object_trailing': sum(i['nbytes'] for i in o_trail),
-    }
-    pad['encoding_differs'] = (pad['target_infn'] != pad['object_infn'])
-
+    unresolved_relocations = list(relocation_apply_errors)
+    if not relocation_record_count:
+        unresolved_relocations.extend(n for n in notes if any(t in n.lower() for t in
+            ('unresolved relocation', 'guessed', 'no immediate token', 'stored value', 'fallback')))
+    res['object_relocations'] = [
+        {
+            'instruction_addr': hex(insn['addr']),
+            'instruction_text': insn['text'],
+            'instruction_bytes': insn['bytes'],
+            'relocations': [
+                {'address': hex(addr), 'type': rtype, 'symbol': symbol}
+                for addr, rtype, symbol in insn.get('relocs', [])
+            ],
+        }
+        for insn in relocation_insns
+    ]
     def pad_gaps(body):
         gaps = {}
         si = 0
