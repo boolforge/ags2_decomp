@@ -559,7 +559,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/zword
             work/zword-store
-          key: zword-0.2.4-${{ runner.os }}-${{ runner.arch }}-v1
+          key: zword-0.2.4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('decompilations/index.json', 'tools/zword_ghidra_seeds.py', 'tools/run_zword_sweep.py') }}
           restore-keys: |
             zword-0.2.4-${{ runner.os }}-${{ runner.arch }}-
       - name: Install pinned Rust toolchain and Zword 0.2.4
@@ -587,7 +587,7 @@ jobs:
             --input-root work/decompiler-inputs \
             --output-root work/zword-artifacts \
             --store-root work/zword-store \
-            --workers 4 --timeout 1800
+            --workers 2 --parallel-inputs 2 --timeout 1800
       - name: Preserve Zword function pseudocode, provenance and sweep status
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
