@@ -269,7 +269,8 @@ jobs:
     needs: [prepare, warm-toolchains]
     strategy:
       fail-fast: false
-      max-parallel: ${{ github.event_name == 'schedule' && 4 || 16 }}
+      # Keep headroom for required CI and security jobs on the same repository.
+      max-parallel: ${{ github.event_name == 'schedule' && 4 || 6 }}
       matrix:
         input: ${{ fromJSON(needs.prepare.outputs.inputs) }}
     runs-on: ubuntu-latest
