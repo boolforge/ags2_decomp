@@ -49,11 +49,13 @@ def convert(source: Path, destination: Path) -> dict:
     data = source.read_bytes()
     if len(data) < 48:
         raise UnsupportedCoff("truncated COFF header")
-    machine, count, _timestamp, sym_ptr, sym_count, optional_size, _chars = struct.unpack_from(
+    machine, count, _timestamp, sym_ptr, sym_count, optional_size, characteristics = struct.unpack_from(
         "<HHIIIHH", data, 0
     )
     if machine != 0x014C:
         raise UnsupportedCoff(f"expected i386 COFF 0x014c, got 0x{machine:04x}")
+    if not characteristics & 0x0002:
+        raise UnsupportedCoff("COFF is not marked as a linked executable image")
     if not 1 <= count <= 96 or optional_size != 28:
         raise UnsupportedCoff("expected linked DJGPP i386 COFF with a 28-byte a.out optional header")
     section_table = 20 + optional_size
