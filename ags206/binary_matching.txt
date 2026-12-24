@@ -25,3 +25,33 @@ full data/global reconstruction, or completeness of all runtime/library code.
 The earlier 2026-12-19 measurement (281/297, 16 mismatches) is preserved as
 `binary_matching.2026-12-19.txt` and is superseded by the later evidence above.
 Do not use the historical denominator or mismatch list as the current status.
+
+## Raw-byte audit (2026-12-24, Actions run 51648322449)
+
+The 299/299 result above is a **normalized instruction-stream match**, not a
+bit-for-bit match. The run artifact `ags-gate-2.06-51648322449` records:
+
+- 104/299 functions where the in-function padding encodings differ. The
+  recurring two-byte form is original `mov esi,esi` (`89 f6`) versus
+  rebuilt `lea esi,[esi]` (`8d 36`). The previous comparator deliberately
+  strips these instructions before its acceptance comparison.
+- Two functions with different extracted code lengths:
+  - `INIreaditem`: 1,141 original bytes vs 1,149 rebuilt bytes; padding
+    placement also differs.
+  - `DisplayMessage`: 362 original bytes vs 366 rebuilt bytes; padding
+    placement also differs.
+- Relocation classification used a fallback for 16 functions rather than
+  resolving every referenced symbol from a defined symbol/section record:
+  `vga256`, `wsetscreen`, `wcopyscreen`, `write_screen`,
+  `prepare_text_script`, `post_script_cleanup`, `run_text_script`,
+  `my_fade_out`, `my_fade_in`, `save_room_data_segment`,
+  `process_event`, `run_event_block_inv`, `update_screen`,
+  `fli_callback`, `play_flc_file`, and `main`.
+
+These are concrete blockers for byte identity. The normalized gate is retained
+as a useful semantic/instruction-equivalence metric, but must not be called
+bit matching. The revised sweep also records SHA-256 hashes of the extracted
+raw instruction-byte streams and a separate `bitmatch_status`; a function
+cannot receive `exact` if its raw bytes differ, its padding differs, or any
+relocation note requires fallback. A whole-executable bit-match still requires
+a relocation-complete link and a byte-for-byte comparison of the final image.
