@@ -5,14 +5,17 @@ from tools.candidate_oracle import (build_failure_diagnostics, compare_full_swee
     full_sweep_command, reuse_object_cache)
 
 def row(name, status, first_diff=None, exact=True):
-    value = {"name": name, "start": 10, "end": 20, "status": status}
+    value = {"name": name, "start": 10, "end": 20, "status": status,
+             "target_raw_sha256": "target-" + name,
+             "object_raw_sha256": "object-" + name}
     if first_diff is not None: value["first_diff_index"] = first_diff
     if status == "match":
         value.update(target_insns=5, object_insns=5, target_bytes=10, object_bytes=10)
         value["bitmatch_status"] = "exact" if exact else "not_exact"
         if exact:
-            value.update(target_raw_sha256="same-target", object_raw_sha256="same-object")
+            value["object_raw_sha256"] = value["target_raw_sha256"]
     return value
+
 
 class ObjectCacheReuseTests(unittest.TestCase):
     def test_only_object_files_are_reused_and_mtimes_preserved(self):
@@ -51,6 +54,33 @@ class FullSweepCommandTests(unittest.TestCase):
 
 
 class FullSweepRegressionTests(unittest.TestCase):
+    def test_non_exact_match_cannot_change_bytes_without_becoming_exact(self):
+        before = {"results": [row("target", "mismatch", 2), row("other", "match", exact=False)]}
+        after = {"results": [row("target", "match"), row("other", "match", exact=False)]}
+        after["results"][1]["object_raw_sha256"] = "changed-other-bytes"
+        with self.assertRaisesRegex(ValueError, "non-exact matched function bytes changed"):
+            compare_full_sweep(before, after, "target")
+
+    def test_non_exact_match_can_be_promoted_to_exact(self):
+        before = {"results": [row("target", "mismatch", 2), row("other", "match", exact=False)]}
+        after = {"results": [row("target", "match"), row("other", "match", exact=True)]}
+        result = compare_full_sweep(before, after, "target")
+        self.assertEqual(result["regressions"], 0)
+
+    def test_mismatch_bytes_cannot_change_without_a_later_verified_prefix(self):
+        before = {"results": [row("target", "mismatch", 2), row("other", "mismatch", 3)]}
+        after = {"results": [row("target", "match"), row("other", "mismatch", 3)]}
+        after["results"][1]["object_raw_sha256"] = "changed-other-mismatch"
+        with self.assertRaisesRegex(ValueError, "without moving the verified prefix"):
+            compare_full_sweep(before, after, "target")
+
+    def test_mismatch_can_improve_when_first_difference_moves_later(self):
+        before = {"results": [row("target", "mismatch", 2), row("other", "mismatch", 3)]}
+        after = {"results": [row("target", "match"), row("other", "mismatch", 4)]}
+        after["results"][1]["object_raw_sha256"] = "improved-other-mismatch"
+        result = compare_full_sweep(before, after, "target")
+        self.assertEqual(result["regressions"], 0)
+
     def test_target_mismatch_to_exact_match_without_other_regressions(self):
         before = {"results": [row("target", "mismatch", 2), row("already_good", "match")]}
         after = {"results": [row("target", "match"), row("already_good", "match")]}
