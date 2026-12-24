@@ -223,7 +223,6 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
     unresolved = []
     semantic_equal = True
     padding_complete = True
-    base_delta = target_start - object_start
     for index, (target, obj) in enumerate(zip(target_items, object_items)):
         target_bytes = bytes.fromhex(target.get('bytes', ''))
         object_bytes = bytearray.fromhex(obj.get('bytes', ''))
@@ -268,7 +267,8 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                 if kind in ('DISP32', 'REL32', 'R_386_PC32'):
                     addend = int.from_bytes(object_bytes[field_offset:field_offset + width],
                                             'little', signed=True)
-                    value = symbol_address + addend - base_delta
+                    instruction_delta = target['addr'] - obj['addr']
+                    value = symbol_address + addend - instruction_delta
                 elif kind in ('DIR32', 'R_386_32'):
                     value = symbol_address + addend_unsigned
                 else:
@@ -738,9 +738,9 @@ if __name__ == '__main__':
             if field_offset + 4 > len(target_bytes):
                 continue
             kind = relocation_type.upper()
-            symbol_addend = int(match.group(2), 16) if match.group(2) else 0
-            if match.group(2) and match.group(2).startswith('-'):
-                symbol_addend = -symbol_addend
+            suffix = match.group(2) or ''
+            symbol_addend = (int(suffix[1:], 16) if suffix.startswith('+') else
+                             -int(suffix[1:], 16) if suffix.startswith('-') else 0)
             object_field = object_bytes[field_offset:field_offset + 4]
             target_field = target_bytes[field_offset:field_offset + 4]
             if kind in ('DIR32', 'R_386_32'):
@@ -750,7 +750,8 @@ if __name__ == '__main__':
             elif kind in ('DISP32', 'REL32', 'R_386_PC32'):
                 object_addend = int.from_bytes(object_field, 'little', signed=True)
                 target_value = int.from_bytes(target_field, 'little', signed=True)
-                base = target_value - object_addend + base_delta - symbol_addend
+                instruction_delta = target['addr'] - obj['addr']
+                base = target_value - object_addend + instruction_delta - symbol_addend
             else:
                 continue
             samples.append({
