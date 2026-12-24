@@ -43,9 +43,9 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${OPENAI_API_KEY:-}" ]]; then
-            echo "::error::Live OpenAI authentication was NOT verified: configure OPENAI_API_KEY (or the legacy MEGADAEMON_LLM_OPENAI secret)."
-            echo "Live provider verification: **NOT VERIFIED** — required secret is absent." >> "$GITHUB_STEP_SUMMARY"
-            exit 1
+            echo "::notice::Live OpenAI verification skipped: no API secret is configured. Local provider and unit tests still run."
+            echo "Live OpenAI verification: **SKIPPED — no API secret configured**. This is not a successful authentication check." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
           python3 tools/openai_preflight.py | tee work-openai-preflight.json
           echo "Live provider verification: **VERIFIED**." >> "$GITHUB_STEP_SUMMARY"
