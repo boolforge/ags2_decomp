@@ -71,12 +71,14 @@ def normalized_verdict(report: dict, symbol: str):
         raise RuntimeError("candidate is not byte-exact: " +
                            json.dumps({key: row.get(key) for key in
                            ("name", "bitmatch_status", "bitmatch_reasons",
-                            "first_raw_diff", "target_raw_sha256", "object_raw_sha256")},
+                            "first_raw_diff", "target_raw_sha256", "object_raw_sha256", "relocation_applied_object_sha256")},
                            sort_keys=True))
     return {key: row.get(key) for key in
             ("name", "start", "end", "status", "bitmatch_status",
              "target_insns", "object_insns", "target_bytes", "object_bytes",
-             "target_raw_sha256", "object_raw_sha256")}
+             "target_raw_sha256", "object_raw_sha256",
+             "relocation_applied_object_sha256", "relocation_applied_bytes_equal",
+             "relocation_applied_count", "padding_repair_count")
 
 
 def apply_candidate(source: Path, symbol: str, candidate: Path):
