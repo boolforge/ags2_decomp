@@ -8,6 +8,7 @@ on:
       - ".github/workflows/engine-gate.yml"
       - "tools/agent_loop.py"
       - "tools/agent_queue.py"
+      - "tools/agent_queue.py"
       - "tools/candidate_oracle.py"
       - "tools/validate_agent_candidates.py"
       - "tools/validate_source_patch.py"
@@ -23,6 +24,7 @@ on:
       - "tools/provider_scheduler.py"
       - "tests/test_provider_scheduler.py"
       - "tests/test_agent_loop.py"
+      - "tests/test_agent_queue.py"
       - "decompilations/**"
   schedule:
     - cron: "17 0,2,3,5,6,8,10,11,13,14,16,18,19,21,23 * * *"
