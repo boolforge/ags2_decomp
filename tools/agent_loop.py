@@ -147,6 +147,14 @@ def main(argv=None):
     a.out.mkdir(parents=True, exist_ok=True)
     data = a.coff.read_bytes()
     original_coff_sha256 = hashlib.sha256(data).hexdigest()
+    baseline_data = json.loads(a.baseline_report.read_text(encoding="utf-8"))
+    baseline_rows = baseline_data.get("results", [])
+    if not isinstance(baseline_rows, list):
+        p.error("baseline report has no results array")
+    baseline_by_name = {
+        row.get("name"): row for row in baseline_rows
+        if isinstance(row, dict) and isinstance(row.get("name"), str)
+    }
     symbols_path = (a.repo_root / ("ags" + "".join(ch for ch in a.version if ch.isdigit())) /
                     "orig" / "ac_symbols.txt")
     anchored_symbols_sha256 = hashlib.sha256(symbols_path.read_bytes()).hexdigest()
@@ -194,12 +202,25 @@ def main(argv=None):
                     "\nentry: " + str(ghidra_evidence["entry"]) + "\n" +
                     body + "\n</untrusted_ghidra_pseudocode>\n"
                 )
+        measured = baseline_by_name.get(name, {})
+        raw_match_context = {
+            "normalized_status": measured.get("status"),
+            "bitmatch_status": measured.get("bitmatch_status"),
+            "bitmatch_reasons": measured.get("bitmatch_reasons", []),
+            "first_raw_diff": measured.get("first_raw_diff"),
+            "target_raw_sha256": measured.get("target_raw_sha256"),
+            "object_raw_sha256": measured.get("object_raw_sha256"),
+            "padding": measured.get("padding"),
+        }
         source_context = (
             "source_file: " + source_file + "\n" +
             "source_sha256: " + source_hash + "\n" +
             "original_coff_sha256: " + original_coff_sha256 + "\n" +
             "anchored_symbols_sha256: " + anchored_symbols_sha256 + "\n" +
             "existing_signature (body intentionally omitted):\n" + signature +
+            "\n<untrusted_raw_byte_match_evidence>\n" +
+            json.dumps(raw_match_context, sort_keys=True) +
+            "\n</untrusted_raw_byte_match_evidence>\n" +
             ghidra_context
         )
         feedback, attempts = [], []
