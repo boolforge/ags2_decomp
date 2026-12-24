@@ -19,7 +19,7 @@ def run(argv, timeout):
             (stderr or "") + "\nTIMEOUT after %s seconds" % timeout)
 
 def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
-    """Reject missing rows and regressions; require byte-exact target improvement."""
+    """Reject collateral regressions and require byte-exact target improvement."""
     old_rows, new_rows = baseline.get("results"), candidate.get("results")
     if not isinstance(old_rows, list) or not isinstance(new_rows, list):
         raise ValueError("baseline/candidate full sweep lacks results")
@@ -36,23 +36,37 @@ def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
             regressions.append(name + ": anchored range changed")
             continue
         status, next_status = before.get("status"), after.get("status")
+        old_target_hash = before.get("target_raw_sha256")
+        new_target_hash = after.get("target_raw_sha256")
+        old_object_hash = before.get("object_raw_sha256")
+        new_object_hash = after.get("object_raw_sha256")
+        if old_target_hash is not None and new_target_hash != old_target_hash:
+            regressions.append(name + ": original target-byte evidence changed")
         if status == "match":
             stable = ("target_insns", "object_insns", "target_bytes", "object_bytes")
             if next_status != "match" or any(before.get(k) != after.get(k) for k in stable):
                 regressions.append(name + ": previously matched function changed")
+                continue
             if before.get("bitmatch_status") == "exact":
                 if after.get("bitmatch_status") != "exact":
                     regressions.append(name + ": previously byte-exact function regressed")
-                for key in ("target_raw_sha256", "object_raw_sha256"):
-                    if before.get(key) != after.get(key):
-                        regressions.append(name + ": byte-exact evidence changed (" + key + ")")
+                if old_object_hash is not None and new_object_hash != old_object_hash:
+                    regressions.append(name + ": previously byte-exact object bytes changed")
+            elif after.get("bitmatch_status") == "exact":
+                if new_object_hash is None or new_object_hash != new_target_hash:
+                    regressions.append(name + ": exact-match promotion lacks equal raw hashes")
+            elif old_object_hash is not None and new_object_hash != old_object_hash:
+                regressions.append(name + ": non-exact matched function bytes changed without exact improvement")
         elif status == "mismatch":
             if next_status not in ("mismatch", "match"):
                 regressions.append(name + ": mismatch became " + str(next_status))
             elif next_status == "mismatch":
                 old_diff, new_diff = before.get("first_diff_index", -1), after.get("first_diff_index", -1)
-                if isinstance(old_diff, int) and isinstance(new_diff, int) and new_diff < old_diff:
-                    regressions.append(name + ": mismatch moved earlier")
+                if isinstance(old_diff, int) and isinstance(new_diff, int):
+                    if new_diff < old_diff:
+                        regressions.append(name + ": mismatch moved earlier")
+                    elif new_diff == old_diff and old_object_hash is not None and new_object_hash != old_object_hash:
+                        regressions.append(name + ": mismatch bytes changed without moving the verified prefix")
         elif next_status != status:
             regressions.append(name + ": unmeasured/error status changed")
     if regressions:
@@ -66,6 +80,7 @@ def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
             "new_matches": sum(old[n].get("status") == "mismatch" and new[n].get("status") == "match" for n in old),
             "byte_exact_functions": sum(new[n].get("bitmatch_status") == "exact" for n in new),
             "new_byte_exact": sum(old[n].get("bitmatch_status") != "exact" and new[n].get("bitmatch_status") == "exact" for n in old)}
+
 
 def reuse_object_cache(source_cache: Path, build_src: Path) -> int:
     """Copy only compiled objects, preserving mtimes for make incremental checks."""
