@@ -166,10 +166,6 @@ def convert(source: Path, destination: Path) -> dict:
     sections.sort(key=lambda item: (item["vaddr"], item["index"]))
     previous_end = -1
     for item in sections:
-        if item["vaddr"] % 0x1000:
-            raise UnsupportedCoff(
-                f"section {item['name']!r} address is not 4 KiB aligned; PE mapping would alter it"
-            )
         end = item["vaddr"] + item["virtual_size"]
         if item["vaddr"] < previous_end:
             raise UnsupportedCoff("loaded COFF sections overlap in virtual memory")
@@ -216,7 +212,7 @@ def convert(source: Path, destination: Path) -> dict:
     struct.pack_into("<III", out, opt + 4, size_code, size_init, size_uninit)
     struct.pack_into("<III", out, opt + 16, entry - image_base, text_rva, data_rva)
     struct.pack_into("<I", out, opt + 28, image_base)
-    struct.pack_into("<II", out, opt + 32, 0x1000, 0x200)
+    struct.pack_into("<II", out, opt + 32, 1, 1)  # low-alignment analysis image preserves DJGPP VAs
     struct.pack_into("<HHHHHH", out, opt + 40, 4, 0, 0, 0, 4, 0)
     struct.pack_into("<II", out, opt + 52, 0, size_image)
     struct.pack_into("<I", out, opt + 60, size_headers)
