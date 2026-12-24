@@ -2,7 +2,8 @@ import unittest
 from unittest.mock import patch
 
 from tools.sweep import (apply_linked_instruction_bytes, make_object_item,
-                         section_base_samples, infer_section_base_consensus)
+                         section_base_samples, infer_section_base_consensus,
+                         section_bases_for_object, _object_section_bases_by_path)
 
 
 class LinkedRelocationAndPaddingTests(unittest.TestCase):
@@ -122,6 +123,15 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
 
 
 class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
+    def test_consensus_base_is_applied_over_image_fallback_per_object(self):
+        path = "/tmp/AC.O"
+        with patch.dict("tools.sweep._object_section_bases_by_path", {
+            path: {".data": 0xb2e9c}
+        }, clear=True):
+            merged = section_bases_for_object(path, {".data": 0xb3240, ".text": 0x1000})
+        self.assertEqual(merged[".data"], 0xb2e9c)
+        self.assertEqual(merged[".text"], 0x1000)
+
     def test_dir32_section_base_is_inferred_from_original_linked_bytes(self):
         target = [{"addr": 0x5000, "bytes": "b820100000",
                    "norm": "mov eax,G", "pad": False, "nbytes": 5}]
