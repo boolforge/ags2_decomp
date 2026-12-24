@@ -552,16 +552,21 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/zword
             work/zword-store
-          key: zword-0.2.4-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}
+          key: zword-0.2.4-${{ runner.os }}-${{ runner.arch }}-v1
           restore-keys: |
-            zword-0.2.4-${{ runner.os }}-
+            zword-0.2.4-${{ runner.os }}-${{ runner.arch }}-
       - name: Install pinned Rust toolchain and Zword 0.2.4
         run: |
           set -euo pipefail
           rustup toolchain install stable
           rustup default stable
           rustc --version
-          cargo install --locked --git https://github.com/sai2fast/zword.git --tag v0.2.4 zword --bin zword
+          installed_version="$(zword --version 2>/dev/null || true)"
+          if [[ "$installed_version" != *"0.2.4"* ]]; then
+            cargo install --locked --git https://github.com/sai2fast/zword.git --tag v0.2.4 zword --bin zword
+          else
+            echo "Reusing cached $installed_version"
+          fi
           zword --version
       - name: Stage complete AGS 2.x input corpus
         run: |
