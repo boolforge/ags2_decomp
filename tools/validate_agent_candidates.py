@@ -137,8 +137,8 @@ def validate_one(repo: Path, version: str, candidate: Path,
     if not coff_path.is_file():
         raise ValueError("original COFF evidence disappeared before acceptance record")
     symbol_paths = [original_dir / "ac_symbols.txt",
-                    original_dir / "ac_symbols_resolved.txt"]
-    symbol_hashes = {path.name: sha256_file(path) for path in symbol_paths
+                    original_dir / "ac_symbols_resolved.txt",
+                    original_dir / "externals_report.json"]
                      if path.is_file()}
     if not symbol_hashes:
         raise ValueError("no anchored symbol-table evidence for acceptance record")
