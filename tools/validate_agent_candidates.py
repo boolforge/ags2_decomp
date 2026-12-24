@@ -93,9 +93,8 @@ def apply_candidate(source: Path, symbol: str, candidate: Path):
 
 def validate_one(repo: Path, version: str, candidate: Path,
                  toolchain: Path, dosbox: Path, output: Path,
-                 baseline_report: Path, timeout: float = 750.0):
-    symbol = candidate.stem
-    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", symbol):
+                 baseline_report: Path, timeout: float = 750.0,
+                 object_cache: Path | None = None):
         raise ValueError("candidate filename is not a valid C identifier")
     version_root = repo / ("ags" + "".join(ch for ch in version if ch.isdigit()))
     sources = locate_source(version_root, symbol)
@@ -110,6 +109,10 @@ def validate_one(repo: Path, version: str, candidate: Path,
         "--symbol", "{symbol}", "--report", "{report}",
         "--baseline-report", str(baseline_report), "--toolchain", str(toolchain), "--dosbox", str(dosbox), "--timeout", "300",
     ]
+    # Header edits can affect several translation units; only reuse baseline
+    # objects when the candidate changes a single compiled source file.
+    if object_cache is not None and source.suffix.lower() not in (".h", ".hpp"):
+        oracle.extend(["--object-cache", str(object_cache)])
     first = guard.validate(repo, version, symbol, relative, candidate, oracle,
                            timeout, before)
     second = guard.validate(repo, version, symbol, relative, candidate, oracle,
