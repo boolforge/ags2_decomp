@@ -9,7 +9,10 @@ from __future__ import annotations
 import argparse, base64, hashlib, json, os, subprocess, time
 from pathlib import Path
 
-from zword_ghidra_seeds import build_seed_index, matching_seed, write_seed_file
+try:
+    from .zword_ghidra_seeds import build_seed_index, matching_seed, write_seed_file
+except ImportError:  # Direct execution as tools/run_zword_sweep.py
+    from zword_ghidra_seeds import build_seed_index, matching_seed, write_seed_file
 
 # Zword 0.2.4 accepts linked 32-bit i386 PE/ELF images, linked x86-64/AArch64
 # images, and relocatable COFF only for x86-64/AArch64. COFF i386 is detected
