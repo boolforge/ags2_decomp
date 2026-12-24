@@ -95,9 +95,11 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout, s
             seed_digest = write_seed_file(seed, seed_path)
             receipt = store_root / f"{analysis_hash}.ghidra-seeds.json"
             receipt_value = {
-                "schema": 1, "input_sha256": analysis_hash,
+                "schema": 2, "input_sha256": analysis_hash,
                 "seed_sha256": seed_digest,
                 "source_manifest": seed["identity"]["manifest"],
+                "ghidra_function_count": seed["identity"].get("ghidra_function_count", 0),
+                "rizin_function_count": seed["identity"].get("rizin_function_count", 0),
                 "function_count": len(seed["starts"]),
             }
             cached = False
@@ -199,6 +201,7 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout, s
         "source_analysis_sha256": row["sha256"],
         "analysis_input_path": analysis_path,
         "analysis_wrapper": adapter,
+        "function_seeds": seed_info,
         "ghidra_function_seeds": seed_info,
         "input_immutable": result.get("input_immutable", True),
         "input_size": staged.stat().st_size,
@@ -207,7 +210,7 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout, s
                 "engine": "zword", "version": "0.2.4",
                 "source": source_hash, "input": analysis_hash,
                 "adapter_schema": adapter.get("schema") if adapter else None,
-                "ghidra_seed_sha256": seed_info.get("seed_sha256"),
+                "function_seed_sha256": seed_info.get("seed_sha256"),
                 "options": {"workers": workers},
             }, sort_keys=True).encode()
         ).hexdigest(),
@@ -219,8 +222,11 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout, s
         "machine": row.get("machine"), "zword_input_path": analysis_path,
         "zword_input_sha256": analysis_hash,
         "adapter": adapter.get("kind") if adapter else None,
+        "function_seed_status": seed_info.get("status"),
+        "function_seed_functions": seed_info.get("function_count", 0),
         "ghidra_seed_status": seed_info.get("status"),
         "ghidra_seed_functions": seed_info.get("function_count", 0),
+        "rizin_seed_functions": seed_info.get("rizin_function_count", 0),
         "status": result["status"],
         "reason": result.get("reason"),
         "elapsed_seconds": elapsed, "exported": result.get("exported", 0),
