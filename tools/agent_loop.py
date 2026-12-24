@@ -123,7 +123,7 @@ def existing_source_body(repo_root: Path, version: str, symbol: str,
 def load_symbol_address_map(version_root: Path) -> dict[int, str]:
     """Load exact function starts; fuzzy/unresolved external candidates are excluded."""
     mapping = {}
-    for filename in ("ac_symbols_resolved.txt", "ac_symbols.txt"):
+    for filename in ("ac_symbols.txt",):
         path = version_root / 'orig' / filename
         if not path.is_file():
             continue
@@ -143,11 +143,14 @@ def load_symbol_address_map(version_root: Path) -> dict[int, str]:
         try:
             report = json.loads(external_path.read_text(encoding="utf-8"))
             for item in report.get('targets', []):
+                evidence = item.get('evidence') or {}
                 if (item.get('status') != 'resolved' or
-                        not isinstance(item.get('resolved_name'), str) or
-                        float(item.get('confidence') or 0) < 0.9):
+                        evidence.get('mode') != 'exact' or
+                        float(item.get('confidence') or 0) != 1.0 or
+                        not isinstance(item.get('resolved_name'), str)):
                     continue
                 address = int(item['target'])
+                mapping.setdefault(address, item['resolved_name'])
                 mapping.setdefault(address, item['resolved_name'])
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             pass
