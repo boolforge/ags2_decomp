@@ -99,8 +99,10 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout, s
                 "schema": 2, "input_sha256": analysis_hash,
                 "seed_sha256": seed_digest,
                 "source_manifest": seed["identity"]["manifest"],
+                "source_manifests": seed["identity"].get("source_manifests", [seed["identity"]["manifest"]]),
                 "ghidra_function_count": seed["identity"].get("ghidra_function_count", 0),
                 "rizin_function_count": seed["identity"].get("rizin_function_count", 0),
+                "rizin_only_function_count": seed["identity"].get("rizin_only_function_count", 0),
                 "function_count": len(seed["starts"]),
             }
             cached = False
@@ -228,6 +230,7 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout, s
         "ghidra_seed_status": seed_info.get("status"),
         "ghidra_seed_functions": seed_info.get("function_count", 0),
         "rizin_seed_functions": seed_info.get("rizin_function_count", 0),
+        "rizin_only_seed_functions": seed_info.get("rizin_only_function_count", 0),
         "status": result["status"],
         "reason": result.get("reason"),
         "elapsed_seconds": elapsed, "exported": result.get("exported", 0),
