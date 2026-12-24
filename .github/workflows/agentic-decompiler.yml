@@ -579,6 +579,35 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs
+      - name: Select deterministic Zword batch for this run
+        env:
+          REQUESTED_VERSION: ${{ inputs.version || github.event.inputs.version || '' }}
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE_CRON: ${{ github.event.schedule || '' }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          from tools.decompiler_schedule import schedule_slot_for_cron, select_schedule_batch
+          path = Path("work/decompiler-inputs/inputs.json")
+          data = json.loads(path.read_text())
+          rows = data["inputs"]
+          requested = os.environ.get("REQUESTED_VERSION", "").strip()
+          if requested:
+              rows = [r for r in rows if r["version"] == requested
+                      or r.get("build_directory") == requested
+                      or r.get("version_directory") == requested]
+              if not rows:
+                  raise SystemExit(f"no validated inputs for requested version {requested}")
+          if os.environ.get("EVENT_NAME") == "schedule":
+              rows = select_schedule_batch(rows, schedule_slot_for_cron(
+                  os.environ.get("SCHEDULE_CRON", "")))
+          if not rows:
+              raise SystemExit("Zword schedule selected no inputs")
+          data["inputs"] = rows
+          path.write_text(json.dumps(data, indent=2) + "\\n")
+          print(f"Zword selected {len(rows)} inputs from the validated corpus")
+          PY
       - name: Run resumable Zword sweeps for every supported input
         run: |
           set -euo pipefail
