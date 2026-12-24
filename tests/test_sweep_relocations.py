@@ -34,6 +34,21 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
         self.assertTrue(semantic)
         self.assertTrue(padding_ok)
 
+    def test_fuzzy_external_name_is_resolved_only_by_exact_callsite_and_raw_symbol(self):
+        target = [{"addr": 28689, "bytes": "e82aea0000", "text": "call 0x15a40",
+                   "norm": "call T", "pad": False, "nbytes": 5}]
+        obj = [{"addr": 23165, "bytes": "e87ea5ffff", "text": "call 0 <.text>",
+                "norm": "call T", "pad": False, "nbytes": 5,
+                "relocs": [(23166, "DISP32", "_save_game__FiPc")]}]
+        callsite_map = {(28689, "_save_game__FiPc"): {88640}}
+        linked, applied, pads, unresolved, semantic, padding_ok = apply_linked_instruction_bytes(
+            target, obj, 28648, 23124, {}, callsite_map)
+        self.assertEqual(linked, bytes.fromhex("e82aea0000"))
+        self.assertEqual(applied, 1)
+        self.assertEqual(unresolved, [])
+        self.assertTrue(semantic)
+        self.assertTrue(padding_ok)
+
     def test_same_length_self_nop_encodings_are_canonicalized(self):
         target = [
             {"addr": 100, "bytes": "89f6", "text": "mov esi,esi", "norm": "mov esi,esi", "pad": True, "nbytes": 2},
