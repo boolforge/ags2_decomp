@@ -150,7 +150,7 @@ jobs:
           SCHEDULE_CRON: ${{ github.event.schedule || '' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os
+          import json, os, sys
           from pathlib import Path
           from tools.decompiler_schedule import schedule_inputs, schedule_slot_for_cron, select_schedule_batch, SCHEDULE_CRONS
           data=json.loads(Path("work/decompiler-inputs/inputs.json").read_text())
@@ -167,7 +167,7 @@ jobs:
               slot=schedule_slot_for_cron(os.environ.get("SCHEDULE_CRON",""))
               total_inputs=len(rows)
               rows=select_schedule_batch(rows,slot)
-              print(f"daily refresh slot {slot+1}/{len(SCHEDULE_CRONS)}: {len(rows)}/{total_inputs} binaries")
+              print(f"daily refresh slot {slot+1}/{len(SCHEDULE_CRONS)}: {len(rows)}/{total_inputs} binaries", file=sys.stderr)
           scheduled=schedule_inputs(rows,history,Path.cwd(),timeout)
           matrix=[{"id":i,"row":item["row"],"identity":item["identity"],
                    "estimated_seconds":item["estimated_seconds"]}
