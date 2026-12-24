@@ -25,11 +25,13 @@ coverage and strict decompiler CI acceptance rules.
 The scheduled agentic decompiler workflow runs Zword as an additional native
 sweep engine. Its hash-bound function pseudocode and sweep receipts are
 published under `decompilations/<version>/<input-key>/<identity>/zword/`.
-Zword is not treated as a source-matching or byte-identity proof. The adapter
-runs only formats declared supported by the pinned Zword CLI (PE, ELF, NE and
-Mach-O); COFF and DOS MZ inputs remain explicitly `not_applicable`, never
-rewritten to a format Zword does not claim to support. Partial and failed
-sweeps remain labelled as such.
+Zword is not treated as a source-matching or byte-identity proof. The adapter routes inputs by both format and machine: linked i386 PE32
+and ELF32 images, supported x86-64/AArch64 PE and ELF images, and x86-64 or
+AArch64 relocatable COFF objects are eligible. COFF i386 is recognized but
+remains explicitly `not_applicable` because Zword 0.2.4 cannot lay out its
+relocations. Unsupported objects are retained for Ghidra/Rizin/angr; they are
+never relabelled or converted into a different architecture. Partial and
+failed sweeps remain labelled as such.
 
 ## Comparing versions
 
