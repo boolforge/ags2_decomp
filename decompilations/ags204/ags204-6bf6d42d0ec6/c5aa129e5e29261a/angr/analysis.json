@@ -1,0 +1,20 @@
+{
+  "cfg_options": {
+    "data_references": true,
+    "normalize": true
+  },
+  "errors": [],
+  "function_count": 906,
+  "input_sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+  "input_transform": null,
+  "loader": {
+    "arch": "X86",
+    "bits": 32,
+    "entry": 4264593,
+    "main_object": "<PE Object acwin.exe, maps [0x400000:0x43d777]>",
+    "options": {}
+  },
+  "pseudocode_failed_or_empty": 492,
+  "pseudocode_nonempty": 414,
+  "status": "partial"
+}

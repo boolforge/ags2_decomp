@@ -1,5 +1,5 @@
 {
-  "result_count": 187,
+  "result_count": 190,
   "results": [
     {
       "engines": {
@@ -504,6 +504,20 @@
       "source_path": "recovered/2.15.124/pizzaq.exe",
       "status": "partial",
       "version": "2.15.124"
+    },
+    {
+      "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "26d0a0342a413c1692d576e24b5439cc6aa5496cf89ad5b1c483b3f65566b60f",
+      "input_sha256": "1548f3665a37d1f0beedbb36a8ab474ff66b4f57aeea75722d815190c0c98cf5",
+      "key": "2.15.130-1548f3665a37",
+      "path": "decompilations/2.15.130/2.15.130-1548f3665a37/26d0a0342a413c16",
+      "source_path": "recovered/2.15.130/daylight.exe",
+      "status": "partial",
+      "version": "2.15.130"
     },
     {
       "engines": {
@@ -1281,6 +1295,20 @@
     },
     {
       "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "546e40c0d341f62a8b472576d004046bdb8a31569128bbaed8fe0d83b412aeeb",
+      "input_sha256": "b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c",
+      "key": "2.40.297-b4d4e30a3a5b",
+      "path": "decompilations/2.40.297/2.40.297-b4d4e30a3a5b/546e40c0d341f62a",
+      "source_path": "recovered/2.40.297/sq2vgademo.exe",
+      "status": "partial",
+      "version": "2.40.297"
+    },
+    {
+      "engines": {
         "angr": "deferred",
         "ghidra": "ok",
         "rizin": "partial"
@@ -2035,6 +2063,20 @@
       "input_sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
       "key": "ags204-6bf6d42d0ec6",
       "path": "decompilations/ags204/ags204-6bf6d42d0ec6/9686e13605b57174",
+      "source_path": "ags204/orig/acwin.exe",
+      "status": "partial",
+      "version": "ags204"
+    },
+    {
+      "engines": {
+        "angr": "partial",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "c5aa129e5e29261a3b4b7d8011a885ed1a7c937a79a4e8f763e93f1c76fbfb90",
+      "input_sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+      "key": "ags204-6bf6d42d0ec6",
+      "path": "decompilations/ags204/ags204-6bf6d42d0ec6/c5aa129e5e29261a",
       "source_path": "ags204/orig/acwin.exe",
       "status": "partial",
       "version": "ags204"
