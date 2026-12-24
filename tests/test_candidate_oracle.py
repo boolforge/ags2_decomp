@@ -1,7 +1,8 @@
 import tempfile
 import unittest
 from pathlib import Path
-from tools.candidate_oracle import build_failure_diagnostics, compare_full_sweep, full_sweep_command
+from tools.candidate_oracle import (build_failure_diagnostics, compare_full_sweep,
+    full_sweep_command, reuse_object_cache)
 
 def row(name, status, first_diff=None, exact=True):
     value = {"name": name, "start": 10, "end": 20, "status": status}
@@ -12,6 +13,32 @@ def row(name, status, first_diff=None, exact=True):
         if exact:
             value.update(target_raw_sha256="same-target", object_raw_sha256="same-object")
     return value
+
+class ObjectCacheReuseTests(unittest.TestCase):
+    def test_only_object_files_are_reused_and_mtimes_preserved(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / 'cache'
+            target = root / 'build' / 'src'
+            source.mkdir()
+            obj = source / 'ac.o'
+            obj.write_bytes(b'COFF')
+            obj.touch()
+            timestamp = obj.stat().st_mtime
+            (source / 'ac.cpp').write_text('source is not copied')
+            count = reuse_object_cache(source, target)
+            self.assertEqual(count, 1)
+            self.assertEqual((target / 'ac.o').read_bytes(), b'COFF')
+            self.assertEqual((target / 'ac.o').stat().st_mtime, timestamp)
+            self.assertFalse((target / 'ac.cpp').exists())
+
+    def test_empty_cache_fails_closed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'cache').mkdir()
+            with self.assertRaisesRegex(ValueError, 'no compiled .o files'):
+                reuse_object_cache(root / 'cache', root / 'build')
+
 
 class FullSweepCommandTests(unittest.TestCase):
     def test_candidate_oracle_uses_one_full_build_sweep(self):
