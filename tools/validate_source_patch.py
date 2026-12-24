@@ -164,7 +164,8 @@ def function_signature(text: str, span: tuple[int, int]) -> str:
     brace = text.find("{", start, end)
     if brace < 0:
         raise ValueError("function definition has no body boundary")
-    return re.sub(r"\s+", " ", text[start:brace]).strip()
+    signature = re.sub(r"\s+", " ", text[start:brace]).strip()
+    return re.sub(r"\s*([*&(),])\s*", r"\1", signature)
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
