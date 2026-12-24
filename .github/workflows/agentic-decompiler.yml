@@ -88,7 +88,7 @@ permissions:
   contents: read
 concurrency:
   group: ags2-decompiler-main-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 jobs:
   prepare:
     runs-on: ubuntu-latest
