@@ -117,6 +117,17 @@ class LedgerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.ledger.enqueue({"work": "valid"}, max_attempts=1.5)
 
+    def test_targeted_claim_never_leases_an_unrelated_queue_item(self):
+        first_id = self.ledger.enqueue({"work": "first"})
+        target_id = self.ledger.enqueue({"work": "target"})
+        claimed = self.ledger.claim_task(target_id, "target-worker")
+        self.assertEqual(claimed["task_id"], target_id)
+        self.assertEqual(self.ledger.get(first_id)["status"], "queued")
+        self.assertEqual(self.ledger.get(target_id)["status"], "running")
+        self.assertIsNone(self.ledger.claim_task(first_id, "other-worker", lease_seconds=30))
+        with self.assertRaises(ValueError):
+            self.ledger.claim_task("../" + "0" * 61, "worker")
+
     def test_concurrent_claims_never_duplicate_a_task(self):
         task_id = self.ledger.enqueue({"work": "single"})
         barrier = threading.Barrier(8)
