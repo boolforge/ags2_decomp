@@ -155,7 +155,7 @@ jobs:
           REQUESTED_VERSION: ${{ inputs.version || github.event.inputs.version }}
           ANALYSIS_TIMEOUT: ${{ inputs.timeout || github.event.inputs.timeout || '600' }}
           AGS2_TOOLCHAIN_ID: ghidra-12.2-rizin-0.9.1-angr-9.2.147-bitstring-4.2.3-py312
-          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '7 0 * * *' || github.event.schedule == '7 8 * * *' || github.event.schedule == '31 14 * * *' || github.event.schedule == '31 22 * * *' || github.event_name == 'push' }}
+          AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '7 0 * * *' || github.event.schedule == '7 8 * * *' || github.event.schedule == '31 14 * * *' || github.event.schedule == '31 22 * * *' }}
           EVENT_NAME: ${{ github.event_name }}
           SCHEDULE_CRON: ${{ github.event.schedule || '' }}
         run: |
