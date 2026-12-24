@@ -39,6 +39,29 @@ class ZwordEligibilityTests(unittest.TestCase):
         self.assertIn("coff", reason)
         self.assertIn("i386", reason)
 
+    def test_converted_i386_coff_wrapper_is_eligible_for_zword(self):
+        row = self.row("coff", 0x014C, "i386")
+        row["zword_adapter"] = {
+            "kind": "analysis-only-pe32-wrapper",
+            "status": "converted",
+            "analysis_only": True,
+            "path": "normalized/ags206/ac-zword-pe32.exe",
+            "sha256": "a" * 64,
+            "format": "pe",
+            "machine": 0x014C,
+        }
+        self.assertEqual(zword_eligibility(row), (True, None))
+
+    def test_failed_i386_coff_conversion_stays_excluded(self):
+        row = self.row("coff", 0x014C, "i386")
+        row["zword_adapter"] = {
+            "status": "unsupported",
+            "reason": "unresolved COFF relocations",
+        }
+        eligible, reason = zword_eligibility(row)
+        self.assertFalse(eligible)
+        self.assertIn("relocations", reason)
+
     def test_unknown_machine_and_format_fail_closed(self):
         for row in (
             self.row("pe", 0x01C0, "arm"),
