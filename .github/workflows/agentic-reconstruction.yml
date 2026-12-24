@@ -29,9 +29,9 @@ on:
   workflow_dispatch:
     inputs:
       max_tasks:
-        description: Maximum mismatch tasks drafted per AGS version (1-4)
+        description: Maximum mismatch tasks drafted per AGS version (1-4; default 2)
         required: false
-        default: "4"
+        default: "2"
         type: string
 
 permissions:
@@ -50,6 +50,6 @@ jobs:
     with:
       version: ${{ matrix.version }}
       agent_drafts: true
-      agent_limit: ${{ fromJSON(inputs.max_tasks || '4') }}
+      agent_limit: ${{ fromJSON(inputs.max_tasks || '2') }}
       promote_to_main: true
     secrets: inherit
