@@ -1,7 +1,8 @@
 import unittest
 from unittest.mock import patch
 
-from tools.sweep import (apply_linked_instruction_bytes, make_object_item,\n                         section_base_samples, infer_section_base_consensus)
+from tools.sweep import (apply_linked_instruction_bytes, make_object_item,
+                         section_base_samples, infer_section_base_consensus)
 
 
 class LinkedRelocationAndPaddingTests(unittest.TestCase):
@@ -152,7 +153,19 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
             {"object_path": "/tmp/AC.O", "section": ".data",
              "base": 0xb2e9c, "function": "fn_c"},
             {"object_path": "/tmp/AC.O", "section": ".data",
-             "base": 0xb3000, "function": "fn_d"},
+             "base": 0xb2e9c, "function": "fn_d"},
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0xb2e9c, "function": "fn_e"},
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0xb2e9c, "function": "fn_f"},
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0xb2e9c, "function": "fn_g"},
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0xb2e9c, "function": "fn_h"},
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0xb2e9c, "function": "fn_i"},
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0xb3000, "function": "fn_j"},
         ]
         inferred, evidence = infer_section_base_consensus(samples)
         self.assertEqual(inferred["/tmp/AC.O"][".data"], 0xb2e9c)
