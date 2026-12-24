@@ -561,7 +561,7 @@ jobs:
           rustup toolchain install stable
           rustup default stable
           rustc --version
-          cargo install --locked --git https://github.com/sai2fast/zword.git --tag v0.2.4 --bin zword
+          cargo install --locked --git https://github.com/sai2fast/zword.git --tag v0.2.4 zword --bin zword
           zword --version
       - name: Stage complete AGS 2.x input corpus
         run: |
