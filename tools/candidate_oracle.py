@@ -138,7 +138,7 @@ def main(argv=None):
                 if isinstance(x, dict) and x.get("name") == a.symbol]
         if len(rows) != 1:
             p.exit(1, "candidate rejected: expected exactly one matching oracle result")
-        if rows[0].get("status") != "match":
+        if rows[0].get("status") != "match" or rows[0].get("bitmatch_status") != "exact":
             status = rows[0].get("status")
             if status == "not_in_objects":
                 diagnostics = build_failure_diagnostics(
@@ -151,7 +151,7 @@ def main(argv=None):
                 )
             p.exit(
                 1,
-                "candidate rejected by instruction oracle: "
+                "candidate rejected by byte-exact instruction oracle: "
                 + json.dumps(rows[0], sort_keys=True)[:3500]
             )
         full_report = a.report.with_name(a.report.stem + ".full.json")
