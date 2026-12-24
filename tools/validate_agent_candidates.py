@@ -95,6 +95,9 @@ def validate_one(repo: Path, version: str, candidate: Path,
                  toolchain: Path, dosbox: Path, output: Path,
                  baseline_report: Path, timeout: float = 750.0,
                  object_cache: Path | None = None):
+    symbol = candidate.stem
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", symbol):
+        raise ValueError("candidate filename is not a valid C identifier")
         raise ValueError("candidate filename is not a valid C identifier")
     version_root = repo / ("ags" + "".join(ch for ch in version if ch.isdigit()))
     sources = locate_source(version_root, symbol)
