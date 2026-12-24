@@ -128,6 +128,7 @@ def build_seed_index(repo_root: Path) -> dict[str, list[dict]]:
                 "source_sha256": manifest.get("source_sha256"),
                 "ghidra_function_count": len(ghidra),
                 "rizin_function_count": len(rizin),
+                "rizin_only_function_count": len(set(rizin) - set(ghidra)),
                 "combined_function_count": len(starts),
             }
             ghidra_input = manifest.get("ghidra_input") or {}
