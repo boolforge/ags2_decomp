@@ -216,6 +216,7 @@ def main(argv=None):
                     item["zword_adapter"] = {
                         "schema": wrapper_info["schema"],
                         "kind": wrapper_info["kind"],
+                        "status": "converted",
                         "analysis_only": True,
                         "executable": False,
                         "path": wrapper.relative_to(out).as_posix(),
