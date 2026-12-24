@@ -1,5 +1,5 @@
 {
-  "result_count": 52,
+  "result_count": 129,
   "results": [
     {
       "engines": {
@@ -14,6 +14,46 @@
       "source_path": "recovered/2.06.053/ACWIN.EXE",
       "status": "partial",
       "version": "2.06.053"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "64844264db391bb8af1deeab93dfe0b9fbaf1154aa8953d93524b0903fda4a6d",
+      "input_sha256": "4ffcb1356c49459926b5869be14cd963f96c407f408e6da411ac0ef070d29562",
+      "key": "2.06.053-4ffcb1356c49",
+      "path": "decompilations/2.06.053/2.06.053-4ffcb1356c49/64844264db391bb8",
+      "source_path": "recovered/2.06.053/ACWIN.EXE",
+      "status": "partial",
+      "version": "2.06.053"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "aa3397b6928293dd9765b6e3ebd09f8780c840823bf9b9e8ef8e3caad224e153",
+      "input_sha256": "4ffcb1356c49459926b5869be14cd963f96c407f408e6da411ac0ef070d29562",
+      "key": "2.06.053-4ffcb1356c49",
+      "path": "decompilations/2.06.053/2.06.053-4ffcb1356c49/aa3397b6928293dd",
+      "source_path": "recovered/2.06.053/ACWIN.EXE",
+      "status": "partial",
+      "version": "2.06.053"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "f4065ebbc29cedc006eae53f6de40c7d785930b2f3f6c7d6aa488db18c1f0d84",
+      "input_sha256": "276965a83bc5ced7cca5163fb9ca1667ccf2bf46e2d7df74891fabcc72243868",
+      "key": "2.07.064-276965a83bc5",
+      "path": "decompilations/2.07.064/2.07.064-276965a83bc5/f4065ebbc29cedc0",
+      "source_path": "recovered/2.07.064/ac.exe",
+      "status": "partial",
+      "version": "2.07.064"
     },
     {
       "engines": {
@@ -49,6 +89,20 @@
         "ghidra": "ok",
         "rizin": "partial"
       },
+      "identity": "cff3dab1191d71e17da011ee5011454fde27fbd227280bee570f750bd137cdd4",
+      "input_sha256": "d84ee1d0da9683c414dca771336e9bb261bd8c7c5c2c6053ff1245ccb27b2274",
+      "key": "2.07.069-d84ee1d0da96",
+      "path": "decompilations/2.07.069/2.07.069-d84ee1d0da96/cff3dab1191d71e1",
+      "source_path": "recovered/2.07.069/larryvtd.exe",
+      "status": "partial",
+      "version": "2.07.069"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
       "identity": "2dc9067d9778f2153c96c420b246cd86ddfd410f499e10a8dd0298ff994a0bfe",
       "input_sha256": "854cb4750a95846baf7392dedfafacbd368089c14fea40a29efd5956af282a51",
       "key": "2.07.070-854cb4750a95",
@@ -56,6 +110,46 @@
       "source_path": "recovered/2.07.070/ac.exe",
       "status": "partial",
       "version": "2.07.070"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "9c3f50ded07bd181dfb5c5fdaec2c52df3b3777bc983efa53ec506d7abbfa348",
+      "input_sha256": "854cb4750a95846baf7392dedfafacbd368089c14fea40a29efd5956af282a51",
+      "key": "2.07.070-854cb4750a95",
+      "path": "decompilations/2.07.070/2.07.070-854cb4750a95/9c3f50ded07bd181",
+      "source_path": "recovered/2.07.070/ac.exe",
+      "status": "partial",
+      "version": "2.07.070"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "8297e5151c4f6746396cf07ede7b8b984be5179fd24fe921f409c1fa7c17c1b1",
+      "input_sha256": "cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a",
+      "key": "2.10.087-cfff5384ebbc",
+      "path": "decompilations/2.10.087/2.10.087-cfff5384ebbc/8297e5151c4f6746",
+      "source_path": "recovered/2.10.087/ACWIN.EXE",
+      "status": "partial",
+      "version": "2.10.087"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "99310ca0e865f5fec762a4c385e6f9d015fcf66b5390011de4064ccfe986f620",
+      "input_sha256": "cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a",
+      "key": "2.10.087-cfff5384ebbc",
+      "path": "decompilations/2.10.087/2.10.087-cfff5384ebbc/99310ca0e865f5fe",
+      "source_path": "recovered/2.10.087/ACWIN.EXE",
+      "status": "partial",
+      "version": "2.10.087"
     },
     {
       "engines": {
@@ -77,6 +171,20 @@
         "ghidra": "ok",
         "rizin": "partial"
       },
+      "identity": "0e5b4a3a3a9fd049e8dcbd24c35085b8504001159217a74dad9d57c56ca3976f",
+      "input_sha256": "9c8ae4e88acfffe948001f5807cf260e261895265f2e0a2f68c84373adca72b1",
+      "key": "2.11.090-9c8ae4e88acf",
+      "path": "decompilations/2.11.090/2.11.090-9c8ae4e88acf/0e5b4a3a3a9fd049",
+      "source_path": "recovered/2.11.090/ac.exe",
+      "status": "partial",
+      "version": "2.11.090"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
       "identity": "12b4856ee3652578878d51cca57a1e8da87b0992a10f49d3f3ccc18a87d0db12",
       "input_sha256": "9c8ae4e88acfffe948001f5807cf260e261895265f2e0a2f68c84373adca72b1",
       "key": "2.11.090-9c8ae4e88acf",
@@ -84,6 +192,20 @@
       "source_path": "recovered/2.11.090/ac.exe",
       "status": "partial",
       "version": "2.11.090"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "9ab5a3446636e7048fcf91b4f637ee5a1be090de65e3e3711c942c342b211637",
+      "input_sha256": "978ffa0ec6eab73ca9268bae499ac6460a5afe8a7fc5e14ba8e1b4c0568c81fe",
+      "key": "2.14.110-978ffa0ec6ea",
+      "path": "decompilations/2.14.110/2.14.110-978ffa0ec6ea/9ab5a3446636e704",
+      "source_path": "recovered/2.14.110/dirk1.exe",
+      "status": "partial",
+      "version": "2.14.110"
     },
     {
       "engines": {
@@ -119,11 +241,65 @@
         "ghidra": "ok",
         "rizin": "partial"
       },
+      "identity": "d886be71fdb5b3c31fe1bf05345b71bc7e7b03b5d84f34eb706a29e6e7f3bb29",
+      "input_sha256": "839d2ab6d00e7fad88ceec77eeabb538139925f68dd62f3124cc7cde4ddc6baa",
+      "key": "2.14.115-839d2ab6d00e",
+      "path": "decompilations/2.14.115/2.14.115-839d2ab6d00e/d886be71fdb5b3c3",
+      "source_path": "recovered/2.14.115/MODPLAY.exe",
+      "status": "partial",
+      "version": "2.14.115"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
       "identity": "04285f7a6c2036d28286252171059663f7c5b7b06a8b7702b4cc387edd3261c7",
       "input_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
       "key": "2.14.118-063920c6bd10",
       "path": "decompilations/2.14.118/2.14.118-063920c6bd10/04285f7a6c2036d2",
       "source_path": "recovered/2.14.118/acwin.exe",
+      "status": "partial",
+      "version": "2.14.118"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "d01d9bbd475b18062c6da060144f91395a114ed4710d1c9e1d066865772543e7",
+      "input_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+      "key": "2.14.118-063920c6bd10",
+      "path": "decompilations/2.14.118/2.14.118-063920c6bd10/d01d9bbd475b1806",
+      "source_path": "recovered/2.14.118/acwin.exe",
+      "status": "partial",
+      "version": "2.14.118"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "d8e369417f1dadc360c8c1fea7a94046d3f7abc2d37b936e80ea769861e381d0",
+      "input_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+      "key": "2.14.118-063920c6bd10",
+      "path": "decompilations/2.14.118/2.14.118-063920c6bd10/d8e369417f1dadc3",
+      "source_path": "recovered/2.14.118/acwin.exe",
+      "status": "partial",
+      "version": "2.14.118"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "b009029f6db93bd138eebfb2fecd5a14c1d9ba8b7f6510c1d2a98181f0ad2f31",
+      "input_sha256": "b21b6ac95ff1ae3fc8fa40dde5effa8504416b490fefaec5f4216174c3808d24",
+      "key": "2.14.118-b21b6ac95ff1",
+      "path": "decompilations/2.14.118/2.14.118-b21b6ac95ff1/b009029f6db93bd1",
+      "source_path": "recovered/2.14.118/ac-dos.exe",
       "status": "partial",
       "version": "2.14.118"
     },
@@ -147,6 +323,20 @@
         "ghidra": "ok",
         "rizin": "partial"
       },
+      "identity": "4d1ec9092cdf30dc220a6a9f8815f56a38e8267ea339d69ceac4da4e3a25de78",
+      "input_sha256": "ce0fc766714a3eed16793449230ed9d9eb4d32a22a00e0bc489ae79da3517ef0",
+      "key": "2.15.124-ce0fc766714a",
+      "path": "decompilations/2.15.124/2.15.124-ce0fc766714a/4d1ec9092cdf30dc",
+      "source_path": "recovered/2.15.124/pizzaq.exe",
+      "status": "partial",
+      "version": "2.15.124"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
       "identity": "db8ab10ab5f0bdb115b7b09e1e58442850137d783edb26c5a4278024ecda75da",
       "input_sha256": "ce0fc766714a3eed16793449230ed9d9eb4d32a22a00e0bc489ae79da3517ef0",
       "key": "2.15.124-ce0fc766714a",
@@ -161,6 +351,20 @@
         "ghidra": "ok",
         "rizin": "partial"
       },
+      "identity": "d3f39f05afdeb21fe2d876ef13eb78b6db7c90c93b995f2eec8faa0df471fe4b",
+      "input_sha256": "1548f3665a37d1f0beedbb36a8ab474ff66b4f57aeea75722d815190c0c98cf5",
+      "key": "2.15.130-1548f3665a37",
+      "path": "decompilations/2.15.130/2.15.130-1548f3665a37/d3f39f05afdeb21f",
+      "source_path": "recovered/2.15.130/daylight.exe",
+      "status": "partial",
+      "version": "2.15.130"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
       "identity": "fe237673776ebc27a1055d07b25e71fe4aeb2a2956a4c70c91423ab27d05e8b9",
       "input_sha256": "1548f3665a37d1f0beedbb36a8ab474ff66b4f57aeea75722d815190c0c98cf5",
       "key": "2.15.130-1548f3665a37",
@@ -168,6 +372,18 @@
       "source_path": "recovered/2.15.130/daylight.exe",
       "status": "partial",
       "version": "2.15.130"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "4a0308f798a5663ff4c245ef4e27d5c1ab83c8dcfba99f0188c242c53846e26d",
+      "input_sha256": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
+      "key": "2.21.158-0735beda9d79",
+      "path": "decompilations/2.21.158/2.21.158-0735beda9d79/4a0308f798a5663f",
+      "source_path": "recovered/2.21.158/Calsoon.exe",
+      "status": "partial",
+      "version": "2.21.158"
     },
     {
       "engines": {
@@ -186,6 +402,34 @@
     {
       "engines": {
         "angr": "not_applicable",
+        "ghidra": "partial",
+        "rizin": "partial"
+      },
+      "identity": "f2b59f5308b2c355464e31ca0890fdbc1729e1df25b4f271224590028f35089e",
+      "input_sha256": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
+      "key": "2.21.158-0735beda9d79",
+      "path": "decompilations/2.21.158/2.21.158-0735beda9d79/f2b59f5308b2c355",
+      "source_path": "recovered/2.21.158/Calsoon.exe",
+      "status": "partial",
+      "version": "2.21.158"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "572bc4c3ba2727b9eba27ae4f378115cd4fb791e32c6f36aa2c75ead1b5b2529",
+      "input_sha256": "4497399d52b5238e1c0d319bf735dee7f78f687810ec3edfa39a0d75d15be737",
+      "key": "2.21.162-4497399d52b5",
+      "path": "decompilations/2.21.162/2.21.162-4497399d52b5/572bc4c3ba2727b9",
+      "source_path": "recovered/2.21.162/WTII.exe",
+      "status": "partial",
+      "version": "2.21.162"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
         "ghidra": "ok",
         "rizin": "partial"
       },
@@ -196,6 +440,32 @@
       "source_path": "recovered/2.21.162/WTII.exe",
       "status": "partial",
       "version": "2.21.162"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "1a65fd9062a3070d8cb572c11fcfc0c3fcc9701854f50a679d6f814f34b53764",
+      "input_sha256": "7289b19122e365b2584960cfa06f3e875d2c39915dc6f7428c334d93882193ae",
+      "key": "2.21.167-7289b19122e3",
+      "path": "decompilations/2.21.167/2.21.167-7289b19122e3/1a65fd9062a3070d",
+      "source_path": "recovered/2.21.167/HMPP.exe",
+      "status": "partial",
+      "version": "2.21.167"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "partial",
+        "rizin": "partial"
+      },
+      "identity": "4a4678d7926a83186d0d1415b763acec1237b4a9ad4e69c1de9632365bb619fc",
+      "input_sha256": "7289b19122e365b2584960cfa06f3e875d2c39915dc6f7428c334d93882193ae",
+      "key": "2.21.167-7289b19122e3",
+      "path": "decompilations/2.21.167/2.21.167-7289b19122e3/4a4678d7926a8318",
+      "source_path": "recovered/2.21.167/HMPP.exe",
+      "status": "partial",
+      "version": "2.21.167"
     },
     {
       "engines": {
@@ -228,6 +498,34 @@
     {
       "engines": {
         "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "c4b04a944baf8d290611c7f6fcdd1a46c80fa17faa3a22b113df962ce22983e7",
+      "input_sha256": "5494c0a62d3bd4987ddad4d070c08ce35a44d8777749e4feb5aa59a5353ab9a3",
+      "key": "2.22.171-5494c0a62d3b",
+      "path": "decompilations/2.22.171/2.22.171-5494c0a62d3b/c4b04a944baf8d29",
+      "source_path": "recovered/2.22.171/Hermit.exe",
+      "status": "partial",
+      "version": "2.22.171"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "partial",
+        "rizin": "partial"
+      },
+      "identity": "2d36b20470a460ba034982bc811cc6c227d7c916c667598f07f4694f34b3a6ca",
+      "input_sha256": "a640fb8775f12807dd57d17859d105e3c7f4e7b5763c5ce2bdd9cdb2230feed0",
+      "key": "2.22.171-a640fb8775f1",
+      "path": "decompilations/2.22.171/2.22.171-a640fb8775f1/2d36b20470a460ba",
+      "source_path": "recovered/2.22.171/ACWIN.EXE",
+      "status": "partial",
+      "version": "2.22.171"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
         "ghidra": "partial",
         "rizin": "partial"
       },
@@ -235,6 +533,18 @@
       "input_sha256": "a640fb8775f12807dd57d17859d105e3c7f4e7b5763c5ce2bdd9cdb2230feed0",
       "key": "2.22.171-a640fb8775f1",
       "path": "decompilations/2.22.171/2.22.171-a640fb8775f1/364bbee39437f6ff",
+      "source_path": "recovered/2.22.171/ACWIN.EXE",
+      "status": "partial",
+      "version": "2.22.171"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "80e6bf20862706ab17c57b51f305719e2cad9c889b23d8cacd7097ed8d8e1139",
+      "input_sha256": "a640fb8775f12807dd57d17859d105e3c7f4e7b5763c5ce2bdd9cdb2230feed0",
+      "key": "2.22.171-a640fb8775f1",
+      "path": "decompilations/2.22.171/2.22.171-a640fb8775f1/80e6bf20862706ab",
       "source_path": "recovered/2.22.171/ACWIN.EXE",
       "status": "partial",
       "version": "2.22.171"
@@ -252,6 +562,46 @@
       "source_path": "recovered/2.22.174/COFFEEBREAK.exe",
       "status": "partial",
       "version": "2.22.174"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "c5e6be4df628281872f4fb497d69ff41d9de3122959518d81ca134059c8873df",
+      "input_sha256": "38d5627c0ec741706edec42e2de368e1e351a77c59326ad0f27d7221e5022a48",
+      "key": "2.22.174-38d5627c0ec7",
+      "path": "decompilations/2.22.174/2.22.174-38d5627c0ec7/c5e6be4df6282818",
+      "source_path": "recovered/2.22.174/COFFEEBREAK.exe",
+      "status": "partial",
+      "version": "2.22.174"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "2bb11eec7bdf190620328fffd64f56240e827761d4cbfe147e21399c60b0c4f8",
+      "input_sha256": "26fe3cf1313d4ce33f8300c4cddb8ead33dee357e493d5fd34e20d1516041bd9",
+      "key": "2.30.216-26fe3cf1313d",
+      "path": "decompilations/2.30.216/2.30.216-26fe3cf1313d/2bb11eec7bdf1906",
+      "source_path": "recovered/2.30.216/acwin.exe",
+      "status": "partial",
+      "version": "2.30.216"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "622993b7b02e367f989fb1049f9888644f133c704c66ebe08e1241270125ec2b",
+      "input_sha256": "26fe3cf1313d4ce33f8300c4cddb8ead33dee357e493d5fd34e20d1516041bd9",
+      "key": "2.30.216-26fe3cf1313d",
+      "path": "decompilations/2.30.216/2.30.216-26fe3cf1313d/622993b7b02e367f",
+      "source_path": "recovered/2.30.216/acwin.exe",
+      "status": "partial",
+      "version": "2.30.216"
     },
     {
       "engines": {
@@ -287,6 +637,32 @@
         "ghidra": "ok",
         "rizin": "partial"
       },
+      "identity": "7f4134c41bfb5f61bc598df3ed387087c59c8c34e92f2578cb363ea6bb992ab0",
+      "input_sha256": "6d858ed538e984b5772b40b7c54c5958dbd9b07064cc71e1fdde3d2df77cf59b",
+      "key": "2.30.216-6d858ed538e9",
+      "path": "decompilations/2.30.216/2.30.216-6d858ed538e9/7f4134c41bfb5f61",
+      "source_path": "recovered/2.30.216/acdos.exe",
+      "status": "partial",
+      "version": "2.30.216"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "08a0c6566194b06ca153c72cb55ee2343c458e80d89d0256920a683d6eb61c3e",
+      "input_sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
+      "key": "2.30.225-e5c8c5234769",
+      "path": "decompilations/2.30.225/2.30.225-e5c8c5234769/08a0c6566194b06c",
+      "source_path": "recovered/2.30.225/ACWIN.EXE",
+      "status": "partial",
+      "version": "2.30.225"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
       "identity": "550c58f6ed9545a24fae82bcfd7955f7e2248f13e5baa887a086aaced5174b4f",
       "input_sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
       "key": "2.30.225-e5c8c5234769",
@@ -294,6 +670,32 @@
       "source_path": "recovered/2.30.225/ACWIN.EXE",
       "status": "partial",
       "version": "2.30.225"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "a2e544b3cc848649fedb824649df0b7dd0afd125dcd915953d5e784d56d2ea23",
+      "input_sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
+      "key": "2.30.225-e5c8c5234769",
+      "path": "decompilations/2.30.225/2.30.225-e5c8c5234769/a2e544b3cc848649",
+      "source_path": "recovered/2.30.225/ACWIN.EXE",
+      "status": "partial",
+      "version": "2.30.225"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "28320a39458c0ceb003d07e059cda3717d17362796823ebc56065b6169845d85",
+      "input_sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
+      "key": "2.30.226-f6edb3f9262e",
+      "path": "decompilations/2.30.226/2.30.226-f6edb3f9262e/28320a39458c0ceb",
+      "source_path": "recovered/2.30.226/RODEQUEST1.exe",
+      "status": "partial",
+      "version": "2.30.226"
     },
     {
       "engines": {
@@ -315,6 +717,20 @@
         "ghidra": "ok",
         "rizin": "partial"
       },
+      "identity": "9f33ee8af84464903b7aa97eb714e30b6166ea53060bbd9dbd3cd5d029e76da1",
+      "input_sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
+      "key": "2.30.226-f6edb3f9262e",
+      "path": "decompilations/2.30.226/2.30.226-f6edb3f9262e/9f33ee8af8446490",
+      "source_path": "recovered/2.30.226/RODEQUEST1.exe",
+      "status": "partial",
+      "version": "2.30.226"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
       "identity": "9cef0e2c3fcb09bc953bf5601fe3ab4a02df9ce08806e2e1ba871adab394b058",
       "input_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
       "key": "2.40.261-3b6b2a2c81bb",
@@ -322,6 +738,58 @@
       "source_path": "recovered/2.40.261/Fart.exe",
       "status": "partial",
       "version": "2.40.261"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "9e04c691e77217edfeb15f1d81192340cd6618f28572fc7bdeebca4d2f4e6c31",
+      "input_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
+      "key": "2.40.261-3b6b2a2c81bb",
+      "path": "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/9e04c691e77217ed",
+      "source_path": "recovered/2.40.261/Fart.exe",
+      "status": "partial",
+      "version": "2.40.261"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "fc345e6449a0acd94482b9adf6f434ea409d0230a31624aed842c51d3fa7c5c7",
+      "input_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
+      "key": "2.40.261-3b6b2a2c81bb",
+      "path": "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/fc345e6449a0acd9",
+      "source_path": "recovered/2.40.261/Fart.exe",
+      "status": "partial",
+      "version": "2.40.261"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "112f53e0c9ca5123da6f3e37914edd937c662b826af179df244fe1d2040b25ac",
+      "input_sha256": "10002a286c27e052e22192b592551d837085b0926fbb688b6e4a7120e897da0b",
+      "key": "2.40.265-10002a286c27",
+      "path": "decompilations/2.40.265/2.40.265-10002a286c27/112f53e0c9ca5123",
+      "source_path": "recovered/2.40.265/superdisk.exe",
+      "status": "partial",
+      "version": "2.40.265"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "1ad2f98bcc3843d72811b9ed82f408aa07e30472f46c300cfb8fdaadf5a8826e",
+      "input_sha256": "10002a286c27e052e22192b592551d837085b0926fbb688b6e4a7120e897da0b",
+      "key": "2.40.265-10002a286c27",
+      "path": "decompilations/2.40.265/2.40.265-10002a286c27/1ad2f98bcc3843d7",
+      "source_path": "recovered/2.40.265/superdisk.exe",
+      "status": "partial",
+      "version": "2.40.265"
     },
     {
       "engines": {
@@ -353,6 +821,58 @@
     },
     {
       "engines": {
+        "zword": "partial"
+      },
+      "identity": "88985bc509033a35deaebc6584e70bd8d1277dc73d71c6a59836f86cfe5ac287",
+      "input_sha256": "19a5221d6afc8ebe51dce327b77f4079d6eec2f81d480b41057e339165f47e0c",
+      "key": "2.40.282-19a5221d6afc",
+      "path": "decompilations/2.40.282/2.40.282-19a5221d6afc/88985bc509033a35",
+      "source_path": "recovered/2.40.282/LJE.exe",
+      "status": "partial",
+      "version": "2.40.282"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "af7d13c5eabda896e698dd8810b6bdb14bf5cdf4e9ec9223cf5649c4cbffbd7d",
+      "input_sha256": "19a5221d6afc8ebe51dce327b77f4079d6eec2f81d480b41057e339165f47e0c",
+      "key": "2.40.282-19a5221d6afc",
+      "path": "decompilations/2.40.282/2.40.282-19a5221d6afc/af7d13c5eabda896",
+      "source_path": "recovered/2.40.282/LJE.exe",
+      "status": "partial",
+      "version": "2.40.282"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "4a32b529d8d10cbd4ed39a57cfccc80810286a30ad22a4fb4d2f99157394bbff",
+      "input_sha256": "18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1",
+      "key": "2.40.291-18a55900990e",
+      "path": "decompilations/2.40.291/2.40.291-18a55900990e/4a32b529d8d10cbd",
+      "source_path": "recovered/2.40.291/Firewall DEMO.exe",
+      "status": "partial",
+      "version": "2.40.291"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "4a98644d1baa37ad567ba1f22d3ade18f023ec726ec26e6888dd52fe2113eb84",
+      "input_sha256": "18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1",
+      "key": "2.40.291-18a55900990e",
+      "path": "decompilations/2.40.291/2.40.291-18a55900990e/4a98644d1baa37ad",
+      "source_path": "recovered/2.40.291/Firewall DEMO.exe",
+      "status": "partial",
+      "version": "2.40.291"
+    },
+    {
+      "engines": {
         "angr": "partial",
         "ghidra": "ok",
         "rizin": "partial"
@@ -364,6 +884,20 @@
       "source_path": "recovered/2.40.291/Firewall DEMO.exe",
       "status": "partial",
       "version": "2.40.291"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "1f3105bd148390339f9fb1e3f87b23dfa5707634c020fcb2fc0744125db32a1c",
+      "input_sha256": "b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c",
+      "key": "2.40.297-b4d4e30a3a5b",
+      "path": "decompilations/2.40.297/2.40.297-b4d4e30a3a5b/1f3105bd14839033",
+      "source_path": "recovered/2.40.297/sq2vgademo.exe",
+      "status": "partial",
+      "version": "2.40.297"
     },
     {
       "engines": {
@@ -381,6 +915,18 @@
     },
     {
       "engines": {
+        "zword": "partial"
+      },
+      "identity": "dc35184b3e712f7c33c6bf00dd0637ea10428cd6fdf8885ffbf34aa2f4810f7d",
+      "input_sha256": "b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c",
+      "key": "2.40.297-b4d4e30a3a5b",
+      "path": "decompilations/2.40.297/2.40.297-b4d4e30a3a5b/dc35184b3e712f7c",
+      "source_path": "recovered/2.40.297/sq2vgademo.exe",
+      "status": "partial",
+      "version": "2.40.297"
+    },
+    {
+      "engines": {
         "angr": "not_applicable",
         "ghidra": "ok",
         "rizin": "partial"
@@ -389,6 +935,32 @@
       "input_sha256": "dd72c2f10f041b9dc4e3b26ce237b57b6422ec23ce322b47cd491995106bf7c2",
       "key": "2.40.299-dd72c2f10f04",
       "path": "decompilations/2.40.299/2.40.299-dd72c2f10f04/0a468ff191988136",
+      "source_path": "recovered/2.40.299/bert.exe",
+      "status": "partial",
+      "version": "2.40.299"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "af605f11ef411d18d4e09b44213cd643cc1620cdbf5ea9a0f3b73543d61c591f",
+      "input_sha256": "dd72c2f10f041b9dc4e3b26ce237b57b6422ec23ce322b47cd491995106bf7c2",
+      "key": "2.40.299-dd72c2f10f04",
+      "path": "decompilations/2.40.299/2.40.299-dd72c2f10f04/af605f11ef411d18",
+      "source_path": "recovered/2.40.299/bert.exe",
+      "status": "partial",
+      "version": "2.40.299"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "f52ce35ee7171d44124460009efa9b6d77926bbcb1c9040a156c062ccdb69bda",
+      "input_sha256": "dd72c2f10f041b9dc4e3b26ce237b57b6422ec23ce322b47cd491995106bf7c2",
+      "key": "2.40.299-dd72c2f10f04",
+      "path": "decompilations/2.40.299/2.40.299-dd72c2f10f04/f52ce35ee7171d44",
       "source_path": "recovered/2.40.299/bert.exe",
       "status": "partial",
       "version": "2.40.299"
@@ -413,11 +985,77 @@
         "ghidra": "ok",
         "rizin": "partial"
       },
+      "identity": "f2aef99d7633dba39ad0dbd32a8dc92ffdad40a227c3fed8cb54766601934bfb",
+      "input_sha256": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
+      "key": "2.40.311-4cabbf8cdf6e",
+      "path": "decompilations/2.40.311/2.40.311-4cabbf8cdf6e/f2aef99d7633dba3",
+      "source_path": "recovered/2.40.311/peninsula.exe",
+      "status": "partial",
+      "version": "2.40.311"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "f6f902c6f114c740106df4e01630f3e3bf2b188839a3b0926f1fda6d97d59ad6",
+      "input_sha256": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
+      "key": "2.40.311-4cabbf8cdf6e",
+      "path": "decompilations/2.40.311/2.40.311-4cabbf8cdf6e/f6f902c6f114c740",
+      "source_path": "recovered/2.40.311/peninsula.exe",
+      "status": "partial",
+      "version": "2.40.311"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "2c7f1fb3d34bf50211978e57679e0bcce580355123433c3c05a0194250d30f0e",
+      "input_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
+      "key": "2.40.317-c8867650b581",
+      "path": "decompilations/2.40.317/2.40.317-c8867650b581/2c7f1fb3d34bf502",
+      "source_path": "recovered/2.40.317/Java Jo's Koffee Stand!.exe",
+      "status": "partial",
+      "version": "2.40.317"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "3e338054590b1a51bf4193dc7d0dabe557ac674697bf8da0ac882bb61d26c2e3",
+      "input_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
+      "key": "2.40.317-c8867650b581",
+      "path": "decompilations/2.40.317/2.40.317-c8867650b581/3e338054590b1a51",
+      "source_path": "recovered/2.40.317/Java Jo's Koffee Stand!.exe",
+      "status": "partial",
+      "version": "2.40.317"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
       "identity": "7d633940b3d4cf97047dde5e16686a4be441580c2eceaf8aca3e0e00f2696dc9",
       "input_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
       "key": "2.40.317-c8867650b581",
       "path": "decompilations/2.40.317/2.40.317-c8867650b581/7d633940b3d4cf97",
       "source_path": "recovered/2.40.317/Java Jo's Koffee Stand!.exe",
+      "status": "partial",
+      "version": "2.40.317"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "7651383f7ff3ede42601e10a1a1ae129161203fc53b6b9f48a51c559d3cc67a3",
+      "input_sha256": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3",
+      "key": "2.40.317-cedb5169aff9",
+      "path": "decompilations/2.40.317/2.40.317-cedb5169aff9/7651383f7ff3ede4",
+      "source_path": "recovered/2.40.317/town.exe",
       "status": "partial",
       "version": "2.40.317"
     },
@@ -437,6 +1075,44 @@
     },
     {
       "engines": {
+        "zword": "partial"
+      },
+      "identity": "9d1a40cc3267759dd96202f7f28750980493d6712d7dc0bd6728982178da24bd",
+      "input_sha256": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3",
+      "key": "2.40.317-cedb5169aff9",
+      "path": "decompilations/2.40.317/2.40.317-cedb5169aff9/9d1a40cc3267759d",
+      "source_path": "recovered/2.40.317/town.exe",
+      "status": "partial",
+      "version": "2.40.317"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "0d0f59fc6d204b3089ab0ef3534ec27adb72c2387912b5ae56844b652f5668ea",
+      "input_sha256": "6d9853107d6f96a6ce57dca74e0ab739f681dd903764f6bfbd17dc62c26cbbdd",
+      "key": "2.40.320-6d9853107d6f",
+      "path": "decompilations/2.40.320/2.40.320-6d9853107d6f/0d0f59fc6d204b30",
+      "source_path": "recovered/2.40.320/teamwork.exe",
+      "status": "partial",
+      "version": "2.40.320"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "4087c388148ff6527166a599e7ea9b703f59026bff7c8f835bfd5de9f0fed8d0",
+      "input_sha256": "6d9853107d6f96a6ce57dca74e0ab739f681dd903764f6bfbd17dc62c26cbbdd",
+      "key": "2.40.320-6d9853107d6f",
+      "path": "decompilations/2.40.320/2.40.320-6d9853107d6f/4087c388148ff652",
+      "source_path": "recovered/2.40.320/teamwork.exe",
+      "status": "partial",
+      "version": "2.40.320"
+    },
+    {
+      "engines": {
         "angr": "not_applicable",
         "ghidra": "ok",
         "rizin": "partial"
@@ -448,6 +1124,32 @@
       "source_path": "recovered/2.40.320/teamwork.exe",
       "status": "partial",
       "version": "2.40.320"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "177defaf0921f35f1d336b5a2564f432a3544b099aa4aec7336fdd001ca83f26",
+      "input_sha256": "22031966762ce4df58fae49d091178aa85869f80caf50dbb9c0f62b6d66400cd",
+      "key": "2.40.321-22031966762c",
+      "path": "decompilations/2.40.321/2.40.321-22031966762c/177defaf0921f35f",
+      "source_path": "recovered/2.40.321/mags.exe",
+      "status": "partial",
+      "version": "2.40.321"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "b15b60a1b619b526c89d675e357293e9edf2a1af31f29518442bc858f9532448",
+      "input_sha256": "22031966762ce4df58fae49d091178aa85869f80caf50dbb9c0f62b6d66400cd",
+      "key": "2.40.321-22031966762c",
+      "path": "decompilations/2.40.321/2.40.321-22031966762c/b15b60a1b619b526",
+      "source_path": "recovered/2.40.321/mags.exe",
+      "status": "partial",
+      "version": "2.40.321"
     },
     {
       "engines": {
@@ -479,6 +1181,32 @@
     },
     {
       "engines": {
+        "zword": "partial"
+      },
+      "identity": "5edd20ce9deb89ae00ec72d65cb1ae54f232775b600fa25fd277fdb504c35926",
+      "input_sha256": "94e10d1241acbfd3b83c717534e8a4eae23690cbad502d74992fa5b030e9d442",
+      "key": "2.41.332-94e10d1241ac",
+      "path": "decompilations/2.41.332/2.41.332-94e10d1241ac/5edd20ce9deb89ae",
+      "source_path": "recovered/2.41.332/PD.exe",
+      "status": "partial",
+      "version": "2.41.332"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "b4d22c36075d33934aa0c65607b9c763d96d67473f61d1743a0da2fb0b9b349a",
+      "input_sha256": "94e10d1241acbfd3b83c717534e8a4eae23690cbad502d74992fa5b030e9d442",
+      "key": "2.41.332-94e10d1241ac",
+      "path": "decompilations/2.41.332/2.41.332-94e10d1241ac/b4d22c36075d3393",
+      "source_path": "recovered/2.41.332/PD.exe",
+      "status": "partial",
+      "version": "2.41.332"
+    },
+    {
+      "engines": {
         "angr": "partial",
         "ghidra": "ok",
         "rizin": "partial"
@@ -487,6 +1215,32 @@
       "input_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
       "key": "2.41.350-e837ec5af8f0",
       "path": "decompilations/2.41.350/2.41.350-e837ec5af8f0/69ffabacb4385ab0",
+      "source_path": "recovered/2.41.350/exile.exe",
+      "status": "partial",
+      "version": "2.41.350"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "74e0a0fa5e5dcf997e9dfcd4c62fc88e334977f6f49946de74e2fd007522064a",
+      "input_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
+      "key": "2.41.350-e837ec5af8f0",
+      "path": "decompilations/2.41.350/2.41.350-e837ec5af8f0/74e0a0fa5e5dcf99",
+      "source_path": "recovered/2.41.350/exile.exe",
+      "status": "partial",
+      "version": "2.41.350"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "b6e87792335ec26f5555c1ac665066d36b7786c5acc32311c95e534d02361914",
+      "input_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
+      "key": "2.41.350-e837ec5af8f0",
+      "path": "decompilations/2.41.350/2.41.350-e837ec5af8f0/b6e87792335ec26f",
       "source_path": "recovered/2.41.350/exile.exe",
       "status": "partial",
       "version": "2.41.350"
@@ -511,6 +1265,34 @@
         "ghidra": "ok",
         "rizin": "partial"
       },
+      "identity": "e3d49614f47dbf27681dc3d6a9d3acd0a3c5d8374e0eb9d56900788665ad2551",
+      "input_sha256": "74a7f0ffecbe2f4086795c1e9d8a2b6d3854384f1ff758be293b5882154353fa",
+      "key": "ags200-74a7f0ffecbe",
+      "path": "decompilations/ags200/ags200-74a7f0ffecbe/e3d49614f47dbf27",
+      "source_path": "ags200/orig/ac.coff",
+      "status": "partial",
+      "version": "ags200"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "63b1de2f4956f06b5e7fcf69460e658e21d5f4f729936d0466ba31084f05ae96",
+      "input_sha256": "e3f5bca67f792bedc27c9aa127c3151dc2a68ac030f44c9ccc1344b30b361c18",
+      "key": "ags201-e3f5bca67f79",
+      "path": "decompilations/ags201/ags201-e3f5bca67f79/63b1de2f4956f06b",
+      "source_path": "ags201/orig/ac.coff",
+      "status": "partial",
+      "version": "ags201"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
       "identity": "f2342671feef488dc7a263d4ee0e46d9d8b2826610e396632205a488c0a2b8e0",
       "input_sha256": "e3f5bca67f792bedc27c9aa127c3151dc2a68ac030f44c9ccc1344b30b361c18",
       "key": "ags201-e3f5bca67f79",
@@ -518,6 +1300,20 @@
       "source_path": "ags201/orig/ac.coff",
       "status": "partial",
       "version": "ags201"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "29b0b3b08e99104c2b5f2d5b86458bc1af7e562b0f51071da1921fcc08f16cd0",
+      "input_sha256": "e0b431ef900d915d976fa380584f59826c77ed1dcd02705fb6999bde00d00e21",
+      "key": "ags202-e0b431ef900d",
+      "path": "decompilations/ags202/ags202-e0b431ef900d/29b0b3b08e99104c",
+      "source_path": "ags202/orig/ac.coff",
+      "status": "partial",
+      "version": "ags202"
     },
     {
       "engines": {
@@ -539,11 +1335,51 @@
         "ghidra": "ok",
         "rizin": "partial"
       },
+      "identity": "dd56fa4c1aef357c3c8cc9450947889aa41aa06bc47cb6245a932bdf5f89d4c7",
+      "input_sha256": "d41c40ecc1f8453893c49df84b26d2139cb58f04c82f0f200087e689b00216d4",
+      "key": "ags203-d41c40ecc1f8",
+      "path": "decompilations/ags203/ags203-d41c40ecc1f8/dd56fa4c1aef357c",
+      "source_path": "ags203/orig/ac.coff",
+      "status": "partial",
+      "version": "ags203"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
       "identity": "fec27b816e928359fae9a344ae2b51c26107539d643b3a233bb589f7e5a17e27",
       "input_sha256": "d41c40ecc1f8453893c49df84b26d2139cb58f04c82f0f200087e689b00216d4",
       "key": "ags203-d41c40ecc1f8",
       "path": "decompilations/ags203/ags203-d41c40ecc1f8/fec27b816e928359",
       "source_path": "ags203/orig/ac.coff",
+      "status": "partial",
+      "version": "ags203"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "2224acf6aaddb7a417db47cc4ea51f32ad1697291b68ce7b17ab205498e18633",
+      "input_sha256": "fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8",
+      "key": "ags203-fe9086511549",
+      "path": "decompilations/ags203/ags203-fe9086511549/2224acf6aaddb7a4",
+      "source_path": "ags203/orig/acwin.exe",
+      "status": "partial",
+      "version": "ags203"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "4bb17f58e53a285e7391b0f8a1a1a7d6869f88d4c11cde5d639ea503b56ede4b",
+      "input_sha256": "fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8",
+      "key": "ags203-fe9086511549",
+      "path": "decompilations/ags203/ags203-fe9086511549/4bb17f58e53a285e",
+      "source_path": "ags203/orig/acwin.exe",
       "status": "partial",
       "version": "ags203"
     },
@@ -560,6 +1396,20 @@
       "source_path": "ags203/orig/acwin.exe",
       "status": "partial",
       "version": "ags203"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "076833c7fae188236d0fc6440b24ce17c55b67260ad6cf32fddeb1aa3ea4a867",
+      "input_sha256": "146b55c5be4b9c4d592ae67f75e309fd8912424acc0c955c5ad15b304303d410",
+      "key": "ags204-146b55c5be4b",
+      "path": "decompilations/ags204/ags204-146b55c5be4b/076833c7fae18823",
+      "source_path": "ags204/orig/ac.coff",
+      "status": "partial",
+      "version": "ags204"
     },
     {
       "engines": {
@@ -591,6 +1441,32 @@
     },
     {
       "engines": {
+        "zword": "partial"
+      },
+      "identity": "9686e13605b5717448006ade1c5a1e17e78ba8b6d6c8c558f87afde6a3835188",
+      "input_sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+      "key": "ags204-6bf6d42d0ec6",
+      "path": "decompilations/ags204/ags204-6bf6d42d0ec6/9686e13605b57174",
+      "source_path": "ags204/orig/acwin.exe",
+      "status": "partial",
+      "version": "ags204"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "d820371797ac6ef3ede3c9571aebffc6cf93750ee68735119be8887b8d5dcced",
+      "input_sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+      "key": "ags204-6bf6d42d0ec6",
+      "path": "decompilations/ags204/ags204-6bf6d42d0ec6/d820371797ac6ef3",
+      "source_path": "ags204/orig/acwin.exe",
+      "status": "partial",
+      "version": "ags204"
+    },
+    {
+      "engines": {
         "angr": "not_applicable",
         "ghidra": "ok",
         "rizin": "partial"
@@ -599,6 +1475,20 @@
       "input_sha256": "bd4fe1fdb5374213cc470dbb2a7d150854d87c3bffea34c37c9d3c2aca073a76",
       "key": "ags205-bd4fe1fdb537",
       "path": "decompilations/ags205/ags205-bd4fe1fdb537/0bc2204df4e0acc6",
+      "source_path": "ags205/orig/ac.coff",
+      "status": "partial",
+      "version": "ags205"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "a3a66df95d3d7134319b22b5f57b545e1e09b5156cea1667369aeb0f7a364408",
+      "input_sha256": "bd4fe1fdb5374213cc470dbb2a7d150854d87c3bffea34c37c9d3c2aca073a76",
+      "key": "ags205-bd4fe1fdb537",
+      "path": "decompilations/ags205/ags205-bd4fe1fdb537/a3a66df95d3d7134",
       "source_path": "ags205/orig/ac.coff",
       "status": "partial",
       "version": "ags205"
@@ -623,6 +1513,20 @@
         "ghidra": "ok",
         "rizin": "partial"
       },
+      "identity": "8c3cb5dd205d1ef2bc7f887969fab55ca46317e2ecfc73d98035492f52f18709",
+      "input_sha256": "cb1ed1ff5882732e23ca8a842eee4163e218766ec6230f4474936f17d4391d4e",
+      "key": "ags206-cb1ed1ff5882",
+      "path": "decompilations/ags206/ags206-cb1ed1ff5882/8c3cb5dd205d1ef2",
+      "source_path": "ags206/orig/ac.coff",
+      "status": "partial",
+      "version": "ags206"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
       "identity": "528e711603bb78b62aa14a6417e5647697ff8487de111cfbee469c33ee818b1a",
       "input_sha256": "7480971410a6d28894dbbecf32b46be279dd65ce70e953d9d9c7568a318517f5",
       "key": "ags207-7480971410a6",
@@ -630,6 +1534,34 @@
       "source_path": "ags207/orig/ac.coff",
       "status": "partial",
       "version": "ags207"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "6b05b3ee7a91ba729143920fcbaf9a157ea6a17cc56914b822396a7ccf2c8865",
+      "input_sha256": "7480971410a6d28894dbbecf32b46be279dd65ce70e953d9d9c7568a318517f5",
+      "key": "ags207-7480971410a6",
+      "path": "decompilations/ags207/ags207-7480971410a6/6b05b3ee7a91ba72",
+      "source_path": "ags207/orig/ac.coff",
+      "status": "partial",
+      "version": "ags207"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "2996bccb89581076f775f85b063ffd091e114276bac3c6a2ba30bf2b0baba92c",
+      "input_sha256": "8d901c0b5d1000610eae6948d9ffcc4cd18e6e803d0551b486efd13eb9593cba",
+      "key": "ags210-8d901c0b5d10",
+      "path": "decompilations/ags210/ags210-8d901c0b5d10/2996bccb89581076",
+      "source_path": "ags210/orig/ac.coff",
+      "status": "partial",
+      "version": "ags210"
     },
     {
       "engines": {
@@ -665,10 +1597,38 @@
         "ghidra": "ok",
         "rizin": "partial"
       },
+      "identity": "ce7cef3b92ac8aab67328c896d4db48cf8b3d78cf1c82f977aab0e692267edd1",
+      "input_sha256": "837b047ced6555ed96b10424570442f42f1dc97fa817ce4d587ae65ea131942d",
+      "key": "ags211-837b047ced65",
+      "path": "decompilations/ags211/ags211-837b047ced65/ce7cef3b92ac8aab",
+      "source_path": "ags211/orig/ac.coff",
+      "status": "partial",
+      "version": "ags211"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
       "identity": "956ab5c72bc73ece05719b7e492ee7add8d96794084cfa795453fdcb6b8e2334",
       "input_sha256": "819221e1a4e64717d1c91ad3e40c882c90db5c5e3e12a7f831b7158d7e16473e",
       "key": "ags212-819221e1a4e6",
       "path": "decompilations/ags212/ags212-819221e1a4e6/956ab5c72bc73ece",
+      "source_path": "ags212/orig/ac.coff",
+      "status": "partial",
+      "version": "ags212"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "b30a360db9a7a9dd006de47c3b29a62490b9dd425a2bca71ab8fdb81e046edfe",
+      "input_sha256": "819221e1a4e64717d1c91ad3e40c882c90db5c5e3e12a7f831b7158d7e16473e",
+      "key": "ags212-819221e1a4e6",
+      "path": "decompilations/ags212/ags212-819221e1a4e6/b30a360db9a7a9dd",
       "source_path": "ags212/orig/ac.coff",
       "status": "partial",
       "version": "ags212"
@@ -690,6 +1650,32 @@
     {
       "engines": {
         "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "daf749b9716dfb9e5f30c073ceecf98ef5f22ebadcbb6086e4f5da512f25bab4",
+      "input_sha256": "5e3c810b521048a879da15f72cf8c62c46834cf11fae97c2c991560a3b8ef301",
+      "key": "ags220-5e3c810b5210",
+      "path": "decompilations/ags220/ags220-5e3c810b5210/daf749b9716dfb9e",
+      "source_path": "ags220/orig/ac.coff",
+      "status": "partial",
+      "version": "ags220"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "07981cbcf67fa10ba79094c794e148f0894173ed5fec93f5521f86c347d1140b",
+      "input_sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
+      "key": "ags220-a7f619016585",
+      "path": "decompilations/ags220/ags220-a7f619016585/07981cbcf67fa10b",
+      "source_path": "ags220/orig/acwin.exe",
+      "status": "partial",
+      "version": "ags220"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
         "ghidra": "partial",
         "rizin": "partial"
       },
@@ -700,6 +1686,34 @@
       "source_path": "ags220/orig/acwin.exe",
       "status": "partial",
       "version": "ags220"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "partial",
+        "rizin": "partial"
+      },
+      "identity": "f709e087f770cd9573f6b536381b1fbb0e80abc2857a2dbc2c63b6476d9751e5",
+      "input_sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
+      "key": "ags220-a7f619016585",
+      "path": "decompilations/ags220/ags220-a7f619016585/f709e087f770cd95",
+      "source_path": "ags220/orig/acwin.exe",
+      "status": "partial",
+      "version": "ags220"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "0f3a7aeb692ee84225bb808a5e73ac6edb873e452430e308f72ad681fa88fc73",
+      "input_sha256": "4fd8c70d6f6b2fd0d73cd72a25ac3eb9b7c183a55778e52dd6225dd793cb731a",
+      "key": "ags221-4fd8c70d6f6b",
+      "path": "decompilations/ags221/ags221-4fd8c70d6f6b/0f3a7aeb692ee842",
+      "source_path": "ags221/orig/ac.coff",
+      "status": "partial",
+      "version": "ags221"
     },
     {
       "engines": {
@@ -725,6 +1739,20 @@
       "input_sha256": "887ba76e4f8ca4a55221004d738aa7b66304694b6f5d502524929da1f4816a60",
       "key": "ags222-887ba76e4f8c",
       "path": "decompilations/ags222/ags222-887ba76e4f8c/62465c4b4765d040",
+      "source_path": "ags222/orig/ac.coff",
+      "status": "partial",
+      "version": "ags222"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "c48618596e3a3afb109daad5f06e3c7871e367aef0b7b00a0cdff068092d4cf8",
+      "input_sha256": "887ba76e4f8ca4a55221004d738aa7b66304694b6f5d502524929da1f4816a60",
+      "key": "ags222-887ba76e4f8c",
+      "path": "decompilations/ags222/ags222-887ba76e4f8c/c48618596e3a3afb",
       "source_path": "ags222/orig/ac.coff",
       "status": "partial",
       "version": "ags222"
