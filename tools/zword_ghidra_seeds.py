@@ -157,10 +157,23 @@ def matching_seed(row: dict, index: dict[str, list[dict]]) -> dict | None:
     matches = []
     for digest in candidates:
         matches.extend(index.get(digest, []))
-    unique = {match["identity"]["manifest"]: match for match in matches}
-    if len(unique) != 1:
+    if not matches:
         return None
-    return next(iter(unique.values()))
+    # Duplicate manifests for the same exact bytes are common after reruns.
+    # Collapse them only when their input/source identity and seed set agree.
+    identities = {(m["identity"].get("input_sha256"),
+                   m["identity"].get("source_sha256")) for m in matches}
+    if len(identities) != 1:
+        return None
+    signatures = {hashlib.sha256(json.dumps(m["starts"], sort_keys=True,
+        separators=(",", ":")).encode()).hexdigest() for m in matches}
+    if len(signatures) != 1:
+        return None
+    chosen = sorted(matches, key=lambda m: m["identity"]["manifest"])[0]
+    chosen["identity"]["source_manifests"] = sorted({
+        m["identity"]["manifest"] for m in matches
+    })
+    return chosen
 
 
 def write_seed_file(seed: dict, path: Path) -> str:
