@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from tools.sweep import apply_linked_instruction_bytes, make_object_item
+from tools.sweep import (apply_linked_instruction_bytes, make_object_item,\n                         section_base_samples, infer_section_base_consensus)
 
 
 class LinkedRelocationAndPaddingTests(unittest.TestCase):
@@ -70,12 +70,12 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
     def test_dir32_section_symbol_uses_original_section_vma(self):
         target = [{"addr": 100, "bytes": "b8cc240c00", "text": "mov eax,0xc24cc",
                    "norm": "mov eax,G", "pad": False, "nbytes": 5}]
-        # .data VMA 0xb3248 - 0x1a7b8 + addend 0x29a3c = 0xc24cc.
-        obj = [{"addr": 20, "bytes": "b83c9a0200", "text": "mov eax,0x29a3c",
+        # Original COFF .data VMA: 0xb3240; section + addend resolves to 0xc24cc.
+        obj = [{"addr": 20, "bytes": "b8449a0200", "text": "mov eax,0x29a44",
                 "norm": "mov eax,G", "pad": False, "nbytes": 5,
                 "relocs": [(21, "dir32", ".data-0x1a7b8")]}]
         linked, applied, pads, unresolved, semantic, padding_ok = apply_linked_instruction_bytes(
-            target, obj, 100, 20, {}, None, None, {".data": 0xb3248})
+            target, obj, 100, 20, {}, None, None, {".data": 0xb3240})
         self.assertEqual(linked, bytes.fromhex("b8cc240c00"))
         self.assertEqual(applied, 1)
         self.assertEqual(unresolved, [])
@@ -118,6 +118,47 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
             target, obj, 6272, 736, {"fread": 656621})
         self.assertEqual(applied, 0)
         self.assertTrue(unresolved)
+
+
+class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
+    def test_dir32_section_base_is_inferred_from_original_linked_bytes(self):
+        target = [{"addr": 0x5000, "bytes": "b820100000",
+                   "norm": "mov eax,G", "pad": False, "nbytes": 5}]
+        obj = [{"addr": 0x1000, "bytes": "b820010000",
+                "norm": "mov eax,G", "pad": False, "nbytes": 5,
+                "relocs": [(0x1001, "DIR32", ".data-0x100")]}]
+        samples = section_base_samples(target, obj, 0x5000, 0x1000,
+                                        "/tmp/AC.O", "fn_a")
+        self.assertEqual(len(samples), 1)
+        self.assertEqual(samples[0]["base"], 0x1000)
+        self.assertEqual(samples[0]["section"], ".data")
+
+    def test_pc32_section_base_uses_instruction_delta_not_function_delta(self):
+        target = [{"addr": 0x5010, "bytes": "e8002e0000",
+                   "norm": "call T", "pad": False, "nbytes": 5}]
+        obj = [{"addr": 0x1014, "bytes": "e8fcfeffff",
+                "norm": "call T", "pad": False, "nbytes": 5,
+                "relocs": [(0x1015, "DISP32", ".text-0x100")]}]
+        samples = section_base_samples(target, obj, 0x5000, 0x1000,
+                                        "/tmp/AC.O", "fn_b")
+        self.assertEqual(samples[0]["base"], 0x7000)
+
+    def test_section_base_requires_consensus_across_functions(self):
+        samples = [
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0xb2e9c, "function": "fn_a"},
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0xb2e9c, "function": "fn_b"},
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0xb2e9c, "function": "fn_c"},
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0xb3000, "function": "fn_d"},
+        ]
+        inferred, evidence = infer_section_base_consensus(samples)
+        self.assertEqual(inferred["/tmp/AC.O"][".data"], 0xb2e9c)
+        self.assertEqual(evidence["/tmp/AC.O"][".data"]["function_count"], 3)
+        single_function = [dict(samples[0], function="only") for _ in range(4)]
+        self.assertEqual(infer_section_base_consensus(single_function), ({}, {}))
 
 
 class SweepRelocationEvidenceTests(unittest.TestCase):
