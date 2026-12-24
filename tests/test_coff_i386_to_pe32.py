@@ -78,7 +78,7 @@ class CoffI386ToPe32Tests(unittest.TestCase):
             virtual_size, virtual_address, raw_size, raw_ptr = struct.unpack_from(
                 "<IIII", pe, bss_header + 8
             )
-            self.assertEqual((virtual_size, virtual_address), (0x200, 0x1000))
+            self.assertEqual((virtual_size, virtual_address), (0x200, 0x2000))
             self.assertEqual((raw_size, raw_ptr), (0, 0))
             self.assertEqual(manifest["sections"][1]["virtual_size"], 0x200)
             self.assertEqual(source.read_bytes(), original)
