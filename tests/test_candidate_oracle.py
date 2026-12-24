@@ -1,39 +1,40 @@
 import tempfile
 import unittest
 from pathlib import Path
-
 from tools.candidate_oracle import build_failure_diagnostics, compare_full_sweep
 
-
-def row(name, status, first_diff=None):
+def row(name, status, first_diff=None, exact=True):
     value = {"name": name, "start": 10, "end": 20, "status": status}
-    if first_diff is not None:
-        value["first_diff_index"] = first_diff
+    if first_diff is not None: value["first_diff_index"] = first_diff
     if status == "match":
-        value.update(target_insns=5, object_insns=5,
-                     target_bytes=10, object_bytes=10)
+        value.update(target_insns=5, object_insns=5, target_bytes=10, object_bytes=10)
+        value["bitmatch_status"] = "exact" if exact else "not_exact"
+        if exact:
+            value.update(target_raw_sha256="same-target", object_raw_sha256="same-object")
     return value
 
-
 class FullSweepRegressionTests(unittest.TestCase):
-    def test_target_mismatch_to_match_without_other_regressions(self):
-        before = {"results": [row("target", "mismatch", 2),
-                              row("already_good", "match")]}
-        after = {"results": [row("target", "match"),
-                             row("already_good", "match")]}
+    def test_target_mismatch_to_exact_match_without_other_regressions(self):
+        before = {"results": [row("target", "mismatch", 2), row("already_good", "match")]}
+        after = {"results": [row("target", "match"), row("already_good", "match")]}
         result = compare_full_sweep(before, after, "target")
         self.assertEqual(result["regressions"], 0)
         self.assertEqual(result["new_matches"], 1)
+        self.assertEqual(result["new_byte_exact"], 1)
 
     def test_previously_matched_symbol_cannot_regress(self):
-        before = {"results": [row("target", "mismatch", 2),
-                              row("already_good", "match")]}
-        after = {"results": [row("target", "match"),
-                             row("already_good", "mismatch", 0)]}
+        before = {"results": [row("target", "mismatch", 2), row("already_good", "match")]}
+        after = {"results": [row("target", "match"), row("already_good", "mismatch", 0)]}
         with self.assertRaisesRegex(ValueError, "previously matched"):
             compare_full_sweep(before, after, "target")
 
     def test_target_must_be_an_exact_match(self):
+        before = {"results": [row("target", "mismatch", 2)]}
+        after = {"results": [row("target", "match", exact=False)]}
+        with self.assertRaisesRegex(ValueError, "byte-exact"):
+            compare_full_sweep(before, after, "target")
+
+    def test_target_must_match_normalized_instructions(self):
         before = {"results": [row("target", "mismatch", 2)]}
         after = {"results": [row("target", "mismatch", 3)]}
         with self.assertRaisesRegex(ValueError, "target symbol did not match"):
@@ -45,29 +46,18 @@ class FullSweepRegressionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "inventory changed"):
             compare_full_sweep(before, after, "target")
 
-
 class CandidateBuildDiagnosticsTests(unittest.TestCase):
     def test_missing_object_includes_compiler_log_tail(self):
         with tempfile.TemporaryDirectory() as temp:
-            Path(temp, "JBUILD.LOG").write_text(
-                "g++ -c ac.cpp\\nac.cpp:42: error: unknown identifier\\n",
-                encoding="utf-8",
-            )
-            result = build_failure_diagnostics(
-                "[build] ran=True log=64 bytes errors=1\\n",
-                "", Path(temp)
-            )
+            Path(temp, "JBUILD.LOG").write_text("g++ -c ac.cpp\\nac.cpp:42: error: unknown identifier\\n", encoding="utf-8")
+            result = build_failure_diagnostics("[build] ran=True log=64 bytes errors=1\\n", "", Path(temp))
         self.assertIn("errors=1", result)
         self.assertIn("unknown identifier", result)
 
     def test_missing_object_retains_sweep_summary_without_log(self):
         with tempfile.TemporaryDirectory() as temp:
-            result = build_failure_diagnostics(
-                "[build] ran=True log=0 bytes errors=0\\n", "", Path(temp)
-            )
+            result = build_failure_diagnostics("[build] ran=True log=0 bytes errors=0\\n", "", Path(temp))
         self.assertIn("log=0 bytes", result)
         self.assertIn("no compiler log", result) if "no compiler log" in result else None
 
-
-if __name__ == "__main__":
-    unittest.main()
+if __name__ == "__main__": unittest.main()
