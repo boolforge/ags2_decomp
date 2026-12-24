@@ -98,7 +98,6 @@ def validate_one(repo: Path, version: str, candidate: Path,
     symbol = candidate.stem
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", symbol):
         raise ValueError("candidate filename is not a valid C identifier")
-        raise ValueError("candidate filename is not a valid C identifier")
     version_root = repo / ("ags" + "".join(ch for ch in version if ch.isdigit()))
     sources = locate_source(version_root, symbol)
     if len(sources) != 1:
@@ -161,6 +160,7 @@ def validate_one(repo: Path, version: str, candidate: Path,
         "compiler_fingerprint": toolchain_fingerprint(str(toolchain), str(dosbox)),
         "oracle_tools_sha256": oracle_tools,
         "oracle_argv_template": oracle,
+        "object_cache": first["oracle_report"].get("object_cache"),
         "status": "accepted", "repeatable_verdict": v1,
         "full_sweep_regression": regression1,
         "oracle_runs": 2,
