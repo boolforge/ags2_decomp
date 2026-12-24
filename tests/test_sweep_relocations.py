@@ -144,6 +144,23 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
         self.assertEqual(samples[0]["base"], 0x1000)
         self.assertEqual(samples[0]["section"], ".data")
 
+    def test_section_base_inference_aligns_across_verified_leading_and_trailing_pads(self):
+        target = [
+            {"addr": 0x5000, "bytes": "90", "norm": "nop", "pad": True, "nbytes": 1},
+            {"addr": 0x5001, "bytes": "b820100000", "norm": "mov eax,G",
+             "pad": False, "nbytes": 5},
+            {"addr": 0x5006, "bytes": "90", "norm": "nop", "pad": True, "nbytes": 1},
+        ]
+        obj = [
+            {"addr": 0x1000, "bytes": "b820010000", "norm": "mov eax,G",
+             "pad": False, "nbytes": 5,
+             "relocs": [(0x1001, "DIR32", ".data-0x100")]},
+        ]
+        samples = section_base_samples(target, obj, 0x5000, 0x1000,
+                                        "/tmp/AC.O", "padded_fn")
+        self.assertEqual(len(samples), 1)
+        self.assertEqual(samples[0]["base"], 0x1000)
+
     def test_pc32_section_base_uses_instruction_delta_not_function_delta(self):
         target = [{"addr": 0x5010, "bytes": "e8002e0000",
                    "norm": "call T", "pad": False, "nbytes": 5}]
