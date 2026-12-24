@@ -160,6 +160,50 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
         self.assertEqual(samples[0]["base"], 0x1000)
         self.assertEqual(samples[0]["section"], ".data")
 
+    def test_section_base_inference_aligns_unique_relocation_instruction_across_insertions(self):
+        target = [
+            {"addr": 0x5000, "bytes": "55", "norm": "push ebp",
+             "pad": False, "nbytes": 1},
+            {"addr": 0x5001, "bytes": "b820100000", "norm": "mov eax,G",
+             "pad": False, "nbytes": 5},
+            {"addr": 0x5006, "bytes": "c3", "norm": "ret",
+             "pad": False, "nbytes": 1},
+        ]
+        obj = [
+            {"addr": 0x1000, "bytes": "55", "norm": "push ebp",
+             "pad": False, "nbytes": 1, "relocs": []},
+            {"addr": 0x1001, "bytes": "41", "norm": "inc ecx",
+             "pad": False, "nbytes": 1, "relocs": []},
+            {"addr": 0x1002, "bytes": "b820010000", "norm": "mov eax,G",
+             "pad": False, "nbytes": 5,
+             "relocs": [(0x1003, "DIR32", ".data-0x100")]},
+            {"addr": 0x1007, "bytes": "c3", "norm": "ret",
+             "pad": False, "nbytes": 1, "relocs": []},
+        ]
+        samples = section_base_samples(target, obj, 0x5000, 0x1000,
+                                        "/tmp/AC.O", "inserted_block_fn")
+        self.assertEqual(len(samples), 1)
+        self.assertEqual(samples[0]["base"], 0x1000)
+
+    def test_section_base_alignment_rejects_repeated_ambiguous_instruction(self):
+        target = [
+            {"addr": 0x5000, "bytes": "b820100000", "norm": "mov eax,G",
+             "pad": False, "nbytes": 5},
+            {"addr": 0x5005, "bytes": "b820100000", "norm": "mov eax,G",
+             "pad": False, "nbytes": 5},
+        ]
+        obj = [
+            {"addr": 0x1000, "bytes": "b820010000", "norm": "mov eax,G",
+             "pad": False, "nbytes": 5,
+             "relocs": [(0x1001, "DIR32", ".data-0x100")]},
+            {"addr": 0x1005, "bytes": "b820010000", "norm": "mov eax,G",
+             "pad": False, "nbytes": 5,
+             "relocs": [(0x1006, "DIR32", ".data-0x100")]},
+        ]
+        samples = section_base_samples(target, obj, 0x5000, 0x1000,
+                                        "/tmp/AC.O", "ambiguous_fn")
+        self.assertEqual(samples, [])
+
     def test_section_base_inference_aligns_across_verified_leading_and_trailing_pads(self):
         target = [
             {"addr": 0x5000, "bytes": "90", "norm": "nop", "pad": True, "nbytes": 1},

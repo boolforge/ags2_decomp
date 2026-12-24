@@ -270,7 +270,8 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout, s
         "analysis_input_path": analysis_path,
         "analysis_wrapper": adapter,
         "function_seeds": seed_info,
-        "ghidra_function_seeds": seed_info,
+        "verified_function_seeds": seed_info,
+        "ghidra_function_seeds": seed_info,  # backward-compatible alias; includes verified Rizin-only starts
         "input_immutable": result.get("input_immutable", True),
         "input_size": staged.stat().st_size,
         "analysis_identity": hashlib.sha256(
@@ -293,7 +294,8 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout, s
         "function_seed_status": seed_info.get("status"),
         "function_seed_functions": seed_info.get("function_count", 0),
         "ghidra_seed_status": seed_info.get("status"),
-        "ghidra_seed_functions": seed_info.get("function_count", 0),
+        "verified_seed_functions": seed_info.get("function_count", 0),
+        "ghidra_seed_functions": seed_info.get("ghidra_function_count", 0),
         "rizin_seed_functions": seed_info.get("rizin_function_count", 0),
         "rizin_only_seed_functions": seed_info.get("rizin_only_function_count", 0),
         "status": result["status"],
