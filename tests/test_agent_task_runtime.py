@@ -67,9 +67,6 @@ class BoundedTaskRuntimeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 run_bounded_cycles(self.ledger, {"job": value}, "worker",
                                    lambda *_: {}, max_cycles=value)
-        self.assertEqual(self.ledger.journal.read(
-            self.ledger.enqueue({"independent": "check"})), [
-        ]) if False else None
 
 
 if __name__ == "__main__":
