@@ -411,6 +411,14 @@ def infer_object_section_bases(symbols):
                 target_items, object_items, start, object_start, object_path, name))
     return infer_section_base_consensus(samples)
 
+
+def section_bases_for_object(object_path, fallback_bases=None):
+    """Overlay only consensus-verified object-local bases on image-level bases."""
+    merged = dict(fallback_bases or {})
+    inferred = _object_section_bases_by_path.get(os.path.realpath(object_path), {})
+    merged.update(inferred)
+    return merged
+
 def compare_one(name, start, end, cand):
     """Compare against one object candidate. Returns result dict."""
     objpath, sym, sec, off = cand
@@ -444,6 +452,7 @@ def compare_one(name, start, end, cand):
     relocation_insns = [i for i in obj if i.get('relocs')]
     relocation_record_count = sum(len(i.get('relocs', [])) for i in relocation_insns)
     symbol_addresses, callsite_addresses, coff_candidates, section_bases = load_target_symbol_addresses()
+    section_bases = section_bases_for_object(objpath, section_bases)
     linked_object_raw, relocation_applied_count, padding_repair_count, relocation_apply_errors, semantic_equal, padding_complete = apply_linked_instruction_bytes(
         tgt, obj, start, off, symbol_addresses, callsite_addresses, coff_candidates, section_bases)
     res['target_raw_sha256'] = hashlib.sha256(target_raw).hexdigest()
