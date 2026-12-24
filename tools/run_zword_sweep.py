@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse, base64, hashlib, json, os, subprocess, time
 from pathlib import Path
 
-from tools.zword_ghidra_seeds import build_seed_index, matching_seed, write_seed_file
+from zword_ghidra_seeds import build_seed_index, matching_seed, write_seed_file
 
 # Zword 0.2.4 accepts linked 32-bit i386 PE/ELF images, linked x86-64/AArch64
 # images, and relocatable COFF only for x86-64/AArch64. COFF i386 is detected
@@ -76,6 +76,7 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout, s
     source_hash = row.get("source_sha256") or row["sha256"]
     eligible, eligibility_reason = zword_eligibility(row)
     result = {"status": "not_applicable", "reason": eligibility_reason}
+    seed_info = {"status": "not_applicable"}
     started = time.monotonic()
     before = sha(staged)
     if before != analysis_hash:
