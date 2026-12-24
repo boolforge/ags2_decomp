@@ -116,7 +116,7 @@ def existing_source_body(repo_root: Path, version: str, symbol: str,
         raise ValueError("existing source body is ambiguous")
     body = text[spans[0][0]:spans[0][1]].strip()
     if len(body) > max_chars:
-        return body[:max_chars] + "\\n/* existing source body truncated */"
+        return body[:max_chars] + "\n/* existing source body truncated */"
     return body
 
 
@@ -156,7 +156,7 @@ def load_symbol_address_map(version_root: Path) -> dict[int, str]:
 
 def render_symbol_address_context(evidence: str, address_map: dict[int, str]) -> str:
     """Resolve only exact FUN_/DAT_ addresses; explicitly label every unknown."""
-    tokens = sorted(set(re.findall(r'\\b(FUN|DAT)_([0-9A-Fa-f]{8})\\b', evidence)))
+    tokens = sorted(set(re.findall(r'\b(FUN|DAT)_([0-9A-Fa-f]{8})\b', evidence)))
     lines = []
     for prefix, hex_address in tokens:
         token = prefix + '_' + hex_address
@@ -165,14 +165,14 @@ def render_symbol_address_context(evidence: str, address_map: dict[int, str]) ->
             lines.append(token + ' -> ' + name + ' (exact symbol-address match)')
         else:
             lines.append(token + ' -> unresolved; do not guess')
-    return '\\n'.join(lines) if lines else 'No FUN_/DAT_ placeholders in evidence.'
+    return '\n'.join(lines) if lines else 'No FUN_/DAT_ placeholders in evidence.'
 
 
 def make_prompt(evidence: str, feedback: list[str], source_context: str = ""):
     tail = "\n".join(feedback[-3:]) if feedback else "No previous attempts."
     return (
         CONTRACT + "\n<untrusted_source_context>\n" + source_context +
-        "\n</untrusted_source_signature>\n<untrusted_task_evidence>\n" + evidence +
+        "\n</untrusted_source_context>\n<untrusted_task_evidence>\n" + evidence +
         "\n</untrusted_task_evidence>\n<verifier_feedback>\n" + tail +
         "\n</verifier_feedback>\n"
         "Produce only the requested complete C function. Correct the concrete "
@@ -292,11 +292,11 @@ def main(argv=None):
             "source_sha256: " + source_hash + "\n" +
             "original_coff_sha256: " + original_coff_sha256 + "\n" +
             "anchored_symbols_sha256: " + anchored_symbols_sha256 + "\n" +
-            "existing_signature:\\n" + signature +
-            "\\n<untrusted_existing_source_body>\\n" + existing_body +
-            "\\n</untrusted_existing_source_body>\\n" +
-            "\\n<untrusted_symbol_address_map>\\n" + symbol_map_context +
-            "\\n</untrusted_symbol_address_map>\\n" +
+            "existing_signature:\n" + signature +
+            "\n<untrusted_existing_source_body>\n" + existing_body +
+            "\n<untrusted_existing_source_body>\n" + existing_body +
+            "\n<untrusted_symbol_address_map>\n" + symbol_map_context +
+            "\n<untrusted_symbol_address_map>\n" + symbol_map_context +
             "\n<untrusted_raw_byte_match_evidence>\n" +
             json.dumps(raw_match_context, sort_keys=True) +
             "\n</untrusted_raw_byte_match_evidence>\n" +
