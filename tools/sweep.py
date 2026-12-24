@@ -18,6 +18,7 @@ Usage:
       --json work/sweep_207.json --tsv work/sweep_207.tsv \
       --targets research/targets_207.json --version-name 2.07
 """
+import re
 import argparse
 import hashlib
 import json
