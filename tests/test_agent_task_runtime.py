@@ -88,10 +88,15 @@ class BoundedTaskRuntimeTests(unittest.TestCase):
         self.assertEqual(calls, [1])
 
     def test_invalid_cycle_budgets_fail_before_enqueue(self):
+        with self.ledger._connect() as db:
+            before = db.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
         for value in (0, 4, True, 1.5):
             with self.assertRaises(ValueError):
                 run_bounded_cycles(self.ledger, {"job": value}, "worker",
                                    lambda *_: {}, max_cycles=value)
+        with self.ledger._connect() as db:
+            after = db.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+        self.assertEqual(after, before)
 
 
 if __name__ == "__main__":
