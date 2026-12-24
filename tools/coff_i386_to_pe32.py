@@ -195,9 +195,9 @@ def convert(source: Path, destination: Path) -> dict:
     opt = coff + 20
     struct.pack_into("<H", out, opt, 0x010B)
     out[opt + 2] = 1
-    size_code = sum(align(item["raw_size"], 0x200) for item in sections
+    size_code = sum(item["raw_size"] for item in sections
                     if item["characteristics"] & 0x20)
-    size_init = sum(align(item["raw_size"], 0x200) for item in sections
+    size_init = sum(item["raw_size"] for item in sections
                     if item["characteristics"] & 0x40)
     size_uninit = sum(item["virtual_size"] for item in sections
                       if item["characteristics"] & 0x80)
@@ -222,8 +222,8 @@ def convert(source: Path, destination: Path) -> dict:
         out[off:off + len(name)] = name
         struct.pack_into("<IIIIIIHHI", out, off + 8,
                          item["virtual_size"], item["vaddr"] - image_base,
-                         align(item["raw_size"], 0x200) if item["raw_size"] else 0,
-                         item["file_ptr"], 0, 0, 0, 0, item["characteristics"])
+                         item["raw_size"], item["file_ptr"],
+                         0, 0, 0, 0, item["characteristics"])
         if item["raw_size"]:
             start = item["raw_ptr"]
             out[item["file_ptr"]:item["file_ptr"] + item["raw_size"]] = data[start:start + item["raw_size"]]
