@@ -18,6 +18,17 @@ def run(argv, timeout):
         return subprocess.CompletedProcess(argv, 124, stdout,
             (stderr or "") + "\nTIMEOUT after %s seconds" % timeout)
 
+def full_sweep_command(common: list[str], report: Path) -> list[str]:
+    """Build the single authoritative compile-and-full-sweep command.
+
+    Keep this as a pure helper so the candidate oracle and its unit tests use
+    exactly the same invocation. The report is written by sweep.py after one
+    build, and includes every anchored symbol for regression checking.
+    """
+    return [sys.executable, "tools/sweep.py", *common,
+            "--build", "--json", str(report), "--quiet"]
+
+
 def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
     """Reject collateral regressions and require byte-exact target improvement."""
     old_rows, new_rows = baseline.get("results"), candidate.get("results")
