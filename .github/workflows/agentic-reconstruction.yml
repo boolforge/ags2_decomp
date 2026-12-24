@@ -32,12 +32,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: agentic-reconstruction-${{ github.ref }}
-  # Never kill a running reconstruction when another push or schedule arrives.
-  # A newer pending run may wait; accepted work and evidence must finish first.
-  cancel-in-progress: false
-
 jobs:
   discover-and-draft:
     if: github.ref == 'refs/heads/main'
