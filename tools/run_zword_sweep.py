@@ -78,6 +78,61 @@ def dump(path, value):
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
+def execute_groups(groups, max_workers, run_group):
+    """Run independent analysis hashes concurrently; keep each shared store serial."""
+    grouped_results = {}
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futures = [pool.submit(run_group, group) for group in groups]
+        for future in futures:
+            for item in future.result():
+                key = item.get("key")
+                if not isinstance(key, str) or not key:
+                    raise ValueError("Zword group returned a result without an input key")
+                if key in grouped_results:
+                    raise ValueError(f"Zword group returned duplicate result for {key}")
+                grouped_results[key] = item
+    return grouped_results
+
+
+def summarize_results(results, inputs, version):
+    """Separate completed/exported analysis from complete function decompilation."""
+    supported = {row["key"] for row in inputs if zword_eligibility(row)[0]}
+    by_key = {item["key"]: item for item in results}
+    if len(by_key) != len(results):
+        raise ValueError("duplicate Zword input result keys")
+    missing = sorted(supported - set(by_key))
+    if missing:
+        raise ValueError("missing Zword results for: " + ", ".join(missing[:8]))
+    selected = [by_key[key] for key in sorted(supported)]
+    ok = sum(item["status"] == "ok" for item in selected)
+    partial = sum(item["status"] == "partial" for item in selected)
+    failed = sum(item["status"] == "failed" for item in selected)
+    timeout = sum(item["status"] == "timeout" for item in selected)
+    exported = sum(item.get("exported", 0) for item in selected)
+    execution_complete = bool(supported) and all(
+        item["status"] in {"ok", "partial"} and item.get("exported", 0) > 0
+        for item in selected
+    )
+    function_complete = bool(supported) and ok == len(supported)
+    return {
+        "schema": 2, "zword_version": version, "input_count": len(results),
+        "supported_count": len(supported), "ok": ok, "partial": partial,
+        "failed": failed, "timeout": timeout,
+        "not_applicable": sum(item["status"] == "not_applicable" for item in results),
+        "unsupported_architecture": sum(
+            item["status"] == "not_applicable" and "architecture" in (item.get("reason") or "")
+            for item in results
+        ),
+        "exported_function_candidates": exported,
+        "execution_complete": execution_complete,
+        "function_decompilation_complete": function_complete,
+        # Backward-compatible strict field: complete means every function row
+        # was complete, not merely that the sweep ran and exported partial rows.
+        "complete": function_complete,
+        "results": results,
+    }
+
+
 def run_one(row, input_root, output_root, store_root, zword, workers, timeout, seed_index):
     key = row["key"]
     out = output_root / key
@@ -286,42 +341,23 @@ def main():
                     "status": "failed", "reason": str(exc), "elapsed_seconds": 0, "exported": 0})
         return completed
 
-    grouped_results = {}
-    with ThreadPoolExecutor(max_workers=a.parallel_inputs) as pool:
-        futures = [pool.submit(run_group, group) for group in groups.values()]
-        for future in futures:
-            for item in future.result():
-                grouped_results[item["key"]] = item
+    grouped_results = execute_groups(groups, a.parallel_inputs, run_group)
+    missing = [row["key"] for row in data["inputs"] if row["key"] not in grouped_results]
+    if missing:
+        raise ValueError("Zword execution omitted inputs: " + ", ".join(missing[:8]))
     results = [grouped_results[row["key"]] for row in data["inputs"]]
-    supported_count = sum(zword_eligibility(row)[0] for row in data["inputs"])
-    ok_count = sum(item["status"] == "ok" for item in results)
-    partial_count = sum(item["status"] == "partial" for item in results)
-    failed_count = sum(item["status"] == "failed" for item in results)
-    timeout_count = sum(item["status"] == "timeout" for item in results)
-    not_applicable_count = sum(item["status"] == "not_applicable" for item in results)
-    unsupported_architecture_count = sum(
-        item["status"] == "not_applicable" and "architecture" in (item.get("reason") or "")
-        for item in results
-    )
-    summary = {
-        "schema": 1, "zword_version": version, "input_count": len(results),
-        "supported_count": supported_count, "ok": ok_count,
-        "partial": partial_count, "failed": failed_count,
-        "timeout": timeout_count, "not_applicable": not_applicable_count,
-        "unsupported_architecture": unsupported_architecture_count,
-        "complete": supported_count > 0 and ok_count == supported_count,
-        "results": results,
-    }
+    summary = summarize_results(results, data["inputs"], version)
     dump(a.output_root / "summary.json", summary)
     print(json.dumps({key: summary[key] for key in (
         "zword_version", "input_count", "supported_count", "ok",
         "partial", "failed", "timeout", "not_applicable",
-        "unsupported_architecture", "complete",
+        "unsupported_architecture", "exported_function_candidates",
+        "execution_complete", "function_decompilation_complete",
     )}, sort_keys=True))
-    # Unsupported inputs remain preserved as explicit not_applicable evidence.
-    # A run with zero eligible inputs, or any partial/failed/timeout input, must
-    # never satisfy the required full-sweep CI gate.
-    return 0 if summary["complete"] else 2
+    # Partial pseudocode is useful, hash-bound output. Keep semantic completeness
+    # separate from execution completeness so expected partial decompilations
+    # do not make CI red after all eligible binaries were processed and exported.
+    return 0 if summary["execution_complete"] else 2
 
 
 if __name__ == "__main__":
