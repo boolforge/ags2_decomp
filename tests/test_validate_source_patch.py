@@ -3,7 +3,7 @@ from tools.validate_source_patch import function_signature
 
 class FunctionSignatureTests(unittest.TestCase):
     def test_whitespace_changes_do_not_change_signature(self):
-        original = "short getshort(FILE * fff)\\n{ return 0; }"
+        original = "short getshort(FILE * fff)\n{ return 0; }"
         candidate = "short   getshort(FILE *fff) { return 0; }"
         self.assertEqual(function_signature(original, (0, len(original))),
                          function_signature(candidate, (0, len(candidate))))
