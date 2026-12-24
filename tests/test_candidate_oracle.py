@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from tools.candidate_oracle import build_failure_diagnostics, compare_full_sweep
+from tools.candidate_oracle import build_failure_diagnostics, compare_full_sweep, full_sweep_command
 
 def row(name, status, first_diff=None, exact=True):
     value = {"name": name, "start": 10, "end": 20, "status": status}
@@ -12,6 +12,16 @@ def row(name, status, first_diff=None, exact=True):
         if exact:
             value.update(target_raw_sha256="same-target", object_raw_sha256="same-object")
     return value
+
+class FullSweepCommandTests(unittest.TestCase):
+    def test_candidate_oracle_uses_one_full_build_sweep(self):
+        command = full_sweep_command(["--version", "2.06"], Path("report.json"))
+        self.assertIn("--build", command)
+        self.assertIn("--json", command)
+        self.assertIn("report.json", command)
+        self.assertNotIn("--only", command)
+        self.assertEqual(command.count("tools/sweep.py"), 1)
+
 
 class FullSweepRegressionTests(unittest.TestCase):
     def test_target_mismatch_to_exact_match_without_other_regressions(self):
