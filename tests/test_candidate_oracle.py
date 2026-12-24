@@ -21,22 +21,39 @@ def row(name, status, first_diff=None, exact=True):
 
 
 class ObjectCacheReuseTests(unittest.TestCase):
-    def test_only_object_files_are_reused_and_mtimes_preserved(self):
+    def test_only_object_files_reused_and_mtimes_preserved(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             source = root / 'cache'
             target = root / 'build' / 'src'
             source.mkdir()
+            target.mkdir(parents=True)
             obj = source / 'ac.o'
             obj.write_bytes(b'COFF')
             obj.touch()
             timestamp = obj.stat().st_mtime
             (source / 'ac.cpp').write_text('source is not copied')
+            (source / 'wgt2allg.h').write_text('int header_value;')
+            (target / 'wgt2allg.h').write_text('int header_value;')
             count = reuse_object_cache(source, target)
             self.assertEqual(count, 1)
             self.assertEqual((target / 'ac.o').read_bytes(), b'COFF')
             self.assertEqual((target / 'ac.o').stat().st_mtime, timestamp)
             self.assertFalse((target / 'ac.cpp').exists())
+
+    def test_header_change_invalidates_all_cached_objects(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / 'cache'
+            target = root / 'build' / 'src'
+            source.mkdir()
+            target.mkdir(parents=True)
+            (source / 'ac.o').write_bytes(b'baseline-object')
+            (source / 'wgt2allg.h').write_text('int old_header_value;')
+            (target / 'wgt2allg.h').write_text('int changed_header_value;')
+            count = reuse_object_cache(source, target)
+            self.assertEqual(count, 0)
+            self.assertFalse((target / 'ac.o').exists())
 
     def test_empty_cache_fails_closed(self):
         with tempfile.TemporaryDirectory() as temp:
