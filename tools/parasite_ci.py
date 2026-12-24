@@ -255,7 +255,7 @@ def call_openai(base, model, key, prompt):
         headers['Authorization'] = 'Bearer ' + key
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
                                  headers=headers)
-    with urllib.request.urlopen(req, timeout=600 if '127.0.0.1:11434' in url else 120) as r:
+    with urllib.request.urlopen(req, timeout=75 if '127.0.0.1:11434' in url else 60) as r:
         body = json.loads(r.read().decode('utf-8', 'replace'))
     choices = body.get('choices') or []
     if not choices:
@@ -276,7 +276,7 @@ def call_gemini(base, model, key, prompt):
         url, data=json.dumps(payload).encode(),
         headers={'Content-Type': 'application/json',
                  'x-goog-api-key': key})
-    with urllib.request.urlopen(req, timeout=120) as r:
+    with urllib.request.urlopen(req, timeout=60) as r:
         body = json.loads(r.read().decode('utf-8', 'replace'))
     parts = body['candidates'][0]['content']['parts']
     return ''.join(p.get('text', '') for p in parts), body.get('usageMetadata') or {}
