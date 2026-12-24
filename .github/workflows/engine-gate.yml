@@ -87,7 +87,7 @@ jobs:
           VERSION_TAG="${AGS_VERSION//./}"
           python3 tools/agent_queue.py \
             --report "work/sweep_gate_${VERSION_TAG}.json" \
-            --output "work/agent_manifest_${VERSION_TAG}.json" \
+            --source-root "ags${VERSION_TAG}/src" \\\n            --output "work/agent_manifest_${VERSION_TAG}.json" \
             --limit "${{ inputs.agent_limit }}" \
             --offset "$GITHUB_RUN_NUMBER"
           echo "count=$(jq 'length' "work/agent_manifest_${VERSION_TAG}.json")" >> "$GITHUB_OUTPUT"
