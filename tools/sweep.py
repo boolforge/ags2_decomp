@@ -779,6 +779,19 @@ def main():
         print('  instructions in matched functions: %d/%d = %.2f%%'
               % (insn_m, insn_t, 100.0 * insn_m / insn_t))
 
+    inference_sections = [
+        item for sections in _object_section_base_evidence.values()
+        for item in sections.values()
+    ]
+    inference_summary = {
+        'objects': len(_object_section_base_evidence),
+        'sections': len(inference_sections),
+        'samples': sum(item.get('sample_count', 0) for item in inference_sections),
+        'functions': sum(item.get('function_count', 0) for item in inference_sections),
+    }
+    print('[section-base-inference] objects=%d sections=%d samples=%d functions=%d' % (
+        inference_summary['objects'], inference_summary['sections'],
+        inference_summary['samples'], inference_summary['functions']))
     if args.json:
         json.dump({'generated': time.strftime('%Y-%m-%d %H:%M:%S'),
                    'total': total, 'counts': dict(cnt),
@@ -787,6 +800,7 @@ def main():
                    'bitmatch_exact': bitmatch_exact,
                    'bitmatch_checked': bitmatch_checked,
                    'object_section_base_inference': _object_section_base_evidence,
+                   'object_section_base_inference_summary': inference_summary,
                    'insn_total': insn_t, 'insn_matched': insn_m,
                    'results': results}, open(args.json, 'w'), indent=1)
     if args.tsv:
