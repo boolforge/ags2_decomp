@@ -151,7 +151,6 @@ def load_symbol_address_map(version_root: Path) -> dict[int, str]:
                     continue
                 address = int(item['target'])
                 mapping.setdefault(address, item['resolved_name'])
-                mapping.setdefault(address, item['resolved_name'])
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             pass
     return mapping
