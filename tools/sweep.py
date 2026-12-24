@@ -161,15 +161,25 @@ def load_target_symbol_addresses():
     return mapping, callsite_mapping
 
 
-def resolve_target_symbol(relocation_symbol, symbol_addresses):
-    """Resolve a COFF relocation symbol only when its original address is unique."""
+def resolve_target_symbol(relocation_symbol, symbol_addresses, target_callsite=None,
+                          callsite_addresses=None):
+    """Resolve exact symbols, or exact raw-symbol/call-site pairs from the original image."""
     matches = {address for name, address in symbol_addresses.items()
                if J.symbol_matches(relocation_symbol.strip(), name)}
-    return next(iter(matches)) if len(matches) == 1 else None
+    if len(matches) == 1:
+        return next(iter(matches))
+    if matches or target_callsite is None or not callsite_addresses:
+        return None
+    callsite_matches = {address
+                        for (site, raw_symbol), addresses in callsite_addresses.items()
+                        if site == target_callsite and
+                        J.symbol_matches(relocation_symbol.strip(), raw_symbol)
+                        for address in addresses}
+    return next(iter(callsite_matches)) if len(callsite_matches) == 1 else None
 
 
 def apply_linked_instruction_bytes(target_items, object_items, target_start, object_start,
-                                   symbol_addresses):
+                                   symbol_addresses, callsite_addresses=None):
     """Apply exact COFF relocations and canonicalize same-length recognized pad encodings.
 
     For i386 DISP32/REL32, the object field contains the section-relative addend.
@@ -215,7 +225,8 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                 unresolved.append('%s at %s: relocation field is outside instruction' %
                                   (relocation_symbol, hex(relocation_address)))
                 continue
-            symbol_address = resolve_target_symbol(relocation_symbol, symbol_addresses)
+            symbol_address = resolve_target_symbol(relocation_symbol, symbol_addresses,
+                                                  target.get('addr'), callsite_addresses)
             if symbol_address is None:
                 unresolved.append('%s at %s: no unique exact original symbol address' %
                                   (relocation_symbol, hex(relocation_address)))
@@ -297,6 +308,7 @@ def compare_one(name, start, end, cand):
     relocation_insns = [i for i in obj if i.get('relocs')]
     relocation_record_count = sum(len(i.get('relocs', [])) for i in relocation_insns)
     linked_object_raw, relocation_applied_count, padding_repair_count, relocation_apply_errors, semantic_equal, padding_complete = apply_linked_instruction_bytes(
+        tgt, obj, start, off, symbol_addresses, callsite_addresses)
         tgt, obj, start, off, load_target_symbol_addresses())
     res['target_raw_sha256'] = hashlib.sha256(target_raw).hexdigest()
     res['object_raw_sha256'] = hashlib.sha256(object_raw).hexdigest()
