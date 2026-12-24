@@ -20,6 +20,17 @@ eligibility. See [PRE250_CORPUS_COVERAGE](docs/PRE250_CORPUS_COVERAGE.md) for
 the format-aware inventory, missing-build reconciliation, platform-source
 coverage and strict decompiler CI acceptance rules.
 
+### Zword 0.2.4 evidence
+
+The scheduled agentic decompiler workflow runs Zword as an additional native
+sweep engine. Its hash-bound function pseudocode and sweep receipts are
+published under `decompilations/<version>/<input-key>/<identity>/zword/`.
+Zword is not treated as a source-matching or byte-identity proof. The adapter
+runs only formats declared supported by the pinned Zword CLI (PE, ELF, NE and
+Mach-O); COFF and DOS MZ inputs remain explicitly `not_applicable`, never
+rewritten to a format Zword does not claim to support. Partial and failed
+sweeps remain labelled as such.
+
 ## Comparing versions
 
 As more information is gained over time, previously finished versions can be altered slightly. So do **NOT** rely on commit history to get differences between them. Use `git diff --no-index` on source directories instead.
