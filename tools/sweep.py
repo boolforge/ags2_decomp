@@ -316,8 +316,7 @@ def section_base_samples(target_items, object_items, target_start, object_start,
     if len(target_items) != len(object_items):
         return []
     samples = []
-    base_delta = target_start - object_start
-    section_rx = re.compile(r'^(\\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?
+    section_rx = re.compile(r'^(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?
     """Compare against one object candidate. Returns result dict."""
     objpath, sym, sec, off = cand
     res = {'object': os.path.basename(objpath), 'object_symbol': sym,
