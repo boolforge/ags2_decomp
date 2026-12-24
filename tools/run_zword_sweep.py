@@ -5,10 +5,11 @@ Zword is additive evidence: unsupported formats are recorded, never coerced to
 COFF/PE, and a partial sweep never becomes a successful complete result.
 """
 from __future__ import annotations
-import argparse, base64, hashlib, json, os, re, shutil, subprocess, time
+import argparse, base64, hashlib, json, os, subprocess, time
 from pathlib import Path
 
 SUPPORTED = {"pe", "elf", "ne", "mach-o"}
+
 
 def sha(path):
     h = hashlib.sha256()
@@ -17,9 +18,11 @@ def sha(path):
             h.update(chunk)
     return h.hexdigest()
 
+
 def dump(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
 
 def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
     key = row["key"]
@@ -28,7 +31,10 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
     engine.mkdir(parents=True, exist_ok=True)
     staged = input_root / row["path"]
     source_hash = row.get("source_sha256") or row["sha256"]
-    result = {"status": "not_applicable", "reason": "Zword 0.2.4 native sweep does not claim support for " + row["format"]}
+    result = {
+        "status": "not_applicable",
+        "reason": "Zword 0.2.4 native sweep does not claim support for " + row["format"],
+    }
     started = time.monotonic()
     if row["format"] in SUPPORTED:
         before = sha(staged)
@@ -37,12 +43,16 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
         export = engine / "sweep.tsv"
         export.unlink(missing_ok=True)
         store = store_root / row["sha256"]
-        command = [zword, "sweep-export", str(staged), "--output", str(export),
-                   "--store", str(store), "--workers", str(workers)]
+        command = [
+            zword, "sweep-export", str(staged), "--output", str(export),
+            "--store", str(store), "--workers", str(workers),
+        ]
         try:
-            proc = subprocess.run(command, capture_output=True, text=True, errors="replace",
-                                  timeout=timeout, check=False,
-                                  env={**os.environ, "NO_COLOR": "1", "TERM": "dumb"})
+            proc = subprocess.run(
+                command, capture_output=True, text=True, errors="replace",
+                timeout=timeout, check=False,
+                env={**os.environ, "NO_COLOR": "1", "TERM": "dumb"},
+            )
             (engine / "stdout.json").write_text(proc.stdout, encoding="utf-8")
             (engine / "stderr.log").write_text(proc.stderr, encoding="utf-8")
             summary = json.loads(proc.stdout) if proc.stdout.strip() else {}
@@ -54,10 +64,15 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
                     if len(fields) != 4:
                         raise ValueError(f"{key}: malformed Zword TSV row {number}")
                     address, status, encoded, metadata = fields
-                    pseudocode = base64.b64decode(encoded, validate=True).decode("utf-8") if encoded else ""
+                    pseudocode = (
+                        base64.b64decode(encoded, validate=True).decode("utf-8")
+                        if encoded else ""
+                    )
                     meta = json.loads(metadata)
-                    rows.append({"address": address, "status": status, "pseudocode": pseudocode,
-                                 "metadata": meta})
+                    rows.append({
+                        "address": address, "status": status,
+                        "pseudocode": pseudocode, "metadata": meta,
+                    })
             with (engine / "functions.jsonl").open("w", encoding="utf-8") as f:
                 for item in rows:
                     f.write(json.dumps(item, sort_keys=True) + "\n")
@@ -70,15 +85,25 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
             if after != before:
                 raise ValueError(f"{key}: Zword modified staged input")
             if proc.returncode == 0 and isinstance(exported, int) and exported == len(rows) and rows:
-                status = "ok" if all(x["status"] == "complete" and x["pseudocode"] for x in rows) else "partial"
+                status = (
+                    "ok"
+                    if all(item["status"] == "complete" and item["pseudocode"] for item in rows)
+                    else "partial"
+                )
             elif rows:
                 status = "partial"
             else:
                 status = "failed"
-            result = {"status": status, "returncode": proc.returncode, "exported": len(rows),
-                      "summary": summary, "command": command, "input_immutable": True}
+            result = {
+                "status": status, "returncode": proc.returncode,
+                "exported": len(rows), "summary": summary,
+                "command": command, "input_immutable": True,
+            }
         except subprocess.TimeoutExpired as exc:
-            result = {"status": "timeout", "reason": str(exc), "input_immutable": sha(staged) == before}
+            result = {
+                "status": "timeout", "reason": str(exc),
+                "input_immutable": sha(staged) == before,
+            }
     elapsed = round(time.monotonic() - started, 3)
     result["elapsed_seconds"] = elapsed
     manifest = {
@@ -86,14 +111,21 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout):
         "source_path": row["source_path"], "source_sha256": source_hash,
         "input_sha256": row["sha256"], "input_sha256_after": row["sha256"],
         "input_immutable": result.get("input_immutable", True),
-        "input_size": row["size"], "analysis_identity": hashlib.sha256(
-            json.dumps({"engine":"zword","version":"0.2.4","input":row["sha256"],
-                        "options":{"workers":workers}}, sort_keys=True).encode()).hexdigest(),
+        "input_size": row["size"],
+        "analysis_identity": hashlib.sha256(
+            json.dumps({
+                "engine": "zword", "version": "0.2.4", "input": row["sha256"],
+                "options": {"workers": workers},
+            }, sort_keys=True).encode()
+        ).hexdigest(),
         "engines": {"zword": result},
     }
     dump(out / "manifest.json", manifest)
-    return {"key": key, "format": row["format"], "status": result["status"],
-            "elapsed_seconds": elapsed, "exported": result.get("exported", 0)}
+    return {
+        "key": key, "format": row["format"], "status": result["status"],
+        "elapsed_seconds": elapsed, "exported": result.get("exported", 0),
+    }
+
 
 def main():
     p = argparse.ArgumentParser()
@@ -105,22 +137,45 @@ def main():
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--timeout", type=int, default=1800)
     a = p.parse_args()
-    version = subprocess.run([a.zword, "--version"], capture_output=True, text=True, check=True).stdout.strip()
+    if not 1 <= a.workers <= 64:
+        p.error("--workers must be between 1 and 64")
+    if a.timeout < 1:
+        p.error("--timeout must be positive")
+    version = subprocess.run(
+        [a.zword, "--version"], capture_output=True, text=True, check=True
+    ).stdout.strip()
     if "0.2.4" not in version:
         raise SystemExit(f"expected pinned Zword 0.2.4, got: {version}")
     data = json.loads(a.inputs.read_text(encoding="utf-8"))
-    results = [run_one(row, a.input_root, a.output_root, a.store_root, a.zword, a.workers, a.timeout)
-               for row in data["inputs"]]
-    dump(a.output_root / "summary.json", {"schema":1,"zword_version":version,
-         "input_count":len(results),"supported_count":sum(x["format"] in SUPPORTED for x in results),
-         "results":results})
-    print(json.dumps({"zword_version":version,"input_count":len(results),
-                      "supported_count":sum(x["format"] in SUPPORTED for x in results),
-                      "ok":sum(x["status"]=="ok" for x in results),
-                      "partial":sum(x["status"]=="partial" for x in results),
-                      "failed":sum(x["status"]=="failed" for x in results),
-                      "not_applicable":sum(x["status"]=="not_applicable" for x in results)}, sort_keys=True))
-    return 0 if all(x["status"] not in {"failed","timeout"} for x in results) else 2
+    results = [
+        run_one(row, a.input_root, a.output_root, a.store_root,
+                a.zword, a.workers, a.timeout)
+        for row in data["inputs"]
+    ]
+    supported_count = sum(item["format"] in SUPPORTED for item in results)
+    ok_count = sum(item["status"] == "ok" for item in results)
+    partial_count = sum(item["status"] == "partial" for item in results)
+    failed_count = sum(item["status"] == "failed" for item in results)
+    timeout_count = sum(item["status"] == "timeout" for item in results)
+    not_applicable_count = sum(item["status"] == "not_applicable" for item in results)
+    summary = {
+        "schema": 1, "zword_version": version, "input_count": len(results),
+        "supported_count": supported_count, "ok": ok_count,
+        "partial": partial_count, "failed": failed_count,
+        "timeout": timeout_count, "not_applicable": not_applicable_count,
+        "complete": supported_count > 0 and ok_count == supported_count,
+        "results": results,
+    }
+    dump(a.output_root / "summary.json", summary)
+    print(json.dumps({key: summary[key] for key in (
+        "zword_version", "input_count", "supported_count", "ok",
+        "partial", "failed", "timeout", "not_applicable", "complete",
+    )}, sort_keys=True))
+    # Unsupported inputs remain preserved as explicit not_applicable evidence.
+    # A run with zero eligible inputs, or any partial/failed/timeout input, must
+    # never satisfy the required full-sweep CI gate.
+    return 0 if summary["complete"] else 2
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
