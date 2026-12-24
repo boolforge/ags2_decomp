@@ -105,6 +105,17 @@ class TaskLedger:
         return task_id
 
     def claim(self, worker: str, lease_seconds: int = 120) -> dict | None:
+        """Claim the next available task in deterministic queue order."""
+        return self._claim(worker, lease_seconds, task_id=None)
+
+    def claim_task(self, task_id: str, worker: str, lease_seconds: int = 120) -> dict | None:
+        """Claim one specific task without accidentally leasing another queue item."""
+        if (not isinstance(task_id, str) or len(task_id) != 64
+                or any(char not in "0123456789abcdef" for char in task_id)):
+            raise ValueError("task_id must be a lowercase SHA-256 digest")
+        return self._claim(worker, lease_seconds, task_id=task_id)
+
+    def _claim(self, worker: str, lease_seconds: int, task_id: str | None) -> dict | None:
         self._validate_lease(worker, lease_seconds)
         now, token = time.time(), os.urandom(24).hex()
         with self._connect() as db:
@@ -139,8 +150,12 @@ class TaskLedger:
                         db, item["task_id"], "dead_lettered",
                         {"attempt": item["attempts"], "reason": "lease_expired"}, now
                     )
-            row = db.execute("""SELECT * FROM tasks WHERE status='queued' AND available_at <= ?
-                ORDER BY created_at,task_id LIMIT 1""", (now,)).fetchone()
+            if task_id is None:
+                row = db.execute("""SELECT * FROM tasks WHERE status='queued' AND available_at <= ?
+                    ORDER BY created_at,task_id LIMIT 1""", (now,)).fetchone()
+            else:
+                row = db.execute("""SELECT * FROM tasks WHERE task_id=? AND status='queued'
+                    AND available_at <= ?""", (task_id, now)).fetchone()
             if row is None:
                 db.commit()
                 return None
