@@ -19,6 +19,7 @@ class ShardPartitionTests(unittest.TestCase):
                          "binary_formats.py", "angr_coff_compat.py", "angr_runner.py"):
                 (root / "tools" / name).write_text("# " + name)
             (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
+            (root / "tools/ghidra_scripts/LimitConstantPropagation.java").write_text("// analyzer")
             rows = [
                 {"key": "fast", "path": "fast.exe", "version": "2.06",
                  "sha256": "a" * 64, "size": 1000000, "kind": "pe"},
@@ -40,6 +41,7 @@ class ShardPartitionTests(unittest.TestCase):
                          "binary_formats.py", "angr_coff_compat.py", "angr_runner.py"):
                 (root / "tools" / name).write_text("# " + name)
             (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
+            (root / "tools/ghidra_scripts/LimitConstantPropagation.java").write_text("// analyzer")
             rows = [
                 {"key": "small", "path": "small.exe", "version": "2.06",
                  "sha256": "a" * 64, "size": 1024, "kind": "pe"},
@@ -259,6 +261,7 @@ class ShardPartitionTests(unittest.TestCase):
                          "binary_formats.py", "angr_coff_compat.py", "angr_runner.py"):
                 (root / "tools" / name).write_text("# " + name)
             (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
+            (root / "tools/ghidra_scripts/LimitConstantPropagation.java").write_text("// analyzer")
             inputs = root / "inputs"
             inputs.mkdir()
             source = inputs / "one.exe"
@@ -309,6 +312,7 @@ class ShardPartitionTests(unittest.TestCase):
                 (root / "tools" / name).write_text("# " + name)
             exporter = root / "tools/ghidra_scripts/AGSExport.java"
             exporter.write_text("// exporter v1")
+            (root / "tools/ghidra_scripts/LimitConstantPropagation.java").write_text("// analyzer")
             row = {"key": "one", "version": "2.06", "sha256": "a" * 64,
                    "size": 2, "kind": "pe"}
             before = target.analysis_cache_identity(root, row, 60)
@@ -351,6 +355,7 @@ class OptionalEngineCheckpointTests(unittest.TestCase):
                          "binary_formats.py", "angr_coff_compat.py", "angr_runner.py"):
                 (root / "tools" / name).write_text("# " + name)
             (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
+            (root / "tools/ghidra_scripts/LimitConstantPropagation.java").write_text("// analyzer")
             inputs = root / "inputs"
             inputs.mkdir()
             source = inputs / "one.exe"
@@ -413,6 +418,7 @@ class OptionalEngineCheckpointTests(unittest.TestCase):
                          "binary_formats.py", "angr_coff_compat.py", "angr_runner.py"):
                 (root / "tools" / name).write_text("# " + name)
             (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
+            (root / "tools/ghidra_scripts/LimitConstantPropagation.java").write_text("// analyzer")
             inputs = root / "inputs"
             inputs.mkdir()
             source = inputs / "one.exe"
