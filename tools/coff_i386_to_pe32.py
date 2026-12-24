@@ -70,6 +70,7 @@ def convert(source: Path, destination: Path) -> dict:
 
     sections = []
     bss_sections = []
+    raw_ranges = []
     for index in range(count):
         off = section_table + index * 40
         raw_name = data[off:off + 8].split(b"\0", 1)[0]
@@ -89,21 +90,31 @@ def convert(source: Path, destination: Path) -> dict:
                 f"section {name!r} has {reloc_count} unresolved COFF relocations; "
                 "refusing to invent relocation results"
             )
-        if raw_size and (not raw_ptr or raw_ptr + raw_size > len(data)):
-            raise UnsupportedCoff(f"section {name!r} raw data lies outside the file")
+        if raw_size and (not raw_ptr or raw_ptr < section_table + count * 40
+                         or raw_ptr + raw_size > len(data)):
+            raise UnsupportedCoff(f"section {name!r} raw data lies outside the section payload")
+        if raw_size:
+            raw_ranges.append((raw_ptr, raw_ptr + raw_size, name))
         if line_count and line_ptr and line_ptr + line_count * 6 > len(data):
             raise UnsupportedCoff(f"section {name!r} line table lies outside the file")
         if name.lower() == ".bss" or (flags & 0x80):
+            if raw_size:
+                raise UnsupportedCoff(f"BSS section {name!r} unexpectedly contains raw bytes")
             bss_sections.append((index, name, vaddr, flags))
-            virtual_size = 0
-        else:
-            virtual_size = raw_size
+            continue
         characteristics = _section_characteristics(name, flags, raw_size)
         sections.append({
             "index": index, "name": name, "vaddr": vaddr,
             "raw_size": raw_size, "raw_ptr": raw_ptr,
-            "virtual_size": virtual_size, "characteristics": characteristics,
+            "virtual_size": raw_size, "characteristics": characteristics,
         })
+
+    raw_ranges.sort()
+    for previous, current in zip(raw_ranges, raw_ranges[1:]):
+        if current[0] < previous[1]:
+            raise UnsupportedCoff(
+                f"COFF raw section ranges overlap: {previous[2]!r} and {current[2]!r}"
+            )
 
     if len(bss_sections) > 1:
         raise UnsupportedCoff("multiple BSS sections make the original layout ambiguous")
