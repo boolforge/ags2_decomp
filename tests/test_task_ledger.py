@@ -255,6 +255,24 @@ class LedgerTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             self.ledger.put_evidence("not bytes")
 
+    def test_evidence_can_be_restored_by_digest_after_reopen(self):
+        evidence = b"checkpoint payload survives process restart"
+        stored = self.ledger.put_evidence(evidence)
+        database = self.ledger.database
+        evidence_dir = self.ledger.evidence_dir
+        reopened = TaskLedger(database, evidence_dir)
+        self.assertEqual(reopened.get_evidence(stored["sha256"]), evidence)
+        self.assertIsNone(reopened.get_evidence("0" * 64))
+
+    def test_evidence_read_rejects_corruption_and_malformed_digest(self):
+        stored = self.ledger.put_evidence(b"trusted bytes")
+        Path(stored["path"]).chmod(0o644)
+        Path(stored["path"]).write_bytes(b"tampered bytes")
+        with self.assertRaisesRegex(RuntimeError, "failed size or SHA-256"):
+            self.ledger.get_evidence(stored["sha256"])
+        for invalid in ("../" + "0" * 61, "A" * 64, "0" * 63, None):
+            with self.assertRaises(ValueError):
+                self.ledger.get_evidence(invalid)
 
 if __name__ == "__main__":
     unittest.main()
