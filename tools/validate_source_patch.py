@@ -158,6 +158,14 @@ def find_definitions(text: str, name: str) -> list[tuple[int, int]]:
     return unique
 
 
+def function_signature(text: str, span: tuple[int, int]) -> str:
+    """Return a whitespace-normalized signature, excluding the function body."""
+    start, end = span
+    brace = text.find("{", start, end)
+    if brace < 0:
+        raise ValueError("function definition has no body boundary")
+    return re.sub(r"\s+", " ", text[start:brace]).strip()
+
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -191,6 +199,13 @@ def validate(repo_root: Path, version: str, symbol: str, source_file: str,
     if re.search(r"__attribute__|__declspec|\[\[", replacement):
         raise ValueError("candidate may not add compiler-specific function attributes")
     old_start, old_end = old_spans[0]
+    original_signature = function_signature(original, old_spans[0])
+    candidate_signature = function_signature(replacement, new_spans[0])
+    if candidate_signature != original_signature:
+        raise ValueError(
+            "candidate changed the original function signature; preserve return type, "
+            "linkage, calling convention and parameter types exactly"
+        )
     # The candidate is a standalone function artifact. Preserve any leading
     # comments and multiline return-type/signature text exactly as supplied.
     patched = original[:old_start] + replacement.strip() + "\n" + original[old_end:]
