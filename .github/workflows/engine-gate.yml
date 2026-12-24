@@ -226,6 +226,7 @@ jobs:
             --decompilation-catalog "work/decompilation-catalog/functions.jsonl" \
             --out "work/agent_run_${VERSION_TAG}" \
             --toolchain "$AGS_TOOLCHAIN" --dosbox "$AGS_DOSBOX" \
+            --object-cache "$AGS_DOSWORK/ags${VERSION_TAG}/src" \
             --budget 3600 --max-attempts 2
 
       - name: Save accepted source patch evidence
