@@ -13,10 +13,12 @@ try:
     from .corpus_inventory import BINARY_SUFFIXES, build_to_version, detect_format, inventory
     from .harvest_unpack import unpack_one
     from .fix_coff import fix as fix_coff, prune_sections as prune_coff_sections
+    from .coff_i386_to_pe32 import convert as convert_coff_i386_to_pe32, UnsupportedCoff
 except ImportError:
     from corpus_inventory import BINARY_SUFFIXES, build_to_version, detect_format, inventory
     from harvest_unpack import unpack_one
     from fix_coff import fix as fix_coff, prune_sections as prune_coff_sections
+    from coff_i386_to_pe32 import convert as convert_coff_i386_to_pe32, UnsupportedCoff
 
 
 def digest(path):
@@ -199,6 +201,40 @@ def main(argv=None):
                     item["normalization"] = unpack
                 else:
                     item["unpack"] = unpack
+
+            # Zword 0.2.4 cannot lay out relocatable COFF i386. For fully
+            # linked DJGPP images only, build a strictly validated PE32
+            # analysis wrapper that preserves the original section bytes and
+            # virtual addresses. The original COFF remains the input for the
+            # other decompilers and is never replaced.
+            if candidate_format["format"] == "coff" and candidate_format["machine"] == 0x014C:
+                wrapper = normalized_dir / version / (
+                    source.stem + "-" + candidate_hash[:12] + "-zword-pe32.exe"
+                )
+                try:
+                    wrapper_info = convert_coff_i386_to_pe32(candidate, wrapper)
+                    item["zword_adapter"] = {
+                        "schema": wrapper_info["schema"],
+                        "kind": wrapper_info["kind"],
+                        "analysis_only": True,
+                        "executable": False,
+                        "path": wrapper.relative_to(out).as_posix(),
+                        "sha256": wrapper_info["output_sha256"],
+                        "format": "pe",
+                        "architecture": "i386",
+                        "machine": 0x014C,
+                        "entry_va": wrapper_info["entry_va"],
+                        "image_base": wrapper_info["image_base"],
+                        "sections": wrapper_info["sections"],
+                        "relocations_applied": wrapper_info["relocations_applied"],
+                        "note": wrapper_info["note"],
+                    }
+                except UnsupportedCoff as exc:
+                    item["zword_adapter"] = {
+                        "schema": 1, "kind": "analysis-only-pe32-wrapper",
+                        "status": "unsupported", "reason": str(exc),
+                    }
+
             if candidate_hash in seen:
                 aliases.append({**item, "duplicate_of": seen[candidate_hash]})
             else:
