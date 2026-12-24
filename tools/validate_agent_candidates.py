@@ -139,7 +139,7 @@ def validate_one(repo: Path, version: str, candidate: Path,
     symbol_paths = [original_dir / "ac_symbols.txt",
                     original_dir / "ac_symbols_resolved.txt",
                     original_dir / "externals_report.json"]
-                     if path.is_file()}
+    symbol_hashes = {path.name: sha256_file(path) for path in symbol_paths if path.is_file()}
     if not symbol_hashes:
         raise ValueError("no anchored symbol-table evidence for acceptance record")
     commit = subprocess.run(
