@@ -147,6 +147,37 @@ def compare_one(name, start, end, cand):
     res['target_raw_sha256'] = hashlib.sha256(target_raw).hexdigest()
     res['object_raw_sha256'] = hashlib.sha256(object_raw).hexdigest()
     res['raw_bytes_equal'] = target_raw == object_raw
+
+    # Preserve a compact, actionable byte-level locator without bloating the
+    # artifact with full function dumps. Offsets refer to concatenated decoded
+    # instruction bytes; instruction addresses identify the corresponding
+    # original/object locations.
+    if not res['raw_bytes_equal']:
+        limit = min(len(target_raw), len(object_raw))
+        diff_at = next((i for i in range(limit)
+                        if target_raw[i] != object_raw[i]), limit)
+        def byte_location(items, offset):
+            cursor = 0
+            for item in items:
+                raw = bytes.fromhex(item.get('bytes', ''))
+                if cursor <= offset < cursor + len(raw):
+                    return {'addr': item.get('addr'),
+                            'instruction': item.get('text'),
+                            'instruction_byte_offset': offset - cursor}
+                cursor += len(raw)
+            return None
+        radius = 12
+        res['first_raw_diff'] = {
+            'stream_offset': diff_at,
+            'target_byte': (target_raw[diff_at] if diff_at < len(target_raw) else None),
+            'object_byte': (object_raw[diff_at] if diff_at < len(object_raw) else None),
+            'target_context': target_raw[max(0, diff_at-radius):diff_at+radius+1].hex(' '),
+            'object_context': object_raw[max(0, diff_at-radius):diff_at+radius+1].hex(' '),
+            'target_location': byte_location(tgt, diff_at),
+            'object_location': byte_location(obj, diff_at),
+            'target_length': len(target_raw),
+            'object_length': len(object_raw),
+        }
     relocation_insns = [i for i in obj if i.get('relocs')]
     unresolved_relocations = [n for n in notes if any(t in n.lower() for t in
                                 ('unresolved relocation', 'guessed', 'no immediate token',
