@@ -145,6 +145,7 @@ jobs:
     name: full multi-format decompiler matrix
     permissions:
       contents: write
+      actions: write
     needs: [detect, syntax, workflow-lint, unit-tests, measured-data]
     if: needs.detect.outputs.decompiler_changed == 'true'
     uses: ./.github/workflows/agentic-decompiler.yml
