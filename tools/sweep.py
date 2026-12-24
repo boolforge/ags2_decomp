@@ -312,429 +312,22 @@ def extract_object(objpath, off, end):
 
 def section_base_samples(target_items, object_items, target_start, object_start,
                           object_path, function_name):
-    """Infer object-local section bases only from aligned, same-semantic instructions."""
+    """Infer object-local section bases from aligned instruction relocations."""
     if len(target_items) != len(object_items):
         return []
     samples = []
-    section_rx = re.compile(r'^(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?
-    """Compare against one object candidate. Returns result dict."""
-    objpath, sym, sec, off = cand
-    res = {'object': os.path.basename(objpath), 'object_symbol': sym,
-           'object_offset': off}
-    obj_end = J.find_obj_end(objpath, off)
-    if obj_end is None:
-        obj_end = off + 0x8000
-    obj, notes = extract_object(objpath, off, obj_end)
-    if notes:
-        res['obj_notes'] = notes
-    tgt = extract_target(start, end)
-    if not tgt:
-        res.update(status='error', error='no target instructions')
-        return res
-    if not obj:
-        res.update(status='error', error='no object instructions')
-        return res
-
-    t_lead, t_body, t_trail = J.trim_pads(tgt)
-    o_lead, o_body, o_trail = J.trim_pads(obj)
-    t_strict = J.strip_pads(t_body)
-    o_strict = J.strip_pads(o_body)
-
-    res['target_insns'] = len(t_strict)
-    res['object_insns'] = len(o_strict)
-    res['target_bytes'] = sum(i['nbytes'] for i in tgt)
-    res['object_bytes'] = sum(i['nbytes'] for i in obj)
-    target_raw = b''.join(bytes.fromhex(i['bytes']) for i in tgt if i.get('bytes'))
-    object_raw = b''.join(bytes.fromhex(i['bytes']) for i in obj if i.get('bytes'))
-    relocation_insns = [i for i in obj if i.get('relocs')]
-    relocation_record_count = sum(len(i.get('relocs', [])) for i in relocation_insns)
-    symbol_addresses, callsite_addresses, coff_candidates, section_bases = load_target_symbol_addresses()
-    object_key = os.path.realpath(objpath)
-    effective_section_bases = dict(section_bases)
-    effective_section_bases.update(_object_section_bases_by_path.get(object_key, {}))
-    linked_object_raw, relocation_applied_count, padding_repair_count, relocation_apply_errors, semantic_equal, padding_complete = apply_linked_instruction_bytes(
-        tgt, obj, start, off, symbol_addresses, callsite_addresses, coff_candidates, effective_section_bases)
-    if object_key in _object_section_base_evidence:
-        res['object_section_base_evidence'] = _object_section_base_evidence[object_key]
-    res['target_raw_sha256'] = hashlib.sha256(target_raw).hexdigest()
-    res['object_raw_sha256'] = hashlib.sha256(object_raw).hexdigest()
-    res['raw_bytes_equal'] = target_raw == object_raw
-    res['relocation_applied_object_sha256'] = hashlib.sha256(linked_object_raw).hexdigest()
-    res['relocation_applied_bytes_equal'] = target_raw == linked_object_raw
-    res['relocation_instruction_count'] = len(relocation_insns)
-    res['relocation_record_count'] = relocation_record_count
-    res['relocation_applied_count'] = relocation_applied_count
-    res['padding_repair_count'] = padding_repair_count
-    res['bitmatch_basis'] = 'original instruction bytes after exact i386 COFF relocation application and same-length recognized-pad canonicalization'
-
-    # Keep both the raw object diff and the transformed linked-byte verdict.
-    if not res['raw_bytes_equal']:
-        limit = min(len(target_raw), len(object_raw))
-        diff_at = next((i for i in range(limit)
-                        if target_raw[i] != object_raw[i]), limit)
-        def byte_location(items, offset):
-            cursor = 0
-            for item in items:
-                raw = bytes.fromhex(item.get('bytes', ''))
-                if cursor <= offset < cursor + len(raw):
-                    return {'addr': item.get('addr'),
-                            'instruction': item.get('text'),
-                            'instruction_byte_offset': offset - cursor}
-                cursor += len(raw)
-            return None
-        radius = 12
-        res['first_raw_diff'] = {
-            'stream_offset': diff_at,
-            'target_byte': (target_raw[diff_at] if diff_at < len(target_raw) else None),
-            'object_byte': (object_raw[diff_at] if diff_at < len(object_raw) else None),
-            'target_context': target_raw[max(0, diff_at-radius):diff_at+radius+1].hex(' '),
-            'object_context': object_raw[max(0, diff_at-radius):diff_at+radius+1].hex(' '),
-            'target_location': byte_location(tgt, diff_at),
-            'object_location': byte_location(obj, diff_at),
-            'target_length': len(target_raw),
-            'object_length': len(object_raw),
-        }
-    unresolved_relocations = list(relocation_apply_errors)
-    if not relocation_record_count:
-        unresolved_relocations.extend(n for n in notes if any(t in n.lower() for t in
-            ('unresolved relocation', 'guessed', 'no immediate token', 'stored value', 'fallback')))
-    res['object_relocations'] = [
-        {
-            'instruction_addr': hex(insn['addr']),
-            'instruction_text': insn['text'],
-            'instruction_bytes': insn['bytes'],
-            'relocations': [
-                {'address': hex(addr), 'type': rtype, 'symbol': symbol}
-                for addr, rtype, symbol in insn.get('relocs', [])
-            ],
-        }
-        for insn in relocation_insns
-    ]
-    def _pk(k):
-        return k if isinstance(k, str) else ('%s/%dB' % k)
-    pad = {
-        'target_infn': {_pk(k): v for k, v in J.pad_summary(t_body).items()},
-        'object_infn': {_pk(k): v for k, v in J.pad_summary(o_body).items()},
-        'target_leading': sum(item['nbytes'] for item in t_lead),
-        'object_leading': sum(item['nbytes'] for item in o_lead),
-        'target_trailing': sum(item['nbytes'] for item in t_trail),
-        'object_trailing': sum(item['nbytes'] for item in o_trail),
-    }
-    pad['encoding_differs'] = (pad['target_infn'] != pad['object_infn'])
-
-    def pad_gaps(body):
-        gaps = {}
-        si = 0
-        for it in body:
-            if it['pad']:
-                gaps[si] = gaps.get(si, 0) + it['nbytes']
-            else:
-                si += 1
-        return gaps
-    tg, og = pad_gaps(t_body), pad_gaps(o_body)
-    pad['gap_layout_same'] = (tg == og)
-    res['padding'] = pad
-    bitmatch_reasons = []
-    if not res['relocation_applied_bytes_equal']:
-        bitmatch_reasons.append('relocation-applied instruction bytes differ')
-    if res['target_bytes'] != res['object_bytes']:
-        bitmatch_reasons.append('function code lengths differ')
-    if (not padding_complete or not pad['gap_layout_same'] or
-            pad['target_leading'] != pad['object_leading'] or
-            pad['target_trailing'] != pad['object_trailing']):
-        bitmatch_reasons.append('padding encoding or placement differs')
-    if not semantic_equal:
-        bitmatch_reasons.append('normalized instruction sequence differs')
-    if unresolved_relocations:
-        bitmatch_reasons.append('%d COFF relocation(s) could not be resolved exactly' %
-                                len(unresolved_relocations))
-    res['bitmatch_status'] = 'exact' if not bitmatch_reasons else 'not_exact'
-    res['bitmatch_reasons'] = bitmatch_reasons
-    res['unresolved_relocation_notes'] = unresolved_relocations
-
-    first_diff = None
-    n = min(len(t_strict), len(o_strict))
-    for k in range(n):
-        if t_strict[k][1]['norm'] != o_strict[k][1]['norm']:
-            first_diff = k
-            break
-    if first_diff is None and len(t_strict) != len(o_strict):
-        first_diff = n
-
-    if first_diff is None:
-        res['status'] = 'match'
-        res['padding_diff'] = (not pad['gap_layout_same']) or pad['encoding_differs']
-        return res
-
-    res['status'] = 'mismatch'
-    res['first_diff_index'] = first_diff
-    if first_diff < len(t_strict) and first_diff < len(o_strict):
-        ti = t_strict[first_diff][1]
-        oi = o_strict[first_diff][1]
-        res['first_diff'] = {
-            'target': {'addr': ti['addr'], 'text': ti['text'], 'norm': ti['norm']},
-            'object': {'addr': oi['addr'], 'text': oi['text'], 'norm': oi['norm']},
-        }
-    elif first_diff < len(t_strict):
-        ti = t_strict[first_diff][1]
-        res['first_diff'] = {'target': {'addr': ti['addr'], 'text': ti['text'], 'norm': ti['norm']},
-                             'object': None,
-                             'note': 'original has more instructions (%d vs %d)' % (len(t_strict), len(o_strict))}
-    else:
-        oi = o_strict[first_diff][1]
-        res['first_diff'] = {'target': None,
-                             'object': {'addr': oi['addr'], 'text': oi['text'], 'norm': oi['norm']},
-                             'note': 'built has more instructions (%d vs %d)' % (len(t_strict), len(o_strict))}
-    return res
-
-
-def judge_one(name, start, end):
-    res = {'name': name, 'start': start, 'end': end}
-    cands = J.find_object_symbol(name)
-    if not cands:
-        res['status'] = 'not_in_objects'
-        return res
-    # measure target end by reachability (like judge.py)
-    insns, meas = orig_from(start, end - start)
-    if meas is not None and meas != end + 1:
-        res['table_end'] = end
-        res['measured_end'] = meas - 1
-        end = meas - 1
-    best = None
-    tried = []
-    for cand in cands:
-        r = compare_one(name, start, end, cand)
-        tried.append({'object': r.get('object'), 'status': r.get('status')})
-        if best is None:
-            best = r
-        else:
-            def rank(x):
-                return (0 if x.get('bitmatch_status') == 'exact' else 1,
-                        0 if x.get('status') == 'match' else 1,
-                        x.get('first_diff_index', 10 ** 9),
-                        x.get('object', ''))
-            if rank(r) < rank(best):
-                best = r
-        if best.get('bitmatch_status') == 'exact':
-            break
-    res.update(best)
-    res['name'] = name
-    res['start'] = start
-    res['end'] = end
-    if len(cands) > 1:
-        res['object_candidates'] = tried
-    return res
-
-
-def write_targets(path, sw, version_name, all_targets=False, syms=None, note=None):
-    """research/targets_<ver>.json in the exact schema of targets_207.json."""
-    counts = sw.get('counts', {})
-    targets = []
-    if all_targets:
-        for (name, s, e) in (syms or []):
-            targets.append({'name': name, 'start': str(s), 'end': str(e)})
-    else:
-        for r in sw.get('results', []):
-            if r.get('status') != 'mismatch':
-                continue
-            fd = r.get('first_diff') or {}
-            tgt = fd.get('target')
-            obj = fd.get('object')
-            targets.append({
-                'name': r['name'],
-                'start': str(r['start']),
-                'end': str(r['end']),
-                'target_insns': r.get('target_insns'),
-                'object_insns': r.get('object_insns'),
-                'first_diff': {
-                    'target': ({'addr': tgt.get('addr'), 'text': tgt.get('text'), 'norm': tgt.get('norm')}
-                               if tgt else None),
-                    'object': ({'addr': obj.get('addr'), 'text': obj.get('text'), 'norm': obj.get('norm')}
-                               if obj else None),
-                },
-                'note': '',
-            })
-    # the functions whose object was NOT built are UNMEASURED. They MUST stay
-    # in the list: a target list that silently drops them would tell the
-    # drafter that they are fine (policy 2: nobody drafts what already
-    # matches - but an unmeasured function is NOT a match).
-    for r in sw.get('results', []):
-        if r.get('status') not in ('not_in_objects', 'error'):
-            continue
-        targets.append({
-            'name': r['name'],
-            'start': str(r['start']),
-            'end': str(r['end']),
-            'note': 'unmeasured: the object is missing (' + str(r.get('error', ''))[:120] + ')',
-        })
-    out = {
-        'version': version_name,
-        'generated_from': sw.get('generated_from', 'sweep'),
-        'engine_functions': sw.get('engine_functions', 0),
-        'matched': counts.get('match', 0),
-        'mismatched': counts.get('mismatch', 0),
-        'insn_total': sw.get('insn_total', 0),
-        'insn_matched': sw.get('insn_matched', 0),
-        'counts': dict(counts),
-    }
-    if note:
-        out['note'] = note
-    out['targets'] = targets
-    json.dump(out, open(path, 'w'), indent=1)
-    return out
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--json', default=None)
-    ap.add_argument('--tsv', default=None)
-    ap.add_argument('--only', default=None)
-    ap.add_argument('--quiet', action='store_true')
-    ap.add_argument('--repo-root', default=None, help='ags2_decomp checkout (env AGS_REPO_ROOT)')
-    ap.add_argument('--version', default=None, help='engine tree, e.g. ags207 or 2.07 (env AGS_VERSION)')
-    ap.add_argument('--doswork', default=None, help='DOSBox work dir (env AGS_DOSWORK)')
-    ap.add_argument('--toolchain', default=None, help='DJGPP 2.8.1 tree (env AGS_TOOLCHAIN)')
-    ap.add_argument('--objects', default=None, help='built objects dir (env AGS_OBJECTS)')
-    ap.add_argument('--dosbox', default=None, help='DOSBox executable (env AGS_DOSBOX)')
-    ap.add_argument('--dos-conf', default=None, help='base dosbox.conf (env AGS_DOS_CONF)')
-    ap.add_argument('--symbols', default=None, help='symbol table (default <repo>/<ver>/orig/ac_symbols.txt)')
-    ap.add_argument('--build', action='store_true', help='compile the engine before sweeping')
-    ap.add_argument('--rebuild', action='store_true', help='delete the objects and compile before sweeping')
-    ap.add_argument('--targets', default=None, help='write the mismatch list (research/targets schema)')
-    ap.add_argument('--version-name', default=None, help="version string, e.g. 2.07")
-    ap.add_argument('--all-targets', action='store_true',
-                    help='with --targets: list every symbol as a target (0 matched / no objects)')
-    ap.add_argument('--note', default=None, help='with --targets: extra top-level note field')
-    args = ap.parse_args()
-
-    J.configure(repo_root=args.repo_root, version=args.version, doswork=args.doswork,
-                toolchain=args.toolchain, objects=args.objects,
-                dosbox=args.dosbox, dos_conf=args.dos_conf)
-    global RESOLVED, TVMA, TEND
-    if args.symbols:
-        RESOLVED = args.symbols
-    else:
-        # 2.06 has the anchored + resolved table; later trees only ac_symbols.txt
-        _res = os.path.join(J.REPO, J.VER, 'orig', 'ac_symbols_resolved.txt')
-        RESOLVED = _res if os.path.exists(_res) else os.path.join(J.REPO, J.VER, 'orig', 'ac_symbols.txt')
-    TVMA, TEND = J.target_text_bounds()
-
-    if args.build or args.rebuild:
-        ran, log = J.build_engine(force=args.rebuild, verbose=True)
-        errs = [l for l in log.splitlines()
-                if 'error' in l.lower() or 'undefined reference' in l or 'cannot' in l.lower()]
-        print('[build] ran=%s log=%d bytes errors=%d' % (ran, len(log), len(errs)))
-        for l in errs[:80]:
-            print('[build] ' + l)
-        J.clear_caches()
-        _obj_cache.clear()
-
-    syms = load_symbols()
-    if args.only:
-        syms = [s for s in syms if s[0] == args.only]
-    global _object_section_bases_by_path, _object_section_base_evidence
-    _object_section_bases_by_path = {}
-    _object_section_base_evidence = {}
-    if not args.only:
-        _object_section_bases_by_path, _object_section_base_evidence = infer_object_section_bases(syms)
-    t0 = time.time()
-    results = []
-    for (name, s, e) in syms:
-        try:
-            r = judge_one(name, s, e)
-        except Exception as ex:
-            r = {'name': name, 'start': s, 'end': e, 'status': 'error',
-                 'error': '%s: %s' % (type(ex).__name__, ex)}
-        results.append(r)
-        if not args.quiet and r['status'] != 'match':
-            st = r['status']
-            if st == 'mismatch':
-                fd = r.get('first_diff') or {}
-                print('MISMATCH %-28s @%-4s T:%s | O:%s' % (
-                    name, r.get('first_diff_index'),
-                    ((fd.get('target') or {}).get('text') or '-')[:36],
-                    ((fd.get('object') or {}).get('text') or '-')[:36]))
-            else:
-                print('%-14s %s %s' % (st, name, r.get('error', '')))
-    elapsed = time.time() - t0
-
-    from collections import Counter
-    cnt = Counter(r['status'] for r in results)
-    total = len(results)
-    n_match = cnt.get('match', 0)
-    insn_t = sum(r.get('target_insns', 0) for r in results if r['status'] in ('match', 'mismatch'))
-    insn_m = sum(r.get('target_insns', 0) for r in results if r['status'] == 'match')
-    n_eng = cnt.get('match', 0) + cnt.get('mismatch', 0)
-    bitmatch_checked = sum(1 for r in results if 'bitmatch_status' in r)
-    bitmatch_exact = sum(1 for r in results if r.get('bitmatch_status') == 'exact')
-    print('')
-    print('=== SWEEP RESULT (%d symbols, %.1fs) ===' % (total, elapsed))
-    for k in sorted(cnt):
-        print('  %-16s %d' % (k, cnt[k]))
-    print('  engine functions (in objects): %d' % n_eng)
-    print('  normalized instruction matches: %d/%d = %.2f%%' % (n_match, n_eng, 100.0 * n_match / n_eng if n_eng else 0))
-    print('  exact raw-byte matches: %d/%d' % (bitmatch_exact, bitmatch_checked))
-    if insn_t:
-        print('  instructions in matched functions: %d/%d = %.2f%%'
-              % (insn_m, insn_t, 100.0 * insn_m / insn_t))
-
-    if args.json:
-        json.dump({'generated': time.strftime('%Y-%m-%d %H:%M:%S'),
-                   'total': total, 'counts': dict(cnt),
-                   'engine_functions': n_eng,
-                   'functions_matched': n_match,
-                   'bitmatch_exact': bitmatch_exact,
-                   'bitmatch_checked': bitmatch_checked,
-                   'object_section_base_inference': _object_section_base_evidence,
-                   'insn_total': insn_t, 'insn_matched': insn_m,
-                   'results': results}, open(args.json, 'w'), indent=1)
-    if args.tsv:
-        with open(args.tsv, 'w') as fh:
-            fh.write('name\tstatus\ttarget_insns\tobject_insns\tfirst_diff\ttarget_text\tobject_text\tnote\n')
-            for r in results:
-                fd = r.get('first_diff') or {}
-                tt = (fd.get('target') or {}).get('text', '')
-                ot = (fd.get('object') or {}).get('text', '')
-                note = fd.get('note', '') or r.get('error', '')
-                fh.write('%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' % (
-                    r['name'], r['status'], r.get('target_insns', ''),
-                    r.get('object_insns', ''), r.get('first_diff_index', ''),
-                    tt.replace('\t', ' '), ot.replace('\t', ' '), note.replace('\t', ' ')))
-
-    if args.targets:
-        vname = args.version_name or (J.VER[3:4] + '.' + J.VER[4:6] if len(J.VER) >= 4 else J.VER)
-        _gf = 'sweep'
-        if args.json:
-            try:
-                _gf = os.path.relpath(os.path.realpath(args.json),
-                                      os.path.realpath(J.REPO))
-            except Exception:
-                _gf = args.json
-        sw = {'generated_from': _gf,
-              'counts': dict(cnt), 'engine_functions': n_eng, 'insn_total': insn_t,
-              'insn_matched': insn_m, 'results': results}
-        out = write_targets(args.targets, sw, vname, all_targets=args.all_targets,
-                            syms=syms, note=args.note)
-        print('[targets] %s: %d target(s), note=%r' % (args.targets, len(out['targets']), args.note))
-
-
-if __name__ == '__main__':
-    main()
-)
+    section_rx = re.compile(r'^(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?$')
     for target, obj in zip(target_items, object_items):
         target_bytes = bytes.fromhex(target.get('bytes', ''))
         object_bytes = bytes.fromhex(obj.get('bytes', ''))
-        if (len(target_bytes) != len(object_bytes) or
-                target.get('norm') != obj.get('norm')):
+        if len(target_bytes) != len(object_bytes) or target.get('norm') != obj.get('norm'):
             continue
         for relocation_address, relocation_type, relocation_symbol in obj.get('relocs', []):
             match = section_rx.fullmatch(relocation_symbol.strip())
             if not match:
                 continue
             field_offset = relocation_address - obj['addr']
-            if field_offset < 0 or field_offset + 4 > len(object_bytes):
-                continue
-            if field_offset + 4 > len(target_bytes):
+            if field_offset < 0 or field_offset + 4 > len(object_bytes) or field_offset + 4 > len(target_bytes):
                 continue
             kind = relocation_type.upper()
             suffix = match.group(2) or ''
@@ -755,24 +348,19 @@ if __name__ == '__main__':
                 continue
             samples.append({
                 'object_path': os.path.realpath(object_path),
-                'section': match.group(1),
-                'base': base & 0xffffffff,
-                'function': function_name,
-                'relocation_symbol': relocation_symbol,
+                'section': match.group(1), 'base': base & 0xffffffff,
+                'function': function_name, 'relocation_symbol': relocation_symbol,
                 'relocation_type': kind,
             })
     return samples
 
 
-def infer_section_base_consensus(samples, min_samples=3, min_functions=2,
-                                 min_fraction=0.90):
-    """Accept an object-local base only when independent matched functions agree."""
+def infer_section_base_consensus(samples, min_samples=3, min_functions=2, min_fraction=0.90):
+    """Accept a base only when independent matched functions agree."""
     grouped = {}
     for sample in samples:
-        key = (sample['object_path'], sample['section'])
-        grouped.setdefault(key, []).append(sample)
-    inferred = {}
-    evidence = {}
+        grouped.setdefault((sample['object_path'], sample['section']), []).append(sample)
+    inferred, evidence = {}, {}
     for (object_path, section), rows in grouped.items():
         counts = {}
         for row in rows:
@@ -782,25 +370,24 @@ def infer_section_base_consensus(samples, min_samples=3, min_functions=2,
             continue
         base, count = ranked[0]
         functions = sorted({row['function'] for row in rows if row['base'] == base})
-        fraction = count / len(rows)
-        if (count < min_samples or len(functions) < min_functions or
-                fraction < min_fraction or
+        agreement = count / len(rows)
+        if (count < min_samples or len(functions) < min_functions or agreement < min_fraction or
                 (len(ranked) > 1 and ranked[1][1] == count)):
             continue
         inferred.setdefault(object_path, {})[section] = base
         evidence.setdefault(object_path, {})[section] = {
             'base': base, 'sample_count': count, 'candidate_count': len(rows),
             'function_count': len(functions), 'functions': functions[:20],
-            'agreement': round(fraction, 6),
+            'agreement': round(agreement, 6),
         }
     return inferred, evidence
 
 
 def infer_object_section_bases(symbols):
-    """Derive per-object section bases from cross-function relocation consensus."""
+    """Infer per-object section bases from cross-function instruction matches."""
     samples = []
     for name, start, end in symbols:
-        measured, measured_end = orig_from(start, end - start)
+        _, measured_end = orig_from(start, end - start)
         if measured_end is not None and measured_end != end + 1:
             end = measured_end - 1
         target_items = extract_target(start, end)
@@ -821,10 +408,8 @@ def infer_object_section_bases(symbols):
             if target_norms != object_norms:
                 continue
             samples.extend(section_base_samples(
-                target_items, object_items, start, object_start,
-                object_path, name))
+                target_items, object_items, start, object_start, object_path, name))
     return infer_section_base_consensus(samples)
-
 
 def compare_one(name, start, end, cand):
     """Compare against one object candidate. Returns result dict."""
