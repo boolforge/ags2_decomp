@@ -605,7 +605,7 @@ jobs:
           if not rows:
               raise SystemExit("Zword schedule selected no inputs")
           data["inputs"] = rows
-          path.write_text(json.dumps(data, indent=2) + "\\n")
+          path.write_text(json.dumps(data, indent=2) + "\n")
           print(f"Zword selected {len(rows)} inputs from the validated corpus")
           PY
       - name: Run resumable Zword sweeps for every supported input
