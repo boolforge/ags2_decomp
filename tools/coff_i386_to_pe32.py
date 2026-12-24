@@ -37,11 +37,11 @@ def _section_characteristics(name: str, flags: int, raw_size: int) -> int:
         return 0x00000020 | 0x20000000 | 0x40000000  # code, execute, read
     if flags & 0x80 or name == ".bss":
         return 0x00000080 | 0x40000000 | 0x80000000  # uninitialized, read/write
-    if flags & 0x40 or name in {".data", ".sdata", ".ctors", ".dtors", ".got"}:
-        return 0x00000040 | 0x40000000 | 0x80000000  # initialized, read/write
     if raw_size and (name.startswith(".rdata") or name.startswith(".rodata")
                      or name.startswith(".eh") or name.startswith(".stab")):
-        return 0x00000040 | 0x40000000
+        return 0x00000040 | 0x40000000  # initialized, read-only
+    if flags & 0x40 or name in {".data", ".sdata", ".ctors", ".dtors", ".got"}:
+        return 0x00000040 | 0x40000000 | 0x80000000  # initialized, read/write
     raise UnsupportedCoff(f"cannot classify loaded COFF section {name!r} flags=0x{flags:08x}")
 
 
@@ -118,6 +118,8 @@ def convert(source: Path, destination: Path) -> dict:
                 f"COFF raw section ranges overlap: {previous[2]!r} and {current[2]!r}"
             )
 
+    if not sections and not bss_sections:
+        raise UnsupportedCoff("COFF has no loaded sections")
     if len(bss_sections) > 1:
         raise UnsupportedCoff("multiple BSS sections make the original layout ambiguous")
     if bss_sections:
