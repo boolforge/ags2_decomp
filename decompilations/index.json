@@ -1,5 +1,5 @@
 {
-  "result_count": 184,
+  "result_count": 187,
   "results": [
     {
       "engines": {
@@ -487,6 +487,20 @@
       "input_sha256": "ce0fc766714a3eed16793449230ed9d9eb4d32a22a00e0bc489ae79da3517ef0",
       "key": "2.15.124-ce0fc766714a",
       "path": "decompilations/2.15.124/2.15.124-ce0fc766714a/db8ab10ab5f0bdb1",
+      "source_path": "recovered/2.15.124/pizzaq.exe",
+      "status": "partial",
+      "version": "2.15.124"
+    },
+    {
+      "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "e06342aa0d0e0f9127f1db792d0160b3da6fa70b41735dc818e6774298d172b4",
+      "input_sha256": "ce0fc766714a3eed16793449230ed9d9eb4d32a22a00e0bc489ae79da3517ef0",
+      "key": "2.15.124-ce0fc766714a",
+      "path": "decompilations/2.15.124/2.15.124-ce0fc766714a/e06342aa0d0e0f91",
       "source_path": "recovered/2.15.124/pizzaq.exe",
       "status": "partial",
       "version": "2.15.124"
@@ -1172,6 +1186,20 @@
       "source_path": "recovered/2.40.282/LJE.exe",
       "status": "partial",
       "version": "2.40.282"
+    },
+    {
+      "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "2581bf12cb0b52101a0fb53565601fc5e9f98c9e300e365f9e2299320a32e982",
+      "input_sha256": "18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1",
+      "key": "2.40.291-18a55900990e",
+      "path": "decompilations/2.40.291/2.40.291-18a55900990e/2581bf12cb0b5210",
+      "source_path": "recovered/2.40.291/Firewall DEMO.exe",
+      "status": "partial",
+      "version": "2.40.291"
     },
     {
       "engines": {
@@ -1955,6 +1983,20 @@
       "input_sha256": "3caa9278bc64d75d9acea70315b29b1f39453f3852f636522ec1c65d826e9972",
       "key": "ags204-146b55c5be4b",
       "path": "decompilations/ags204/ags204-146b55c5be4b/34e8f57e5aaa6bac",
+      "source_path": "ags204/orig/ac.coff",
+      "status": "partial",
+      "version": "ags204"
+    },
+    {
+      "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "78761ec921baf573e9dc72fd311a7b378c39e47c12b42b5f03433707f0e2da98",
+      "input_sha256": "146b55c5be4b9c4d592ae67f75e309fd8912424acc0c955c5ad15b304303d410",
+      "key": "ags204-146b55c5be4b",
+      "path": "decompilations/ags204/ags204-146b55c5be4b/78761ec921baf573",
       "source_path": "ags204/orig/ac.coff",
       "status": "partial",
       "version": "ags204"
