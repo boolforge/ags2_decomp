@@ -421,6 +421,22 @@ def section_bases_for_object(object_path, fallback_bases=None):
     merged.update(inferred)
     return merged
 
+def classify_bitmatch(reasons, padding_repair_count):
+    """Separate strict relocation equality from no-op padding canonicalization."""
+    canonical_reasons = list(reasons)
+    strict_reasons = list(reasons)
+    if padding_repair_count:
+        strict_reasons.append(
+            "recognized padding bytes were canonicalized; excluded from strict exact count"
+        )
+    return {
+        "strict_status": "exact" if not strict_reasons else "not_exact",
+        "canonical_status": "exact" if not canonical_reasons else "not_exact",
+        "strict_reasons": strict_reasons,
+        "canonical_reasons": canonical_reasons,
+    }
+
+
 def compare_one(name, start, end, cand):
     """Compare against one object candidate. Returns result dict."""
     objpath, sym, sec, off = cand
@@ -549,8 +565,11 @@ def compare_one(name, start, end, cand):
     if unresolved_relocations:
         bitmatch_reasons.append('%d COFF relocation(s) could not be resolved exactly' %
                                 len(unresolved_relocations))
-    res['bitmatch_status'] = 'exact' if not bitmatch_reasons else 'not_exact'
-    res['bitmatch_reasons'] = bitmatch_reasons
+    bitmatch_verdict = classify_bitmatch(bitmatch_reasons, padding_repair_count)
+    res['bitmatch_status'] = bitmatch_verdict['strict_status']
+    res['bitmatch_status_with_padding'] = bitmatch_verdict['canonical_status']
+    res['bitmatch_reasons'] = bitmatch_verdict['strict_reasons']
+    res['bitmatch_reasons_with_padding'] = bitmatch_verdict['canonical_reasons']
     res['unresolved_relocation_notes'] = unresolved_relocations
 
     first_diff = None
@@ -768,13 +787,21 @@ def main():
     n_eng = cnt.get('match', 0) + cnt.get('mismatch', 0)
     bitmatch_checked = sum(1 for r in results if 'bitmatch_status' in r)
     bitmatch_exact = sum(1 for r in results if r.get('bitmatch_status') == 'exact')
+    bitmatch_exact_with_padding = sum(
+        1 for r in results if r.get('bitmatch_status_with_padding') == 'exact')
+    bitmatch_raw_exact = sum(1 for r in results if r.get('raw_bytes_equal') is True)
     print('')
     print('=== SWEEP RESULT (%d symbols, %.1fs) ===' % (total, elapsed))
     for k in sorted(cnt):
         print('  %-16s %d' % (k, cnt[k]))
     print('  engine functions (in objects): %d' % n_eng)
     print('  normalized instruction matches: %d/%d = %.2f%%' % (n_match, n_eng, 100.0 * n_match / n_eng if n_eng else 0))
-    print('  exact raw-byte matches: %d/%d' % (bitmatch_exact, bitmatch_checked))
+    print('  strict relocation-applied exact (no padding repair): %d/%d' %
+          (bitmatch_exact, bitmatch_checked))
+    print('  raw object-byte exact (before relocations): %d/%d' %
+          (bitmatch_raw_exact, bitmatch_checked))
+    print('  exact after recognized-pad canonicalization: %d/%d' %
+          (bitmatch_exact_with_padding, bitmatch_checked))
     if insn_t:
         print('  instructions in matched functions: %d/%d = %.2f%%'
               % (insn_m, insn_t, 100.0 * insn_m / insn_t))
@@ -798,6 +825,8 @@ def main():
                    'engine_functions': n_eng,
                    'functions_matched': n_match,
                    'bitmatch_exact': bitmatch_exact,
+                   'bitmatch_exact_with_padding_canonicalization': bitmatch_exact_with_padding,
+                   'bitmatch_raw_exact': bitmatch_raw_exact,
                    'bitmatch_checked': bitmatch_checked,
                    'object_section_base_inference': _object_section_base_evidence,
                    'object_section_base_inference_summary': inference_summary,
