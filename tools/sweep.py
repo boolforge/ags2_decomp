@@ -348,31 +348,21 @@ def compare_one(name, start, end, cand):
     pad['gap_layout_same'] = (tg == og)
     res['padding'] = pad
     bitmatch_reasons = []
-    if not res['raw_bytes_equal']:
-        bitmatch_reasons.append('raw instruction bytes differ')
+    if not res['relocation_applied_bytes_equal']:
+        bitmatch_reasons.append('relocation-applied instruction bytes differ')
     if res['target_bytes'] != res['object_bytes']:
         bitmatch_reasons.append('function code lengths differ')
-    if pad['encoding_differs'] or not pad['gap_layout_same'] or pad['target_leading'] != pad['object_leading'] or pad['target_trailing'] != pad['object_trailing']:
+    if (not padding_complete or not pad['gap_layout_same'] or
+            pad['target_leading'] != pad['object_leading'] or
+            pad['target_trailing'] != pad['object_trailing']):
         bitmatch_reasons.append('padding encoding or placement differs')
-    if relocation_insns:
-        bitmatch_reasons.append('%d instruction(s) contain unapplied COFF relocations' % len(relocation_insns))
+    if not semantic_equal:
+        bitmatch_reasons.append('normalized instruction sequence differs')
     if unresolved_relocations:
-        bitmatch_reasons.append('relocation classification or application used fallback')
+        bitmatch_reasons.append('%d COFF relocation(s) could not be resolved exactly' %
+                                len(unresolved_relocations))
     res['bitmatch_status'] = 'exact' if not bitmatch_reasons else 'not_exact'
     res['bitmatch_reasons'] = bitmatch_reasons
-    res['relocation_instruction_count'] = len(relocation_insns)
-    res['object_relocations'] = [
-        {
-            'instruction_addr': hex(insn['addr']),
-            'instruction_text': insn['text'],
-            'instruction_bytes': insn['bytes'],
-            'relocations': [
-                {'address': hex(addr), 'type': rtype, 'symbol': symbol}
-                for addr, rtype, symbol in insn.get('relocs', [])
-            ],
-        }
-        for insn in relocation_insns
-    ]
     res['unresolved_relocation_notes'] = unresolved_relocations
 
     first_diff = None
