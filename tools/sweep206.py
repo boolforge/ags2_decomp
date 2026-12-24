@@ -14,6 +14,7 @@ evaluated against EVERY object candidate; the best verdict wins.
 Output: summary on stdout, optional --json / --tsv reports.
 """
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -139,6 +140,14 @@ def compare_one(name, start, end, cand):
     res['object_insns'] = len(o_strict)
     res['target_bytes'] = sum(i['nbytes'] for i in tgt)
     res['object_bytes'] = sum(i['nbytes'] for i in obj)
+    # Preserve the actual extracted instruction bytes. The historical
+    # instruction verdict strips padding and normalizes relocations; it must
+    # never be mistaken for byte identity.
+    target_raw = b''.join(bytes.fromhex(i['bytes']) for i in tgt if i.get('bytes'))
+    object_raw = b''.join(bytes.fromhex(i['bytes']) for i in obj if i.get('bytes'))
+    res['target_raw_sha256'] = hashlib.sha256(target_raw).hexdigest()
+    res['object_raw_sha256'] = hashlib.sha256(object_raw).hexdigest()
+    res['raw_bytes_equal'] = target_raw == object_raw
     def _pk(k):
         return k if isinstance(k, str) else ('%s/%dB' % k)
     pad = {
@@ -163,6 +172,18 @@ def compare_one(name, start, end, cand):
     tg, og = pad_gaps(t_body), pad_gaps(o_body)
     pad['gap_layout_same'] = (tg == og)
     res['padding'] = pad
+
+    strict_reasons = []
+    if not res['raw_bytes_equal']:
+        strict_reasons.append('raw instruction bytes differ')
+    if res['target_bytes'] != res['object_bytes']:
+        strict_reasons.append('function code byte lengths differ')
+    if pad['encoding_differs'] or not pad['gap_layout_same']:
+        strict_reasons.append('padding encoding or placement differs')
+    if any('reloc' in note.lower() for note in notes):
+        strict_reasons.append('one or more relocations are unresolved or require fallback')
+    res['bitmatch_status'] = 'exact' if not strict_reasons else 'not_exact'
+    res['bitmatch_reasons'] = strict_reasons
 
     first_diff = None
     n = min(len(t_strict), len(o_strict))
@@ -273,6 +294,8 @@ def main():
     cnt = Counter(r['status'] for r in results)
     total = len(results)
     n_match = cnt.get('match', 0)
+    n_bitmatch = sum(1 for r in results if r.get('bitmatch_status') == 'exact')
+    n_bitmatch_checked = sum(1 for r in results if 'bitmatch_status' in r)
     insn_t = sum(r.get('target_insns', 0) for r in results if r['status'] in ('match', 'mismatch'))
     insn_m = sum(r.get('target_insns', 0) for r in results if r['status'] == 'match')
     n_eng = cnt.get('match', 0) + cnt.get('mismatch', 0)
@@ -281,7 +304,8 @@ def main():
     for k in sorted(cnt):
         print('  %-16s %d' % (k, cnt[k]))
     print('  engine functions (in objects): %d' % n_eng)
-    print('  functions matched: %d/%d = %.2f%%' % (n_match, n_eng, 100.0 * n_match / n_eng if n_eng else 0))
+    print('  functions matched (normalized instructions): %d/%d = %.2f%%' % (n_match, n_eng, 100.0 * n_match / n_eng if n_eng else 0))
+    print('  exact raw-byte candidates: %d/%d' % (n_bitmatch, n_bitmatch_checked))
     if insn_t:
         print('  instructions in matched functions: %d/%d = %.2f%%'
               % (insn_m, insn_t, 100.0 * insn_m / insn_t))
@@ -291,6 +315,8 @@ def main():
                    'total': total, 'counts': dict(cnt),
                    'engine_functions': n_eng,
                    'functions_matched': n_match,
+                   'bitmatch_exact': n_bitmatch,
+                   'bitmatch_checked': n_bitmatch_checked,
                    'insn_total': insn_t, 'insn_matched': insn_m,
                    'results': results}, open(args.json, 'w'), indent=1)
     if args.tsv:
