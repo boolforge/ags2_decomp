@@ -41,7 +41,7 @@ def compare_full_sweep(baseline: dict, candidate: dict, target_symbol: str):
         old_object_hash = before.get("object_raw_sha256")
         new_object_hash = after.get("object_raw_sha256")
         old_linked_hash = before.get("relocation_applied_object_sha256", old_object_hash)
-        new_linked_hash = after.get("relocation_applied_object_sha256", new_object_hash)
+        if old_target_hash is not None and new_target_hash != old_target_hash:
             regressions.append(name + ": original target-byte evidence changed")
         if status == "match":
             stable = ("target_insns", "object_insns", "target_bytes", "object_bytes")
