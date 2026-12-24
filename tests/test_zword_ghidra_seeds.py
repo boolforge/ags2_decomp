@@ -113,13 +113,22 @@ class ZwordGhidraSeedTests(unittest.TestCase):
             index = build_seed_index(root)
             self.assertIsNone(matching_seed({"sha256": "a" * 64}, index))
 
-    def test_ambiguous_multiple_exports_fail_closed(self):
+    def test_duplicate_identical_manifests_collapse_without_losing_provenance(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            rows = [("00001000", "entry", True)]
+            self.make_export(root, "first", "a" * 64, rows)
+            self.make_export(root, "second", "a" * 64, rows)
+            seed = matching_seed({"sha256": "a" * 64}, build_seed_index(root))
+            self.assertIsNotNone(seed)
+            self.assertEqual(len(seed["identity"]["source_manifests"]), 2)
+
+    def test_conflicting_manifests_for_same_hash_fail_closed(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             self.make_export(root, "first", "a" * 64, [("00001000", "entry", True)])
-            self.make_export(root, "second", "a" * 64, [("00001000", "entry", True)])
-            index = build_seed_index(root)
-            self.assertIsNone(matching_seed({"sha256": "a" * 64}, index))
+            self.make_export(root, "second", "a" * 64, [("00001100", "different", True)])
+            self.assertIsNone(matching_seed({"sha256": "a" * 64}, build_seed_index(root)))
 
     def test_seed_file_is_deterministic_and_hash_bound(self):
         with tempfile.TemporaryDirectory() as temp:
