@@ -59,7 +59,7 @@ class OpenAIProviderTests(unittest.TestCase):
         self.assertEqual(request.full_url, "https://api.openai.com/v1/responses")
         self.assertEqual(request.get_header("Authorization"), "Bearer secret-value")
         self.assertNotIn("secret-value", request.full_url)
-        self.assertEqual(timeout, 120)
+        self.assertEqual(timeout, 60)
 
     def test_call_responses_returns_provider_reported_token_usage(self):
         def fake_open(request, timeout):
