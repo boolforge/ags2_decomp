@@ -125,6 +125,8 @@ def main(argv=None):
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--toolchain", type=Path, required=True)
     p.add_argument("--dosbox", type=Path, required=True)
+    p.add_argument("--object-cache", type=Path, default=None,
+                   help="baseline object directory for incremental candidate rebuilds")
     p.add_argument("--budget", type=int, default=3600)
     p.add_argument("--max-attempts", type=int, default=3)
     p.add_argument("--max-attempts-per-provider-task", type=int, default=1)
@@ -279,7 +281,8 @@ def main(argv=None):
                     oracle_attempted = True
                     validate_one(a.repo_root.resolve(), a.version,
                                  candidate, a.toolchain, a.dosbox,
-                                 record_path, a.baseline_report)
+                                 record_path, a.baseline_report,
+                                 object_cache=a.object_cache)
                     accepted = True
                     attempt_record.update({
                         "status": "repeatable_exact_match",
