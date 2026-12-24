@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Stage all AGS engine/game binaries without coercing native formats.
+"""Stage AGS binaries and build separately identified analysis derivatives.
 
-DOS MZ/DJP executables are unpacked to validated i386 COFF. PE, ELF and COFF
-inputs are analyzed in their native format. Every source file is retained in
-the manifest; failures are quarantined and make strict preparation fail.
+DOS MZ/DJP executables are unpacked to validated i386 COFF. Native PE, ELF and
+COFF inputs remain intact for the general decompilers. Eligible linked i386
+COFF also gets a hash-bound, analysis-only PE32 wrapper for Zword; the source
+and native COFF are retained. Every source file remains in the manifest.
 """
 from __future__ import annotations
 import argparse, hashlib, json, re, shutil
