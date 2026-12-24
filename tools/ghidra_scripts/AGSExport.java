@@ -29,6 +29,56 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
   return b.append("\"").toString();
  }
  private String hex(byte[] a){StringBuilder b=new StringBuilder();for(byte x:a)b.append(String.format("%02x",x&255));return b.toString();}
+ private String storageString(Variable variable) {
+  if(variable==null||variable.getVariableStorage()==null)return "";
+  return variable.getVariableStorage().getSerializationString();
+ }
+ private String parameterStorageJson(Function function) {
+  StringBuilder b=new StringBuilder("[");
+  ghidra.program.model.listing.Parameter[] parameters=function.getParameters();
+  for(int i=0;i<parameters.length;i++) {
+   if(i>0)b.append(",");
+   ghidra.program.model.listing.Parameter parameter=parameters[i];
+   b.append("{\"ordinal\":").append(i)
+    .append(",\"name\":").append(q(parameter.getName()))
+    .append(",\"data_type\":").append(q(parameter.getDataType()==null?null:parameter.getDataType().getName()))
+    .append(",\"storage\":").append(q(storageString(parameter))).append("}");
+  }
+  return b.append("]").toString();
+ }
+ private String returnStorageJson(Function function) {
+  ghidra.program.model.listing.Parameter result=function.getReturn();
+  if(result==null)return "null";
+  return "{\"data_type\":"+q(result.getDataType()==null?null:result.getDataType().getName())+
+   ",\"storage\":"+q(storageString(result))+"}";
+ }
+ private boolean hasBody(DecompileResults result) {
+  if(result==null||!result.decompileCompleted())return false;
+  ghidra.app.decompiler.DecompiledFunction decompiled=result.getDecompiledFunction();
+  if(decompiled==null)return false;
+  String body=decompiled.getC();
+  return body!=null&&!body.trim().isEmpty();
+ }
+ private DecompileResults freshDecompile(Function function,StringBuilder errors) {
+  DecompInterface fresh=new DecompInterface();
+  fresh.toggleCCode(true);
+  fresh.toggleSyntaxTree(true);
+  try {
+   if(!fresh.openProgram(currentProgram)) {
+    errors.append("fresh decompiler failed to open program");
+    return null;
+   }
+   DecompileResults result=fresh.decompileFunction(function,90,monitor);
+   if(result==null)errors.append("no DecompileResults");
+   else if(!result.decompileCompleted())errors.append(String.valueOf(result.getErrorMessage()));
+   return result;
+  } catch(Exception error) {
+   errors.append(error.getClass().getName()).append(": ").append(error.getMessage());
+   return null;
+  } finally {
+   fresh.dispose();
+  }
+ }
  private void writeSynced(File file,String value) throws Exception {
   File parent=file.getParentFile();if(parent!=null&&!parent.exists()&&!parent.mkdirs())throw new IllegalStateException("cannot create "+parent);
   try(FileOutputStream stream=new FileOutputStream(file)){
