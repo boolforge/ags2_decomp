@@ -307,9 +307,9 @@ def compare_one(name, start, end, cand):
     object_raw = b''.join(bytes.fromhex(i['bytes']) for i in obj if i.get('bytes'))
     relocation_insns = [i for i in obj if i.get('relocs')]
     relocation_record_count = sum(len(i.get('relocs', [])) for i in relocation_insns)
+    symbol_addresses, callsite_addresses = load_target_symbol_addresses()
     linked_object_raw, relocation_applied_count, padding_repair_count, relocation_apply_errors, semantic_equal, padding_complete = apply_linked_instruction_bytes(
         tgt, obj, start, off, symbol_addresses, callsite_addresses)
-        tgt, obj, start, off, load_target_symbol_addresses())
     res['target_raw_sha256'] = hashlib.sha256(target_raw).hexdigest()
     res['object_raw_sha256'] = hashlib.sha256(object_raw).hexdigest()
     res['raw_bytes_equal'] = target_raw == object_raw
