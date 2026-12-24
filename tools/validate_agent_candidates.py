@@ -118,7 +118,7 @@ def validate_one(repo: Path, version: str, candidate: Path,
     if object_cache is not None and source.suffix.lower() not in (".h", ".hpp"):
         oracle.extend(["--object-cache", str(object_cache)])
     first = guard.validate(repo, version, symbol, relative, candidate, oracle,
-                           timeout, before)
+                           min(timeout, 270.0), before)
     second = guard.validate(repo, version, symbol, relative, candidate, oracle,
                             timeout, before)
     v1 = normalized_verdict(first["oracle_report"], symbol)
