@@ -14,6 +14,9 @@ def row(name, status, first_diff=None, exact=True):
         value["bitmatch_status"] = "exact" if exact else "not_exact"
         if exact:
             value["object_raw_sha256"] = value["target_raw_sha256"]
+    value["relocation_applied_object_sha256"] = (
+        value["target_raw_sha256"] if status == "match" and exact else value["object_raw_sha256"]
+    )
     return value
 
 
