@@ -48,36 +48,55 @@ def _read_ghidra(manifest_path: Path, manifest: dict):
     return starts
 
 
-def _read_rizin(manifest_path: Path, manifest: dict):
-    """Use only successful Rizin function-discovery and executable-section receipts.
-
-    The overall Rizin export can be partial while its function discovery and
-    section metadata are independently valid. Only those two raw receipts are
-    consumed here; function starts are constrained to executable mappings.
-    """
-    rizin = manifest.get("engines", {}).get("rizin", {})
+def _read_rizin_section_layout(manifest_path: Path, manifest: dict):
+    """Return hash-bound Rizin section layout, including executable permissions."""
     base = manifest_path.parent / "rizin"
-    functions_path, sections_path = base / "functions-run.json", base / "sections.json"
-    if not functions_path.is_file() or not sections_path.is_file():
-        return {}
+    sections_path = base / "sections.json"
+    if not sections_path.is_file():
+        return []
     try:
-        functions = json.loads(functions_path.read_text(encoding="utf-8"))
         sections = json.loads(sections_path.read_text(encoding="utf-8"))
-        if (functions.get("status") != "ok" or functions.get("returncode") != 0
-                or sections.get("status") != "ok" or sections.get("returncode") != 0):
-            return {}
-        rows = json.loads(functions.get("stdout", ""))
+        if sections.get("status") != "ok" or sections.get("returncode") != 0:
+            return []
         section_doc = json.loads(sections.get("stdout", ""))
-        executable = []
+        layout = []
         for section in section_doc.get("sections", []):
+            name = section.get("name")
             perm, flags = section.get("perm", ""), section.get("flags", [])
             start = section.get("vaddr")
             size = section.get("vsize") or section.get("size")
-            if (not isinstance(start, int) or isinstance(start, bool)
+            if (not isinstance(name, str) or not name
+                    or not isinstance(start, int) or isinstance(start, bool)
                     or not isinstance(size, int) or isinstance(size, bool) or size <= 0):
                 continue
-            if "x" in perm or "CNT_CODE" in flags:
-                executable.append((start, start + size))
+            layout.append({
+                "name": name, "virtual_address": start, "virtual_size": size,
+                "executable": ("x" in perm or "CNT_CODE" in flags),
+            })
+        return sorted(layout, key=lambda item: (
+            item["virtual_address"], item["name"]))
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return []
+
+
+def _read_rizin(manifest_path: Path, manifest: dict):
+    """Use only successful Rizin function-discovery and executable-section receipts."""
+    rizin = manifest.get("engines", {}).get("rizin", {})
+    base = manifest_path.parent / "rizin"
+    functions_path = base / "functions-run.json"
+    layout = _read_rizin_section_layout(manifest_path, manifest)
+    if not functions_path.is_file() or not layout:
+        return {}
+    try:
+        functions = json.loads(functions_path.read_text(encoding="utf-8"))
+        if functions.get("status") != "ok" or functions.get("returncode") != 0:
+            return {}
+        rows = json.loads(functions.get("stdout", ""))
+        executable = [
+            (section["virtual_address"],
+             section["virtual_address"] + section["virtual_size"])
+            for section in layout if section["executable"]
+        ]
         if not executable:
             return {}
         expected = rizin.get("function_count")
@@ -113,7 +132,20 @@ def build_seed_index(repo_root: Path) -> dict[str, list[dict]]:
     for manifest_path in sorted(root.glob("**/manifest.json")):
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            ghidra = _read_ghidra(manifest_path, manifest)
+            rizin_sections = _read_rizin_section_layout(manifest_path, manifest)
+            ghidra_all = _read_ghidra(manifest_path, manifest)
+            if rizin_sections:
+                executable = [
+                    (section["virtual_address"],
+                     section["virtual_address"] + section["virtual_size"])
+                    for section in rizin_sections if section["executable"]
+                ]
+                ghidra = {
+                    address: item for address, item in ghidra_all.items()
+                    if any(lo <= address < hi for lo, hi in executable)
+                }
+            else:
+                ghidra = ghidra_all
             rizin = _read_rizin(manifest_path, manifest)
             if not ghidra and not rizin:
                 continue
@@ -126,6 +158,8 @@ def build_seed_index(repo_root: Path) -> dict[str, list[dict]]:
                 "manifest": str(manifest_path.relative_to(repo_root)),
                 "input_sha256": manifest.get("input_sha256"),
                 "source_sha256": manifest.get("source_sha256"),
+                "rizin_sections": rizin_sections,
+                "ghidra_outside_executable_count": len(ghidra_all) - len(ghidra),
                 "ghidra_function_count": len(ghidra),
                 "rizin_function_count": len(rizin),
                 "rizin_only_function_count": len(set(rizin) - set(ghidra)),
@@ -162,6 +196,56 @@ def _merge_start_rows(rows_by_address):
     return merged
 
 
+def _verified_wrapper_address_map(adapter: dict, source_digest: str,
+                                    matches: list[dict]) -> dict | None:
+    """Permit source-hash reuse only for a zero-relocation wrapper with identical sections."""
+    if (adapter.get("kind") != "analysis-only-pe32-wrapper"
+            or adapter.get("status") != "converted"
+            or adapter.get("analysis_only") is not True
+            or adapter.get("executable") is not False
+            or adapter.get("relocations_applied") != 0):
+        return None
+    adapter_sections = []
+    for section in adapter.get("sections", []):
+        name = section.get("name")
+        address, size = section.get("virtual_address"), section.get("virtual_size")
+        if (not isinstance(name, str) or not name
+                or not isinstance(address, int) or isinstance(address, bool)
+                or not isinstance(size, int) or isinstance(size, bool) or size <= 0):
+            return None
+        adapter_sections.append((name, address, size))
+    adapter_sections = sorted(adapter_sections)
+    if not adapter_sections or not any(name == ".text" for name, _, _ in adapter_sections):
+        return None
+    if not matches:
+        return None
+    for match in matches:
+        identity = match.get("identity", {})
+        if identity.get("source_sha256") != source_digest:
+            return None
+        layout = identity.get("rizin_sections") or []
+        source_sections = sorted(
+            (item.get("name"), item.get("virtual_address"), item.get("virtual_size"))
+            for item in layout
+            if isinstance(item, dict)
+            and isinstance(item.get("virtual_address"), int)
+            and isinstance(item.get("virtual_size"), int)
+            and item.get("virtual_size") > 0
+        )
+        if source_sections != adapter_sections:
+            return None
+    return {
+        "kind": "source-section-layout-identity",
+        "source_sha256": source_digest,
+        "analysis_sha256": _sha(adapter.get("sha256")),
+        "sections": [
+            {"name": name, "virtual_address": address, "virtual_size": size}
+            for name, address, size in adapter_sections
+        ],
+        "verified_manifest_count": len(matches),
+    }
+
+
 def matching_seed(row: dict, index: dict[str, list[dict]]) -> dict | None:
     """Union independently verified seeds only for the exact bytes Zword analyzes.
 
@@ -171,9 +255,6 @@ def matching_seed(row: dict, index: dict[str, list[dict]]) -> dict | None:
     closed; names that disagree at one address are omitted, never guessed.
     """
     adapter = row.get("zword_adapter") or {}
-    # A COFF compatibility wrapper is a distinct, immutable analysis input.
-    # Its own digest must win; falling back to the source COFF digest can select
-    # seeds produced for a different representation or address map.
     analysis_digest = (
         _sha(adapter.get("sha256")) if adapter.get("path")
         else _sha(row.get("sha256"))
@@ -181,6 +262,15 @@ def matching_seed(row: dict, index: dict[str, list[dict]]) -> dict | None:
     if not analysis_digest:
         return None
     matches = list(index.get(analysis_digest, []))
+    address_map = {"kind": "exact-analysis-input-hash",
+                   "analysis_sha256": analysis_digest}
+    if not matches and adapter.get("path"):
+        source_digest = _sha(row.get("source_sha256"))
+        source_matches = list(index.get(source_digest, [])) if source_digest else []
+        address_map = _verified_wrapper_address_map(adapter, source_digest, source_matches)
+        if address_map is None:
+            return None
+        matches = source_matches
     if not matches:
         return None
     identities = {
@@ -230,6 +320,7 @@ def matching_seed(row: dict, index: dict[str, list[dict]]) -> dict | None:
 
     chosen = sorted(matches, key=lambda match: match["identity"]["manifest"])[0]
     identity = dict(chosen["identity"])
+    identity["address_map"] = address_map
     identity.update({
         "source_manifests": sorted({
             match["identity"]["manifest"] for match in matches
