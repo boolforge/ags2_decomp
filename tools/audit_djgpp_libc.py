@@ -168,7 +168,7 @@ def source_mentions(source_roots, names):
 
 
 def audit(version, repo_root, toolchain, doswork, output, archive=None,
-          djgpp_source_root=None):
+          djgpp_source_root=None, report_override=None):
     repo = Path(repo_root).resolve()
     tag = "ags" + version.replace(".", "")
     archive_path = find_libc_archive(toolchain, archive)
@@ -188,7 +188,7 @@ def audit(version, repo_root, toolchain, doswork, output, archive=None,
                                              [str(p) for p in object_paths]))
     source_roots = [repo / tag / "src", repo / tag / "deps"]
     djgpp_source_roots = [Path(djgpp_source_root).resolve()] if djgpp_source_root else []
-    report_path = repo / tag / "orig" / "externals_report.json"
+    report_path = Path(report_override).resolve() if report_override else (repo / tag / "orig" / "externals_report.json")
     report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {}
     targets = report.get("targets", []) if isinstance(report, dict) else []
     candidates = []
@@ -283,6 +283,7 @@ def audit(version, repo_root, toolchain, doswork, output, archive=None,
         "engine_object_count": len(object_paths),
         "engine_object_defined_symbol_count": len(object_symbols),
         "external_report": str(report_path) if report_path.is_file() else None,
+        "external_report_present": report_path.is_file(),
         "djgpp_source_root": str(djgpp_source_roots[0]) if djgpp_source_roots else None,
         "external_report_target_count": len(targets),
         "libc_candidate_count": len(candidates),
