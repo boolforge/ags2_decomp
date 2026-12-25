@@ -214,38 +214,35 @@ Contents of section .data:
 
 
     def test_coff_timestamp_and_unused_metadata_do_not_invalidate_semantic_cache(self):
-        def coff(timestamp, payload=b"same section bytes", trailer=b""):
+        def coff(timestamp, trailer=b""):
             header = bytearray(20)
             header[0:2] = (0x014C).to_bytes(2, "little")
             header[2:4] = (3).to_bytes(2, "little")
             header[4:8] = timestamp.to_bytes(4, "little")
             header[16:18] = (0).to_bytes(2, "little")
-            return bytes(header) + payload + trailer
+            return bytes(header) + b"same section bytes" + trailer
 
-        def fake_objdump(args):
-            path = Path(args[-1])
-            payload = path.read_bytes()[20:37]
-            flag = args[1]
-            outputs = {
-                "-f": "file format coff-i386",
-                "-h": "Sections: .text size 17 vma 0",
-                "-t": "SYMBOL TABLE: _function",
-                "-r": "RELOCATION RECORDS FOR [.text]:",
-                "-s": "Contents of section .text: " + payload.hex(),
-            }
-            return SimpleNamespace(stdout=outputs[flag])
-
+        semantic_outputs = [
+            "file format coff-i386",
+            "Sections: .text size 18 vma 0",
+            "SYMBOL TABLE: _function",
+            "RELOCATION RECORDS FOR [.text]:",
+            "Contents of section .text: 73616d652073656374696f6e206279746573",
+        ]
         with tempfile.TemporaryDirectory() as directory:
             first = Path(directory) / "first.o"
             second = Path(directory) / "second.o"
-            first.write_bytes(coff(100, trailer=b"unused metadata A"))
-            second.write_bytes(coff(200, trailer=b"unused metadata B"))
+            first.write_bytes(coff(100, b"unused metadata A"))
+            second.write_bytes(coff(200, b"unused metadata B"))
             self.assertNotEqual(
                 hashlib.sha256(first.read_bytes()).hexdigest(),
                 hashlib.sha256(second.read_bytes()).hexdigest(),
             )
-            with patch.object(J, "run", side_effect=fake_objdump):
+            mocked_outputs = [SimpleNamespace(stdout=value)
+                              for value in semantic_outputs + semantic_outputs]
+            with patch.object(J, "run", side_effect=mocked_outputs) as mocked:
                 self.assertEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
+                self.assertEqual(mocked.call_count, 10)
 
     def test_coff_section_content_change_invalidates_semantic_cache(self):
         def coff(payload):
@@ -256,26 +253,25 @@ Contents of section .data:
             header[16:18] = (0).to_bytes(2, "little")
             return bytes(header) + payload
 
-        def fake_objdump(args):
-            path = Path(args[-1])
-            payload = path.read_bytes()[20:]
-            flag = args[1]
-            outputs = {
-                "-f": "file format coff-i386",
-                "-h": "Sections: .text size 8 vma 0",
-                "-t": "SYMBOL TABLE: _function",
-                "-r": "RELOCATION RECORDS FOR [.text]:",
-                "-s": "Contents of section .text: " + payload.hex(),
-            }
-            return SimpleNamespace(stdout=outputs[flag])
-
+        outputs_a = [
+            "file format coff-i386",
+            "Sections: .text size 8 vma 0",
+            "SYMBOL TABLE: _function",
+            "RELOCATION RECORDS FOR [.text]:",
+            "Contents of section .text: 6f626a6563742041",
+        ]
+        outputs_b = list(outputs_a)
+        outputs_b[-1] = "Contents of section .text: 6f626a6563742042"
         with tempfile.TemporaryDirectory() as directory:
             first = Path(directory) / "first.o"
             second = Path(directory) / "second.o"
             first.write_bytes(coff(b"object A"))
             second.write_bytes(coff(b"object B"))
-            with patch.object(J, "run", side_effect=fake_objdump):
+            mocked_outputs = [SimpleNamespace(stdout=value)
+                              for value in outputs_a + outputs_b]
+            with patch.object(J, "run", side_effect=mocked_outputs) as mocked:
                 self.assertNotEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
+                self.assertEqual(mocked.call_count, 10)
 
     def test_coff_objdump_failure_uses_timestamp_normalized_fallback(self):
         def coff(timestamp):
