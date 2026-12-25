@@ -139,6 +139,13 @@ jobs:
             --version-name "$AGS_VERSION"
           python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
             --min-engine-functions 1
+          python3 -m unittest discover -s tests -p 'test_check_gate_report.py' -v
+          if [[ "$VERSION_TAG" == "200" ]]; then
+            # Positive control established by the first historical 2.00 run:
+            # vga256 has exact relocation-applied bytes, not a normalized-only match.
+            python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
+              --min-bitmatch-exact 1 --require-exact-functions vga256
+          fi
           if [[ "$VERSION_TAG" == "206" ]]; then
             python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
               --expected-total 616 --expected-engine-functions 299 \
