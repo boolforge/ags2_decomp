@@ -98,18 +98,38 @@ set. Whole-executable bit identity: not demonstrated.** The original COFF is
 original bytes vs 100,872 rebuilt bytes. Do not promote the normalized 100%
 figure into an exact-byte percentage.
 
-### The 317 additional symbols
+### The 317 additional symbols — provenance audit
 
-The `317` count means symbols without a compiled object counterpart in the
-current inventory. It is **not** a count of 317 proven missing engine functions,
-and it is also **not** evidence that all 317 are harmless. The inventory includes
-different possible classes (engine data/types, runtime/library symbols and
-other symbols); each entry still needs evidence-backed classification.
+The 317 entries are **not 317 missing AGS engine functions**. The committed
+external-symbol report was joined to the 317 target records by exact target
+address. This produces the following evidence-backed provenance breakdown:
 
-The version-scoped inventory is [`research/targets_gate_206.json`](../research/targets_gate_206.json).
-Its current entries are not yet a completed per-symbol disposition report.
-Classification and reconciliation are tracked in the repository
-[`BACKLOG.md`](../BACKLOG.md).
+| Classification | Entries | Evidence |
+|---|---:|---|
+| DJGPP `libc.a` archive members | **299** | `externals_report.json`: candidate source names a concrete archive member; confidence 1.0; exact instruction evidence |
+| Project `AC.O` candidate | **1** | Exact-address report match for `GameStruct` at 113356 |
+| Unresolved type/data-like records | **17** | No matching external-report target; includes engine structure/type names and `CD_IOCTL` / `CD_DEVINFO` |
+
+The 299 archive-member attributions span the pinned DJGPP runtime/library, including
+startup, stdio, memory, conio, DPMI, filesystem, time, glob, fnmatch and qsort
+members. They are **library provenance matches**, not missing AGS engine functions
+and not proof that the final linked executable is byte-identical.
+
+The remaining 17 entries are explicitly unresolved. Most names and ranges look
+like structure/type metadata (for example `GameSetup`, `RoomStatus`,
+`roomstruct`, `InterfaceElement`, `FullAnimation`, `MyTextBox`,
+`PushButton`, `CD_IOCTL` and `CD_DEVINFO`), but they must be reconciled
+against COFF symbol classes, debug/type records, data sections and relocation
+references before being marked resolved.
+
+Machine-readable evidence:
+- [`research/ags206_uncompiled_symbol_audit.json`](../research/ags206_uncompiled_symbol_audit.json)
+- [`ags206/orig/externals_report.json`](orig/externals_report.json)
+- [`research/targets_gate_206.json`](../research/targets_gate_206.json)
+
+**Current disposition: 300/317 have candidate provenance; 17/317 remain
+unresolved.** This does not change the normalized instruction gate, exact-byte
+blockers, or whole-image status.
 
 ### Evidence and provenance
 
