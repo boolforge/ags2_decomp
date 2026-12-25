@@ -126,7 +126,7 @@ def build_makefile_text(version, objects):
         'OBJS = ' + ' '.join(objects),
         'all: $(LIBAMP_LIB) ac.exe',
         '$(LIBAMP_LIB):',
-        TABS + '$(MAKE) -C ../deps/libamp -f Makefile.dj',
+        TABS + '$(MAKE) -C ../deps/libamp -f Makefile.dj CC=gcc AR=ar',
         'ac.exe: $(OBJS) $(LIBAMP_LIB)',
         TABS + '$(CC) -o d:/ac.exe $(OBJS) $(LIBS) d:/libstdcx.a -lm',
         '%.o: %.cpp',
