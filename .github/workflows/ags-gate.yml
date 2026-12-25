@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   gate:
-    name: 2.06 exact instruction gate
+    name: 2.06 normalized gate + strict bitmatch measurement
     uses: ./.github/workflows/engine-gate.yml
     with:
       version: '2.06'
