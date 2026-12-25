@@ -1501,11 +1501,15 @@ def infer_global_symbol_address_consensus(samples, min_objects=2, min_functions=
 def infer_object_section_bases(symbols):
     """Infer per-object section bases, section offsets and external symbol addresses."""
     global _object_section_offset_maps, _object_section_offset_evidence
-    global _object_section_offset_diagnostics
+    global _object_section_offset_diagnostics, _object_section_data_alignment_diagnostics
     global _object_symbol_address_maps, _object_symbol_address_evidence
     global _object_symbol_address_diagnostics
     global _global_symbol_address_maps, _global_symbol_address_evidence
     global _global_symbol_address_diagnostics
+    global _object_instruction_offset_samples, _object_relocation_target_offsets
+    _object_instruction_offset_samples = []
+    _object_relocation_target_offsets = {}
+    _object_section_data_alignment_diagnostics = {}
     section_samples, symbol_samples = [], []
     for name, start, end in symbols:
         _, measured_end = orig_from(start, end - start)
@@ -1529,6 +1533,81 @@ def infer_object_section_bases(symbols):
             symbol_samples.extend(row for row in samples if row.get('symbol') is not None)
     (_object_section_offset_maps, _object_section_offset_evidence,
      _object_section_offset_diagnostics) = infer_section_offset_consensus(section_samples)
+
+    instruction_candidates = defaultdict(lambda: defaultdict(set))
+    instruction_functions = defaultdict(lambda: defaultdict(set))
+    for sample in _object_instruction_offset_samples:
+        path = sample['object_path']
+        offset = int(sample['object_offset'])
+        instruction_candidates[path][offset].add(int(sample['target_address']))
+        instruction_functions[path][offset].add(sample['function_id'])
+    for object_path, section_targets in _object_relocation_target_offsets.items():
+        path = os.path.realpath(object_path)
+        object_maps = _object_section_offset_maps.setdefault(path, {})
+        object_evidence = _object_section_offset_evidence.setdefault(path, {})
+        text_targets = section_targets.get('.text', set())
+        text_map = object_maps.setdefault('.text', {})
+        text_evidence = object_evidence.setdefault('.text', {})
+        instruction_added = 0
+        instruction_conflicts = 0
+        for offset in text_targets:
+            addresses = instruction_candidates.get(path, {}).get(offset, set())
+            if len(addresses) != 1:
+                continue
+            address = next(iter(addresses))
+            if offset in text_map and int(text_map[offset]) != address:
+                instruction_conflicts += 1
+                continue
+            if offset not in text_map:
+                text_map[offset] = address
+                instruction_added += 1
+            text_evidence.setdefault(hex(offset), {
+                'target_address': address,
+                'sample_count': len(instruction_functions[path][offset]),
+                'function_count': len(instruction_functions[path][offset]),
+                'independent_site_count': 0,
+                'acceptance_mode': 'exact_full_function_instruction_alignment',
+                'agreement': 1.0,
+            })
+
+        data_targets = section_targets.get('.data', set())
+        data_map, data_diagnostics = infer_object_section_data_offset_map(path)
+        data_section_map = object_maps.setdefault('.data', {})
+        data_evidence = object_evidence.setdefault('.data', {})
+        data_added = 0
+        data_conflicts = 0
+        data_resolved_targets = 0
+        for offset in data_targets:
+            if offset not in data_map:
+                continue
+            address = int(data_map[offset])
+            if offset in data_section_map and int(data_section_map[offset]) != address:
+                data_conflicts += 1
+                continue
+            if offset not in data_section_map:
+                data_section_map[offset] = address
+                data_added += 1
+            data_resolved_targets += 1
+            data_evidence.setdefault(hex(offset), {
+                'target_address': address,
+                'sample_count': data_diagnostics.get('anchor_count', 0),
+                'function_count': 0,
+                'independent_site_count': 0,
+                'acceptance_mode': 'unique_exact_data_window',
+                'agreement': 1.0,
+                'window_sizes': data_diagnostics.get('window_sizes', []),
+            })
+        _object_section_data_alignment_diagnostics[path] = {
+            'instruction_relocation_targets': len(text_targets),
+            'instruction_mapping_count': instruction_added,
+            'instruction_mapping_conflicts': instruction_conflicts,
+            'data_relocation_targets': len(data_targets),
+            'data_mapping_count': data_added,
+            'data_resolved_relocation_targets': data_resolved_targets,
+            'data_mapping_conflicts': data_conflicts,
+            'data_alignment': data_diagnostics,
+        }
+
     (_object_symbol_address_maps, _object_symbol_address_evidence,
      _object_symbol_address_diagnostics) = infer_symbol_address_consensus(symbol_samples)
     (_global_symbol_address_maps, _global_symbol_address_evidence,
