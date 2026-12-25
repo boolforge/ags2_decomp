@@ -68,7 +68,8 @@ def main() -> int:
             raise SystemExit(f"{build}: executable size mismatch: {len(binary)}")
         if digest(binary) != item["sha256"]:
             raise SystemExit(f"{build}: executable SHA-256 mismatch")
-        if not binary.startswith(b"MZ") or item["version_marker"] not in binary:
+        version_marker = item.get("version_marker", f"ACI version {build}".encode("ascii"))
+        if not binary.startswith(b"MZ") or version_marker not in binary:
             raise SystemExit(f"{build}: PE signature or embedded ACI version marker missing")
 
         output = ROOT / "recovered" / build
