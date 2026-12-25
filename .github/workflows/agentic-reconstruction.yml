@@ -54,11 +54,12 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
+        # The agentic source loop targets the DJGPP build with its
+        # empirically validated assembler. 2.07 remains in ags-gate as a
+        # separate measurement until its MSVC-idiom codegen is calibrated.
         include:
           - version: "2.06"
             binutils_variant: "2.8.1"
-          - version: "2.07"
-            binutils_variant: "2.7"
     uses: ./.github/workflows/engine-gate.yml
     with:
       version: ${{ matrix.version }}
