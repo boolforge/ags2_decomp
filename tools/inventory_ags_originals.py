@@ -67,6 +67,7 @@ def build_inventory(root):
                                       "sha256": sha256(archive)})
         item["libc_archives"] = libc_archives
         item["coff_images"] = []
+        files = []
         if orig.is_dir():
             for path in sorted(p for p in orig.rglob("*") if p.is_file()):
                 record = {"path": str(path.relative_to(root)), "size_bytes": path.stat().st_size,
