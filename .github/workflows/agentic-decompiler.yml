@@ -308,11 +308,11 @@ jobs:
     needs: [prepare, warm-toolchains]
     strategy:
       fail-fast: false
-      # Keep headroom for required CI and security jobs on the same repository.
-      max-parallel: ${{ github.event_name == 'schedule' && 4 || 6 }}
+      # Tune concurrency independently when using metered external runners.
+      max-parallel: ${{ fromJSON(vars.AGS_DECOMPILER_MAX_PARALLEL || (github.event_name == 'schedule' && '4' || '6')) }}
       matrix:
         input: ${{ fromJSON(needs.prepare.outputs.inputs) }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.AGS_DECOMPILER_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -578,7 +578,7 @@ jobs:
   zword-analyze:
     name: Zword 0.2.4 full-corpus sweep
     needs: [prepare]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.AGS_DECOMPILER_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -642,14 +642,19 @@ jobs:
           print(f"Zword selected {len(rows)} inputs from the validated corpus")
           PY
       - name: Run resumable Zword sweeps for every supported input
+        env:
+          ZWORD_WORKERS: ${{ vars.AGS_ZWORD_WORKERS || '2' }}
+          ZWORD_PARALLEL_INPUTS: ${{ vars.AGS_ZWORD_PARALLEL_INPUTS || '2' }}
         run: |
           set -euo pipefail
+          [[ "$ZWORD_WORKERS" =~ ^[1-8]$ ]] || { echo "AGS_ZWORD_WORKERS must be 1..8"; exit 2; }
+          [[ "$ZWORD_PARALLEL_INPUTS" =~ ^[1-4]$ ]] || { echo "AGS_ZWORD_PARALLEL_INPUTS must be 1..4"; exit 2; }
           python3 tools/run_zword_sweep.py \
             --inputs work/decompiler-inputs/inputs.json \
             --input-root work/decompiler-inputs \
             --output-root work/zword-artifacts \
             --store-root work/zword-store \
-            --workers 2 --parallel-inputs 2 --timeout 1800
+            --workers "$ZWORD_WORKERS" --parallel-inputs "$ZWORD_PARALLEL_INPUTS" --timeout 1800
       - name: Preserve Zword function pseudocode, provenance and sweep status
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
