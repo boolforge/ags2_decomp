@@ -1,5 +1,5 @@
 {
-  "result_count": 332,
+  "result_count": 334,
   "results": [
     {
       "engines": {
@@ -297,6 +297,18 @@
       "input_sha256": "854cb4750a95846baf7392dedfafacbd368089c14fea40a29efd5956af282a51",
       "key": "2.07.070-854cb4750a95",
       "path": "decompilations/2.07.070/2.07.070-854cb4750a95/9c3f50ded07bd181",
+      "source_path": "recovered/2.07.070/ac.exe",
+      "status": "partial",
+      "version": "2.07.070"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "c33c00156022d12cb836f445213bc6d6c326b5edfc8daa784b76dd6825ab8a3a",
+      "input_sha256": "d61fb0c7898a3ebc1435b1c3d22346e496d0be10e6aed8a681703b2c5d5663eb",
+      "key": "2.07.070-854cb4750a95",
+      "path": "decompilations/2.07.070/2.07.070-854cb4750a95/c33c00156022d12c",
       "source_path": "recovered/2.07.070/ac.exe",
       "status": "partial",
       "version": "2.07.070"
@@ -4103,6 +4115,18 @@
       "input_sha256": "5e3c810b521048a879da15f72cf8c62c46834cf11fae97c2c991560a3b8ef301",
       "key": "ags220-5e3c810b5210",
       "path": "decompilations/ags220/ags220-5e3c810b5210/daf749b9716dfb9e",
+      "source_path": "ags220/orig/ac.coff",
+      "status": "partial",
+      "version": "ags220"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "e4a057ce91cefdfdb767e474ee599976668bfdec47e6a3b13a13c648a919ad78",
+      "input_sha256": "f2daf7a0ed5a27cb33268793fc94dcf6f9cf2b7b630f69471e9ebab802095f73",
+      "key": "ags220-5e3c810b5210",
+      "path": "decompilations/ags220/ags220-5e3c810b5210/e4a057ce91cefdfd",
       "source_path": "ags220/orig/ac.coff",
       "status": "partial",
       "version": "ags220"
