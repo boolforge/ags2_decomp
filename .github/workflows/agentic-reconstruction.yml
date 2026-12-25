@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
     paths:
+      # Workflow and reusable-gate changes must exercise the actual agent pipeline.
+      - ".github/workflows/agentic-reconstruction.yml"
+      - ".github/workflows/engine-gate.yml"
+      - "tools/task_ledger.py"
+      - "tools/task_transition_journal.py"
+      - "tools/openai_provider.py"
       - "tools/agent_loop.py"
       - "tools/parasite_ci.py"
       - "tools/agent_queue.py"
