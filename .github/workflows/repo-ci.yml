@@ -160,7 +160,7 @@ jobs:
 
   decompiler-required:
     name: decompiler-required
-    if: always()
+    if: ${{ always() && !cancelled() }}
     needs: [detect, decompiler-run]
     runs-on: ubuntu-latest
     steps:
@@ -184,7 +184,7 @@ jobs:
 
   required:
     name: required
-    if: always()
+    if: ${{ always() && !cancelled() }}
     needs:
       - detect
       - syntax
