@@ -4,6 +4,7 @@ from tools.audit_djgpp_libc import (
     normalized_symbol,
     parse_archive_nm,
     parse_object_nm,
+    source_mentions,
 )
 
 
@@ -28,6 +29,19 @@ class DjgppLibcAuditTests(unittest.TestCase):
         parsed = parse_archive_nm(output, {"malloc.o", "fopen.o"})
         self.assertEqual(parsed["malloc.o"], {"_malloc", "_morecore"})
         self.assertEqual(parsed["fopen.o"], {"_fopen"})
+
+    def test_source_mentions_scans_identifiers_without_substring_false_positives(self):
+        from pathlib import Path
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "engine.cpp"
+            source.write_text("void _malloc(void) {}\nint my_malloc = 0;\n")
+            hits = source_mentions([root], {"_malloc", "malloc"})
+            self.assertIn("_malloc", hits)
+            self.assertNotIn("malloc", hits)
+            self.assertEqual(hits["_malloc"], [str(source)])
 
     def test_normalized_symbol_handles_coff_leading_underscores(self):
         self.assertEqual(normalized_symbol("___djgpp_hw_lock_end"), "djgpp_hw_lock_end")
