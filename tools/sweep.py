@@ -427,6 +427,9 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
     linked image address. The result is accepted only when it reproduces the
     original instruction field byte-for-byte.
     """
+    section_base_candidates = (
+        consensus_section_bases if consensus_section_bases is not None else section_bases
+    )
     if len(target_items) != len(object_items):
         raw = b''.join(bytes.fromhex(item.get('bytes', '')) for item in object_items)
         return raw, 0, 0, ['instruction count differs; cannot anchor relocations'], False, False
@@ -481,7 +484,7 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                 object_offset = (addend_unsigned - int(section_value or 0)) & 0xffffffff
                 mapped_address, evidence, method, resolution_error = resolve_section_relocation(
                     section_offset_maps, section_match.group(1), object_offset,
-                    target_field, consensus_section_bases=consensus_section_bases)
+                    target_field, consensus_section_bases=section_base_candidates)
                 if mapped_address is not None:
                     object_bytes[field_offset:field_offset + width] = (
                         int(mapped_address) & 0xffffffff).to_bytes(width, 'little')
