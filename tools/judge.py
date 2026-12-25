@@ -341,7 +341,7 @@ def build_engine(force=False, verbose=False):
         for dependency, (archive_name, _) in DEPENDENCY_BUILDS.items():
             dependency_dir = os.path.join(deps_root, dependency)
             if not os.path.isdir(dependency_dir):
-                continue
+                raise RuntimeError('required %s dependency source tree is missing' % dependency)
             archive_path = _find_dependency_archive(dependency_dir, archive_name)
             if _dependency_sources_newer(dependency_dir, archive_path):
                 dependencies_to_build.append(dependency)
@@ -355,17 +355,15 @@ def build_engine(force=False, verbose=False):
     if os.path.exists(logp):
         os.remove(logp)
     # -k keeps compiling independent engine objects after a failing file.
-    # The libamp submake runs from its own directory (old DJGPP make has no
-    # reliable -C support), then the engine make links a fresh ac.exe.
+    # Each dependency submake runs from its own directory (old DJGPP make
+    # has no reliable -C support), then the engine make links a fresh ac.exe.
     # run2.exe captures stdout+stderr in the corresponding DOS log files.
     if requires_link and os.path.exists(executable):
         os.remove(executable)
     has_run2 = os.path.exists(os.path.join(DOSWORK, 'run2.exe'))
     if has_run2:
-        libamp_build = 'run2 d:\\libamp.log make -f Makefile.dj CC=gcc AR=ar'
         build = 'run2 d:\\jbuild.log make -k -f ..\\build.mk'
     else:
-        libamp_build = 'make -f Makefile.dj CC=gcc AR=ar > d:\\libamp.log'
         build = 'make -k -f ..\\build.mk > d:\\jbuild.log'
     dos_lines = []
     for dependency in dependencies_to_build:
