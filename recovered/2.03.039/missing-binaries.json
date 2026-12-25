@@ -2,10 +2,10 @@
   "schema": 1,
   "build_directory": "2.03.039",
   "engine_version_directory": "ags203",
-  "status": "missing-from-repository",
+  "status": "original-located-and-hash-verified",
   "source_catalog": "research/build_numbers.json",
   "catalog_group": "bin",
-  "note": "Expected binary hashes are known, but the corresponding bytes are not present in the repository. Do not synthesize or substitute a different build.",
+  "note": "Original executable extracted from the public AGS Archives engines/ags_203.zip distribution. SHA-256 verified against the catalog; source archive SHA-256 is recorded in recovery-provenance.json.",
   "expected_files": [
     {
       "filename": "ac.exe",
@@ -13,7 +13,8 @@
       "expected_sha256": "2727891fc5961e8334fe29ccf362bca090dabed8e5be55c5ef8e3314b7e263ab",
       "historical_workspace_path": "/workspace/bin/ags-203/ac.exe",
       "analysis_lane": "dos-mz-djp-unpack-to-coff",
-      "status": "missing-from-repository"
+      "status": "original-located-and-hash-verified",
+      "actual_sha256": "2727891fc5961e8334fe29ccf362bca090dabed8e5be55c5ef8e3314b7e263ab"
     }
   ]
 }

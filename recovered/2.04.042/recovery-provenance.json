@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "build_directory": "2.04.042",
+  "filename": "ac.exe",
+  "source": {
+    "provider": "Google Drive public folder shared by user",
+    "folder": "AGS Archives / engines",
+    "archive": "ags_204.zip",
+    "drive_file_id": "1Qa50CZK3kxN2KznpzAIezmjYi6m0Rk5u",
+    "archive_sha256": "3f80fbec5bb8682558b779d5f76b7cce2e144ad225c607a5943405ad278ee90d",
+    "archive_bytes": 1830033
+  },
+  "extraction": {
+    "member": "ac.exe",
+    "bytes": 390432,
+    "sha256": "724177fccfcee247b6457a5db54b3643ef888e6fc0f0dfbabf1b224a91d36aa3"
+  },
+  "verification": "exact SHA-256 match against research/build_numbers.json; original bytes, not reconstructed"
+}
