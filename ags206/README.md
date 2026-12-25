@@ -150,7 +150,7 @@ and [machine-readable crosswalk](../research/ags205_206_symbol_delta.json).
 
 ### Fresh strict bit-match result (2026-12-25)
 
-<badge>Build and normalized gate succeeded</badge>
+**Build and normalized gate: passed. Strict bit-match: partial.**
 
 The main-triggered run [51718990093](https://github.com/boolforge/ags2_decomp/actions/runs/51718990093)
 used the current strict matcher and completed successfully. Its artifact is
