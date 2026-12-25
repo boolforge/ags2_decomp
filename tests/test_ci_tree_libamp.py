@@ -15,7 +15,7 @@ class CiTreeLibampBuildTests(unittest.TestCase):
         makefile = ci_tree.build_makefile_text("ags205", ["AC.O", "ACSETUP.O"])
         self.assertIn("all: $(LIBAMP_LIB) ac.exe", makefile)
         self.assertIn("$(LIBAMP_LIB):", makefile)
-        self.assertIn("$(MAKE) -C ../deps/libamp -f Makefile.dj", makefile)
+        self.assertIn("$(MAKE) -C ../deps/libamp -f Makefile.dj CC=gcc AR=ar", makefile)
         self.assertIn("ac.exe: $(OBJS) $(LIBAMP_LIB)", makefile)
         self.assertIn("-L../deps/libamp/lib -lamp", makefile)
 
