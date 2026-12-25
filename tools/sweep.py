@@ -818,6 +818,7 @@ def relocation_alignment_signature(item):
 def section_base_samples(target_items, object_items, target_start, object_start,
                           object_path, function_name, function_id=None):
     """Infer object-local section bases from aligned instruction relocations."""
+    global _object_instruction_offset_samples, _object_relocation_target_offsets
     section_symbols = J.object_section_symbol_table(object_path)
     target_body = J.strip_pads(J.trim_pads(target_items)[1])
     object_body = J.strip_pads(J.trim_pads(object_items)[1])
@@ -838,6 +839,50 @@ def section_base_samples(target_items, object_items, target_start, object_start,
             aligned.append((target_body[ti][1], object_body[oi][1]))
     samples = []
     section_rx = re.compile(r'^(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?$')
+    text_vmas = [int(value) for (_, name), value in section_symbols.items()
+                 if name == '.text']
+    text_vma = text_vmas[0] if len(text_vmas) == 1 else 0
+    object_key = os.path.realpath(object_path)
+    if matched == len(target_shapes) == len(object_shapes):
+        for target_instruction, object_instruction in aligned:
+            object_offset = int(object_instruction['addr']) - text_vma
+            if object_offset >= 0:
+                _object_instruction_offset_samples.append({
+                    'object_path': object_key,
+                    'object_offset': object_offset,
+                    'target_address': int(target_instruction['addr']),
+                    'function': function_name,
+                    'function_id': function_id or function_name,
+                })
+    for _, object_instruction in object_body:
+        raw = bytes.fromhex(object_instruction.get('bytes', ''))
+        for relocation_address, relocation_type, relocation_symbol in (
+                object_instruction.get('relocs') or []):
+            section_match = section_rx.fullmatch(relocation_symbol.strip())
+            if not section_match:
+                continue
+            section_name = section_match.group(1)
+            section_value, section_error = section_symbol_value(
+                relocation_symbol, section_symbols)
+            if section_error and 'fallback' not in section_error:
+                continue
+            field_offset = int(relocation_address) - int(object_instruction['addr'])
+            if field_offset < 0 or field_offset + 4 > len(raw):
+                continue
+            kind = relocation_type.upper()
+            if kind in ('DIR32', 'R_386_32'):
+                addend = int.from_bytes(raw[field_offset:field_offset + 4],
+                                        'little', signed=False)
+                object_offset = addend - int(section_value or 0)
+            elif kind in ('DISP32', 'REL32', 'R_386_PC32'):
+                addend = int.from_bytes(raw[field_offset:field_offset + 4],
+                                        'little', signed=True)
+                object_offset = int(relocation_address) + addend - int(section_value or 0)
+            else:
+                continue
+            if object_offset >= 0:
+                _object_relocation_target_offsets.setdefault(
+                    object_key, {}).setdefault(section_name, set()).add(object_offset)
     for target, obj in aligned:
         target_bytes = bytes.fromhex(target.get('bytes', ''))
         object_bytes = bytes.fromhex(obj.get('bytes', ''))
