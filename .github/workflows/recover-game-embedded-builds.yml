@@ -1,0 +1,47 @@
+name: Recover game-embedded AGS originals
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "recovery_sources/ags-2.51.450/source.zip"
+      - "tools/recover_game_embedded_builds.py"
+      - ".github/workflows/recover-game-embedded-builds.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: recover-game-embedded-builds
+  cancel-in-progress: true
+
+jobs:
+  recover:
+    if: github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'recovery: extract game-embedded originals')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout only recovery inputs and output directory
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          sparse-checkout: |
+            /recovery_sources/ags-2.51.450/
+            /recovered/2.51.450/
+            /tools/recover_game_embedded_builds.py
+          sparse-checkout-cone-mode: false
+
+      - name: Verify and extract original game executable
+        run: python3 tools/recover_game_embedded_builds.py
+
+      - name: Commit recovered executable and provenance
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add recovered/2.51.450/
+          if git diff --cached --quiet; then
+            echo "No recovery changes."
+            exit 0
+          fi
+          git commit -m "recovery: extract game-embedded originals 2.51.450"
+          git push origin HEAD:main
