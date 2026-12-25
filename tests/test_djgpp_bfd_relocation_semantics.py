@@ -11,8 +11,8 @@ import resolve_externals as resolver
 
 class DJGPPBfdRelocationTests(unittest.TestCase):
     def make_text_object(self, addend, relocation_address, relocation_type):
-        data = bytearray(80)
-        struct.pack_into("<I", data, 60, addend & 0xFFFFFFFF)
+        data = bytearray(200)
+        struct.pack_into("<I", data, 60 + relocation_address, addend & 0xFFFFFFFF)
         struct.pack_into("<IIH", data, 68, relocation_address, 0, relocation_type)
         return bytes(data)
 
@@ -22,7 +22,7 @@ class DJGPPBfdRelocationTests(unittest.TestCase):
         addend = -4
         relocation_address = 0x24
         data = self.make_text_object(addend, relocation_address, resolver.RELOC_PC32)
-        sections = [dict(name=".text", size=8, scnptr=60, relptr=68, nreloc=1)]
+        sections = [dict(name=".text", size=64, scnptr=60, relptr=68, nreloc=1)]
         symbols = [dict(name="_callee", value=0, sec=0, type=0, scl=2, naux=0)]
         stats = {"relocs": 0, "patched_relocs": 0, "invalid_relocs": 0,
                  "unknown_relocs": collections.Counter()}
@@ -31,7 +31,7 @@ class DJGPPBfdRelocationTests(unittest.TestCase):
             {"TGT": 0x10000, "GSENT": 0x20000},
             {"_callee"}, set(), stats,
         )
-        actual = struct.unpack_from("<I", result, 60)[0]
+        actual = struct.unpack_from("<I", result, 60 + relocation_address)[0]
         expected = (0x10000 + addend) & 0xFFFFFFFF
         self.assertEqual(actual, expected)
         self.assertEqual(stats["patched_relocs"], 1)
