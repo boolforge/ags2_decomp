@@ -253,6 +253,38 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
         self.assertEqual(samples[0]["base"], 0xb2e9c)
         self.assertEqual(samples[0]["section"], ".data")
 
+    def test_ac_data_base_is_inferred_from_masked_relocations_across_functions(self):
+        def function_samples(name, target_start, object_start, addends):
+            target, obj = [], []
+            for index, object_addend in enumerate(addends):
+                target_value = object_addend - 0x1a7b8 + 0xb2e9c
+                target_bytes = (b"\\xb8" + target_value.to_bytes(4, "little"))
+                object_bytes = (b"\\xb8" + object_addend.to_bytes(4, "little"))
+                target_addr = target_start + index * 5
+                object_addr = object_start + index * 5
+                target.append({
+                    "addr": target_addr, "bytes": target_bytes.hex(),
+                    "text": "mov eax,0x%x" % target_value,
+                    "norm": "mov eax,target-value", "pad": False, "nbytes": 5,
+                })
+                obj.append({
+                    "addr": object_addr, "bytes": object_bytes.hex(),
+                    "text": "mov eax,0x%x" % object_addend,
+                    "norm": "mov eax,object-addend", "pad": False, "nbytes": 5,
+                    "relocs": [(object_addr + 1, "DIR32", ".data-0x1a7b8")],
+                })
+            return section_base_samples(target, obj, target_start, object_start,
+                                         "/tmp/AC.O", name)
+
+        samples = (
+            function_samples("wgettextwidth", 0x5000, 0x1000, [0x1a7c8, 0x1a808])
+            + function_samples("wgettextheight", 0x6000, 0x2000, [0x1a7d8, 0x1a7e8])
+        )
+        inferred, evidence = infer_section_base_consensus(samples)
+        self.assertEqual(len(samples), 4)
+        self.assertEqual(inferred["/tmp/AC.O"][".data"], 0xb2e9c)
+        self.assertEqual(evidence["/tmp/AC.O"][".data"]["function_count"], 2)
+
     def test_relocation_alignment_requires_exact_nonrelocation_opcode_bytes(self):
         target = [{
             "addr": 0x5000, "bytes": "0fbf15ac2e0b00",
