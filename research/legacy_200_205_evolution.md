@@ -55,9 +55,9 @@ The six measurements are the calibration set for the newer 2.06/2.07 work. A res
 The existing 2.05 toolchain experiment found four functions with normalized instruction-sequence matches, but no empty raw diff. It identified a two-byte alignment NOP encoding difference between the pinned Binutils 2.7 assembler and the original; Binutils 2.8.1 reproduced that encoding in the experiment. Therefore the historical matrix is the first controlled baseline, not a claim that the current pinned toolchain is already an exact reproduction. The next controlled experiment should vary only the assembler version while holding GCC, sources, flags, and original image constant.
 
 
-## Measured compile + strict bitmatch baseline (run 51816735168)
+## Measured compile + strict bitmatch baseline (run 51817705607)
 
-All six historical jobs completed successfully using the same pinned DJGPP 2.8.1 toolchain and the same relocation-aware matcher. The original COFF image for each version was the target of its own comparison.
+All six historical jobs (2.00–2.05), plus 2.06 and 2.07, completed successfully in one run using the same pinned DJGPP 2.8.1 toolchain and relocation-aware matcher. Each version was compiled and compared with its own original COFF image.
 
 | Version | Engine functions | Normalized instruction matches | Strict relocation-applied exact | Strict rate | Exact after padding canonicalization |
 |---|---:|---:|---:|---:|---:|
@@ -68,12 +68,13 @@ All six historical jobs completed successfully using the same pinned DJGPP 2.8.1
 | 2.04 | 327 | 323/327 (98.78%) | 123/327 | 37.61% | 173/327 (52.91%) |
 | 2.05 | 331 | 327/331 (98.79%) | 121/331 | 36.56% | 171/331 (51.66%) |
 | 2.06 | 299 | 299/299 (100.00%) | 124/299 | 41.47% | 167/299 (55.85%) |
+| 2.07 | 332 | 313/332 (94.28%) | 124/332 | 37.35% | 161/332 (48.49%) |
 
-The six historical runs completed with successful build/sweep gates. Their artifacts are retained in run 51816735168 for 14 days. The 2.06 row is the 2.06 job from that same run. The later positive-control checker run exposed a checker bug with duplicate symbol names (2.02, 2.04, 2.05 and 2.06); it did not invalidate these successful measurements. The checker has since been corrected to count strict result rows without collapsing duplicate names, and a regression test covers that case.
+Run: [GitHub Actions 51817705607](https://github.com/boolforge/ags2_decomp/actions/runs/51817705607). All eight version jobs completed successfully. The run's strict counters are the source of truth; artifacts are attached to the run.
 
 ### Calibration function
 
-The 2.00 run measured `vga256` as strict exact after applying its COFF relocations. It is now a named positive control in the reusable gate: 2.00 must retain at least one strict exact match and `vga256` must remain exact. This prevents a future matcher regression from passing merely because instruction matching still works.
+The 2.00 run measured `vga256` as strict exact after applying its COFF relocations. The reusable gate now requires `vga256` to remain exact and at least one strict match on 2.00. The latest full matrix passed, so this is a working positive control, not a theoretical test.
 
 ### What stayed byte-identical across the historical originals
 
@@ -81,12 +82,23 @@ The direct original-image body-hash comparison found 20 functions/data symbols s
 
 `AnimationStruct`, `CD_DEVINFO`, `CD_IOCTL`, `FadeOut`, `FullAnimation`, `GameSetup`, `GameStruct`, `MouseCursor`, `PolyPoints`, `RoomStatus`, `add_to_eventblock`, `cd_getstatus`, `cd_ioctlinput`, `cd_ioctloutput`, `checkpassword`, `isposinbox`, `readheader`, `set`, `sprstruc`, `wcolrotate`, `wsetrgb`, `wtimer`.
 
-Of these, ten code functions are also strict exact matches in every compiled historical reconstruction and in 2.06: `FadeOut`, `add_to_eventblock`, `cd_ioctlinput`, `cd_ioctloutput`, `checkpassword`, `readheader`, `set`, `wcolrotate`, `wsetrgb`, `wtimer`. The remaining names include data objects/types or functions not currently counted as strict engine-function matches. This gives us a verified positive transfer/canary set, not just symbol-name overlap.
+Of these, ten code functions are strict exact matches in every compiled historical reconstruction and in 2.06: `FadeOut`, `add_to_eventblock`, `cd_ioctlinput`, `cd_ioctloutput`, `checkpassword`, `readheader`, `set`, `wcolrotate`, `wsetrgb`, `wtimer`. The remaining names include data objects/types or functions not currently counted as strict engine-function matches. This is a verified donor/canary set, not just symbol-name overlap.
+
+### The strongest shared mismatch signature: assembler padding
+
+Across 2.00–2.05, 43–50 functions per version become exact only after the diagnostic padding canonicalization. There are 33 names in common across all six historical versions. The reports repeatedly show the same two-byte encoding difference:
+
+- original: `89 f6` — `mov esi,esi`
+- compiled object: `8d 36` — `lea esi,[esi]`
+
+This is not a vague "similar instruction" observation: the padding diagnostics identify the exact two-byte region, report `encoding_differs=true`, and show that the surrounding padding-gap layout is the same. Examples include `wfreesprites`, `cpackbitl`, `decrypt_text` and `cd_getstatus`. It is therefore a cross-version toolchain fingerprint and the highest-leverage next controlled experiment.
+
+The earlier 2.05 toolchain experiment independently found this same NOP difference and reported that DJGPP Binutils 2.8.1 reproduced the original encoding while Binutils 2.7 did not. The historical matrix still uses the pinned Binutils 2.7 toolchain, so these padding-only matches remain excluded from strict counts. Next experiment: hold source, GCC, flags and original fixed; swap only the assembler to the verified DJGPP Binutils 2.8.1 build; then rerun the full 2.05 strict comparison. Only if the 2.05 result improves should the variant be rolled across 2.00–2.06.
 
 ### Interpretation
 
-- The adm244 trees are remarkably consistent: all six versions compile, and normalized instruction matching stays between 98.75% and 99.37%.
-- Strict byte identity stays between 36.56% and 38.73% across 2.00–2.05. This is the correct baseline for what the reconstruction method achieved; the README `binary_matching.txt` inventories must not be presented as byte identity.
-- The strict rate does not collapse from 2.05 to 2.06: the measured 2.06 rate is 41.47%, but its denominator is smaller (299 versus 331). Compare per-function identities and build conditions, not percentages alone.
-- Padding canonicalization raises the apparent match rate to about 52–53% on the old versions. That gap is diagnostic only and is not counted as strict success.
-- The clearest next optimization is to preserve the ten proven exact code functions as regression canaries, then focus on the remaining common historical functions where normalized instructions match but relocation-applied bytes do not. In particular, isolate the two-byte NOP encoding/toolchain issue documented above from actual source-code differences.
+- The upstream [adm244 project README](https://github.com/adm244/ags2_decomp#instruction-matching) explicitly describes its process as instruction matching, and warns that it does not guarantee byte-to-byte identity. It compares compiled function instructions against the original and does not attempt perfect data-address or compilation-unit alignment. This explains why the adm244 trees can have 98.75–99.37% normalized instruction matches while strict bytes remain around 36.56–38.73%.
+- Strict byte identity does not collapse between 2.05 and 2.06: 2.05 is 121/331 (36.56%) and 2.06 is 124/299 (41.47%). The denominator changes, so compare function identities and exact bytes, not percentages alone.
+- 2.07 is 124/332 (37.35%) strict and 313/332 (94.28%) normalized function matches. Its lower normalized rate is a separate issue from strict byte matching.
+- Padding canonicalization is diagnostic only and never counted as strict success.
+- The immediate route to a substantial, honest increase is the isolated Binutils 2.8.1 assembler experiment. It targets a mismatch pattern reproduced across all six historical versions rather than changing source until a metric moves.
