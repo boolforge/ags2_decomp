@@ -88,6 +88,44 @@ class ZwordGhidraSeedTests(unittest.TestCase):
                 status="failed", returncode=1)
             self.assertIsNone(matching_seed({"sha256": "a" * 64}, build_seed_index(root)))
 
+    def test_analysis_wrapper_uses_its_own_exact_hash_not_source_hash(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_export(root, "wrapper", "a" * 64, [
+                ("00001000", "wrapper_entry", True),
+                ("00001100", "wrapper_worker", True),
+            ])
+            row = {
+                "sha256": "c" * 64,
+                "source_sha256": "b" * 64,
+                "zword_adapter": {
+                    "path": "normalized/wrapper.exe",
+                    "sha256": "a" * 64,
+                    "source_sha256": "b" * 64,
+                },
+            }
+            seed = matching_seed(row, build_seed_index(root))
+            self.assertIsNotNone(seed)
+            self.assertEqual(seed["identity"]["input_sha256"], "a" * 64)
+            self.assertEqual(seed["starts"][0]["address"], "0x1000")
+
+    def test_wrapper_never_falls_back_to_unmatched_source_hash(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_export(root, "source-only", "b" * 64, [
+                ("00001000", "source_entry", True),
+            ])
+            row = {
+                "sha256": "c" * 64,
+                "source_sha256": "b" * 64,
+                "zword_adapter": {
+                    "path": "normalized/wrapper.exe",
+                    "sha256": "a" * 64,
+                    "source_sha256": "b" * 64,
+                },
+            }
+            self.assertIsNone(matching_seed(row, build_seed_index(root)))
+
     def test_only_exact_binary_hash_matches_are_used(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

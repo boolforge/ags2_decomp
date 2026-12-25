@@ -148,16 +148,18 @@ def build_seed_index(repo_root: Path) -> dict[str, list[dict]]:
 
 
 def matching_seed(row: dict, index: dict[str, list[dict]]) -> dict | None:
-    """Return seeds only when exactly one manifest matches the original input hash."""
+    """Return seeds only for the exact bytes Zword will analyze."""
     adapter = row.get("zword_adapter") or {}
-    candidates = {
-        _sha(row.get("sha256")),
-        _sha(row.get("source_sha256")),
-        _sha(adapter.get("source_sha256")),
-    } - {None}
-    matches = []
-    for digest in candidates:
-        matches.extend(index.get(digest, []))
+    # A COFF compatibility wrapper is a distinct, immutable analysis input.
+    # Its own digest must win; falling back to the source COFF digest can select
+    # seeds produced for a different representation or address map.
+    analysis_digest = (
+        _sha(adapter.get("sha256")) if adapter.get("path")
+        else _sha(row.get("sha256"))
+    )
+    if not analysis_digest:
+        return None
+    matches = list(index.get(analysis_digest, []))
     if not matches:
         return None
     # Duplicate manifests for the same exact bytes are common after reruns.
