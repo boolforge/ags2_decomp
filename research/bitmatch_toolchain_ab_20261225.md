@@ -60,6 +60,16 @@ the new seven-version A/B makes that clue quantitatively significant. Keep
 the two variants available until original toolchain provenance is settled;
 do not silently relabel the historical toolchain.
 
+There is an explicit provenance conflict to preserve: the upstream
+[adm244 README](https://github.com/adm244/ags2_decomp#djgpp-environment)
+instructs users to install `bnu27b.zip` (Binutils 2.7) and says **"do NOT use
+2.8.1"** for its instruction-matching environment. The A/B result proves that
+2.8.1 produces more relocation-applied exact function bodies with the current
+reconstructed source; it does not erase that upstream warning or prove that
+2.8.1 was the original release toolchain. Keep 2.7 as the historical
+provenance baseline and 2.8.1 as a separately measured reproduction/oracle
+variant until the warning's cause is resolved.
+
 AGS 2.07 is not included in this DJGPP A/B table: its original DOS image shows
 MSVC 6 code-generation idioms, so it needs a compiler-appropriate experiment,
 not an assumption that the DJGPP assembler result transfers.
