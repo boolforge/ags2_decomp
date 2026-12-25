@@ -8,8 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
-import subprocess
+import struct
 from collections import defaultdict
 from pathlib import Path
 
@@ -47,39 +46,52 @@ def extract_function_bytes(section_data, section_vma, section_size, symbols):
     return bodies, rejected
 
 
-def read_text_section(binary):
-    header = subprocess.run(["objdump", "-h", str(binary)], capture_output=True,
-                            text=True, check=True).stdout
-    match = re.search(r"^\\s*\\d+\\s+\\.text\\s+([0-9a-fA-F]+)\\s+([0-9a-fA-F]+)",
-                      header, re.MULTILINE)
-    if not match:
-        raise ValueError(f"{binary}: objdump did not expose a .text section")
-    size, vma = int(match.group(1), 16), int(match.group(2), 16)
-    dump = subprocess.run(["objdump", "-s", "-j", ".text", str(binary)],
-                          capture_output=True, text=True, check=True).stdout
-    base, data = None, bytearray()
-    for line in dump.splitlines():
-        if "  " not in line:
+def extract_code_section(coff_data, symbols):
+    if len(coff_data) < 20:
+        raise ValueError("truncated COFF header")
+    machine, section_count, _timestamp, _symbol_ptr, _symbol_count, optional_size, _flags = struct.unpack_from(
+        "<HHIIIHH", coff_data, 0)
+    if machine != 0x014C:
+        raise ValueError(f"expected i386 COFF (0x014c), got 0x{machine:04x}")
+    table = 20 + optional_size
+    sections = []
+    for index in range(section_count):
+        offset = table + index * 40
+        if offset + 40 > len(coff_data):
+            raise ValueError("truncated COFF section table")
+        header = coff_data[offset:offset + 40]
+        name = header[:8].split(b"\\0", 1)[0].decode("ascii", errors="replace")
+        virtual_address, raw_size, raw_pointer = struct.unpack_from("<III", header, 12)
+        characteristics = struct.unpack_from("<I", header, 36)[0]
+        if not raw_size or raw_pointer + raw_size > len(coff_data):
             continue
-        left = line.split("  ", 1)[0].strip().split()
-        if len(left) < 2 or not re.fullmatch(r"[0-9a-fA-F]+", left[0]):
-            continue
-        chunks = left[1:]
-        if not all(re.fullmatch(r"[0-9a-fA-F]{2,8}", chunk) and len(chunk) % 2 == 0
-                   for chunk in chunks):
-            continue
-        address = int(left[0], 16)
-        raw = b"".join(bytes.fromhex(chunk) for chunk in chunks)
-        if base is None:
-            base = address
-        if address != base + len(data):
-            raise ValueError(f"{binary}: non-contiguous .text dump at 0x{address:x}")
-        data.extend(raw)
-    if base != vma or len(data) != size:
-        raise ValueError(
-            f"{binary}: .text dump mismatch (base={base!r}, vma=0x{vma:x}, "
-            f"bytes={len(data)}, expected={size})")
-    return vma, size, bytes(data)
+        sections.append({
+            "name": name, "vma": virtual_address, "size": raw_size,
+            "raw_pointer": raw_pointer, "characteristics": characteristics,
+        })
+    named_text = [section for section in sections if section["name"] == ".text"]
+    candidates = named_text or [
+        section for section in sections
+        if section["characteristics"] & (0x00000020 | 0x20000000)
+    ]
+    if not candidates:
+        raise ValueError("no raw executable/code section found")
+    def score(section):
+        lo, hi = section["vma"], section["vma"] + section["size"]
+        return sum(1 for start, end in symbols.values() if lo <= start <= end < hi)
+    ranked = sorted(candidates, key=lambda section: score(section), reverse=True)
+    if len(ranked) > 1 and score(ranked[0]) == score(ranked[1]):
+        raise ValueError("ambiguous executable section candidates")
+    selected = ranked[0]
+    if score(selected) == 0:
+        raise ValueError("no executable section contains any exported function range")
+    start = selected["raw_pointer"]
+    return selected["vma"], selected["size"], coff_data[start:start + selected["size"]], selected["name"]
+
+
+def read_text_section(binary, symbols):
+    vma, size, data, _section_name = extract_code_section(binary.read_bytes(), symbols)
+    return vma, size, data
 
 
 def scan_version(root, tag):
@@ -88,7 +100,7 @@ def scan_version(root, tag):
     if not binary.is_file() or not symbols_path.is_file():
         raise FileNotFoundError(f"{tag}: expected {binary} and {symbols_path}")
     symbols, duplicates = load_symbols(symbols_path)
-    vma, size, data = read_text_section(binary)
+    vma, size, data = read_text_section(binary, symbols)
     bodies, rejected = extract_function_bytes(data, vma, size, symbols)
     return {"version": f"{tag[0]}.{tag[1:]}", "binary": str(binary),
             "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
@@ -151,8 +163,23 @@ def main():
     parser.add_argument("--markdown", type=Path, required=True)
     args = parser.parse_args()
     tags = list(dict.fromkeys(args.sources + [args.target]))
-    records = [scan_version(args.repo_root, tag) for tag in tags]
+    records, skipped_sources = [], {}
+    for tag in tags:
+        try:
+            records.append(scan_version(args.repo_root, tag))
+        except Exception as exc:
+            if tag == args.target:
+                raise
+            version = f"{tag[0]}.{tag[1:]}"
+            skipped_sources[version] = f"{type(exc).__name__}: {exc}"
+            records.append({
+                "version": version,
+                "binary_sha256": None,
+                "function_bodies": {},
+                "scan_error": skipped_sources[version],
+            })
     report = compare_versions(records, args.target)
+    report["skipped_sources"] = skipped_sources
     report["source_binary_hashes"] = {r["version"]: r["binary_sha256"]
                                       for r in records if r["version"] != report["target_version"]}
     args.json.parent.mkdir(parents=True, exist_ok=True)
