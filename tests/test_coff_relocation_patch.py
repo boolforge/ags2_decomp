@@ -16,10 +16,10 @@ class CoffRelocationPatchTests(unittest.TestCase):
         params = {"TGT": 0x1000, "GSENT": 0x80000000}
         return bytes(data), sections, symbols, params, stats
 
-    def test_rel32_preserves_noncanonical_in_place_addend(self):
+    def test_rel32_does_not_subtract_the_place_twice(self):
         data, sections, symbols, params, stats = self.make_object(0x14, -8)
         patched = patch_object(data, sections, symbols, params, {"_fn"}, set(), stats)
-        self.assertEqual(struct.unpack_from("<I", patched, 44)[0], 0x1000 - 8 - 4)
+        self.assertEqual(struct.unpack_from("<I", patched, 44)[0], 0x1000 - 8)
         self.assertEqual(stats["relocs"], 1)
 
     def test_dir32_preserves_addend_for_code_symbol(self):
@@ -35,7 +35,7 @@ class CoffRelocationPatchTests(unittest.TestCase):
     def test_pc32_data_symbol_uses_global_sentinel(self):
         data, sections, symbols, params, stats = self.make_object(0x14, -4, 0, "_global")
         patched = patch_object(data, sections, symbols, params, set(), {"_global"}, stats)
-        self.assertEqual(struct.unpack_from("<I", patched, 44)[0], (0x80000000 - 4 - 4) & 0xffffffff)
+        self.assertEqual(struct.unpack_from("<I", patched, 44)[0], (0x80000000 - 4) & 0xffffffff)
 
     def test_common_symbol_is_not_guessed(self):
         data, sections, symbols, params, stats = self.make_object(0x06, 0x20, 0, "_common")
