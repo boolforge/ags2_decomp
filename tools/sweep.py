@@ -78,12 +78,13 @@ def _file_sha256(path):
 
 
 def _coff_cache_sha256(path):
-    """Hash COFF object content while excluding only its non-semantic timestamp.
+    """Fingerprint semantic i386 COFF inputs, not volatile file metadata.
 
-    i386 COFF object headers store TimeDateStamp in bytes 4..7. The timestamp
-    does not affect section bytes, symbols, or relocations and changes between
-    otherwise identical rebuilds. Every other byte remains part of the digest.
-    Non-COFF and PE-image inputs retain their ordinary full-file SHA-256.
+    The matcher consumes section layout/bytes, symbols and relocations. Hash
+    objdump's canonical views of those structures so changes to unused COFF
+    padding, string-table layout or timestamps do not flush the cache. If
+    objdump cannot inspect the file, fall back to the timestamp-normalized raw
+    COFF digest. Non-COFF and PE-image inputs retain full-file SHA-256.
     """
     if not path or not os.path.isfile(path):
         return None
@@ -94,9 +95,31 @@ def _coff_cache_sha256(path):
         and int.from_bytes(data[0:2], 'little') == 0x014c
         and int.from_bytes(data[16:18], 'little') == 0
     )
-    if is_i386_coff_object:
-        data = data[:4] + b'\\0\\0\\0\\0' + data[8:]
-    return hashlib.sha256(data).hexdigest()
+    if not is_i386_coff_object:
+        return hashlib.sha256(data).hexdigest()
+    try:
+        digest = hashlib.sha256()
+        for label, args in (
+            ('file', ['objdump', '-f', path]),
+            ('sections', ['objdump', '-h', path]),
+            ('symbols', ['objdump', '-t', path]),
+            ('relocations', ['objdump', '-r', path]),
+            ('contents', ['objdump', '-s', path]),
+        ):
+            result = J.run(args)
+            output = result.stdout
+            if isinstance(output, str):
+                output = output.encode('utf-8', 'surrogateescape')
+            else:
+                output = bytes(output or b'')
+            digest.update(label.encode('ascii'))
+            digest.update(b'\0')
+            digest.update(output)
+            digest.update(b'\0')
+        return digest.hexdigest()
+    except Exception:
+        data = data[:4] + b'\0\0\0\0' + data[8:]
+        return hashlib.sha256(data).hexdigest()
 
 
 def _matcher_fingerprint():
