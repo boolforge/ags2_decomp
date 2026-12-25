@@ -1,5 +1,5 @@
 {
-  "result_count": 329,
+  "result_count": 332,
   "results": [
     {
       "engines": {
@@ -219,6 +219,18 @@
       "input_sha256": "d84ee1d0da9683c414dca771336e9bb261bd8c7c5c2c6053ff1245ccb27b2274",
       "key": "2.07.069-d84ee1d0da96",
       "path": "decompilations/2.07.069/2.07.069-d84ee1d0da96/295875bae938611d",
+      "source_path": "recovered/2.07.069/larryvtd.exe",
+      "status": "partial",
+      "version": "2.07.069"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "799844ec961f1bffbefc966ca2883b2f11dcd1333b190d8c70b4c2555f693e41",
+      "input_sha256": "ad6438dd252a0884ef9892b10a4c29075dd256441d232cea9fb4beaaae5c2046",
+      "key": "2.07.069-d84ee1d0da96",
+      "path": "decompilations/2.07.069/2.07.069-d84ee1d0da96/799844ec961f1bff",
       "source_path": "recovered/2.07.069/larryvtd.exe",
       "status": "partial",
       "version": "2.07.069"
@@ -1361,6 +1373,18 @@
       "input_sha256": "38d5627c0ec741706edec42e2de368e1e351a77c59326ad0f27d7221e5022a48",
       "key": "2.22.174-38d5627c0ec7",
       "path": "decompilations/2.22.174/2.22.174-38d5627c0ec7/1011844dc04da28f",
+      "source_path": "recovered/2.22.174/COFFEEBREAK.exe",
+      "status": "partial",
+      "version": "2.22.174"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "37e8a719aebb3358090453400c49389e3152e4e4d58dfc92b9a384ad0e0f180a",
+      "input_sha256": "d641295d7dacd13394ebc6e77f653b7b4194b4ab65c4eec58270af7ed52f658b",
+      "key": "2.22.174-38d5627c0ec7",
+      "path": "decompilations/2.22.174/2.22.174-38d5627c0ec7/37e8a719aebb3358",
       "source_path": "recovered/2.22.174/COFFEEBREAK.exe",
       "status": "partial",
       "version": "2.22.174"
@@ -4013,6 +4037,18 @@
       "input_sha256": "819221e1a4e64717d1c91ad3e40c882c90db5c5e3e12a7f831b7158d7e16473e",
       "key": "ags212-819221e1a4e6",
       "path": "decompilations/ags212/ags212-819221e1a4e6/b30a360db9a7a9dd",
+      "source_path": "ags212/orig/ac.coff",
+      "status": "partial",
+      "version": "ags212"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "f7fb07c0b3f555e99852690238c4faab1684ee9c76de180c95297e48364762dd",
+      "input_sha256": "da7b73d544037a0f5758abf4ceefb784e0034aef372f19812cb2aa005653a9e3",
+      "key": "ags212-819221e1a4e6",
+      "path": "decompilations/ags212/ags212-819221e1a4e6/f7fb07c0b3f555e9",
       "source_path": "ags212/orig/ac.coff",
       "status": "partial",
       "version": "ags212"
