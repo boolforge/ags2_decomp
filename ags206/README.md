@@ -138,6 +138,15 @@ blockers, or whole-image status.
 - `binary_matching.txt` — raw-byte audit and exactness blockers.
 - `orig/BUILD.md` — original binary identity and hash.
 
+### Cross-version comparison with 2.05
+
+A name-level comparison of the two original symbol exports finds **258 common
+unique names**: 16 have identical start/end ranges and 242 have changed ranges;
+81 names occur only in the 2.05 export and one only in 2.06. This is a useful
+map for prioritizing shared-code reconstruction, not proof of implementation
+identity. See [the measured differential](../research/ags205_206_symbol_delta.md)
+and [machine-readable crosswalk](../research/ags205_206_symbol_delta.json).
+
 ## Historical measurement
 
 The 2026-12-19 report recorded 281/297 functions and 16 mismatches. It is kept
