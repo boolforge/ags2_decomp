@@ -5,7 +5,8 @@ import tools.sweep as sweep
 
 from tools.sweep import (apply_linked_instruction_bytes, make_object_item,
                          section_base_samples, infer_section_base_consensus,
-                         section_bases_for_object, _object_section_bases_by_path, classify_bitmatch)
+                         section_bases_for_object, _object_section_bases_by_path, classify_bitmatch,
+                         relocation_alignment_signature)
 
 
 class LinkedRelocationAndPaddingTests(unittest.TestCase):
