@@ -307,7 +307,7 @@ def section_symbol_value(relocation_symbol, section_symbols):
     Prefer the symbol-table value, verify any rendered suffix against it, and
     use the suffix only as a documented fallback when no section symbol exists.
     """
-    match = re.fullmatch(r'(\\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?',
+    match = re.fullmatch(r'(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?',
                          relocation_symbol.strip())
     if not match:
         return None, 'not a section-symbol relocation'
@@ -470,7 +470,7 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
             if kind in ('DISP32', 'REL32', 'R_386_PC32') and section_match:
                 section_value, section_error = section_symbol_value(
                     relocation_symbol, section_symbols)
-                if section_error and section_error.startswith('ambiguous'):
+                if section_error and 'fallback' not in section_error:
                     unresolved.append('%s at %s: %s' % (
                         relocation_symbol, hex(relocation_address), section_error))
                     continue
@@ -571,8 +571,8 @@ def relocation_alignment_signature(item):
 
 def section_base_samples(target_items, object_items, target_start, object_start,
                           object_path, function_name, function_id=None):
-    section_symbols = J.object_section_symbol_table(object_path)
     """Infer object-local section bases from aligned instruction relocations."""
+    section_symbols = J.object_section_symbol_table(object_path)
     target_body = J.strip_pads(J.trim_pads(target_items)[1])
     object_body = J.strip_pads(J.trim_pads(object_items)[1])
     target_shapes = [relocation_alignment_signature(item) for _, item in target_body]
