@@ -50,12 +50,16 @@ overlays all three packages. The prior base image remains available as
 
 | Compiler variant | Normalized instructions | Strict exact functions |
 |------------------|------------------------|------------------------|
-| Base `current` | 327/331 (98.79%) | 172/331 (51.96%) |
+| Base `current` | 328/331 (99.09%) | **174/331 (52.57%)** |
 | Official GCC/G++ 2.8.1 packages | 328/331 (99.09%) | **174/331 (52.57%)** |
 | GCC/G++ 2.8.0 packages | 327/331 (98.79%) | 169/331 (51.06%) |
 
 Run: [51825153738](https://github.com/boolforge/ags2_decomp/actions/runs/51825153738).
-The GCC/G++ 2.7.2.1 row from this run is **not accepted as a clean result**:
+The official 2.8.1 package set and the base toolchain produced the **same exact
+function set** (174 functions) and the same normalized instruction count in this
+2.05 test. The distinct official `g++.exe` driver is therefore a provenance
+correction, not a measured bit-match gain. GCC/G++ 2.8.0 was worse by five exact
+functions. The 2.7.2.1 row from this run is **not accepted as a clean result**:
 the old overlay left the base `g++.exe` in place. The workflow now explicitly
 copies the 2.7.2.1 `gxx.exe` to `g++.exe`; that variant must be rerun before
 its metric is compared.
