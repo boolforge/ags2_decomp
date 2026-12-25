@@ -123,3 +123,36 @@ The current repository's DOS Makefiles specify warning and include flags but no 
 The historical README itself is uncertain: it records DJGPP 2.0.1 and says GCC 2.8.x(?) with 2.8.1 selected as the reconstruction choice. The official DJGPP installation guide identifies GCC 2.7.2.1 as the compiler package for the 2.01 development environment, and the archived package index also contains GCC 2.8.0 and 2.8.1. The official FAQ warns that GCC 2.7.2.1 and 2.8.1 differ in optimization defaults and that the best option combination is compiler-version-specific. This makes 2.7.2.1 and 2.8.0 real candidates to test, not versions already proven to have built AGS.
 
 A checksum-discovery job for the GCC 2.7.2.1 and 2.8.0 C/C++ packages has been added. It validates and fingerprints the archives before any downloaded compiler executable is run. Once those hashes are pinned, the next controlled matrix will test the compiler frontends and optimization flags separately.
+
+
+## Follow-up: source correction, wider relocation mapping and compiler provenance
+
+A later controlled run, [51825153738](https://github.com/boolforge/ags2_decomp/actions/runs/51825153738), used the 12/16-byte exact-window anchors, a 0x400-byte same-delta interpolation limit, and the version-specific `wremap` source correction. For AGS 2.05 with Binutils 2.8.1-as:
+
+- Strict relocation-applied exact: **174/331 (52.57%)**.
+- Exact after recognized-pad canonicalization: 174/331.
+- Normalized instructions: **32,882/34,077** (the workflow's normalized-function count is 328/331).
+- Compared with the prior 172/331 strict result, two more functions became exact: `__sc_displayspeech` and `process_interface_click`.
+- The source correction changed the 2.02–2.05 `wremap` palette loop from `jj = 1` to `jj = 0`, matching the original instruction at function entry. 2.00 and 2.01 correctly retain `jj = 1`; 2.06 and 2.07 already use `jj = 0`. The unresolved relocation in `wremap` still prevents strict byte identity for that function.
+
+### Compiler variants
+
+The 2.05 compiler matrix in run 51825153738 shows:
+
+| Variant | Normalized functions | Strict exact |
+|---|---:|---:|
+| Base `current` + Binutils 2.8.1-as | 328/331 | 174/331 |
+| Official GCC/G++ 2.8.1 packages + Binutils 2.8.1-as | 328/331 | 174/331 |
+| GCC/G++ 2.8.0 packages + Binutils 2.8.1-as | 327/331 | 169/331 |
+
+The current base compiler and official GCC/G++ 2.8.1 package set produced the same exact function set in this test. The official package is now the default for provenance and reproducibility, not because it demonstrated a bit-match gain. GCC/G++ 2.8.0 is measurably worse. The 2.7.2.1 result in that run was contaminated by a stale `g++.exe`; the overlay has been corrected to replace it with that package set's `gxx.exe`, and the pure variant is pending remeasurement.
+
+### Source-level mismatch still open: `setupmain`
+
+The original 2.02–2.05 binaries contain a `push 9` at the `dotextmenu` call corresponding to the MIDI-driver menu, while the reconstructed 2.02–2.05 source defines `MIDIDRVNO 8`. 2.00 and 2.01 match their source count of 8. This proves a version-specific count discrepancy, but it does **not** yet identify the ninth menu entry. The string `Software wavetable synth` appears in the original binaries even in 2.00/2.01, where the menu count remains 8, so mere string presence is not proof that it is the missing entry. The original pointer array must be decoded from the binary before changing the source.
+
+### Bounded extrapolation experiment
+
+`section_offset_lookup` now permits before/after extrapolation only when the nearest two independent anchors share the same section delta and both the anchor gap and target distance are at most 0x400. The final four-byte relocation-field equality check remains mandatory; wrong candidates are rejected. Unit tests cover bracketed interpolation, both extrapolation directions, conflicting deltas, maximum distance, and wrong-field rejection.
+
+This is a candidate-generation improvement, not a credited bit-match gain yet. The next Actions run must measure whether it resolves additional original relocation fields.
