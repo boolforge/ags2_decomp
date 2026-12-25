@@ -825,6 +825,8 @@ def main():
         for item in sections.values()
     ]
     inference_summary = {
+        'method': 'SequenceMatcher unique normalized instruction anchors; relocation bytes must agree across independent functions',
+        'acceptance': {'minimum_samples': 3, 'minimum_functions': 2, 'minimum_consensus': 0.90},
         'objects': len(_object_section_base_evidence),
         'sections': len(inference_sections),
         'samples': sum(item.get('sample_count', 0) for item in inference_sections),
