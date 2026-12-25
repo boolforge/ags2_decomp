@@ -295,7 +295,12 @@ def build_engine(force=False, verbose=False):
             if f.lower().endswith('.o'):
                 os.remove(os.path.join(BUILD_SRC, f))
     stale, missing = _build_state()
-    if not force and not stale and not missing:
+    libamp_dir = os.path.join(BUILD_TREE, 'deps', 'libamp')
+    libamp_archive = os.path.join(libamp_dir, 'lib', 'libamp.a')
+    executable = os.path.join(DOSWORK, 'ac.exe')
+    needs_libamp = os.path.isdir(libamp_dir) and not os.path.isfile(libamp_archive)
+    needs_link = not os.path.isfile(executable)
+    if not force and not stale and not missing and not needs_libamp and not needs_link:
         return False, ''
     note = repo_dirty_note()
     if note:
@@ -313,18 +318,40 @@ def build_engine(force=False, verbose=False):
     # the repository, so a fresh runner uses the DOS shell redirect: the
     # diagnostics of gcc go to stderr and are LOST, but the OBJECTS are
     # what the gate reads.
-    if os.path.exists(os.path.join(DOSWORK, 'run2.exe')):
+    has_run2 = os.path.exists(os.path.join(DOSWORK, 'run2.exe'))
+    if has_run2:
+        libamp_build = 'run2 d:\\libamp.log make -f Makefile.dj CC=gcc AR=ar'
         build = 'run2 d:\\jbuild.log make -k -f ..\\build.mk'
     else:
+        libamp_build = 'make -f Makefile.dj CC=gcc AR=ar > d:\\libamp.log'
         build = 'make -k -f ..\\build.mk > d:\\jbuild.log'
-    t = _run_dosbox(['cd d:\\%s\\src' % VER, build],
-                    timeout=900.0)
-    log = ''
+    dos_lines = []
+    if os.path.isdir(libamp_dir):
+        dos_lines.extend([
+            'cd d:\\%s\\deps\\libamp' % VER,
+            libamp_build,
+        ])
+    dos_lines.extend(['cd d:\\%s\\src' % VER, build])
+    t = _run_dosbox(dos_lines, timeout=900.0)
+    logs = []
+    for cand in ('LIBAMP.LOG', 'libamp.log'):
+        p = os.path.join(DOSWORK, cand)
+        if os.path.exists(p):
+            logs.append('[libamp build]\\n' + open(p, errors='replace').read())
+            break
     for cand in ('JBUILD.LOG', 'jbuild.log'):
         p = os.path.join(DOSWORK, cand)
         if os.path.exists(p):
-            log = open(p, errors='replace').read()
+            logs.append('[engine build]\\n' + open(p, errors='replace').read())
             break
+    log = '\\n'.join(logs)
+    if os.path.isdir(libamp_dir):
+        if not os.path.isfile(libamp_archive):
+            raise RuntimeError('libamp source build did not produce %s\\n%s' % (libamp_archive, log[-4000:]))
+        if re.search(r'(?im)make\\.exe: \\*\\*\\*|\\berror\\b|undefined reference', logs[0] if logs else ''):
+            raise RuntimeError('libamp source build failed\\n%s' % log[-4000:])
+    if not os.path.isfile(executable):
+        raise RuntimeError('DJGPP link did not produce %s\\n%s' % (executable, log[-4000:]))
     # object symbol tables are cached per path: a rebuilt .O must be re-read
     clear_caches()
     if verbose:
