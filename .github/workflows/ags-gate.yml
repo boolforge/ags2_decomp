@@ -75,13 +75,18 @@ jobs:
           base="https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu"
           mkdir -p /tmp/djgpp-gcc-probe
           cd /tmp/djgpp-gcc-probe
-          for archive in gcc2721b.zip gpp2721b.zip lgp271b.zip gcc280b.zip gpp280b.zip lgpp280b.zip; do
+          for archive in gcc2721b.zip gpp2721b.zip lgp271b.zip gcc280b.zip gpp280b.zip lgp280b.zip gcc281b.zip gpp281b.zip lgp2811b.zip; do
             echo "=== $archive ==="
-            curl --retry 2 --connect-timeout 15 -fSsL "$base/$archive" -o "$archive"
+            if ! curl --retry 2 --connect-timeout 15 -fSsL "$base/$archive" -o "$archive"; then
+              echo "UNAVAILABLE: $archive"
+              rm -f "$archive"
+              continue
+            fi
             unzip -tqq "$archive"
             stat -c 'bytes=%s' "$archive"
             sha256sum "$archive"
-            unzip -Z1 "$archive" | grep -Ei '(^|/)(gcc|g\+\+|gxx|cc1|cc1plus|cpp)(\.exe)?$|libstdc|libgpp|specs|include/' | head -40 || true
+            echo "Archive members (first 40):"
+            unzip -Z1 "$archive" | head -40 || true
           done
 
   historical-build-matrix:
