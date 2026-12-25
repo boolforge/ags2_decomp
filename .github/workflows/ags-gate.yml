@@ -63,6 +63,27 @@ concurrency:
   # Preserve the complete historical/compiler comparison matrix across main pushes.
   cancel-in-progress: false
 jobs:
+  probe-historical-gcc-archives:
+    name: Verify archived DJGPP GCC and G++ candidate packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Download, validate and fingerprint historical compiler archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu"
+          mkdir -p /tmp/djgpp-gcc-probe
+          cd /tmp/djgpp-gcc-probe
+          for archive in gcc2721b.zip gpp2721b.zip lgp271b.zip gcc280b.zip gpp280b.zip lgpp280b.zip; do
+            echo "=== $archive ==="
+            curl --retry 2 --connect-timeout 15 -fSsL "$base/$archive" -o "$archive"
+            unzip -tqq "$archive"
+            stat -c 'bytes=%s' "$archive"
+            sha256sum "$archive"
+            unzip -Z1 "$archive" | grep -Ei '(^|/)(gcc|g\+\+|gxx|cc1|cc1plus|cpp)(\.exe)?$|libstdc|libgpp|specs|include/' | head -40 || true
+          done
+
   historical-build-matrix:
     name: Historical AGS ${{ matrix.version }} compile + original comparison
     strategy:
