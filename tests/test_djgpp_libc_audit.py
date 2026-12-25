@@ -7,6 +7,7 @@ from tools.audit_djgpp_libc import (
     source_mentions,
 )
 from tools.audit_all_djgpp_libc import discover_versions
+from tools.fetch_djgpp_sources import ARCHIVES, safe_extract
 
 
 class DjgppLibcAuditTests(unittest.TestCase):
@@ -81,6 +82,31 @@ class DjgppLibcAuditTests(unittest.TestCase):
             (root / "ags205" / "src").mkdir(parents=True)
             (root / "ags206" / "deps").mkdir(parents=True)
             self.assertEqual(discover_versions(root), ["205", "206"])
+
+
+    def test_original_djgpp_source_archives_are_checksum_pinned(self):
+        self.assertEqual(
+            [item["name"] for item in ARCHIVES],
+            ["djlsr201.zip", "gcc281s.zip", "bnu27s.zip"],
+        )
+        for item in ARCHIVES:
+            self.assertEqual(len(item["sha256"]), 64)
+            self.assertGreater(item["size"], 1000000)
+            self.assertEqual(len(item["urls"]), 2)
+
+    def test_source_archive_extraction_rejects_parent_traversal(self):
+        from pathlib import Path
+        import tempfile
+        import zipfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = root / "unsafe.zip"
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("../outside.txt", "not allowed")
+            with self.assertRaises(ValueError):
+                safe_extract(archive, root / "extract")
+            self.assertFalse((root / "outside.txt").exists())
 
 
 if __name__ == "__main__":
