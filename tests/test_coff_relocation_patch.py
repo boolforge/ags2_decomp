@@ -9,7 +9,8 @@ class CoffRelocationPatchTests(unittest.TestCase):
         data = bytearray(128)
         struct.pack_into("<I", data, 44, addend & 0xffffffff)  # .text raw + VA(4)
         struct.pack_into("<IIH", data, 80, 4, 0, relocation_type)
-        section = {"name": ".text", "nreloc": 1, "relptr": 80, "scnptr": 40}
+        sections = [{"name": ".text", "nreloc": 1, "relptr": 80, "scnptr": 40},
+                    {"name": ".data", "nreloc": 0, "relptr": 0, "scnptr": 0}]
         symbols = [{"sec": symbol_section, "name": symbol_name}]
         stats = {"relocs": 0, "unknown_relocs": collections.defaultdict(int)}
         params = {"TGT": 0x1000, "GSENT": 0x80000000}
