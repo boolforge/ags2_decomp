@@ -61,7 +61,7 @@ the two variants available until original toolchain provenance is settled;
 do not silently relabel the historical toolchain.
 
 There is an explicit provenance conflict to preserve: the upstream
-[adm244 README](https://github.com/adm244/ags2_decomp#djgpp-environment)
+[adm244 build instructions](https://github.com/adm244/ags2_decomp/blob/main/docs/BUILD.MD#L224-L228)
 instructs users to install `bnu27b.zip` (Binutils 2.7) and says **"do NOT use
 2.8.1"** for its instruction-matching environment. The A/B result proves that
 2.8.1 produces more relocation-applied exact function bodies with the current
