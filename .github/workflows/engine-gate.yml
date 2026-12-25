@@ -35,10 +35,10 @@ jobs:
   gate:
     name: ${{ inputs.version }} normalized gate + strict bitmatch (${{ inputs.binutils_variant }}, ${{ inputs.compiler_variant }})
     concurrency:
-      # A newer commit supersedes an older read-only measurement with the same toolchain.
-      # Source-promoting agent jobs remain serialized and are never cancelled by a later push.
+      # The parent calibration workflow cancels superseded runs; keep distinct matrix jobs intact.
+      # Source-promoting agent jobs remain serialized separately from read-only measurements.
       group: engine-gate-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ inputs.compiler_variant }}-${{ inputs.promote_to_main && 'promote' || 'readonly' }}-${{ github.ref }}
-      cancel-in-progress: ${{ !inputs.promote_to_main }}
+      cancel-in-progress: false
     # Optional Sengi acceleration for the expensive agentic jobs only.
     # Keep ordinary matrix gates on free GitHub-hosted runners.
     runs-on: ${{ inputs.agent_drafts && vars.AGS_AGENT_RUNNER || 'ubuntu-latest' }}
