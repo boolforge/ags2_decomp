@@ -566,3 +566,98 @@ class SweepRelocationEvidenceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class InferredExternalSymbolAddressTests(unittest.TestCase):
+    def test_dir32_named_symbol_address_is_extracted_from_exact_byte_anchor(self):
+        target = [{'addr': 0x5000, 'bytes': 'b800300000',
+                   'norm': 'mov eax,G', 'pad': False, 'nbytes': 5}]
+        obj = [{'addr': 0x1000, 'bytes': 'b800000000',
+                'norm': 'mov eax,G', 'pad': False, 'nbytes': 5,
+                'relocs': [(0x1001, 'DIR32', '_global_value')]}]
+        samples = sweep.section_base_samples(
+            target, obj, 0x5000, 0x1000, '/tmp/AC.O', 'fn_a')
+        self.assertEqual(len(samples), 1)
+        self.assertEqual(samples[0]['symbol'], '_global_value')
+        self.assertEqual(samples[0]['symbol_address'], 0x3000)
+
+    def test_pc32_named_symbol_address_uses_instruction_delta(self):
+        target = [{'addr': 0x5000, 'bytes': 'e8fbdfffff',
+                   'norm': 'call T', 'pad': False, 'nbytes': 5}]
+        obj = [{'addr': 0x1000, 'bytes': 'e8fbefffff',
+                'norm': 'call T', 'pad': False, 'nbytes': 5,
+                'relocs': [(0x1001, 'DISP32', '_external_function')]}]
+        samples = sweep.section_base_samples(
+            target, obj, 0x5000, 0x1000, '/tmp/AC.O', 'fn_a')
+        self.assertEqual(len(samples), 1)
+        self.assertEqual(samples[0]['symbol_address'], 0x3000)
+
+    def test_external_symbol_consensus_requires_independent_functions(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'symbol': '_global_value',
+             'symbol_address': 0xb2020, 'function': 'f1', 'function_id': '0x1000'},
+            {'object_path': '/tmp/AC.O', 'symbol': '_global_value',
+             'symbol_address': 0xb2020, 'function': 'f2', 'function_id': '0x2000'},
+        ]
+        inferred, evidence, diagnostics = sweep.infer_symbol_address_consensus(samples)
+        self.assertEqual(inferred['/tmp/AC.O']['_global_value'], 0xb2020)
+        self.assertEqual(evidence['/tmp/AC.O']['_global_value']['function_count'], 2)
+        self.assertTrue(diagnostics['/tmp/AC.O']['_global_value']['accepted'])
+
+    def test_external_symbol_single_function_requires_three_distinct_sites(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'symbol': '_global_value',
+             'symbol_address': 0xb2020, 'function': 'f1', 'function_id': '0x1000',
+             'relocation_address': 0x101 + index * 0x100,
+             'target_instruction_address': 0x100 + index * 0x100}
+            for index in range(3)
+        ]
+        inferred, evidence, diagnostics = sweep.infer_symbol_address_consensus(samples)
+        row = diagnostics['/tmp/AC.O']['_global_value']
+        self.assertEqual(inferred['/tmp/AC.O']['_global_value'], 0xb2020)
+        self.assertEqual(row['independent_site_count'], 3)
+        self.assertEqual(row['acceptance_mode'],
+                         'single_function_independent_relocations')
+
+    def test_external_symbol_duplicate_sites_do_not_corroborate(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'symbol': '_global_value',
+             'symbol_address': 0xb2020, 'function': 'f1', 'function_id': '0x1000',
+             'relocation_address': 0x101, 'target_instruction_address': 0x100}
+            for _ in range(3)
+        ]
+        inferred, evidence, diagnostics = sweep.infer_symbol_address_consensus(samples)
+        self.assertEqual(inferred, {})
+        self.assertIn('insufficient_independent_relocation_sites',
+                      diagnostics['/tmp/AC.O']['_global_value']['rejection_reasons'])
+
+    def test_external_symbol_conflicts_fail_closed(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'symbol': '_global_value',
+             'symbol_address': address, 'function': 'f1', 'function_id': '0x1000',
+             'relocation_address': 0x101 + index * 0x100,
+             'target_instruction_address': 0x100 + index * 0x100}
+            for index, address in enumerate((0xb2020, 0xb2020, 0xb3020))
+        ]
+        inferred, evidence, diagnostics = sweep.infer_symbol_address_consensus(samples)
+        self.assertEqual(inferred, {})
+        self.assertIn('ambiguous_function_observations',
+                      diagnostics['/tmp/AC.O']['_global_value']['rejection_reasons'])
+
+    def test_inferred_external_symbol_address_is_used_for_exact_relocation(self):
+        target = [{'addr': 6290, 'bytes': 'e855ec0900', 'text': 'call 0xa04ec',
+                   'norm': 'call T', 'pad': False, 'nbytes': 5}]
+        obj = [{'addr': 754, 'bytes': 'e809fdffff', 'text': 'call 0 <.text>',
+                'norm': 'call T', 'pad': False, 'nbytes': 5,
+                'relocs': [(755, 'DISP32', '_fread')]}]
+        linked, applied, pads, unresolved, semantic, padding_ok = (
+            sweep.apply_linked_instruction_bytes(
+                target, obj, 6272, 736, {}, None, None, None, None,
+                {'_fread': 656620}))
+        self.assertEqual(linked, bytes.fromhex('e855ec0900'))
+        self.assertEqual(applied, 1)
+        self.assertEqual(unresolved, [])
+        self.assertTrue(semantic)
+        self.assertTrue(padding_ok)
+

@@ -47,6 +47,9 @@ _object_section_base_diagnostics = {}
 _object_section_offset_maps = {}
 _object_section_offset_evidence = {}
 _object_section_offset_diagnostics = {}
+_object_symbol_address_maps = {}
+_object_symbol_address_evidence = {}
+_object_symbol_address_diagnostics = {}
 _bitmatch_cache = None
 _file_sha_cache = {}
 
@@ -79,7 +82,8 @@ def _matcher_fingerprint():
 
 
 def _resolver_context_sha(symbol_addresses, callsite_addresses, coff_candidates,
-                          section_bases, section_offset_maps=None):
+                          section_bases, section_offset_maps=None,
+                          object_symbol_addresses=None):
     payload = {
         "symbols": sorted((str(name), int(address))
                           for name, address in symbol_addresses.items()),
@@ -93,6 +97,14 @@ def _resolver_context_sha(symbol_addresses, callsite_addresses, coff_candidates,
             (str(section), int(offset), int(address))
             for section, offsets in (section_offset_maps or {}).items()
             for offset, address in offsets.items()
+        ),
+        "inferred_object_symbols": sorted(
+            (str(name), int(address))
+            for name, address in (object_symbol_addresses or {}).items()
+        ),
+        "inferred_object_symbols": sorted(
+            (str(name), int(address))
+            for name, address in (object_symbol_addresses or {}).items()
         ),
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -242,10 +254,13 @@ def load_target_symbol_addresses():
 
 def resolve_target_symbol_candidates(relocation_symbol, symbol_addresses, target_callsite=None,
                                      callsite_addresses=None, coff_candidates=None,
-                                     section_bases=None):
+                                     section_bases=None, inferred_symbol_addresses=None):
     """Return candidate addresses from exact symbols, COFF symbols, sections or exact call sites."""
     candidates = {address for name, address in symbol_addresses.items()
                   if J.symbol_matches(relocation_symbol.strip(), name)}
+    for name, address in (inferred_symbol_addresses or {}).items():
+        if J.symbol_matches(relocation_symbol.strip(), name):
+            candidates.add(int(address))
     for name, addresses in (coff_candidates or {}).items():
         if J.symbol_matches(relocation_symbol.strip(), name):
             candidates.update(addresses)
@@ -266,7 +281,7 @@ def resolve_target_symbol_candidates(relocation_symbol, symbol_addresses, target
 def apply_linked_instruction_bytes(target_items, object_items, target_start, object_start,
                                    symbol_addresses, callsite_addresses=None,
                                    coff_candidates=None, section_bases=None,
-                                   section_offset_maps=None):
+                                   section_offset_maps=None, inferred_symbol_addresses=None):
     """Apply exact COFF relocations and canonicalize same-length recognized pad encodings.
 
     For i386 DISP32/REL32, the object field contains the section-relative addend.
@@ -339,7 +354,8 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                     continue
             candidate_addresses = resolve_target_symbol_candidates(
                 relocation_symbol, symbol_addresses, target.get('addr'),
-                callsite_addresses, coff_candidates, section_bases)
+                callsite_addresses, coff_candidates, section_bases,
+                inferred_symbol_addresses)
             if not candidate_addresses:
                 unresolved.append('%s at %s: no exact original symbol/section address' %
                                   (relocation_symbol, hex(relocation_address)))
@@ -402,13 +418,11 @@ def relocation_alignment_signature(item):
 
 def section_base_samples(target_items, object_items, target_start, object_start,
                           object_path, function_name, function_id=None):
-    """Infer object-local section bases from aligned instruction relocations."""
+    """Infer section offsets and external symbol addresses from exact byte anchors."""
     target_body = J.strip_pads(J.trim_pads(target_items)[1])
     object_body = J.strip_pads(J.trim_pads(object_items)[1])
     target_shapes = [relocation_alignment_signature(item) for _, item in target_body]
     object_shapes = [relocation_alignment_signature(item) for _, item in object_body]
-    # Mask immediate/displacement values for alignment only. A candidate sample
-    # is admitted later only when every non-relocation instruction byte matches.
     matcher = SequenceMatcher(None, target_shapes, object_shapes, autojunk=False)
     blocks = matcher.get_matching_blocks()
     matched = sum(block.size for block in blocks)
@@ -421,7 +435,7 @@ def section_base_samples(target_items, object_items, target_start, object_start,
             ti, oi = block.a + delta, block.b + delta
             aligned.append((target_body[ti][1], object_body[oi][1]))
     samples = []
-    section_rx = re.compile(r'^(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?$')
+    section_rx = re.compile(r'^(\\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?$')
     for target, obj in aligned:
         target_bytes = bytes.fromhex(target.get('bytes', ''))
         object_bytes = bytes.fromhex(obj.get('bytes', ''))
@@ -438,54 +452,185 @@ def section_base_samples(target_items, object_items, target_start, object_start,
             field_offsets.append(field_offset)
         if not valid_fields:
             continue
-        # The alignment signature is deliberately permissive; this byte mask
-        # is the strict guard. Outside all relocation dwords, the instructions
-        # must be byte-for-byte identical before they can vote on a section base.
         target_masked = bytearray(target_bytes)
         object_masked = bytearray(object_bytes)
         for field_offset in field_offsets:
-            target_masked[field_offset:field_offset + 4] = b'\0' * 4
-            object_masked[field_offset:field_offset + 4] = b'\0' * 4
+            target_masked[field_offset:field_offset + 4] = b'\\0' * 4
+            object_masked[field_offset:field_offset + 4] = b'\\0' * 4
         if target_masked != object_masked:
             continue
         for (relocation_address, relocation_type, relocation_symbol), field_offset in zip(relocs, field_offsets):
-            match = section_rx.fullmatch(relocation_symbol.strip())
-            if not match:
-                continue
+            raw_symbol = relocation_symbol.strip()
+            section_match = section_rx.fullmatch(raw_symbol)
             kind = relocation_type.upper()
-            suffix = match.group(2) or ''
-            symbol_addend = (int(suffix[1:], 16) if suffix.startswith('+') else
-                             -int(suffix[1:], 16) if suffix.startswith('-') else 0)
             object_field = object_bytes[field_offset:field_offset + 4]
             target_field = target_bytes[field_offset:field_offset + 4]
-            if kind in ('DIR32', 'R_386_32'):
-                object_addend = int.from_bytes(object_field, 'little', signed=False)
-                target_value = int.from_bytes(target_field, 'little', signed=False)
-                base = target_value - object_addend - symbol_addend
-            elif kind in ('DISP32', 'REL32', 'R_386_PC32'):
-                object_addend = int.from_bytes(object_field, 'little', signed=True)
-                target_value = int.from_bytes(target_field, 'little', signed=True)
-                instruction_delta = target['addr'] - obj['addr']
-                base = target_value - object_addend + instruction_delta - symbol_addend
-            else:
-                continue
             sample = {
                 'object_path': os.path.realpath(object_path),
-                'section': match.group(1), 'base': base & 0xffffffff,
-                'function': function_name, 'function_id': function_id or function_name,
-                'relocation_symbol': relocation_symbol, 'relocation_type': kind,
+                'function': function_name,
+                'function_id': function_id or function_name,
+                'relocation_symbol': raw_symbol,
+                'relocation_type': kind,
                 'relocation_address': int(relocation_address),
                 'target_instruction_address': int(target['addr']),
                 'object_instruction_address': int(obj['addr']),
             }
             if kind in ('DIR32', 'R_386_32'):
-                sample['object_offset'] = (
-                    int.from_bytes(object_field, 'little', signed=False)
-                    + symbol_addend) & 0xffffffff
-                sample['target_address'] = int.from_bytes(
-                    target_field, 'little', signed=False)
+                object_addend = int.from_bytes(object_field, 'little', signed=False)
+                target_value = int.from_bytes(target_field, 'little', signed=False)
+                if section_match:
+                    suffix = section_match.group(2) or ''
+                    symbol_addend = (int(suffix[1:], 16) if suffix.startswith('+') else
+                                     -int(suffix[1:], 16) if suffix.startswith('-') else 0)
+                    sample.update({
+                        'section': section_match.group(1),
+                        'base': (target_value - object_addend - symbol_addend) & 0xffffffff,
+                        'object_offset': (object_addend + symbol_addend) & 0xffffffff,
+                        'target_address': target_value,
+                    })
+                else:
+                    sample.update({
+                        'symbol': raw_symbol,
+                        'symbol_address': (target_value - object_addend) & 0xffffffff,
+                    })
+            elif kind in ('DISP32', 'REL32', 'R_386_PC32'):
+                object_addend = int.from_bytes(object_field, 'little', signed=True)
+                target_value = int.from_bytes(target_field, 'little', signed=True)
+                instruction_delta = int(target['addr']) - int(obj['addr'])
+                if section_match:
+                    suffix = section_match.group(2) or ''
+                    symbol_addend = (int(suffix[1:], 16) if suffix.startswith('+') else
+                                     -int(suffix[1:], 16) if suffix.startswith('-') else 0)
+                    sample.update({
+                        'section': section_match.group(1),
+                        'base': (target_value - object_addend + instruction_delta
+                                 - symbol_addend) & 0xffffffff,
+                    })
+                else:
+                    sample.update({
+                        'symbol': raw_symbol,
+                        'symbol_address': (target_value - object_addend
+                                           + instruction_delta) & 0xffffffff,
+                    })
+            else:
+                continue
             samples.append(sample)
     return samples
+
+
+def infer_symbol_address_consensus(samples, min_functions=2, min_independent_sites=3):
+    """Infer an object's external symbol address only from independent exact-byte anchors."""
+    grouped = {}
+    for sample in samples:
+        if not isinstance(sample.get('symbol'), str) or not sample['symbol']:
+            continue
+        if sample.get('symbol_address') is None:
+            continue
+        key = (sample['object_path'], sample['symbol'])
+        grouped.setdefault(key, []).append(sample)
+    inferred, evidence, diagnostics = {}, {}, {}
+    for (object_path, symbol), rows in grouped.items():
+        by_function = {}
+        for row in rows:
+            function_id = row.get('function_id') or row['function']
+            by_function.setdefault(function_id, []).append(row)
+        votes, site_counts = {}, {}
+        eligible_functions = 0
+        ambiguous_functions = 0
+        for function, observations in by_function.items():
+            addresses = {int(row['symbol_address']) & 0xffffffff for row in observations}
+            if len(addresses) != 1:
+                ambiguous_functions += 1
+                continue
+            eligible_functions += 1
+            votes.setdefault(next(iter(addresses)), []).append(function)
+            relocation_fields = {
+                row.get('relocation_address') for row in observations
+                if isinstance(row.get('relocation_address'), int)
+                and not isinstance(row.get('relocation_address'), bool)
+            }
+            target_instructions = {
+                row.get('target_instruction_address') for row in observations
+                if isinstance(row.get('target_instruction_address'), int)
+                and not isinstance(row.get('target_instruction_address'), bool)
+            }
+            distinct_sites = {
+                (row.get('relocation_address'), row.get('target_instruction_address'))
+                for row in observations
+                if isinstance(row.get('relocation_address'), int)
+                and not isinstance(row.get('relocation_address'), bool)
+                and isinstance(row.get('target_instruction_address'), int)
+                and not isinstance(row.get('target_instruction_address'), bool)
+            }
+            site_counts[function] = (
+                len(distinct_sites)
+                if len(relocation_fields) >= min_independent_sites
+                and len(target_instructions) >= min_independent_sites
+                else 0
+            )
+        ranked_votes = sorted(votes.items(), key=lambda item: (-len(item[1]), item[0]))
+        target_address = ranked_votes[0][0] if ranked_votes else None
+        winning_functions = ranked_votes[0][1] if ranked_votes else []
+        agreement = len(winning_functions) / eligible_functions if eligible_functions else 0
+        winning_site_count = sum(site_counts.get(function, 0) for function in winning_functions)
+        single_function_site_support = (
+            len(winning_functions) == 1 and eligible_functions == 1
+            and ambiguous_functions == 0
+            and winning_site_count >= min_independent_sites
+        )
+        acceptance_mode = (
+            'independent_functions' if len(winning_functions) >= min_functions
+            else 'single_function_independent_relocations' if single_function_site_support
+            else None
+        )
+        tied = (len(ranked_votes) > 1
+                and len(ranked_votes[1][1]) == len(winning_functions))
+        reasons = []
+        if len(winning_functions) < min_functions and not single_function_site_support:
+            reasons.append('insufficient_independent_functions')
+            if len(winning_functions) == 1 and winning_site_count < min_independent_sites:
+                reasons.append('insufficient_independent_relocation_sites')
+        if ambiguous_functions:
+            reasons.append('ambiguous_function_observations')
+        if agreement < 1.0:
+            reasons.append('conflicting_symbol_addresses')
+        if tied:
+            reasons.append('tied_symbol_votes')
+        path_diag = diagnostics.setdefault(object_path, {})
+        path_diag[symbol] = {
+            'sample_count': len(rows),
+            'function_count': len(by_function),
+            'eligible_function_count': eligible_functions,
+            'ambiguous_function_count': ambiguous_functions,
+            'target_address': target_address,
+            'winning_function_count': len(winning_functions),
+            'independent_site_count': winning_site_count,
+            'acceptance_mode': acceptance_mode,
+            'agreement': round(agreement, 6),
+            'candidate_votes': [
+                {
+                    'target_address': address,
+                    'function_count': len(functions),
+                    'independent_site_count': sum(site_counts.get(function, 0)
+                                                  for function in functions),
+                }
+                for address, functions in ranked_votes[:6]
+            ],
+            'accepted': not reasons,
+            'rejection_reasons': reasons,
+        }
+        if reasons:
+            continue
+        inferred.setdefault(object_path, {})[symbol] = target_address
+        evidence.setdefault(object_path, {})[symbol] = {
+            'target_address': target_address,
+            'sample_count': len(rows),
+            'function_count': len(winning_functions),
+            'independent_site_count': winning_site_count,
+            'acceptance_mode': acceptance_mode,
+            'agreement': round(agreement, 6),
+        }
+    return inferred, evidence, diagnostics
 
 
 def infer_section_base_consensus(samples, min_samples=3, min_functions=2, min_fraction=0.90):
@@ -493,6 +638,10 @@ def infer_section_base_consensus(samples, min_samples=3, min_functions=2, min_fr
     global _object_section_base_diagnostics
     grouped = {}
     for sample in samples:
+        if (not isinstance(sample.get('section'), str)
+                or not isinstance(sample.get('base'), int)
+                or isinstance(sample.get('base'), bool)):
+            continue
         grouped.setdefault((sample['object_path'], sample['section']), []).append(sample)
     inferred, evidence, diagnostics = {}, {}, {}
     for (object_path, section), rows in grouped.items():
@@ -697,6 +846,8 @@ def infer_object_section_bases(symbols):
     """Infer per-object section bases and exact section-offset mappings."""
     global _object_section_offset_maps, _object_section_offset_evidence
     global _object_section_offset_diagnostics
+    global _object_symbol_address_maps, _object_symbol_address_evidence
+    global _object_symbol_address_diagnostics
     samples = []
     for name, start, end in symbols:
         _, measured_end = orig_from(start, end - start)
@@ -720,6 +871,8 @@ def infer_object_section_bases(symbols):
                 function_id=hex(start)))
     (_object_section_offset_maps, _object_section_offset_evidence,
      _object_section_offset_diagnostics) = infer_section_offset_consensus(samples)
+    (_object_symbol_address_maps, _object_symbol_address_evidence,
+     _object_symbol_address_diagnostics) = infer_symbol_address_consensus(samples)
     return infer_section_base_consensus(samples)
 
 
@@ -734,6 +887,11 @@ def section_bases_for_object(object_path, fallback_bases=None):
 def section_offsets_for_object(object_path):
     """Return exact consensus-verified section offset mappings."""
     return _object_section_offset_maps.get(os.path.realpath(object_path), {})
+
+
+def symbol_addresses_for_object(object_path):
+    """Return external symbol addresses inferred for this exact object file."""
+    return _object_symbol_address_maps.get(os.path.realpath(object_path), {})
 
 def classify_bitmatch(reasons, padding_repair_count):
     """Separate strict relocation equality from no-op padding canonicalization."""
@@ -764,6 +922,7 @@ def compare_one(name, start, end, cand):
     symbol_addresses, callsite_addresses, coff_candidates, fallback_bases = load_target_symbol_addresses()
     section_bases = section_bases_for_object(objpath, fallback_bases)
     section_offset_maps = section_offsets_for_object(objpath)
+    object_symbol_addresses = symbol_addresses_for_object(objpath)
     cache_key = None
     if _bitmatch_cache is not None:
         cache_identity = {
@@ -772,7 +931,7 @@ def compare_one(name, start, end, cand):
             'object_file_sha256': _file_sha256(objpath),
             'resolver_context_sha256': _resolver_context_sha(
                 symbol_addresses, callsite_addresses, coff_candidates, section_bases,
-                section_offset_maps),
+                section_offset_maps, object_symbol_addresses),
             'symbol_file_sha256': {
                 'resolved': _file_sha256(RESOLVED),
                 'symbols': _file_sha256(getattr(J, 'SYMBOLS', None)),
@@ -812,7 +971,7 @@ def compare_one(name, start, end, cand):
     relocation_record_count = sum(len(i.get('relocs', [])) for i in relocation_insns)
     linked_object_raw, relocation_applied_count, padding_repair_count, relocation_apply_errors, semantic_equal, padding_complete = apply_linked_instruction_bytes(
         tgt, obj, start, off, symbol_addresses, callsite_addresses, coff_candidates,
-        section_bases, section_offset_maps)
+        section_bases, section_offset_maps, object_symbol_addresses)
     res['target_raw_sha256'] = hashlib.sha256(target_raw).hexdigest()
     res['object_raw_sha256'] = hashlib.sha256(object_raw).hexdigest()
     res['raw_bytes_equal'] = target_raw == object_raw
@@ -1205,6 +1364,21 @@ def main():
     print('[section-offset-inference] mappings=%d accepted=%d rejected=%d' % (
         offset_summary['mappings'], offset_summary['accepted'],
         offset_summary['rejected']))
+    symbol_mappings = sum(len(items) for items in _object_symbol_address_maps.values())
+    symbol_diagnostics = [
+        item for symbols in _object_symbol_address_diagnostics.values()
+        for item in symbols.values()
+    ]
+    symbol_summary = {
+        'mappings': symbol_mappings,
+        'accepted': sum(bool(item.get('accepted')) for item in symbol_diagnostics),
+        'rejected': sum(not item.get('accepted') for item in symbol_diagnostics),
+        'diagnostics': len(symbol_diagnostics),
+        'evidence': _object_symbol_address_evidence,
+    }
+    print('[external-symbol-inference] mappings=%d accepted=%d rejected=%d' % (
+        symbol_summary['mappings'], symbol_summary['accepted'],
+        symbol_summary['rejected']))
     bitmatch_cache_summary = _bitmatch_cache.summary() if _bitmatch_cache is not None else None
     if bitmatch_cache_summary is not None:
         print('[bitmatch-cache] lookups=%d hits=%d misses=%d writes=%d' % (
@@ -1224,6 +1398,8 @@ def main():
                    'object_section_base_inference_summary': inference_summary,
                    'object_section_offset_inference': offset_summary,
                    'object_section_offset_inference_diagnostics': _object_section_offset_diagnostics,
+                   'object_symbol_address_inference': symbol_summary,
+                   'object_symbol_address_inference_diagnostics': _object_symbol_address_diagnostics,
                    'bitmatch_cache': bitmatch_cache_summary,
                    'insn_total': insn_t, 'insn_matched': insn_m,
                    'results': results}, open(args.json, 'w'), indent=1)
