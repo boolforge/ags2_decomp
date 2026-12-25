@@ -206,13 +206,17 @@ class LedgerTests(unittest.TestCase):
         task_id = self.ledger.enqueue({"work": 3})
         task = self.ledger.claim("worker", lease_seconds=5)
         self.ledger.heartbeat(task_id, "worker", task["lease_token"], lease_seconds=60)
-        with self.assertRaises(ValueError):
-            self.ledger.heartbeat(task_id, "worker", task["lease_token"], lease_seconds=1)
+        for invalid_lease in (1, 3601):
+            with self.assertRaises(ValueError):
+                self.ledger.heartbeat(
+                    task_id, "worker", task["lease_token"], lease_seconds=invalid_lease
+                )
 
     def test_lease_duration_and_worker_types_are_strict(self):
         for worker, lease_seconds in (("", 5), ("  ", 5), (None, 5),
                                       ("worker", True), ("worker", 5.0),
-                                      ("worker", "5"), ("worker", 4)):
+                                      ("worker", "5"), ("worker", 4),
+                                      ("worker", 3601), ("worker", 10**12)):
             with self.assertRaises(ValueError):
                 self.ledger.claim(worker, lease_seconds=lease_seconds)
 
