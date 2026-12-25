@@ -90,7 +90,8 @@ under `recovered/` in this repo (provenance, hashes and method: `research/missin
 | 2.54 | 2.54.522 (ags-254; UPX-packed, read from the unpacked image) | - |
 | 2.55 | 2.55.547, 2.55.555, 2.55.560 (ags-255), 2.55.561 (game-bundled samples plus standalone package) | - |
 | 2.56 | 2.56.598 (game-bundled), 2.56.627 (ags-256d) | - |
-| 2.57 | 2.57.645 and 2.57.650 (game-bundled samples) | - |\n| 2.60 | 2.60.684 (game-bundled), 2.60.694 base (recovered) | **2.6 SP1** |
+| 2.57 | 2.57.645 and 2.57.650 (game-bundled samples) | - |
+| 2.60 | 2.60.684 (game-bundled), 2.60.694 base (recovered) | **2.6 SP1** |
 | 2.61 | 2.61.747 (ags-261) | - |
 | 2.62 | 2.62.772 (ags-262; UPX-packed, read from the unpacked image) | - |
 | 2.7 | 2.70.864 (ags-27) | - |
