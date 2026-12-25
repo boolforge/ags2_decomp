@@ -27,5 +27,26 @@ class CrossVersionByteTests(unittest.TestCase):
         self.assertEqual(report["exact_pairs"][0]["source_version"], "2.05")
 
 
+    def test_selects_legacy_code_section_when_not_named_text(self):
+        import struct
+        from tools.cross_version_bytes import extract_code_section
+
+        data = bytearray(108)
+        struct.pack_into("<HHIIIHH", data, 0, 0x014C, 2, 0, 0, 0, 0, 0)
+        data[20:28] = b".data\\0\\0\\0"
+        struct.pack_into("<IIII", data, 28, 4, 0x1000, 4, 100)
+        struct.pack_into("<I", data, 20 + 36, 0x00000040)
+        second = 20 + 40
+        data[second:second + 8] = b"CODE\\0\\0\\0"
+        struct.pack_into("<IIII", data, second + 8, 4, 0x2000, 4, 104)
+        struct.pack_into("<I", data, second + 36, 0x20000020)
+        data[100:104] = b"DATA"
+        data[104:108] = b"CODE"
+        vma, size, body, name = extract_code_section(
+            bytes(data), {"entry": (0x2000, 0x2003)})
+        self.assertEqual((vma, size, body, name), (0x2000, 4, b"CODE", "CODE"))
+
+
+
 if __name__ == "__main__":
     unittest.main()
