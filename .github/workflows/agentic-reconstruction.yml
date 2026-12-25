@@ -25,7 +25,7 @@ on:
       - "tests/test_cross_version_bytes.py"
       - "tools/bitmatch_cache.py"
       - "tools/audit_djgpp_libc.py"
-      - "ags206/src/**"
+      - "ags205/src/**"\n      - "ags205/orig/**"\n      - "ags206/src/**"
       - "ags206/orig/**"
       - "tools/build_decompilation_catalog.py"
       - "tools/provider_scheduler.py"
@@ -59,4 +59,14 @@ jobs:
       agent_drafts: true
       agent_limit: ${{ fromJSON(inputs.max_tasks || '8') }}
       promote_to_main: true
+    secrets: inherit
+
+  historical-205-baseline:
+    if: github.ref == 'refs/heads/main'
+    name: AGS 2.05 strict donor baseline
+    uses: ./.github/workflows/engine-gate.yml
+    with:
+      version: "2.05"
+      agent_drafts: false
+      promote_to_main: false
     secrets: inherit
