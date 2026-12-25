@@ -1,7 +1,7 @@
 # Controlled strict bit-match A/B: DJGPP Binutils 2.7 vs 2.8.1
 
 Date: 2026-12-25  
-Workflow run: [ags-gate #?](https://github.com/boolforge/ags2_decomp/actions/runs/51820306102)  
+Workflow run: [ags-gate run 51820306102](https://github.com/boolforge/ags2_decomp/actions/runs/51820306102)  
 Tested commit: `eb3d2c5f9ab5e0d3ea17eed3c7e63915f1a87811`
 
 ## Method
