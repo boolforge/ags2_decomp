@@ -1,61 +1,110 @@
-# DJGPP 2.8.1 + binutils 2.7 toolchain for the AGS 2.x build gate
+# DJGPP 2.8.1 toolchain for the AGS 2.x build gate
 
-The build gate compiles the engine with the **original** compiler (DOS DJGPP
-GCC 2.8.1) inside headless **DOSBox-Staging 0.83.1**. The tree is 49 MB
-unpacked / ~14 MB compressed, so it is **not** committed to git: it is
-delivered as release assets of `boolforge/ags2_decomp`.
+The build gate compiles the reconstructed engine in headless DOSBox-Staging
+0.83.1. The base toolchain archive is delivered as a GitHub release asset;
+the workflow overlays checksum-pinned compiler packages before each build.
 
-## Release assets (tag `toolchain-djgpp281`)
+## Base release assets (tag `toolchain-djgpp281`)
 
-Download with the GitHub API / `gh release download toolchain-djgpp281`:
-
-| Asset | Bytes | sha256 |
-|-------|-------|--------|
+| Asset | Bytes | SHA-256 |
+|-------|-------|---------|
 | `djgpp281-toolchain.tar.gz` | 14585475 | `3f4e3fca62fa8c1bbb76f6df475e0e44a0a67a7c67143ce410be8c5a8549edf5` |
 | `dosbox-staging-0.83.1-linux-x86_64.tar.xz` | 29267356 | `3c7c925e28a5c88ae9f9f1a315ad07d91176b135fbe5f6f240eeee148ed176b0` |
 
-The same lines are in `toolchain/SHA256SUMS`. Verify with
-`sha256sum -c SHA256SUMS`.
+The same base-asset hashes are in `toolchain/SHA256SUMS`.
 
-- `djgpp281-toolchain.tar.gz` extracts to `djgpp/` (bin/, lib/, include/,
-  lang/, djgpp.env). Pass its parent to the tools as `--toolchain` /
-  `AGS_TOOLCHAIN`, e.g. extract to `/opt` and use `--toolchain /opt/djgpp`
-  (`judge.py` mounts the parent as `c:` so that `c:\djgpp\djgpp.env` resolves).
+## Compiler packages used by CI
+
+The upstream AGS 2.x reconstruction instructions specify GCC 2.8.1,
+G++ 2.8.1, libg++ 2.8.1.1 and Binutils 2.7. The standalone G++ packages,
+previously reported unavailable, now download successfully from the historical
+DJGPP mirror. Their hashes are pinned in
+[`compiler-archives.lock`](compiler-archives.lock) and directly in
+`.github/workflows/engine-gate.yml`.
+
+| Package | Version | SHA-256 |
+|---------|---------|---------|
+| `gcc281b.zip` | GCC 2.8.1 | `5ce6411a83e6810fcfc84b9b98c28bd1d3875650a1bce66cff66224c9c00fb5d` |
+| `gpp281b.zip` | G++ 2.8.1 | `9c739983afb6d014c1b39ec1c0b1273ceb18c65661fc6e9bf2322b45e3132b7f` |
+| `lgp2811b.zip` | libg++ 2.8.1.1 | `22bd1b896722bdbac22b0bc93331ce4007654209d94f22747a031c5d818ea3d2` |
+
+The engine gate now defaults to `compiler_variant=gcc-2.8.1-official`, which
+overlays all three packages. The prior base image remains available as
+`compiler_variant=current` for controlled comparison.
+
+### What the compiler identity audit established
+
+- The base archive's `gcc.exe`, `cc1.exe` and `cc1plus.exe` identify as
+  GCC 2.8.1; the C++ frontend is **not** a GCC 2.7.2.1 binary.
+- The base archive's `g++.exe` was a copy of `gxx.exe`, because the official
+  `gpp281b.zip` package was thought to be unavailable.
+- The official G++ package contains a distinct `g++.exe`. Its SHA-256 is
+  `df18b8cfdd290451ce866e9b461113fb4648ddd3a3e2ff50ad01eaec5c93d790`;
+  the copied base driver had SHA-256
+  `aa8f165d510ee76cd00ee2a84841434577e9ba814d88755f421bf9fc98145242`.
+- The compiler code binaries `gcc.exe`, `cc1.exe` and `cc1plus.exe` were
+  byte-identical between the base image and the official 2.8.1 overlay. The
+  driver difference is therefore a real, isolated toolchain distinction.
+
+### Measured compiler comparison (AGS 2.05, Binutils 2.8.1 assembler)
+
+| Compiler variant | Normalized instructions | Strict exact functions |
+|------------------|------------------------|------------------------|
+| Base `current` | 327/331 (98.79%) | 172/331 (51.96%) |
+| Official GCC/G++ 2.8.1 packages | 328/331 (99.09%) | **174/331 (52.57%)** |
+| GCC/G++ 2.8.0 packages | 327/331 (98.79%) | 169/331 (51.06%) |
+
+Run: [51825153738](https://github.com/boolforge/ags2_decomp/actions/runs/51825153738).
+The GCC/G++ 2.7.2.1 row from this run is **not accepted as a clean result**:
+the old overlay left the base `g++.exe` in place. The workflow now explicitly
+copies the 2.7.2.1 `gxx.exe` to `g++.exe`; that variant must be rerun before
+its metric is compared.
+
+## Binutils findings
+
+The gate supports:
+- `2.7`: pinned baseline.
+- `2.8.1`: full assembler+linker overlay.
+- `2.8.1-as`: only the 2.8.1 assembler.
+- `2.8.1-ld`: only the 2.8.1 linker.
+
+The isolated test on AGS 2.05 and 2.06 found that the assembler is responsible
+for the strict-byte difference. Binutils 2.8.1 emits the original two-byte
+alignment NOP `89 f6` (`mov esi,esi`), while Binutils 2.7 emits `8d 36`
+(`lea esi,[esi]`). Replacing only the linker produced no measurable strict
+bit-match gain. The 2.7 results become equal to 2.8.1 after diagnostic-only
+padding canonicalization, so this is a byte-encoding improvement, not a
+large increase in reconstructed function bodies.
+
+## Other historical compiler candidates
+
+CI has checksum-verified these packages from the same historical mirror:
+
+| Package set | SHA-256 by archive |
+|-------------|-------------------|
+| GCC/G++ 2.7.2.1: `gcc2721b.zip`, `gpp2721b.zip`, `lgp271b.zip` | `ae2cd8bbfe5ef773aff7584f134d50590a901c51d3d64e262b8cc423b061d653`, `63353be098b1e03373ab0469928302e0d41cc4e6f497a8d794c69231c7310221`, `5eb320bcb0f9f7028baa24ce9ee44ff922e06482c0992f4fde407816a5818741` |
+| GCC/G++ 2.8.0: `gcc280b.zip`, `gpp280b.zip`, `lgp280b.zip` | `9040cb5e918405ff8a0e787f0cc2736313342e26e9a4a7145a973e1085298da2`, `a39782cb9e4a0767950aee50af72459028c7efa3f313fc635db2fd807df8ee63`, `bb489d3a32fef7a113d2d2f01f20ceb1bb21ac5a6aa7aa92b6e4e7d74fb00aa6` |
+
+These are controlled candidates, not assumed original versions. The official
+DJGPP 2.01 guide identifies GCC/G++ 2.7.2.1 with Binutils 2.7; the AGS
+reconstruction instructions instead specify GCC/G++ 2.8.1 and Binutils 2.7.
+Both are being tested rather than treating either document as proof of the
+compiler that produced every original executable.
+
+## Runtime and DOSBox layout
+
+- `djgpp281-toolchain.tar.gz` extracts to `djgpp/`. Pass its parent as
+  `--toolchain` / `AGS_TOOLCHAIN`; the workflow extracts it to `/opt`.
 - `dosbox-staging-0.83.1-linux-x86_64.tar.xz` extracts to
-  `dosbox-staging-linux-x86_64-0.83.1-8888e/`. The runner needs
-  `dosbox-staging-linux-x86_64-0.83.1-8888e/dosbox` with
-  `LD_LIBRARY_PATH=dosbox-staging-linux-x86_64-0.83.1-8888e/lib`,
-  `SDL_VIDEODRIVER=dummy`, `SDL_AUDIODRIVER=dummy`; pass the binary as
-  `--dosbox` / `AGS_DOSBOX`. (libSDL2 etc. are bundled in `lib/`.)
-
-## Exact upstream sources and versions
-
-| Component | Version | Source URL | sha256 |
-|-----------|---------|-----------|--------|
-| gcc281b (GCC 2.8.1 for DOS) | 2.81 | https://personalpages.surrey.ac.uk/r.bowden/C/dos-gcc/gcc281b.zip | `945434da88c164194bae34aa6bab152ba096eb513c9b3aa964f41f2306b05d76` |
-| bnu27b (binutils 2.7: as.exe, ld.exe, make.exe) | 2.7 / GNU Make 3.76.1 | http://egle.lanet.lv/ftp/mirror/x2ftp/msdos/programming/djgpp/v2gnu/bnu27b.zip | `8b84740a0021f28791b82c4de809041dd5d808bb376584b1c12404775cb1fd4d` |
-| djdev201 (DJGPP 2.01 runtime+headers) | 2.01 | (from the SciTech installer / mirror, see below) | `478162f216d84a9e92a2ab7cff6bbb58c4d853ad375d445971333d927176be00` |
-| fil316b (fileutils) | 3.16b | http://egle.lanet.lv/ftp/mirror/x2ftp/msdos/programming/djgpp/v2gnu/fil316b.zip | `14cecb717519445d24206b86fae5e51fbbf7e7c4cc8ae6d9b8ffedcd3b945d8d` |
-| mlp107b (man/less helpers) | 1.07b | http://egle.lanet.lv/ftp/mirror/x2ftp/msdos/programming/djgpp/v2misc/mlp107b.zip | `3e1794b01954bd39c9e32ff7b4f3c2facf0a53d78729194a27a1e5a0a70d6359` |
-| csdpmi3b (CWSDPMI) | 3b | http://egle.lanet.lv/ftp/mirror/x2ftp/msdos/programming/djgpp/v2misc/csdpmi3b.zip | `e1dae4feb639ebf3384501de35eaeef1478d1f8f91286dfd803d8422d8452432` |
-| SciTech DJGPP 2.01 installer (C++: cc1plus.exe, gxx.exe, libstdcxx.a, libgpp.a, lang/cxx headers) | DJGPP 2.01 | http://egle.lanet.lv/ftp/mirror/x2ftp/msdos/programming/scitech/djgpp.exe (saved as `djgpp201_scitech.exe`) | `259592288c10c8c69c8a3255f6a9e3ec8d18d90f631616a7b0535ac14301c214` |
-| dosbox-staging (Linux x86_64 headless runner) | 0.83.1 | https://github.com/dosbox-staging/dosbox-staging/releases/download/v0.83.1/dosbox-staging-linux-x86_64-v0.83.1.tar.xz | `3c7c925e28a5c88ae9f9f1a315ad07d91176b135fbe5f6f240eeee148ed176b0` |
-
-Notes:
-- `gpp281b.zip` / `lgp2811b.zip` (the standalone C++ packages) are 404 on the
-  mirror, so the C++ pieces come from the SciTech installer and the official
-  archives are overlaid on top. `bin/g++.exe` is a copy of `bin/gxx.exe`.
-- `djdev201.zip` is still served by the mirror under `v2/djdev201.zip`? The
-  mirror now only lists `djdev203.zip`; the 2.01 dev files also come from the
-  SciTech installer. The archive used here is the `djdev201.zip` that was
-  unpacked into `djgpp/` (hash in the table).
-- `bnu281b.zip` (binutils 2.8.1, `e6906c081c5a57ef6286a0dffbe595ab100031cc3624c333730344119d7d5c24`)
-  is **not** used by the gate; it was only tested for the 2-byte NOP encoding.
-- `djgpp.env` line 10 is `+LFN=n`. `bin/as.exe` and `bin/ld.exe` are the
-  binutils 2.7 ones (`ld version 2.7`, `as` md5 `86ff9b6c57d3f76521d381e6bb2c3aec`).
-- A previous agent verified every source URL above returns HTTP 200 and that
-  rebuilding the tree from these archives is byte-identical to the tree in
-  `djgpp281-toolchain.tar.gz`.
-- `Makefile.dj`'s `make DJGPP_DIR=` flow does **not** work with GCC 2.8.1 (six
-  GCC 4.x-only flags). `tools/judge.py` runs `make -k -f ..\build.mk` in
-  DOSBox directly with `djgpp/bin/g++.exe`.
+  `dosbox-staging-linux-x86_64-0.83.1-8888e/`. Use the bundled
+  `dosbox` binary with `LD_LIBRARY_PATH` set to its `lib/` directory and
+  dummy SDL video/audio drivers.
+- The base image's DJGPP 2.01 runtime and headers still come from the SciTech
+  installer. The `djdev201.zip` package is not currently used as a runtime
+  overlay.
+- `bnu281b.zip` is downloaded only for the controlled Binutils 2.8.1
+  experiment; the official AGS reconstruction instructions specify Binutils
+  2.7.
+- `Makefile.dj`'s `make DJGPP_DIR=` path does not work with GCC 2.8.1
+  because it contains six GCC 4.x-only flags. `tools/judge.py` invokes the
+  generated `build.mk` directly inside DOSBox.
