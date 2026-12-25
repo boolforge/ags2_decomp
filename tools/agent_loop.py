@@ -179,6 +179,25 @@ def render_symbol_address_context(evidence: str, address_map: dict[int, str]) ->
     return '\n'.join(lines) if lines else 'No FUN_/DAT_ placeholders in evidence.'
 
 
+def extract_candidate_definition(raw: str, symbol: str):
+    """Keep only the one requested definition, even if a model adds wrapper text.
+
+    The compiler/oracle still decides correctness. This merely removes headers,
+    prose and unrelated helper definitions that the isolated candidate contract
+    cannot stage, and also recovers a definition when a provider omits its fence.
+    """
+    code = providers.extract_code(raw) or raw
+    try:
+        spans = guard.find_definitions(code, symbol)
+    except (TypeError, ValueError):
+        return None
+    if len(spans) != 1:
+        return None
+    start, end = spans[0]
+    candidate = code[start:end].strip()
+    return candidate or None
+
+
 def make_prompt(evidence: str, feedback: list[str], source_context: str = ""):
     tail = "\n".join(feedback[-3:]) if feedback else "No previous attempts."
     return (
@@ -412,7 +431,7 @@ def main(argv=None):
                 else:
                     raw, usage = providers.call_openai(base, model, key, prompt)
                 elapsed = time.monotonic() - attempt_started
-                code = providers.extract_code(raw)
+                code = extract_candidate_definition(raw, name)
                 if not code:
                     ledger.record(pid, elapsed, usage, "no_code")
                     ledger_recorded = True
