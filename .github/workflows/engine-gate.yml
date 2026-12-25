@@ -258,7 +258,7 @@ jobs:
           path: work/bitmatch-cache
           key: ags-bitmatch-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ inputs.compiler_variant }}-${{ runner.os }}-${{ hashFiles('tools/sweep.py', 'tools/judge.py', 'tools/bitmatch_cache.py', 'tools/ci_tree.py', '.github/workflows/engine-gate.yml', 'ags*/orig/ac.coff', 'ags*/src/**', 'ags*/Makefile') }}
           restore-keys: |
-            ags-bitmatch-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ runner.os }}-
+            ags-bitmatch-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ inputs.compiler_variant }}-${{ runner.os }}-
 
       - name: Build and sweep the selected version
         run: |
