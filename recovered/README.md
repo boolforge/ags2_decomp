@@ -16,8 +16,8 @@ string plainly. The editor/game exe of the same build unpack to byte-identical i
 
 ## Builds held here
 
-Correction, 2026-12-25: the current Git tree contains **71 build directories
-and 97 executable files** under `recovered/`. The earlier 56-executable count
+Correction, 2026-12-25: the current Git tree contains **76 build directories
+and 115 executable files** under `recovered/`. The earlier 56-executable count
 was a previous snapshot and is no longer the repository total. The authoritative
 per-binary measurement — build number, compile date, SHA-256 and release — is
 `research/build_numbers.md` (data: `research/build_numbers.json`). The table
@@ -40,7 +40,7 @@ below documents the first archive.org recovery batch, not the current aggregate.
 | `recovered/2.53.466/MAGS.exe` | 2.53.466 | Dec 17 2002 at 21:03:18 | 6489870 | `3feef96b6a204d35bd29630aa95d8a53ec11cdae2731de9d8b859c32cd7b9735` | a-xmas-eve-tale.zip → MAGS.exe (raw PE, no wrapper) |
 
 The table above records the first archive.org batch only. Do not use its 12-file
-subtotal as the current repository total; see the measured 71-directory / 97-executable
+subtotal as the current repository total; see the measured 76-directory / 115-executable
 inventory above and `research/build_numbers.md` for the live per-binary catalog.
 
 ## Recovery state model
@@ -102,3 +102,16 @@ catalogued SHA-256 matches exactly. No filename-only or neighbouring-build
 substitution is allowed. The 26 recovered variants are separate from the
 release-level discovery gaps tracked under `research/missing_versions/`;
 those release manifests must be reconciled independently.
+
+
+## Additional exact-hash recovery from AGS Archives (2026-12-25)
+
+A second intake recovered **18 additional original engine executables across 11 build IDs** from the shared `AGS Archives/engines` folder. All archive packages were pinned by SHA-256; each extracted executable matched its existing `research/build_numbers.json` SHA-256 exactly. After commit, all 18 files were downloaded again from GitHub `main` and independently re-hashed: **18/18 PASS**.
+
+New build IDs: 2.50.390, 2.51.440, 2.52.455, 2.54.522, 2.55.560, 2.56.627, 2.61.747, 2.62.772, 2.70.864, 2.71.894 and 2.72.920. This includes the ten later release families requested for acquisition (2.51, 2.52, 2.54, 2.55, 2.56, 2.61, 2.62, 2.70, 2.71 and 2.72); 2.50.390 was added as an extra original build from the same collection.
+
+The resulting files are committed under their exact build directories, with `missing-binaries.json` and `recovery-provenance.json` per build. Source archives and committed files are both SHA-256 pinned. The full requested 15-family list is reconciled in `research/release_family_recovery_20261225.md`.
+
+Platform coverage is source-limited, not inferred: the supplied archives contain only `acwin.exe` for 2.55.560, 2.70.864, 2.71.894 and 2.72.920; no DOS executable was present in those four packages. The 2.14 and 2.15 source packages are SR-5 and SR-3 respectively, not their earlier service releases.
+
+The current tree contains **76 build directories and 115 executable files** under `recovered/`. Recovery state means original bytes are present and hash-verified; it does not imply source reconstruction or exact bit matching.
