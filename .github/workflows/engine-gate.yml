@@ -30,7 +30,8 @@ jobs:
   gate:
     name: ${{ inputs.version }} normalized gate + strict bitmatch (${{ inputs.binutils_variant }})
     concurrency:
-      group: engine-gate-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ github.ref }}
+      # Read-only calibration gates may run beside an agentic job; only jobs allowed to promote source serialize with each other.
+      group: engine-gate-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ inputs.promote_to_main && 'promote' || 'readonly' }}-${{ github.ref }}
       cancel-in-progress: false
     # Optional Sengi acceleration for the expensive agentic jobs only.
     # Keep ordinary matrix gates on free GitHub-hosted runners.
