@@ -33,15 +33,15 @@ to award matches automatically.
 The sole unique 2.06 name is `SetBackgroundFrame`. The 2.05-only list and full
 per-name ranges are in [`ags205_206_symbol_delta.json`](ags205_206_symbol_delta.json).
 
-## Important documentation discrepancy
+## Comparison-scope note
 
 The existing [2.05 README](../ags205/README.md) says four functions were added:
-`AreObjectsColliding`, `scSetPal`, `scGetPal`, and `lzwexpand_to_mem`.
-The original symbol export crosswalk has 81 names only in 2.05 and one only in
-2.06, not four names newly exported in 2.05. These statements may refer to a
-different source/API scope, build variant, or historical comparison baseline.
-They must be reconciled before using the README's four/15 change counts as a
-binary-delta metric.
+`AreObjectsColliding`, `scSetPal`, `scGetPal`, and `lzwexpand_to_mem`. That is a
+release-history statement about changes relative to the preceding 2.04 line,
+not a claim that those functions were newly added between 2.05 and 2.06. The
+current crosswalk compares only the 2.05.046 and 2.06.054 original symbol exports.
+The two measurements have different baselines and must not be compared as if
+they described the same release delta.
 
 ## Next differential pass
 
