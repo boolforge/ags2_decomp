@@ -24,6 +24,11 @@ SOURCES = {
     "2.30.221": {"archive": "ags_23.zip", "drive_id": "1ShwQJo8wTSln2cyWbsPsa8RyylRAqh_i", "sha256": "f2ee732d184d6fe60f43135f117f286bd9889b77f23bb60d7d54eea7a7b0a7a3"},
     "2.31.246": {"archive": "ags_231.zip", "drive_id": "1kc8qs7XRy9sgKrOFO6iP9WwHK3I9yY2S", "sha256": "f243bbc329ffa4039562c6ffe1c5e4bebff58c992478a5e97fbe7dbbe309e9a2"},
     "2.40.325": {"archive": "ags_24b.zip", "drive_id": "1RV3hBOboYwyt_aoBzcyuo5vWtglzy01P", "sha256": "1a8569e3c60db0cf4ab173a5990cb4c51e272e5e715fd38ad5c7fe6cb6b8eab7"},
+    "2.06.054": {"archive": "ags_206.zip", "drive_id": "1RfY3MBN6EU7-fEqllZ8vW_UOvnV6xY_Z", "sha256": "eb72460516343971f14f7a7c6f33efc90ce29708eb8cdca42af00f05e6da5a3b"},
+    "2.07.073": {"archive": "ags_207.zip", "drive_id": "1SktYBGBWPG-ZZGiTSzEQGrekcXW-sPXL", "sha256": "6763c629e7e318fad6ee3cd616f2397110568cb93b6b8da405b08aa0a5f1849d"},
+    "2.10.088": {"archive": "ags_210.zip", "drive_id": "1SUZuTUPBsbYATpyNGR3-Vfci-m3KFCv4", "sha256": "4fbcf9db15b9674d5ad3167357579badad2e9e0b24fc4d9f459cec845e0a68f4"},
+    "2.11.089": {"archive": "ags_211.zip", "drive_id": "1QCWvmspP0dLd7EKA4wjebRcRWeEgNyQr", "sha256": "a15e175f97ea83b3f163ae21a521ac7df0655eb3efff77fbed1cd339215b6925"},
+    "2.12.097": {"archive": "ags_212.zip", "drive_id": "1SK5khMv2cL9BYempRwlp9TXvSX05KsZi", "sha256": "1366b87f0eeca7113c928d5cb0e43883bdb5caf442e61d34abd7d519e926c5c0"},
 }
 
 
