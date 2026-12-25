@@ -2,7 +2,10 @@ import hashlib
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
+from tools import judge as J
 from tools.sweep import (
     _coff_cache_sha256,
     section_offset_lookup,
@@ -12,6 +15,19 @@ from tools.sweep import (
 
 
 class SectionOffsetLookupTests(unittest.TestCase):
+    def test_object_section_values_come_from_coff_section_headers(self):
+        output = """\
+Sections:
+Idx Name          Size      VMA       LMA       File off  Algn
+  0 .text         0001a7b8  00000000  00000000  000000dc  2**2
+  1 .data         0001be0c  0001a7b8  0001a7b8  0001a894  2**2
+"""
+        J.clear_caches()
+        with patch.object(J, "run", return_value=SimpleNamespace(stdout=output)):
+            sections = J.object_section_symbol_table("fixture.o")
+        self.assertEqual(sections[(1, ".text")], 0)
+        self.assertEqual(sections[(2, ".data")], 0x1A7B8)
+
     def test_section_symbol_value_comes_from_coff_symbol_table(self):
         value, error = section_symbol_value(
             ".data-0x1a7b8", {(2, ".data"): 0x1A7B8}
