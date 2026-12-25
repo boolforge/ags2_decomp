@@ -463,7 +463,7 @@ extern "C"
     int jj;
     unsigned char color_mapped_table[256];
 
-    for (jj = 1; jj < 256; jj++)
+    for (jj = 0; jj < 256; jj++)
       color_mapped_table[jj] = bestfit_color(pal2, pal1[jj].r, pal1[jj].g, pal1[jj].b);
 
     if (__wremap_keep_transparent > 0)
