@@ -24,8 +24,11 @@ for build IDs that are already known.
 
 - 2.13 base and SR-1..SR-3 were not recovered in the documented 811-item
   archive.org executable-level sweep (340 items from 2000-2003 and 471 from
-  2004-2006). Official release history confirms they existed; this is not proof
-  of non-existence. Continue searching genuinely independent sources.
+  2004-2006). They were also not found in the shared-Drive game-archive scan:
+  5 packages from 2000, 24 ZIP-compatible packages from 2001, 44 selected ZIP
+  packages from 2002, and 130 entries from 2003 (127 ZIP archives scanned
+  successfully). Official release history confirms they existed; this is not
+  proof of non-existence. Continue searching genuinely independent sources.
 - The other eight gaps remain acquisition targets. Search the original
   `ags-engines` collection and the AGS Archives torrent before declaring
   them permanently absent.
