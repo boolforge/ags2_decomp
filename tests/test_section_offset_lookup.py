@@ -3,10 +3,42 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.sweep import _coff_cache_sha256, section_offset_lookup
+from tools.sweep import (
+    _coff_cache_sha256,
+    section_offset_lookup,
+    section_symbol_value,
+)
 
 
 class SectionOffsetLookupTests(unittest.TestCase):
+    def test_section_symbol_value_comes_from_coff_symbol_table(self):
+        value, error = section_symbol_value(
+            ".data-0x1a7b8", {(2, ".data"): 0x1A7B8}
+        )
+        self.assertEqual(value, 0x1A7B8)
+        self.assertIsNone(error)
+
+    def test_section_symbol_value_rejects_objdump_suffix_conflict(self):
+        value, error = section_symbol_value(
+            ".data-0x13f8", {(2, ".data"): 0x1A7B8}
+        )
+        self.assertIsNone(value)
+        self.assertIn("disagrees", error)
+
+    def test_section_symbol_value_rejects_duplicate_section_names(self):
+        value, error = section_symbol_value(
+            ".data-0x1000",
+            {(2, ".data"): 0x1000, (5, ".data"): 0x2000},
+        )
+        self.assertIsNone(value)
+        self.assertIn("ambiguous", error)
+
+    def test_section_symbol_value_supports_zero_value_text_section(self):
+        value, error = section_symbol_value(".text", {(1, ".text"): 0})
+        self.assertEqual(value, 0)
+        self.assertIsNone(error)
+
+
     def test_exact_consensus_mapping_wins(self):
         mapped, evidence = section_offset_lookup(
             {".data": {0x10: 0x1010, 0x20: 0x1020}}, ".data", 0x10
