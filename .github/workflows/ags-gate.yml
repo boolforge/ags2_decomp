@@ -127,6 +127,29 @@ jobs:
       agent_drafts: false
       promote_to_main: false
 
+  historical-compiler-matrix:
+    name: AGS 2.05 GCC ${{ matrix.compiler_variant }} + Binutils ${{ matrix.binutils_variant }}
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - compiler_variant: gcc-2.7.2.1
+            binutils_variant: "2.8.1-as"
+          - compiler_variant: gcc-2.8.0
+            binutils_variant: "2.8.1-as"
+          - compiler_variant: gcc-2.8.1-official
+            binutils_variant: "2.8.1-as"
+          - compiler_variant: gcc-2.8.1-official
+            binutils_variant: "2.7"
+    uses: ./.github/workflows/engine-gate.yml
+    with:
+      version: '2.05'
+      binutils_variant: ${{ matrix.binutils_variant }}
+      compiler_variant: ${{ matrix.compiler_variant }}
+      agent_drafts: false
+      promote_to_main: false
+
   isolated-binutils-components:
     name: AGS ${{ matrix.version }} isolated Binutils component ${{ matrix.binutils_variant }}
     strategy:
