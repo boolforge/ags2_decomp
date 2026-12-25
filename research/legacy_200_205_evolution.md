@@ -53,3 +53,40 @@ The six measurements are the calibration set for the newer 2.06/2.07 work. A res
 ## Known limitation to keep visible
 
 The existing 2.05 toolchain experiment found four functions with normalized instruction-sequence matches, but no empty raw diff. It identified a two-byte alignment NOP encoding difference between the pinned Binutils 2.7 assembler and the original; Binutils 2.8.1 reproduced that encoding in the experiment. Therefore the historical matrix is the first controlled baseline, not a claim that the current pinned toolchain is already an exact reproduction. The next controlled experiment should vary only the assembler version while holding GCC, sources, flags, and original image constant.
+
+
+## Measured compile + strict bitmatch baseline (run 51816735168)
+
+All six historical jobs completed successfully using the same pinned DJGPP 2.8.1 toolchain and the same relocation-aware matcher. The original COFF image for each version was the target of its own comparison.
+
+| Version | Engine functions | Normalized instruction matches | Strict relocation-applied exact | Strict rate | Exact after padding canonicalization |
+|---|---:|---:|---:|---:|---:|
+| 2.00 | 315 | 313/315 (99.37%) | 122/315 | 38.73% | 165/315 (52.38%) |
+| 2.01 | 316 | 314/316 (99.37%) | 122/316 | 38.61% | 165/316 (52.22%) |
+| 2.02 | 320 | 316/320 (98.75%) | 123/320 | 38.44% | 171/320 (53.44%) |
+| 2.03 | 323 | 319/323 (98.76%) | 120/323 | 37.15% | 168/323 (52.01%) |
+| 2.04 | 327 | 323/327 (98.78%) | 123/327 | 37.61% | 173/327 (52.91%) |
+| 2.05 | 331 | 327/331 (98.79%) | 121/331 | 36.56% | 171/331 (51.66%) |
+| 2.06 | 299 | 299/299 (100.00%) | 124/299 | 41.47% | 167/299 (55.85%) |
+
+The six historical runs completed with successful build/sweep gates. Their artifacts are retained in run 51816735168 for 14 days. The 2.06 row is the 2.06 job from that same run. The later positive-control checker run exposed a checker bug with duplicate symbol names (2.02, 2.04, 2.05 and 2.06); it did not invalidate these successful measurements. The checker has since been corrected to count strict result rows without collapsing duplicate names, and a regression test covers that case.
+
+### Calibration function
+
+The 2.00 run measured `vga256` as strict exact after applying its COFF relocations. It is now a named positive control in the reusable gate: 2.00 must retain at least one strict exact match and `vga256` must remain exact. This prevents a future matcher regression from passing merely because instruction matching still works.
+
+### What stayed byte-identical across the historical originals
+
+The direct original-image body-hash comparison found 20 functions/data symbols shared byte-for-byte between 2.06 and each of 2.00–2.02, 21 for 2.03–2.04, and 22 for 2.05. The union of 22 names is:
+
+`AnimationStruct`, `CD_DEVINFO`, `CD_IOCTL`, `FadeOut`, `FullAnimation`, `GameSetup`, `GameStruct`, `MouseCursor`, `PolyPoints`, `RoomStatus`, `add_to_eventblock`, `cd_getstatus`, `cd_ioctlinput`, `cd_ioctloutput`, `checkpassword`, `isposinbox`, `readheader`, `set`, `sprstruc`, `wcolrotate`, `wsetrgb`, `wtimer`.
+
+Of these, ten code functions are also strict exact matches in every compiled historical reconstruction and in 2.06: `FadeOut`, `add_to_eventblock`, `cd_ioctlinput`, `cd_ioctloutput`, `checkpassword`, `readheader`, `set`, `wcolrotate`, `wsetrgb`, `wtimer`. The remaining names include data objects/types or functions not currently counted as strict engine-function matches. This gives us a verified positive transfer/canary set, not just symbol-name overlap.
+
+### Interpretation
+
+- The adm244 trees are remarkably consistent: all six versions compile, and normalized instruction matching stays between 98.75% and 99.37%.
+- Strict byte identity stays between 36.56% and 38.73% across 2.00–2.05. This is the correct baseline for what the reconstruction method achieved; the README `binary_matching.txt` inventories must not be presented as byte identity.
+- The strict rate does not collapse from 2.05 to 2.06: the measured 2.06 rate is 41.47%, but its denominator is smaller (299 versus 331). Compare per-function identities and build conditions, not percentages alone.
+- Padding canonicalization raises the apparent match rate to about 52–53% on the old versions. That gap is diagnostic only and is not counted as strict success.
+- The clearest next optimization is to preserve the ten proven exact code functions as regression canaries, then focus on the remaining common historical functions where normalized instructions match but relocation-applied bytes do not. In particular, isolate the two-byte NOP encoding/toolchain issue documented above from actual source-code differences.
