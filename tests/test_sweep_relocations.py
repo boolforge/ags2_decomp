@@ -863,7 +863,7 @@ class TextByteWindowRelocationTests(unittest.TestCase):
                 groups = [chunk[index:index + 4].hex()
                           for index in range(0, len(chunk), 4)]
                 lines.append(" %08x %s  ........" % (vma + offset, " ".join(groups)))
-            return "\\n".join(lines)
+            return "\n".join(lines)
 
         def fake_run(argv):
             if argv[:4] == ["objdump", "-s", "-j", ".text"]:
