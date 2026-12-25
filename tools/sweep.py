@@ -77,6 +77,9 @@ def _file_sha256(path):
     return _file_sha_cache[cache_key]
 
 
+_coff_cache_sha_cache = {}
+
+
 def _coff_cache_sha256(path):
     """Fingerprint semantic i386 COFF inputs, not volatile file metadata.
 
@@ -88,6 +91,17 @@ def _coff_cache_sha256(path):
     """
     if not path or not os.path.isfile(path):
         return None
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return None
+    cache_key = (
+        os.path.realpath(path), stat.st_size,
+        getattr(stat, 'st_mtime_ns', int(stat.st_mtime * 1_000_000_000)),
+        getattr(stat, 'st_ctime_ns', int(stat.st_ctime * 1_000_000_000)),
+    )
+    if cache_key in _coff_cache_sha_cache:
+        return _coff_cache_sha_cache[cache_key]
     with open(path, 'rb') as stream:
         data = stream.read()
     is_i386_coff_object = (
@@ -96,7 +110,9 @@ def _coff_cache_sha256(path):
         and int.from_bytes(data[16:18], 'little') == 0
     )
     if not is_i386_coff_object:
-        return hashlib.sha256(data).hexdigest()
+        result = hashlib.sha256(data).hexdigest()
+        _coff_cache_sha_cache[cache_key] = result
+        return result
     try:
         digest = hashlib.sha256()
         for label, args in (
