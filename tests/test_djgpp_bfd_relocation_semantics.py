@@ -10,19 +10,20 @@ import resolve_externals as resolver
 
 
 class DJGPPBfdRelocationTests(unittest.TestCase):
-    def make_text_object(self, addend, relocation_address, relocation_type):
+    def make_text_object(self, addend, relocation_address, relocation_type, section_vma=0):
         data = bytearray(200)
-        struct.pack_into("<I", data, 60 + relocation_address, addend & 0xFFFFFFFF)
+        struct.pack_into("<I", data, 60 + relocation_address - section_vma, addend & 0xFFFFFFFF)
         struct.pack_into("<IIH", data, 68, relocation_address, 0, relocation_type)
         return bytes(data)
 
     def test_pcrlong_does_not_subtract_relocation_address_twice(self):
         # BFD 2.7 i386 HOWTO defaults PCRELOFFSET to false. The encoded
         # in-place addend already includes the PC/place adjustment.
-        relocation_address = 0x24
-        addend = -(relocation_address + 4)
-        data = self.make_text_object(addend, relocation_address, resolver.RELOC_PC32)
-        sections = [dict(name=".text", size=64, scnptr=60, relptr=68, nreloc=1)]
+        section_vma = 0x1000
+        relocation_address = 0x1024
+        addend = -((relocation_address - section_vma) + 4)
+        data = self.make_text_object(addend, relocation_address, resolver.RELOC_PC32, section_vma)
+        sections = [dict(name=".text", vaddr=section_vma, size=64, scnptr=60, relptr=68, nreloc=1)]
         symbols = [dict(name="_callee", value=0, sec=0, type=0, scl=2, naux=0)]
         stats = {"relocs": 0, "patched_relocs": 0, "invalid_relocs": 0,
                  "unknown_relocs": collections.Counter()}
@@ -32,9 +33,9 @@ class DJGPPBfdRelocationTests(unittest.TestCase):
             {"_callee"}, set(), stats,
         )
         actual = struct.unpack_from("<I", result, 60 + relocation_address)[0]
-        expected = (0x10000 + addend) & 0xFFFFFFFF
+        expected = (0x10000 + addend - section_vma) & 0xFFFFFFFF
         self.assertEqual(actual, expected)
-        displacement = struct.unpack_from("<i", result, 60 + relocation_address)[0]
+        displacement = struct.unpack_from("<i", result, 60 + relocation_address - section_vma)[0]
         self.assertEqual(relocation_address + 4 + displacement, 0x10000)
         self.assertEqual(stats["patched_relocs"], 1)
 
