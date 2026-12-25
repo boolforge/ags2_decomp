@@ -141,10 +141,11 @@ blockers, or whole-image status.
 
 ### Cross-version comparison with 2.05
 
-A name-level comparison of the two original symbol exports finds **258 common
-unique names**: 16 have identical start/end ranges and 242 have changed ranges;
-81 names occur only in the 2.05 export and one only in 2.06. This is a useful
-map for prioritizing shared-code reconstruction, not proof of implementation
+A name-level comparison finds **258 common unique names** (258 of 259 unique
+2.06 names). Three names occur multiple times in both exports and remain
+ambiguous at occurrence level. Among the 255 one-to-one common names, 16 have
+identical ranges and 239 have changed ranges; 81 names occur only in 2.05 and
+one only in 2.06. This is a prioritization map, not proof of implementation
 identity. See [the measured differential](../research/ags205_206_symbol_delta.md)
 and [machine-readable crosswalk](../research/ags205_206_symbol_delta.json).
 
