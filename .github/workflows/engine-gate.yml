@@ -270,6 +270,7 @@ jobs:
           MEGADAEMON_LLM_CEREBRAS: ${{ secrets.MEGADAEMON_LLM_CEREBRAS }}
           MEGADAEMON_LLM_MINIMAX: ${{ secrets.MEGADAEMON_LLM_MINIMAX }}
           AGS_LOCAL_LLM_BASE: http://127.0.0.1:11434/v1
+          AGS_LOCAL_LLM_TIMEOUT: '300'
         run: |
           set -euo pipefail
           VERSION_TAG="${AGS_VERSION//./}"
@@ -283,7 +284,7 @@ jobs:
             --out "work/agent_run_${VERSION_TAG}" \
             --toolchain "$AGS_TOOLCHAIN" --dosbox "$AGS_DOSBOX" \
             --object-cache "$AGS_DOSWORK/ags${VERSION_TAG}/src" \
-            --budget 900 --max-attempts 3
+            --budget 1500 --max-attempts 2
 
       - name: Save accepted source patch evidence
         if: inputs.agent_drafts
