@@ -98,9 +98,13 @@ jobs:
             --report "work/sweep_gate_${VERSION_TAG}.json" \
             --source-root "ags${VERSION_TAG}/src" \
             --output "work/agent_manifest_${VERSION_TAG}.json" \
+            --relocation-output "work/relocation_manifest_${VERSION_TAG}.json" \
+            --padding-output "work/padding_manifest_${VERSION_TAG}.json" \
             --limit "${{ inputs.agent_limit }}" \
             --offset "$GITHUB_RUN_NUMBER"
           echo "count=$(jq 'length' "work/agent_manifest_${VERSION_TAG}.json")" >> "$GITHUB_OUTPUT"
+          echo "relocation_count=$(jq 'length' "work/relocation_manifest_${VERSION_TAG}.json")" >> "$GITHUB_OUTPUT"
+          echo "padding_count=$(jq 'length' "work/padding_manifest_${VERSION_TAG}.json")" >> "$GITHUB_OUTPUT"
           python3 -m unittest discover -s tests -p 'test_agent_queue.py' -v
 
       - name: Publish immediate bit-match evidence
@@ -112,6 +116,8 @@ jobs:
             work/sweep_gate_*.json
             work/sweep_gate_*.tsv
             work/agent_manifest_*.json
+            work/relocation_manifest_*.json
+            work/padding_manifest_*.json
           if-no-files-found: warn
           retention-days: 14
 
@@ -296,6 +302,8 @@ jobs:
             work/sweep_gate_*.json
             work/sweep_gate_*.tsv
             work/agent_manifest_*.json
+            work/relocation_manifest_*.json
+            work/padding_manifest_*.json
             work/agent_run_*/
             work/openai_preflight.json
             /tmp/doswork/JBUILD.LOG
