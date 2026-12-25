@@ -110,7 +110,12 @@ def main():
                 report_override=report_override,
             )
             result["external_report_origin"] = report_origin
-            result["coverage_status"] = report_origin
+            result["coverage_status"] = (
+                "existing_report" if report_origin == "existing" else
+                "generated_libc_call_target_sweep" if report_origin == "generated_libc_call_target_sweep" else
+                "resolver_failed" if report_origin == "resolver_failed" else
+                "no_original_image_or_symbols"
+            )
             result["original_image_available"] = image.is_file()
             result["original_symbol_map_available"] = symbols.is_file()
             return result, None, resolver_failure
