@@ -149,6 +149,42 @@ class ZwordGhidraSeedTests(unittest.TestCase):
             self.assertEqual([item["address"] for item in seed["starts"]],
                              ["0x1000", "0x1010", "0x1080"])
 
+    def test_wrapper_mapping_uses_verified_layout_sibling_for_same_input_hash(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_export(root, "ghidra-only", "a" * 64, [
+                ("00001000", "entry", True),
+                ("00001080", "worker", True),
+            ])
+            self.make_export(root, "rizin-layout", "a" * 64, [])
+            self.make_rizin_export(root, "rizin-layout", [
+                {"offset": 0x1010, "size": 8, "type": "fcn", "name": "rizin_only"},
+            ], [
+                {"name": ".text", "vaddr": 0x1000, "vsize": 0x100,
+                 "perm": "-r-x", "flags": ["CNT_CODE"]},
+            ])
+            manifest_path = root / "decompilations" / "rizin-layout" / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["engines"]["rizin"] = {"status": "partial", "function_count": 1}
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            adapter = {
+                "path": "normalized/wrapper.exe", "sha256": "c" * 64,
+                "kind": "analysis-only-pe32-wrapper", "status": "converted",
+                "analysis_only": True, "executable": False, "relocations_applied": 0,
+                "sections": [
+                    {"name": ".text", "virtual_address": 0x1000, "virtual_size": 0x100},
+                ],
+            }
+            seed = matching_seed({
+                "sha256": "d" * 64, "source_sha256": "b" * 64,
+                "zword_adapter": adapter,
+            }, build_seed_index(root))
+            self.assertIsNotNone(seed)
+            self.assertEqual([item["address"] for item in seed["starts"]],
+                             ["0x1000", "0x1010", "0x1080"])
+            self.assertEqual(seed["identity"]["address_map"]["kind"],
+                             "source-section-layout-identity")
+
     def test_analysis_only_wrapper_rejects_source_hash_when_section_layout_differs(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
