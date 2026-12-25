@@ -132,12 +132,16 @@ def parse_object_nm(output):
 
 
 def source_mentions(source_roots, names):
-    needles = {name for name in names if name}
+    """Scan each source file once using one combined identifier matcher."""
+    needles = sorted({name for name in names if name}, key=lambda value: (-len(value), value))
     if not needles:
         return {}
-    patterns = {name: re.compile(r"(?<![A-Za-z0-9_])" + re.escape(name) +
-                                 r"(?![A-Za-z0-9_])") for name in needles}
-    hits = {name: [] for name in needles}
+    alternatives = "|".join(re.escape(name) for name in needles)
+    pattern = re.compile(
+        r"(?<![A-Za-z0-9_])(?P<symbol>" + alternatives +
+        r")(?![A-Za-z0-9_])"
+    )
+    hits = {}
     for root in source_roots:
         if not root.is_dir():
             continue
@@ -150,10 +154,16 @@ def source_mentions(source_roots, names):
                 text = path.read_text(encoding="latin-1", errors="ignore")
             except OSError:
                 continue
-            for name, pattern in patterns.items():
-                if pattern.search(text):
-                    hits[name].append(str(path))
-    return {name: sorted(set(paths))[:12] for name, paths in hits.items() if paths}
+            for match in pattern.finditer(text):
+                name = match.group("symbol")
+                paths = hits.setdefault(name, [])
+                if len(paths) < 12:
+                    value = str(path)
+                    if value not in paths:
+                        paths.append(value)
+    return {name: sorted(paths) for name, paths in hits.items()}
+
+
 
 
 def audit(version, repo_root, toolchain, doswork, output, archive=None):
