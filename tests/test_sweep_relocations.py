@@ -182,6 +182,24 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
         self.assertTrue(semantic)
         self.assertTrue(padding_ok)
 
+
+    def test_section_offset_mapping_rejects_conflicting_observations_inside_one_function(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'section': '.data', 'object_offset': 0x20,
+             'target_address': 0xb2020, 'function': 'alias_a', 'function_id': '0x1000'},
+            {'object_path': '/tmp/AC.O', 'section': '.data', 'object_offset': 0x20,
+             'target_address': 0xb3020, 'function': 'alias_a', 'function_id': '0x1000'},
+            {'object_path': '/tmp/AC.O', 'section': '.data', 'object_offset': 0x20,
+             'target_address': 0xb2020, 'function': 'f2', 'function_id': '0x2000'},
+            {'object_path': '/tmp/AC.O', 'section': '.data', 'object_offset': 0x20,
+             'target_address': 0xb2020, 'function': 'f3', 'function_id': '0x3000'},
+        ]
+        inferred, evidence, diagnostics = sweep.infer_section_offset_consensus(samples)
+        self.assertEqual(inferred, {})
+        diagnostic = diagnostics['/tmp/AC.O']['.data']['0x20']
+        self.assertEqual(diagnostic['ambiguous_function_count'], 1)
+        self.assertIn('ambiguous_function_observations', diagnostic['rejection_reasons'])
+
 class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
     def test_rejected_base_consensus_is_preserved_for_diagnosis(self):
         samples = [

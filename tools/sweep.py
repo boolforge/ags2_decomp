@@ -401,7 +401,7 @@ def relocation_alignment_signature(item):
 
 
 def section_base_samples(target_items, object_items, target_start, object_start,
-                          object_path, function_name):
+                          object_path, function_name, function_id=None):
     """Infer object-local section bases from aligned instruction relocations."""
     target_body = J.strip_pads(J.trim_pads(target_items)[1])
     object_body = J.strip_pads(J.trim_pads(object_items)[1])
@@ -472,8 +472,8 @@ def section_base_samples(target_items, object_items, target_start, object_start,
             sample = {
                 'object_path': os.path.realpath(object_path),
                 'section': match.group(1), 'base': base & 0xffffffff,
-                'function': function_name, 'relocation_symbol': relocation_symbol,
-                'relocation_type': kind,
+                'function': function_name, 'function_id': function_id or function_name,
+                'relocation_symbol': relocation_symbol, 'relocation_type': kind,
             }
             if kind in ('DIR32', 'R_386_32'):
                 sample['object_offset'] = (
@@ -585,18 +585,18 @@ def infer_section_offset_consensus(samples, min_functions=2):
     for (object_path, section, object_offset), rows in grouped.items():
         by_function = {}
         for row in rows:
-            by_function.setdefault(row['function'], []).append(int(row['target_address']))
+            function_id = row.get('function_id', row['function'])
+            by_function.setdefault(function_id, []).append(int(row['target_address']))
         votes = {}
         eligible_functions = 0
+        ambiguous_functions = 0
         for function, addresses in by_function.items():
-            counts = {}
-            for address in addresses:
-                counts[address] = counts.get(address, 0) + 1
-            ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
-            if not ranked or (len(ranked) > 1 and ranked[0][1] == ranked[1][1]):
+            unique_addresses = set(addresses)
+            if len(unique_addresses) != 1:
+                ambiguous_functions += 1
                 continue
             eligible_functions += 1
-            votes.setdefault(ranked[0][0], []).append(function)
+            votes.setdefault(next(iter(unique_addresses)), []).append(function)
         ranked_votes = sorted(votes.items(), key=lambda item: (-len(item[1]), item[0]))
         target_address = ranked_votes[0][0] if ranked_votes else None
         winning_functions = ranked_votes[0][1] if ranked_votes else []
@@ -606,6 +606,8 @@ def infer_section_offset_consensus(samples, min_functions=2):
         reasons = []
         if len(winning_functions) < min_functions:
             reasons.append('insufficient_independent_functions')
+        if ambiguous_functions:
+            reasons.append('ambiguous_function_observations')
         if agreement < 1.0:
             reasons.append('conflicting_target_addresses')
         if tied:
@@ -615,6 +617,7 @@ def infer_section_offset_consensus(samples, min_functions=2):
             'sample_count': len(rows),
             'function_count': len(by_function),
             'eligible_function_count': eligible_functions,
+            'ambiguous_function_count': ambiguous_functions,
             'target_address': target_address,
             'winning_function_count': len(winning_functions),
             'agreement': round(agreement, 6),
@@ -660,7 +663,8 @@ def infer_object_section_bases(symbols):
             # Align unique normalized instruction anchors across partial
             # functions; do not discard evidence because another block differs.
             samples.extend(section_base_samples(
-                target_items, object_items, start, object_start, object_path, name))
+                target_items, object_items, start, object_start, object_path, name,
+                function_id=hex(start)))
     (_object_section_offset_maps, _object_section_offset_evidence,
      _object_section_offset_diagnostics) = infer_section_offset_consensus(samples)
     return infer_section_base_consensus(samples)
