@@ -34,10 +34,10 @@ RELEASES = [
     (2045, "ags_261.zip", "261", "10bd1b4b0b2968f77063eb63466e53773c69baa71c2f1b2cf288bd5c0ea232f4"),
     (2046, "ags_262.zip", "262", "2ff4651b8263886f0245dbcabfbe884257d7f8f4b697ae5e12407cc3923ca249"),
     # These releases are checked for presence but are not presumed to contain DOS COFF.
-    (2043, "ags_255.zip", "255", "3064685"), # size-only historical listing; never accepted as a pinned source
-    (2047, "ags_27.zip", "270", "3713487"),
-    (2048, "ags_271.zip", "271", "3734929"),
-    (2049, "ags_272.zip", "272", "3899799"),
+    (2043, "ags_255.zip", "255", "74fce3987695fe519041d67711a2d492891ab4c45ff14f9ce1ba4d738c40c05e"), # size-only historical listing; never accepted as a pinned source
+    (2047, "ags_27.zip", "270", "44bee6e881a0a3806a4222410299e85cc802477e0ecc117f2dd5df2f66638341"),
+    (2048, "ags_271.zip", "271", "4b52e541f7ebfce534d455f742b6291132ce78246c988f59d9115c51e9b1ef7b"),
+    (2049, "ags_272.zip", "272", "e73a7dbddeb54eb9950e09e235c5575c6a884b1a3594131c241842957a0d412e"),
 ]
 NO_DOS_EXPECTED = {"255", "270", "271", "272"}
 
@@ -180,7 +180,9 @@ def main() -> int:
             continue
         try:
             exe_sha = sha256(exe)
-            coff, method, stub = extract_coff(exe, work / tag)
+            stage = work / tag
+            stage.mkdir(parents=True, exist_ok=True)
+            coff, method, stub = extract_coff(exe, stage)
             dest_tag = "240b" if tag == "240b" else tag
             outdir = root / f"ags{dest_tag}" / "orig"
             outdir.mkdir(parents=True, exist_ok=True)
