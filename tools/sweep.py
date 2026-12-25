@@ -728,7 +728,7 @@ def section_symbol_value(relocation_symbol, section_symbols):
     return 0, 'zero-valued section-symbol fallback'
 
 
-def section_offset_lookup(section_offset_maps, section_name, object_offset, max_gap=0x40):
+def section_offset_lookup(section_offset_maps, section_name, object_offset, max_gap=0x400):
     """Resolve an exact section offset or a bracketed, consensus-anchored linear offset.
 
     Interpolation is only a candidate: callers MUST still compare the relocated
