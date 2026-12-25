@@ -130,7 +130,8 @@ buckets: .data-0x1a7b8 (178), .text (100), .data-0x13f8 (35), _mousey (20),
 _mousex (17), _fonts (13), and .data-0x2ff8 (9).
 
 The independent pinned DJGPP libc.a audit found 665 archive members and 1,869
-defined symbols. All 348 external-report candidates matched a real archive
+defined symbols (SHA-256 e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860).
+All 348 external-report candidates matched a real archive
 member and symbol; 299 also had exact instruction evidence. No engine exports
 collided with libc symbols after exact symbol-decoration normalization.
 This is library provenance evidence, not proof of final executable identity.
