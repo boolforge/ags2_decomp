@@ -877,12 +877,14 @@ class TextByteWindowRelocationTests(unittest.TestCase):
         previous_cache = sweep._target_section_text_cache
         sweep._target_section_text_cache = None
         try:
-            with patch.object(sweep.J, "run", side_effect=fake_run), \\
-                 patch.object(sweep.J, "object_section_symbol_table",
-                              return_value={(1, ".text"): 0}), \\
-                 patch.object(sweep.J, "image_sections",
-                              return_value=[{"name": ".text", "vma": target_vma}]), \\
-                 patch.object(sweep.J, "ORIG", "/tmp/original.exe", create=True):
+            with (
+                patch.object(sweep.J, "run", side_effect=fake_run),
+                patch.object(sweep.J, "object_section_symbol_table",
+                             return_value={(1, ".text"): 0}),
+                patch.object(sweep.J, "image_sections",
+                             return_value=[{"name": ".text", "vma": target_vma}]),
+                patch.object(sweep.J, "ORIG", "/tmp/original.exe", create=True),
+            ):
                 mapping, diagnostics = sweep.infer_object_section_text_offset_map(
                     "/tmp/interior.o")
         finally:
