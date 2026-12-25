@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "build_directory": "2.50.390",
-  "engine_version_directory": "ags205",
+  "engine_version_directory": "ags250",
   "status": "original-located-and-hash-verified",
   "source_catalog": "research/build_numbers.json",
   "catalog_group": "bin",
