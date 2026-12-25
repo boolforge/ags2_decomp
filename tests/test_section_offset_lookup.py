@@ -7,6 +7,7 @@ from tools.sweep import (
     _coff_cache_sha256,
     section_offset_lookup,
     section_symbol_value,
+    resolve_section_relocation,
 )
 
 
@@ -38,6 +39,49 @@ class SectionOffsetLookupTests(unittest.TestCase):
         self.assertEqual(value, 0)
         self.assertIsNone(error)
 
+
+    def test_consensus_section_base_resolves_absolute_relocation_exactly(self):
+        target = 0x5000 + 0x24
+        mapped, evidence, method, error = resolve_section_relocation(
+            {}, ".data", 0x24, target.to_bytes(4, "little"),
+            consensus_section_bases={".data": 0x5000},
+        )
+        self.assertEqual(mapped, target)
+        self.assertEqual(method, "consensus_section_base")
+        self.assertEqual(evidence["base"], 0x5000)
+        self.assertIsNone(error)
+
+    def test_consensus_section_base_resolves_pc_relative_field_exactly(self):
+        place = 0x1200
+        target = 0x5000 + 0x24
+        field = ((target - place) & 0xffffffff).to_bytes(4, "little")
+        mapped, evidence, method, error = resolve_section_relocation(
+            {}, ".text", 0x24, field, place=place,
+            consensus_section_bases={".text": 0x5000},
+        )
+        self.assertEqual(mapped, target)
+        self.assertEqual(method, "consensus_section_base")
+        self.assertIsNone(error)
+
+    def test_consensus_section_base_is_rejected_without_exact_field_match(self):
+        mapped, evidence, method, error = resolve_section_relocation(
+            {}, ".data", 0x24, (0xdeadbeef).to_bytes(4, "little"),
+            consensus_section_bases={".data": 0x5000},
+        )
+        self.assertIsNone(mapped)
+        self.assertIsNone(method)
+        self.assertIn("does not reproduce", error)
+
+    def test_exact_offset_mapping_wins_when_consensus_base_conflicts(self):
+        target = 0x7000
+        mapped, evidence, method, error = resolve_section_relocation(
+            {".data": {0x24: target}}, ".data", 0x24,
+            target.to_bytes(4, "little"),
+            consensus_section_bases={".data": 0x5000},
+        )
+        self.assertEqual(mapped, target)
+        self.assertEqual(method, "section_offset_map")
+        self.assertIsNone(error)
 
     def test_exact_consensus_mapping_wins(self):
         mapped, evidence = section_offset_lookup(
