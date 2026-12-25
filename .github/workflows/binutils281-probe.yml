@@ -1,0 +1,74 @@
+name: binutils281-probe
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/binutils281-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  archive-provenance:
+    name: Verify historical DJGPP Binutils 2.8.1 archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download and validate the original archive (do not execute binaries)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/binutils281
+          cd work/binutils281
+          urls=(
+            "https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu/bnu281b.zip"
+            "http://egle.lanet.lv/ftp/mirror/x2ftp/msdos/programming/djgpp/v2gnu/bnu281b.zip"
+          )
+          valid=0
+          for url in "${urls[@]}"; do
+            rm -f bnu281b.zip
+            if ! curl --retry 2 --connect-timeout 15 -fSsL "$url" -o bnu281b.zip; then
+              echo "Download failed: $url"
+              continue
+            fi
+            size="$(stat -c '%s' bnu281b.zip)"
+            if [[ "$size" != "1896445" ]]; then
+              echo "Unexpected archive size from $url: $size"
+              continue
+            fi
+            if ! unzip -tqq bnu281b.zip; then
+              echo "ZIP integrity failed: $url"
+              continue
+            fi
+            echo "Verified archive source: $url"
+            valid=1
+            break
+          done
+          test "$valid" = 1
+          sha256sum bnu281b.zip | tee archive.sha256
+          unzip -q bnu281b.zip -d extracted
+          find extracted -type f \( -iname 'as.exe' -o -iname 'ld.exe' -o -iname 'objdump.exe' \) -print | sort | tee executables.txt
+          test -n "$(find extracted -type f -iname 'as.exe' -print -quit)"
+          test -n "$(find extracted -type f -iname 'ld.exe' -print -quit)"
+          while IFS= read -r exe; do
+            md5sum "$exe"
+          done < executables.txt | tee executable-md5.txt
+          {
+            echo "Archive: DJGPP Binutils 2.8.1 bnu281b.zip"
+            echo "Expected mirror index size: 1896445 bytes"
+            echo "Archive SHA-256:"
+            cat archive.sha256
+            echo "Executable paths:"
+            cat executables.txt
+            echo "Executable MD5:"
+            cat executable-md5.txt
+            echo "No downloaded executable was run."
+          } > provenance.txt
+      - name: Preserve archive and provenance
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: binutils281-provenance
+          path: work/binutils281/
+          retention-days: 30
