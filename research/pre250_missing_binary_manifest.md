@@ -1,33 +1,31 @@
-# Pre-2.50 missing binary inputs
+# Pre-2.50 exact-hash recovery ledger
 
-**Measured gap:** 26 binary records across 19 build directories are present in
-`research/build_numbers.json` but their exact bytes are not present in the
-current repository. The files are known by SHA-256 and historical path; the
-catalog does not contain their contents.
+**Recovery result (2026-12-25): all 26 previously missing binary records across
+19 build directories have been restored.** Each original executable is present
+under its exact `recovered/<build>/` path and its SHA-256 was independently
+recomputed from the committed `main` bytes and matched against
+`research/build_numbers.json`: **26/26 exact matches**.
 
-| Variant | Missing records |
+| Variant | Recovered records |
 |---|---:|
 | DOS DJP `ac.exe` | 11 |
 | DOS DJP `acdos.exe` | 8 |
 | Windows PE `acwin.exe` | 7 |
 | **Total** | **26** |
 
-The 19 build-specific directories under `recovered/` each contain a
-`missing-binaries.json` manifest. These are missing *binary variants* for
-known build IDs, not 19 missing release versions; several of those builds
-already exist in source trees or in another executable form. The manifests
-are intentionally not binary placeholders. A file is not marked recovered
-until its real bytes match the expected SHA-256.
+The 19 build-specific directories retain `missing-binaries.json` as audit
+manifests. Their state is now `original-located-and-hash-verified`; they are
+not outstanding missing-file placeholders. Every build also has a
+`recovery-provenance.json` with the exact source archive, Drive file ID,
+archive SHA-256, archive member, executable size and executable SHA-256.
 
-Separate release-level gaps are tracked under `research/missing_versions/`.
-That set currently contains 12 manifests. All 12 are unrecovered in the
-available collection; the four AGS 2.13 releases (base plus SR-1..SR-3) are
-officially documented and must not be labelled nonexistent merely because the
-811-item archive.org sweep did not recover their executables. AGS 2.6 SP1 is
-post-2.50 and is excluded from this pre-2.50 set. Do not conflate these release gaps with the 26
-missing binary variants.
+Separate release-level discovery gaps remain tracked under
+`research/missing_versions/`. Those records describe release/version
+coverage, not these 26 binary variants. A recovered executable for one
+specific build or service release does not prove that every release in that
+version family has been recovered.
 
-## Exact records
+## Exact records now recovered
 
 | Build | Release label | File | Detected container | Expected SHA-256 | Historical workspace path |
 |---|---|---|---|---|---|
@@ -58,57 +56,28 @@ missing binary variants.
 | 2.40.325 | 2.4b | `acdos.exe` | djp (LZO1X-unpacked DJGPP-COFF) | `242941e53db172866abacadd90a7408cbe22f7fe186d0e692571d30f0a84ed71` | `/workspace/bin/ags-24b/acdos.exe` |
 | 2.40.325 | 2.4b | `acwin.exe` | pe (win32) | `1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618` | `/workspace/bin/ags-24b/acwin.exe` |
 
-## Recovery sources
+## Recovery sources and audit
 
-- The AGS community legacy archive repository pins a public AGS 2.31 archive:
-  `agscommunity/ags-legacy-archives`, commit
-  `163105b6d2bce021f1876773503727403866b84d`, file
-  `files/ags_231.zip`, Git blob
-  `370c319982279ebfe16b789f39f1913feab9bc3e`. It is the last AGS release
-  with a DOS editor. It is a candidate source for exact hash-verified 2.31
-  binaries, not yet counted as recovered.
-- The AGS Archives torrent instructions are the comprehensive legacy source:
-  https://www.adventuregamestudio.co.uk/forums/ags-archives/ags-archives-archive-torrent/
-- Archive.org game archives already yielded several recovered builds, as
-  documented in `research/missing_builds.md`. These 26 records are distinct
-  expected binary variants; do not infer that a different game executable or
-  source tree satisfies them.
+- User-shared public Google Drive folder: `AGS Archives/engines`,
+  folder ID `1er1tBqO1fCV1A5UVi0NnuP2TexqipX8V`.
+- Exact source archive IDs, SHA-256 values and extraction member names are
+  recorded in each build's `recovery-provenance.json` and pinned in
+  `tools/recover_drive_archives.py`.
+- The final audit downloaded all 26 committed files from the public
+  `main` branch and recomputed SHA-256: **26/26 PASS**.
+- The AGS community legacy archive repository also pins a 2.31 archive as an
+  alternate source, but it was not needed for this recovery.
 
 ## Intake contract
 
-1. Preserve the downloaded archive and its URL/commit provenance.
-2. Extract into a temporary directory with path-traversal protection.
-3. Match candidate files by SHA-256 against this manifest.
-4. Only exact matches may be copied into the corresponding
-   `recovered/<build>/` directory and included in the decompiler matrix.
-5. Keep non-matching candidates quarantined with their own hashes and
-   detection results. Never rename a different build to satisfy a gap.
+1. Preserve the downloaded archive and its URL/Drive file ID provenance.
+2. Verify the complete source archive SHA-256 before opening it.
+3. Match executable members by case-insensitive basename, then accept only
+   exact SHA-256 matches from the catalog.
+4. Write original bytes only to their corresponding `recovered/<build>/`
+   path; update the manifest and provenance.
+5. Fail closed if an archive hash or expected executable match is missing or
+   ambiguous. Never substitute a neighbouring build or trust a filename.
 
-## Exact-hash archive intake
-
-`research/external_binary_sources.json` pins the AGS 2.31 community archive
-by repository commit, Git blob SHA-1 and byte size. The archive is a candidate
-source; it is **not** counted as recovered until its contents are checked.
-
-`tools/recover_catalog_binaries.py`:
-- verifies the archive's Git blob SHA-1 and exact size before reading it;
-- rejects path traversal and symlink members;
-- scans executable/object suffixes only;
-- stages a file only when both its filename and SHA-256 match a missing
-  `bin` catalog record for the pinned build;
-- records unmatched candidates and still-missing hashes in a provenance
-  manifest.
-
-Example invocation after downloading the pinned archive:
-
-```sh
-python3 tools/recover_catalog_binaries.py \
-  --archive /tmp/ags_231.zip \
-  --source-manifest research/external_binary_sources.json \
-  --source-id ags-legacy-archives-2.31 \
-  --catalog research/build_numbers.json \
-  --output work/external-recovered
-```
-
-The intake tool does not trust filenames, neighboring builds or archive
-labels. Exact byte identity is the acceptance criterion.
+The repeatable implementation is `tools/recover_drive_archives.py`, run by
+`.github/workflows/recover-drive-archives.yml`.
