@@ -340,7 +340,7 @@ def section_base_samples(target_items, object_items, target_start, object_start,
     for target, obj in aligned:
         target_bytes = bytes.fromhex(target.get('bytes', ''))
         object_bytes = bytes.fromhex(obj.get('bytes', ''))
-        if len(target_bytes) != len(object_bytes) or target.get('norm') != obj.get('norm'):
+        if len(target_bytes) != len(object_bytes):
             continue
         for relocation_address, relocation_type, relocation_symbol in obj.get('relocs', []):
             match = section_rx.fullmatch(relocation_symbol.strip())
