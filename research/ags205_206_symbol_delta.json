@@ -1,0 +1,4051 @@
+{
+  "schema_version": 1,
+  "source": {
+    "ags205_symbols_blob_sha": "79eb8ee3938c86f0109aa9ebd98e7728b1eb7833",
+    "ags206_symbols_blob_sha": "26e4ead1629eff02a8901a3a8761ba3bca73bb5a",
+    "ags205_build_sha256": "16739f9191757a3cd1a5275cacc381eb6b98eaea3adb083d0421d8a7389faead",
+    "ags206_build_sha256": "dc3bfde4efcb05cae3c46e229037de306b21688e1276f1153a851cdac3e0bb07"
+  },
+  "counts": {
+    "ags205_rows": 348,
+    "ags205_unique_names": 339,
+    "ags206_rows": 265,
+    "ags206_unique_names": 259,
+    "common_unique_names": 258,
+    "same_range": 16,
+    "changed_range": 242,
+    "only_205": 81,
+    "only_206": 1,
+    "duplicate_rows_205": 9,
+    "duplicate_rows_206": 6
+  },
+  "interpretation": "This is a name/range crosswalk only. Matching names do not prove equal implementation, code bytes, ABI, or source identity. The 2.05 and 2.06 addresses belong to distinct original builds.",
+  "common": [
+    {
+      "name": "vga256",
+      "range_205": [
+        5576,
+        5648
+      ],
+      "range_206": [
+        5576,
+        5648
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "wsetmode",
+      "range_205": [
+        5652,
+        5684
+      ],
+      "range_206": [
+        5652,
+        5684
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "wgetmode",
+      "range_205": [
+        5688,
+        5733
+      ],
+      "range_206": [
+        5688,
+        5733
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "wtextcolor",
+      "range_205": [
+        5736,
+        5749
+      ],
+      "range_206": [
+        5736,
+        5749
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "wsetscreen",
+      "range_205": [
+        5752,
+        5785
+      ],
+      "range_206": [
+        5752,
+        5785
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "wsetrgb",
+      "range_205": [
+        5788,
+        5851
+      ],
+      "range_206": [
+        5788,
+        5851
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "wcolrotate",
+      "range_205": [
+        5980,
+        6108
+      ],
+      "range_206": [
+        5980,
+        6108
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "wnewblock",
+      "range_205": [
+        6112,
+        6269
+      ],
+      "range_206": [
+        6112,
+        6269
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "getshort",
+      "range_205": [
+        6272,
+        6309
+      ],
+      "range_206": [
+        6272,
+        6309
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "wloadblock",
+      "range_205": [
+        6312,
+        6509
+      ],
+      "range_206": [
+        6312,
+        6509
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "wloadsprites",
+      "range_205": [
+        6512,
+        7153
+      ],
+      "range_206": [
+        6512,
+        7153
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "wfreesprites",
+      "range_205": [
+        7156,
+        7253
+      ],
+      "range_206": [
+        7156,
+        7253
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "wsavesprites",
+      "range_205": [
+        7272,
+        7773
+      ],
+      "range_206": [
+        7272,
+        7773
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "wloadfont",
+      "range_205": [
+        7792,
+        8045
+      ],
+      "range_206": [
+        7792,
+        8045
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "wtextbackground",
+      "range_205": [
+        8048,
+        8060
+      ],
+      "range_206": [
+        8048,
+        8060
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "wtexttransparent",
+      "range_205": [
+        8064,
+        8076
+      ],
+      "range_206": [
+        8064,
+        8076
+      ],
+      "same_range": true,
+      "delta_start": 0,
+      "delta_end": 0
+    },
+    {
+      "name": "printchar",
+      "range_205": [
+        8080,
+        8478
+      ],
+      "range_206": [
+        8080,
+        8626
+      ],
+      "same_range": false,
+      "delta_start": 0,
+      "delta_end": 148
+    },
+    {
+      "name": "wgettextwidth",
+      "range_205": [
+        8480,
+        8605
+      ],
+      "range_206": [
+        8628,
+        8760
+      ],
+      "same_range": false,
+      "delta_start": 148,
+      "delta_end": 155
+    },
+    {
+      "name": "wgettextheight",
+      "range_205": [
+        8608,
+        8749
+      ],
+      "range_206": [
+        8764,
+        8912
+      ],
+      "same_range": false,
+      "delta_start": 156,
+      "delta_end": 163
+    },
+    {
+      "name": "wouttextxy",
+      "range_205": [
+        8752,
+        8849
+      ],
+      "range_206": [
+        8916,
+        9013
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "wgtprintf",
+      "range_205": [
+        8852,
+        8924
+      ],
+      "range_206": [
+        9016,
+        9088
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "wputblock",
+      "range_205": [
+        8928,
+        9012
+      ],
+      "range_206": [
+        9092,
+        9176
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "wremap",
+      "range_205": [
+        9016,
+        9567
+      ],
+      "range_206": [
+        9180,
+        9731
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "wremapall",
+      "range_205": [
+        9568,
+        9604
+      ],
+      "range_206": [
+        9732,
+        9768
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "readheader",
+      "range_205": [
+        9608,
+        9612
+      ],
+      "range_206": [
+        9772,
+        9776
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "checkpassword",
+      "range_205": [
+        9624,
+        9633
+      ],
+      "range_206": [
+        9788,
+        9797
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "wtimer",
+      "range_205": [
+        9636,
+        9874
+      ],
+      "range_206": [
+        9800,
+        10038
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "wcopyscreen",
+      "range_205": [
+        9876,
+        9964
+      ],
+      "range_206": [
+        10040,
+        10128
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "wbutt",
+      "range_205": [
+        9968,
+        10189
+      ],
+      "range_206": [
+        10132,
+        10353
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "cpackbitl",
+      "range_205": [
+        10192,
+        10584
+      ],
+      "range_206": [
+        10356,
+        10748
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "csavecompressed",
+      "range_205": [
+        10592,
+        11067
+      ],
+      "range_206": [
+        10756,
+        11231
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "cunpackbitl",
+      "range_205": [
+        11068,
+        11346
+      ],
+      "range_206": [
+        11232,
+        11510
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "fgetstring",
+      "range_205": [
+        11540,
+        11621
+      ],
+      "range_206": [
+        11704,
+        11785
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "freemessage",
+      "range_205": [
+        11860,
+        11952
+      ],
+      "range_206": [
+        12024,
+        12116
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "freeall",
+      "range_205": [
+        11956,
+        12041
+      ],
+      "range_206": [
+        12120,
+        12205
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "save_lzw",
+      "range_205": [
+        12060,
+        12477
+      ],
+      "range_206": [
+        12224,
+        12641
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "load_lzw",
+      "range_205": [
+        12480,
+        12817
+      ],
+      "range_206": [
+        12644,
+        12981
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "savecompressed_allegro",
+      "range_205": [
+        12820,
+        12973
+      ],
+      "range_206": [
+        12984,
+        13137
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "loadcompressed_allegro",
+      "range_205": [
+        12976,
+        13201
+      ],
+      "range_206": [
+        13140,
+        13365
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "save_room",
+      "range_205": [
+        13264,
+        17303
+      ],
+      "range_206": [
+        13428,
+        17467
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "encrypt_text",
+      "range_205": [
+        17304,
+        17408
+      ],
+      "range_206": [
+        17468,
+        17572
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "decrypt_text",
+      "range_205": [
+        17412,
+        17504
+      ],
+      "range_206": [
+        17576,
+        17668
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "freadmissout",
+      "range_205": [
+        17508,
+        17577
+      ],
+      "range_206": [
+        17672,
+        17741
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "add_to_eventblock",
+      "range_205": [
+        17580,
+        17747
+      ],
+      "range_206": [
+        17744,
+        17911
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "INIeof",
+      "range_205": [
+        26376,
+        26405
+      ],
+      "range_206": [
+        26540,
+        26569
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "INIreadchar",
+      "range_205": [
+        26408,
+        26437
+      ],
+      "range_206": [
+        26572,
+        26601
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "INIreaditem",
+      "range_205": [
+        26440,
+        27580
+      ],
+      "range_206": [
+        26604,
+        27744
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "INIreadint",
+      "range_205": [
+        27584,
+        27669
+      ],
+      "range_206": [
+        27748,
+        27833
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "INIgetdirec",
+      "range_205": [
+        27672,
+        27809
+      ],
+      "range_206": [
+        27836,
+        27973
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "setpal",
+      "range_205": [
+        27936,
+        27962
+      ],
+      "range_206": [
+        28100,
+        28126
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "pack_fopen",
+      "range_205": [
+        27964,
+        28101
+      ],
+      "range_206": [
+        28128,
+        28265
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "dj_timer_handler",
+      "range_205": [
+        28104,
+        28122
+      ],
+      "range_206": [
+        28268,
+        28286
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "set_game_speed",
+      "range_205": [
+        28132,
+        28202
+      ],
+      "range_206": [
+        28296,
+        28366
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "write_screen",
+      "range_205": [
+        28204,
+        28238
+      ],
+      "range_206": [
+        28368,
+        28402
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "cremovemenu",
+      "range_205": [
+        28240,
+        28278
+      ],
+      "range_206": [
+        28404,
+        28442
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "setup_for_dialog",
+      "range_205": [
+        28280,
+        28319
+      ],
+      "range_206": [
+        28444,
+        28483
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "restore_after_dialog",
+      "range_205": [
+        28320,
+        28353
+      ],
+      "range_206": [
+        28484,
+        28517
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "restore_game_dialog",
+      "range_205": [
+        28392,
+        28483
+      ],
+      "range_206": [
+        28556,
+        28647
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "save_game_dialog",
+      "range_205": [
+        28484,
+        28534
+      ],
+      "range_206": [
+        28648,
+        28698
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "prepare_text_script",
+      "range_205": [
+        28536,
+        28733
+      ],
+      "range_206": [
+        28700,
+        28897
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "post_script_cleanup",
+      "range_205": [
+        28736,
+        28921
+      ],
+      "range_206": [
+        28900,
+        29085
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "run_text_script_iparam",
+      "range_205": [
+        29124,
+        29205
+      ],
+      "range_206": [
+        29288,
+        29369
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "run_text_script_2iparam",
+      "range_205": [
+        29208,
+        29293
+      ],
+      "range_206": [
+        29372,
+        29457
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "remove_screen_overlay",
+      "range_205": [
+        29296,
+        29663
+      ],
+      "range_206": [
+        29460,
+        29827
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "my_fade_from_range",
+      "range_205": [
+        29932,
+        30213
+      ],
+      "range_206": [
+        30096,
+        30377
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "my_fade_out",
+      "range_205": [
+        30216,
+        30273
+      ],
+      "range_206": [
+        30380,
+        30437
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "FadeOut",
+      "range_205": [
+        30276,
+        30299
+      ],
+      "range_206": [
+        30440,
+        30463
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "my_fade_in",
+      "range_205": [
+        30300,
+        30332
+      ],
+      "range_206": [
+        30464,
+        30496
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "fix_bitmap_size",
+      "range_205": [
+        30336,
+        30585
+      ],
+      "range_206": [
+        30500,
+        30749
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 164
+    },
+    {
+      "name": "save_room_data_segment",
+      "range_205": [
+        30588,
+        30884
+      ],
+      "range_206": [
+        30752,
+        31104
+      ],
+      "same_range": false,
+      "delta_start": 164,
+      "delta_end": 220
+    },
+    {
+      "name": "load_new_room",
+      "range_205": [
+        30948,
+        35619
+      ],
+      "range_206": [
+        31168,
+        35859
+      ],
+      "same_range": false,
+      "delta_start": 220,
+      "delta_end": 240
+    },
+    {
+      "name": "new_room",
+      "range_205": [
+        35620,
+        35645
+      ],
+      "range_206": [
+        35860,
+        35885
+      ],
+      "same_range": false,
+      "delta_start": 240,
+      "delta_end": 240
+    },
+    {
+      "name": "main_loop_until",
+      "range_205": [
+        35648,
+        35689
+      ],
+      "range_206": [
+        35888,
+        35929
+      ],
+      "same_range": false,
+      "delta_start": 240,
+      "delta_end": 240
+    },
+    {
+      "name": "run_animation",
+      "range_205": [
+        36756,
+        36893
+      ],
+      "range_206": [
+        37064,
+        37201
+      ],
+      "same_range": false,
+      "delta_start": 308,
+      "delta_end": 308
+    },
+    {
+      "name": "process_event",
+      "range_205": [
+        37216,
+        37610
+      ],
+      "range_206": [
+        37524,
+        37935
+      ],
+      "same_range": false,
+      "delta_start": 308,
+      "delta_end": 325
+    },
+    {
+      "name": "processallevents",
+      "range_205": [
+        37612,
+        37715
+      ],
+      "range_206": [
+        37980,
+        38083
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "set_mouse_cursor",
+      "range_205": [
+        37716,
+        37867
+      ],
+      "range_206": [
+        38084,
+        38235
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "set_default_cursor",
+      "range_205": [
+        37868,
+        37886
+      ],
+      "range_206": [
+        38236,
+        38254
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "find_next_enabled_cursor",
+      "range_205": [
+        37888,
+        38033
+      ],
+      "range_206": [
+        38256,
+        38401
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "set_cursor_mode",
+      "range_205": [
+        38036,
+        38102
+      ],
+      "range_206": [
+        38404,
+        38470
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "enable_cursor_mode",
+      "range_205": [
+        38104,
+        38527
+      ],
+      "range_206": [
+        38472,
+        38895
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "disable_cursor_mode",
+      "range_205": [
+        38528,
+        38973
+      ],
+      "range_206": [
+        38896,
+        39341
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "remove_popup_interface",
+      "range_205": [
+        38976,
+        39153
+      ],
+      "range_206": [
+        39344,
+        39521
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "offset_over_inv",
+      "range_205": [
+        39336,
+        39546
+      ],
+      "range_206": [
+        39704,
+        39914
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "fix_player_sprite",
+      "range_205": [
+        41436,
+        41784
+      ],
+      "range_206": [
+        41804,
+        42152
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "update_stuff",
+      "range_205": [
+        41788,
+        44492
+      ],
+      "range_206": [
+        42156,
+        44860
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "printtext",
+      "range_205": [
+        44548,
+        45382
+      ],
+      "range_206": [
+        44916,
+        45750
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "update_invorder",
+      "range_205": [
+        45384,
+        45493
+      ],
+      "range_206": [
+        45752,
+        45861
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "draw_interface",
+      "range_205": [
+        45564,
+        47588
+      ],
+      "range_206": [
+        45932,
+        47956
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "sort_out_walk_behinds",
+      "range_205": [
+        47592,
+        47801
+      ],
+      "range_206": [
+        47960,
+        48169
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "clear_sprite_list",
+      "range_205": [
+        47804,
+        47818
+      ],
+      "range_206": [
+        48172,
+        48186
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "draw_sprite_list",
+      "range_205": [
+        47988,
+        48537
+      ],
+      "range_206": [
+        48356,
+        48905
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 368
+    },
+    {
+      "name": "draw_screen_background",
+      "range_205": [
+        48540,
+        52247
+      ],
+      "range_206": [
+        48908,
+        52666
+      ],
+      "same_range": false,
+      "delta_start": 368,
+      "delta_end": 419
+    },
+    {
+      "name": "draw_topbar",
+      "range_205": [
+        52248,
+        52558
+      ],
+      "range_206": [
+        52676,
+        52986
+      ],
+      "same_range": false,
+      "delta_start": 428,
+      "delta_end": 428
+    },
+    {
+      "name": "update_screen",
+      "range_205": [
+        52560,
+        53333
+      ],
+      "range_206": [
+        52988,
+        53761
+      ],
+      "same_range": false,
+      "delta_start": 428,
+      "delta_end": 428
+    },
+    {
+      "name": "atexit_handler",
+      "range_205": [
+        53600,
+        53650
+      ],
+      "range_206": [
+        54028,
+        54078
+      ],
+      "same_range": false,
+      "delta_start": 428,
+      "delta_end": 428
+    },
+    {
+      "name": "quit",
+      "range_205": [
+        54016,
+        54209
+      ],
+      "range_206": [
+        54444,
+        54633
+      ],
+      "same_range": false,
+      "delta_start": 428,
+      "delta_end": 424
+    },
+    {
+      "name": "FileClose",
+      "range_205": [
+        74676,
+        74692
+      ],
+      "range_206": [
+        54648,
+        54664
+      ],
+      "same_range": false,
+      "delta_start": -20028,
+      "delta_end": -20028
+    },
+    {
+      "name": "poll_mp3",
+      "range_205": [
+        56476,
+        56515
+      ],
+      "range_206": [
+        56936,
+        56975
+      ],
+      "same_range": false,
+      "delta_start": 460,
+      "delta_end": 460
+    },
+    {
+      "name": "do_corner",
+      "range_205": [
+        56516,
+        56634
+      ],
+      "range_206": [
+        56976,
+        57094
+      ],
+      "same_range": false,
+      "delta_start": 460,
+      "delta_end": 460
+    },
+    {
+      "name": "draw_button_background",
+      "range_205": [
+        56636,
+        57178
+      ],
+      "range_206": [
+        57096,
+        57638
+      ],
+      "same_range": false,
+      "delta_start": 460,
+      "delta_end": 460
+    },
+    {
+      "name": "ensure_text_valid",
+      "range_205": [
+        58100,
+        58145
+      ],
+      "range_206": [
+        58560,
+        58605
+      ],
+      "same_range": false,
+      "delta_start": 460,
+      "delta_end": 460
+    },
+    {
+      "name": "_display_at",
+      "range_205": [
+        58148,
+        59852
+      ],
+      "range_206": [
+        58608,
+        60312
+      ],
+      "same_range": false,
+      "delta_start": 460,
+      "delta_end": 460
+    },
+    {
+      "name": "DisplayAt",
+      "range_205": [
+        59856,
+        60070
+      ],
+      "range_206": [
+        60316,
+        60530
+      ],
+      "same_range": false,
+      "delta_start": 460,
+      "delta_end": 460
+    },
+    {
+      "name": "DisplaySpeech",
+      "range_205": [
+        60072,
+        61526
+      ],
+      "range_206": [
+        60608,
+        62163
+      ],
+      "same_range": false,
+      "delta_start": 536,
+      "delta_end": 637
+    },
+    {
+      "name": "Display",
+      "range_205": [
+        61528,
+        61676
+      ],
+      "range_206": [
+        62316,
+        62464
+      ],
+      "same_range": false,
+      "delta_start": 788,
+      "delta_end": 788
+    },
+    {
+      "name": "__sc_displayspeech",
+      "range_205": [
+        61724,
+        61780
+      ],
+      "range_206": [
+        62512,
+        62568
+      ],
+      "same_range": false,
+      "delta_start": 788,
+      "delta_end": 788
+    },
+    {
+      "name": "DisplayMessage",
+      "range_205": [
+        61876,
+        62237
+      ],
+      "range_206": [
+        62664,
+        63025
+      ],
+      "same_range": false,
+      "delta_start": 788,
+      "delta_end": 788
+    },
+    {
+      "name": "CaptureScreen",
+      "range_205": [
+        62240,
+        62329
+      ],
+      "range_206": [
+        63028,
+        63117
+      ],
+      "same_range": false,
+      "delta_start": 788,
+      "delta_end": 788
+    },
+    {
+      "name": "SaveScreenShot",
+      "range_205": [
+        62744,
+        62789
+      ],
+      "range_206": [
+        63532,
+        63577
+      ],
+      "same_range": false,
+      "delta_start": 788,
+      "delta_end": 788
+    },
+    {
+      "name": "AnimateCharacter",
+      "range_205": [
+        63736,
+        63987
+      ],
+      "range_206": [
+        64524,
+        64775
+      ],
+      "same_range": false,
+      "delta_start": 788,
+      "delta_end": 788
+    },
+    {
+      "name": "fli_callback",
+      "range_205": [
+        65944,
+        66049
+      ],
+      "range_206": [
+        67860,
+        67965
+      ],
+      "same_range": false,
+      "delta_start": 1916,
+      "delta_end": 1916
+    },
+    {
+      "name": "play_flc_file",
+      "range_205": [
+        66164,
+        66568
+      ],
+      "range_206": [
+        68080,
+        68484
+      ],
+      "same_range": false,
+      "delta_start": 1916,
+      "delta_end": 1916
+    },
+    {
+      "name": "play_audio_clip_by_index",
+      "range_205": [
+        66752,
+        66931
+      ],
+      "range_206": [
+        68668,
+        68847
+      ],
+      "same_range": false,
+      "delta_start": 1916,
+      "delta_end": 1916
+    },
+    {
+      "name": "run_event_block",
+      "range_205": [
+        67424,
+        69226
+      ],
+      "range_206": [
+        69340,
+        71142
+      ],
+      "same_range": false,
+      "delta_start": 1916,
+      "delta_end": 1916
+    },
+    {
+      "name": "isposinbox",
+      "range_205": [
+        69228,
+        69305
+      ],
+      "range_206": [
+        71144,
+        71221
+      ],
+      "same_range": false,
+      "delta_start": 1916,
+      "delta_end": 1916
+    },
+    {
+      "name": "is_pos_in_sprite",
+      "range_205": [
+        69308,
+        69616
+      ],
+      "range_206": [
+        71224,
+        71532
+      ],
+      "same_range": false,
+      "delta_start": 1916,
+      "delta_end": 1916
+    },
+    {
+      "name": "is_pos_on_character",
+      "range_205": [
+        70092,
+        70855
+      ],
+      "range_206": [
+        72008,
+        72771
+      ],
+      "same_range": false,
+      "delta_start": 1916,
+      "delta_end": 1916
+    },
+    {
+      "name": "walk_character",
+      "range_205": [
+        71568,
+        71777
+      ],
+      "range_206": [
+        73484,
+        73693
+      ],
+      "same_range": false,
+      "delta_start": 1916,
+      "delta_end": 1916
+    },
+    {
+      "name": "ProcessClick",
+      "range_205": [
+        71780,
+        72391
+      ],
+      "range_206": [
+        73696,
+        74307
+      ],
+      "same_range": false,
+      "delta_start": 1916,
+      "delta_end": 1916
+    },
+    {
+      "name": "do_movelist_move",
+      "range_205": [
+        72452,
+        73600
+      ],
+      "range_206": [
+        74368,
+        75516
+      ],
+      "same_range": false,
+      "delta_start": 1916,
+      "delta_end": 1916
+    },
+    {
+      "name": "stopmusic",
+      "range_205": [
+        73604,
+        73728
+      ],
+      "range_206": [
+        75520,
+        75647
+      ],
+      "same_range": false,
+      "delta_start": 1916,
+      "delta_end": 1919
+    },
+    {
+      "name": "update_music_volume",
+      "range_205": [
+        73732,
+        73850
+      ],
+      "range_206": [
+        75680,
+        75805
+      ],
+      "same_range": false,
+      "delta_start": 1948,
+      "delta_end": 1955
+    },
+    {
+      "name": "FileOpen",
+      "range_205": [
+        74644,
+        74673
+      ],
+      "range_206": [
+        76768,
+        76797
+      ],
+      "same_range": false,
+      "delta_start": 2124,
+      "delta_end": 2124
+    },
+    {
+      "name": "FileWrite",
+      "range_205": [
+        74696,
+        74766
+      ],
+      "range_206": [
+        76820,
+        76890
+      ],
+      "same_range": false,
+      "delta_start": 2124,
+      "delta_end": 2124
+    },
+    {
+      "name": "IsGamePaused",
+      "range_205": [
+        75236,
+        75261
+      ],
+      "range_206": [
+        77360,
+        77385
+      ],
+      "same_range": false,
+      "delta_start": 2124,
+      "delta_end": 2124
+    },
+    {
+      "name": "SetGameSpeed",
+      "range_205": [
+        75560,
+        75602
+      ],
+      "range_206": [
+        77744,
+        77786
+      ],
+      "same_range": false,
+      "delta_start": 2184,
+      "delta_end": 2184
+    },
+    {
+      "name": "CyclePalette",
+      "range_205": [
+        76256,
+        76308
+      ],
+      "range_206": [
+        78440,
+        78492
+      ],
+      "same_range": false,
+      "delta_start": 2184,
+      "delta_end": 2184
+    },
+    {
+      "name": "SetPalRGB",
+      "range_205": [
+        76312,
+        76368
+      ],
+      "range_206": [
+        78496,
+        78552
+      ],
+      "same_range": false,
+      "delta_start": 2184,
+      "delta_end": 2184
+    },
+    {
+      "name": "scSetPal",
+      "range_205": [
+        76372,
+        76397
+      ],
+      "range_206": [
+        78556,
+        78581
+      ],
+      "same_range": false,
+      "delta_start": 2184,
+      "delta_end": 2184
+    },
+    {
+      "name": "FadeIn",
+      "range_205": [
+        76420,
+        76441
+      ],
+      "range_206": [
+        78604,
+        78625
+      ],
+      "same_range": false,
+      "delta_start": 2184,
+      "delta_end": 2184
+    },
+    {
+      "name": "__Rand",
+      "range_205": [
+        76444,
+        76473
+      ],
+      "range_206": [
+        78628,
+        78657
+      ],
+      "same_range": false,
+      "delta_start": 2184,
+      "delta_end": 2184
+    },
+    {
+      "name": "RefreshMouse",
+      "range_205": [
+        76476,
+        76525
+      ],
+      "range_206": [
+        78660,
+        78709
+      ],
+      "same_range": false,
+      "delta_start": 2184,
+      "delta_end": 2184
+    },
+    {
+      "name": "GetCursorMode",
+      "range_205": [
+        76528,
+        76545
+      ],
+      "range_206": [
+        78712,
+        78729
+      ],
+      "same_range": false,
+      "delta_start": 2184,
+      "delta_end": 2184
+    },
+    {
+      "name": "GiveScore",
+      "range_205": [
+        76548,
+        76592
+      ],
+      "range_206": [
+        78732,
+        78776
+      ],
+      "same_range": false,
+      "delta_start": 2184,
+      "delta_end": 2184
+    },
+    {
+      "name": "GetInvName",
+      "range_205": [
+        77496,
+        77581
+      ],
+      "range_206": [
+        79680,
+        79765
+      ],
+      "same_range": false,
+      "delta_start": 2184,
+      "delta_end": 2184
+    },
+    {
+      "name": "MoveCharacter",
+      "range_205": [
+        77584,
+        77612
+      ],
+      "range_206": [
+        79768,
+        79796
+      ],
+      "same_range": false,
+      "delta_start": 2184,
+      "delta_end": 2184
+    },
+    {
+      "name": "MoveObject",
+      "range_205": [
+        77616,
+        77646
+      ],
+      "range_206": [
+        79800,
+        79830
+      ],
+      "same_range": false,
+      "delta_start": 2184,
+      "delta_end": 2184
+    },
+    {
+      "name": "SetCharacterView",
+      "range_205": [
+        77716,
+        77853
+      ],
+      "range_206": [
+        79900,
+        80037
+      ],
+      "same_range": false,
+      "delta_start": 2184,
+      "delta_end": 2184
+    },
+    {
+      "name": "FaceCharacter",
+      "range_205": [
+        78392,
+        78568
+      ],
+      "range_206": [
+        80588,
+        80764
+      ],
+      "same_range": false,
+      "delta_start": 2196,
+      "delta_end": 2196
+    },
+    {
+      "name": "MoveCharacterToObject",
+      "range_205": [
+        78572,
+        78698
+      ],
+      "range_206": [
+        80768,
+        80894
+      ],
+      "same_range": false,
+      "delta_start": 2196,
+      "delta_end": 2196
+    },
+    {
+      "name": "MoveCharacterToHotspot",
+      "range_205": [
+        78740,
+        78910
+      ],
+      "range_206": [
+        80936,
+        81106
+      ],
+      "same_range": false,
+      "delta_start": 2196,
+      "delta_end": 2196
+    },
+    {
+      "name": "StopMoving",
+      "range_205": [
+        78912,
+        78970
+      ],
+      "range_206": [
+        81108,
+        81166
+      ],
+      "same_range": false,
+      "delta_start": 2196,
+      "delta_end": 2196
+    },
+    {
+      "name": "GetLanguageString",
+      "range_205": [
+        78996,
+        79077
+      ],
+      "range_206": [
+        81192,
+        81273
+      ],
+      "same_range": false,
+      "delta_start": 2196,
+      "delta_end": 2196
+    },
+    {
+      "name": "_sc_strcat",
+      "range_205": [
+        80224,
+        80338
+      ],
+      "range_206": [
+        82760,
+        82874
+      ],
+      "same_range": false,
+      "delta_start": 2536,
+      "delta_end": 2536
+    },
+    {
+      "name": "get_graph_variable",
+      "range_205": [
+        80340,
+        80412
+      ],
+      "range_206": [
+        82876,
+        82948
+      ],
+      "same_range": false,
+      "delta_start": 2536,
+      "delta_end": 2536
+    },
+    {
+      "name": "set_graph_variable",
+      "range_205": [
+        80416,
+        80481
+      ],
+      "range_206": [
+        82952,
+        83017
+      ],
+      "same_range": false,
+      "delta_start": 2536,
+      "delta_end": 2536
+    },
+    {
+      "name": "fget_long",
+      "range_205": [
+        82464,
+        82501
+      ],
+      "range_206": [
+        85888,
+        85925
+      ],
+      "same_range": false,
+      "delta_start": 3424,
+      "delta_end": 3424
+    },
+    {
+      "name": "run_graph_script",
+      "range_205": [
+        82624,
+        82950
+      ],
+      "range_206": [
+        86048,
+        86374
+      ],
+      "same_range": false,
+      "delta_start": 3424,
+      "delta_end": 3424
+    },
+    {
+      "name": "__actual_invscreen",
+      "range_205": [
+        88844,
+        94093
+      ],
+      "range_206": [
+        92296,
+        97545
+      ],
+      "same_range": false,
+      "delta_start": 3452,
+      "delta_end": 3452
+    },
+    {
+      "name": "invscreen",
+      "range_205": [
+        94096,
+        94157
+      ],
+      "range_206": [
+        97548,
+        97609
+      ],
+      "same_range": false,
+      "delta_start": 3452,
+      "delta_end": 3452
+    },
+    {
+      "name": "sc_invscreen",
+      "range_205": [
+        94160,
+        94174
+      ],
+      "range_206": [
+        97612,
+        97626
+      ],
+      "same_range": false,
+      "delta_start": 3452,
+      "delta_end": 3452
+    },
+    {
+      "name": "mainloop",
+      "range_205": [
+        96524,
+        97108
+      ],
+      "range_206": [
+        100208,
+        100802
+      ],
+      "same_range": false,
+      "delta_start": 3684,
+      "delta_end": 3694
+    },
+    {
+      "name": "check_write_access",
+      "range_205": [
+        97156,
+        97325
+      ],
+      "range_206": [
+        100888,
+        101057
+      ],
+      "same_range": false,
+      "delta_start": 3732,
+      "delta_end": 3732
+    },
+    {
+      "name": "do_main_cycle",
+      "range_205": [
+        97724,
+        97773
+      ],
+      "range_206": [
+        101500,
+        101549
+      ],
+      "same_range": false,
+      "delta_start": 3776,
+      "delta_end": 3776
+    },
+    {
+      "name": "init_cd_player",
+      "range_205": [
+        97776,
+        97885
+      ],
+      "range_206": [
+        101552,
+        101661
+      ],
+      "same_range": false,
+      "delta_start": 3776,
+      "delta_end": 3776
+    },
+    {
+      "name": "main",
+      "range_205": [
+        99864,
+        108898
+      ],
+      "range_206": [
+        103676,
+        112684
+      ],
+      "same_range": false,
+      "delta_start": 3812,
+      "delta_end": 3786
+    },
+    {
+      "name": "GameStruct",
+      "range_205": [
+        108900,
+        109035
+      ],
+      "range_206": [
+        113220,
+        113355
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "is_valid_object",
+      "range_205": [
+        109176,
+        109228
+      ],
+      "range_206": [
+        113444,
+        113496
+      ],
+      "same_range": false,
+      "delta_start": 4268,
+      "delta_end": 4268
+    },
+    {
+      "name": "is_valid_character",
+      "range_205": [
+        109124,
+        109172
+      ],
+      "range_206": [
+        113500,
+        113548
+      ],
+      "same_range": false,
+      "delta_start": 4376,
+      "delta_end": 4376
+    },
+    {
+      "name": "GameSetup",
+      "range_205": [
+        109232,
+        109277
+      ],
+      "range_206": [
+        113552,
+        113597
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "RoomStatus",
+      "range_205": [
+        109280,
+        109325
+      ],
+      "range_206": [
+        113600,
+        113645
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "MouseCursor",
+      "range_205": [
+        109328,
+        109373
+      ],
+      "range_206": [
+        113648,
+        113693
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "roomstruct",
+      "range_205": [
+        109376,
+        109839
+      ],
+      "range_206": [
+        113696,
+        114159
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "InterfaceElement",
+      "range_205": [
+        109840,
+        109932
+      ],
+      "range_206": [
+        114160,
+        114252
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "set",
+      "range_205": [
+        109936,
+        110006
+      ],
+      "range_206": [
+        114256,
+        114326
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "PolyPoints",
+      "range_205": [
+        110008,
+        110029
+      ],
+      "range_206": [
+        114328,
+        114349
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "FullAnimation",
+      "range_205": [
+        110032,
+        110111
+      ],
+      "range_206": [
+        114352,
+        114431
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "AnimationStruct",
+      "range_205": [
+        110112,
+        110145
+      ],
+      "range_206": [
+        114432,
+        114465
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "sprstruc",
+      "range_205": [
+        110148,
+        110165
+      ],
+      "range_206": [
+        114468,
+        114485
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "__my_wbutt",
+      "range_205": [
+        110880,
+        110974
+      ],
+      "range_206": [
+        115200,
+        115294
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "multiply_up",
+      "range_205": [
+        111040,
+        111112
+      ],
+      "range_206": [
+        115360,
+        115432
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "CSCIEraseWindow",
+      "range_205": [
+        111488,
+        111660
+      ],
+      "range_206": [
+        115808,
+        115980
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "checkcontrols",
+      "range_205": [
+        111664,
+        111859
+      ],
+      "range_206": [
+        115984,
+        116179
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "finddefaultcontrol",
+      "range_205": [
+        111860,
+        112005
+      ],
+      "range_206": [
+        116180,
+        116325
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "CSCIWaitMessage",
+      "range_205": [
+        112008,
+        112663
+      ],
+      "range_206": [
+        116328,
+        116983
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "CSCIDeleteControl",
+      "range_205": [
+        113600,
+        113657
+      ],
+      "range_206": [
+        117920,
+        117977
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "CSCISendControlMessage",
+      "range_205": [
+        113660,
+        113783
+      ],
+      "range_206": [
+        117980,
+        118103
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "loadgamedialog",
+      "range_205": [
+        114744,
+        115346
+      ],
+      "range_206": [
+        119064,
+        119666
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "savegamedialog",
+      "range_205": [
+        115684,
+        117479
+      ],
+      "range_206": [
+        120004,
+        121799
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "myscimessagebox",
+      "range_205": [
+        117480,
+        117757
+      ],
+      "range_206": [
+        121800,
+        122077
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "introdialog",
+      "range_205": [
+        117760,
+        118109
+      ],
+      "range_206": [
+        122080,
+        122429
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "quitdialog",
+      "range_205": [
+        118112,
+        118205
+      ],
+      "range_206": [
+        122432,
+        122525
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "MyTextBox",
+      "range_205": [
+        118208,
+        118323
+      ],
+      "range_206": [
+        122528,
+        122643
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "MyLabel",
+      "range_205": [
+        118324,
+        118419
+      ],
+      "range_206": [
+        122644,
+        122739
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "MyListBox",
+      "range_205": [
+        118420,
+        118583
+      ],
+      "range_206": [
+        122740,
+        122903
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "PushButton",
+      "range_205": [
+        118584,
+        118687
+      ],
+      "range_206": [
+        122904,
+        123007
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "drawifneeded",
+      "range_205": [
+        118688,
+        118750
+      ],
+      "range_206": [
+        123008,
+        123070
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "mouseisinarea",
+      "range_205": [
+        118752,
+        118868
+      ],
+      "range_206": [
+        123072,
+        123188
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "NewControl",
+      "range_205": [
+        118872,
+        118901
+      ],
+      "range_206": [
+        123192,
+        123221
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "pressedon",
+      "range_205": [
+        122248,
+        122443
+      ],
+      "range_206": [
+        126568,
+        126763
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "draw",
+      "range_205": [
+        122444,
+        122900
+      ],
+      "range_206": [
+        126764,
+        127220
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "processmessage",
+      "range_205": [
+        122216,
+        122246
+      ],
+      "range_206": [
+        124508,
+        125103
+      ],
+      "same_range": false,
+      "delta_start": 2292,
+      "delta_end": 2857
+    },
+    {
+      "name": "additem",
+      "range_205": [
+        120784,
+        120894
+      ],
+      "range_206": [
+        125104,
+        125214
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "clearlist",
+      "range_205": [
+        122076,
+        122147
+      ],
+      "range_206": [
+        126396,
+        126467
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "drawandmouse",
+      "range_205": [
+        122972,
+        123029
+      ],
+      "range_206": [
+        127292,
+        127349
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "init_language_text",
+      "range_205": [
+        124040,
+        124269
+      ],
+      "range_206": [
+        128360,
+        128589
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "draw_box",
+      "range_205": [
+        124300,
+        125033
+      ],
+      "range_206": [
+        128620,
+        129353
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "restore_backup_line",
+      "range_205": [
+        125036,
+        125209
+      ],
+      "range_206": [
+        129356,
+        129529
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "set_text_color",
+      "range_205": [
+        125212,
+        125258
+      ],
+      "range_206": [
+        129532,
+        129578
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "draw_text_centre",
+      "range_205": [
+        125260,
+        125317
+      ],
+      "range_206": [
+        129580,
+        129637
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cgetch",
+      "range_205": [
+        125320,
+        125369
+      ],
+      "range_206": [
+        129640,
+        129689
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "domessagebox",
+      "range_205": [
+        127052,
+        127282
+      ],
+      "range_206": [
+        131372,
+        131602
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "setupmain",
+      "range_205": [
+        128140,
+        129866
+      ],
+      "range_206": [
+        132460,
+        134186
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_installed",
+      "range_205": [
+        134900,
+        134981
+      ],
+      "range_206": [
+        139220,
+        139301
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_getversion",
+      "range_205": [
+        134984,
+        135053
+      ],
+      "range_206": [
+        139304,
+        139373
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_getdriveletters",
+      "range_205": [
+        135056,
+        135149
+      ],
+      "range_206": [
+        139376,
+        139469
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_sendrequest",
+      "range_205": [
+        135152,
+        135286
+      ],
+      "range_206": [
+        139472,
+        139606
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_ioctl",
+      "range_205": [
+        135288,
+        135438
+      ],
+      "range_206": [
+        139608,
+        139758
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_ioctloutput",
+      "range_205": [
+        135440,
+        135462
+      ],
+      "range_206": [
+        139760,
+        139782
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_ioctlinput",
+      "range_205": [
+        135464,
+        135486
+      ],
+      "range_206": [
+        139784,
+        139806
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_driverinit",
+      "range_205": [
+        135488,
+        135516
+      ],
+      "range_206": [
+        139808,
+        139836
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_driverclose",
+      "range_205": [
+        135520,
+        135548
+      ],
+      "range_206": [
+        139840,
+        139868
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_getstatus",
+      "range_205": [
+        135552,
+        135616
+      ],
+      "range_206": [
+        139872,
+        139936
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_stopmusic",
+      "range_205": [
+        135620,
+        135648
+      ],
+      "range_206": [
+        139940,
+        139968
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_resumemusic",
+      "range_205": [
+        135652,
+        135680
+      ],
+      "range_206": [
+        139972,
+        140000
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_eject",
+      "range_205": [
+        135684,
+        135722
+      ],
+      "range_206": [
+        140004,
+        140042
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_uneject",
+      "range_205": [
+        135724,
+        135769
+      ],
+      "range_206": [
+        140044,
+        140089
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_getlastsector",
+      "range_205": [
+        135772,
+        135837
+      ],
+      "range_206": [
+        140092,
+        140157
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_getlasttrack",
+      "range_205": [
+        135840,
+        135869
+      ],
+      "range_206": [
+        140160,
+        140189
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_gettrackaddr",
+      "range_205": [
+        135872,
+        135945
+      ],
+      "range_206": [
+        140192,
+        140265
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_isplayingaudio",
+      "range_205": [
+        135948,
+        135989
+      ],
+      "range_206": [
+        140268,
+        140309
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "cd_playtrack",
+      "range_205": [
+        135992,
+        136113
+      ],
+      "range_206": [
+        140312,
+        140433
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "CD_IOCTL",
+      "range_205": [
+        136148,
+        136181
+      ],
+      "range_206": [
+        140468,
+        140501
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "CD_DEVINFO",
+      "range_205": [
+        136184,
+        136205
+      ],
+      "range_206": [
+        140504,
+        140525
+      ],
+      "same_range": false,
+      "delta_start": 4320,
+      "delta_end": 4320
+    },
+    {
+      "name": "clibfilesize",
+      "range_205": [
+        136992,
+        137141
+      ],
+      "range_206": [
+        141336,
+        141485
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "cliboffset",
+      "range_205": [
+        137144,
+        137313
+      ],
+      "range_206": [
+        141488,
+        141657
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "clibfopen",
+      "range_205": [
+        137316,
+        137717
+      ],
+      "range_206": [
+        141660,
+        142061
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "insert",
+      "range_205": [
+        169404,
+        170128
+      ],
+      "range_206": [
+        173748,
+        174472
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "_delete",
+      "range_205": [
+        170132,
+        170955
+      ],
+      "range_206": [
+        174476,
+        175299
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "myputc",
+      "range_205": [
+        171712,
+        171801
+      ],
+      "range_206": [
+        176056,
+        176145
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "lzwexpand_to_mem",
+      "range_205": [
+        172228,
+        172297
+      ],
+      "range_206": [
+        176572,
+        176641
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "intr",
+      "range_205": [
+        195216,
+        195352
+      ],
+      "range_206": [
+        199560,
+        199696
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "mgetgraphpos",
+      "range_205": [
+        195392,
+        195749
+      ],
+      "range_206": [
+        199736,
+        200093
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "domouse",
+      "range_205": [
+        195752,
+        196444
+      ],
+      "range_206": [
+        200096,
+        200788
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "ismouseinbox",
+      "range_205": [
+        196448,
+        196537
+      ],
+      "range_206": [
+        200792,
+        200881
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "mfreemem",
+      "range_205": [
+        196540,
+        196629
+      ],
+      "range_206": [
+        200884,
+        200973
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "mnewcursor",
+      "range_205": [
+        196632,
+        196674
+      ],
+      "range_206": [
+        200976,
+        201018
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "mgetbutton",
+      "range_205": [
+        196796,
+        196989
+      ],
+      "range_206": [
+        201140,
+        201333
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "mbutrelease",
+      "range_205": [
+        196992,
+        197081
+      ],
+      "range_206": [
+        201336,
+        201425
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "misbuttondown",
+      "range_205": [
+        197084,
+        197165
+      ],
+      "range_206": [
+        201428,
+        201509
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "mgetbuttonmask",
+      "range_205": [
+        197168,
+        197209
+      ],
+      "range_206": [
+        201512,
+        201553
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "mconfine",
+      "range_205": [
+        197212,
+        197336
+      ],
+      "range_206": [
+        201556,
+        201680
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "mgraphconfine",
+      "range_205": [
+        197340,
+        197446
+      ],
+      "range_206": [
+        201684,
+        201790
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "mgetpos",
+      "range_205": [
+        197448,
+        197526
+      ],
+      "range_206": [
+        201792,
+        201870
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "msetpos",
+      "range_205": [
+        197528,
+        197592
+      ],
+      "range_206": [
+        201872,
+        201936
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "msetgraphpos",
+      "range_205": [
+        197596,
+        197974
+      ],
+      "range_206": [
+        201940,
+        202318
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "mchangestyle",
+      "range_205": [
+        197976,
+        198031
+      ],
+      "range_206": [
+        202320,
+        202375
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "mshow",
+      "range_205": [
+        198032,
+        198060
+      ],
+      "range_206": [
+        202376,
+        202404
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "mhide",
+      "range_205": [
+        198064,
+        198092
+      ],
+      "range_206": [
+        202408,
+        202436
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "msethotspot",
+      "range_205": [
+        198096,
+        198116
+      ],
+      "range_206": [
+        202440,
+        202460
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "minstalled",
+      "range_205": [
+        198120,
+        198177
+      ],
+      "range_206": [
+        202464,
+        202521
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "can_see_from",
+      "range_205": [
+        199492,
+        199585
+      ],
+      "range_206": [
+        203836,
+        203929
+      ],
+      "same_range": false,
+      "delta_start": 4344,
+      "delta_end": 4344
+    },
+    {
+      "name": "try_this_square",
+      "range_205": [
+        200196,
+        201170
+      ],
+      "range_206": [
+        204592,
+        205566
+      ],
+      "same_range": false,
+      "delta_start": 4396,
+      "delta_end": 4396
+    },
+    {
+      "name": "__find_route",
+      "range_205": [
+        201172,
+        201485
+      ],
+      "range_206": [
+        205568,
+        205881
+      ],
+      "same_range": false,
+      "delta_start": 4396,
+      "delta_end": 4396
+    },
+    {
+      "name": "load_script_configuration",
+      "range_205": [
+        204632,
+        204745
+      ],
+      "range_206": [
+        209024,
+        209137
+      ],
+      "same_range": false,
+      "delta_start": 4392,
+      "delta_end": 4392
+    },
+    {
+      "name": "save_script_configuration",
+      "range_205": [
+        204576,
+        204593
+      ],
+      "range_206": [
+        209140,
+        209157
+      ],
+      "same_range": false,
+      "delta_start": 4564,
+      "delta_end": 4564
+    },
+    {
+      "name": "run_setup",
+      "range_205": [
+        97340,
+        97349
+      ],
+      "range_206": [
+        661408,
+        661417
+      ],
+      "same_range": false,
+      "delta_start": 564068,
+      "delta_end": 564068
+    }
+  ],
+  "only_205": [
+    {
+      "name": "wloadpalette",
+      "start": 5856,
+      "end": 5977
+    },
+    {
+      "name": "findfile",
+      "start": 9616,
+      "end": 9620
+    },
+    {
+      "name": "fputstring",
+      "start": 11464,
+      "end": 11539
+    },
+    {
+      "name": "allocall",
+      "start": 11712,
+      "end": 11856
+    },
+    {
+      "name": "load_main_block",
+      "start": 17772,
+      "end": 23882
+    },
+    {
+      "name": "load_room",
+      "start": 24164,
+      "end": 26071
+    },
+    {
+      "name": "INIerror",
+      "start": 26292,
+      "end": 26361
+    },
+    {
+      "name": "restart_game",
+      "start": 27896,
+      "end": 27932
+    },
+    {
+      "name": "dj_timer_handler_end",
+      "start": 28124,
+      "end": 28128
+    },
+    {
+      "name": "run_text_script",
+      "start": 28964,
+      "end": 29121
+    },
+    {
+      "name": "add_screen_overlay",
+      "start": 29700,
+      "end": 29929
+    },
+    {
+      "name": "run_animation_stage",
+      "start": 35816,
+      "end": 36752
+    },
+    {
+      "name": "setevent",
+      "start": 36920,
+      "end": 37114
+    },
+    {
+      "name": "process_interface_click",
+      "start": 39172,
+      "end": 39334
+    },
+    {
+      "name": "run_event_block_inv",
+      "start": 39560,
+      "end": 39666
+    },
+    {
+      "name": "check_controls",
+      "start": 39716,
+      "end": 41230
+    },
+    {
+      "name": "add_to_sprite_list",
+      "start": 47860,
+      "end": 47987
+    },
+    {
+      "name": "setup_sierra_interface",
+      "start": 54244,
+      "end": 54693
+    },
+    {
+      "name": "load_game_file",
+      "start": 54764,
+      "end": 56474
+    },
+    {
+      "name": "break_up_text_into_lines",
+      "start": 57268,
+      "end": 58036
+    },
+    {
+      "name": "EndCapture",
+      "start": 62384,
+      "end": 62420
+    },
+    {
+      "name": "CapturedPrint",
+      "start": 62476,
+      "end": 62740
+    },
+    {
+      "name": "SetObjectView",
+      "start": 62880,
+      "end": 63164
+    },
+    {
+      "name": "SetObjectFrame",
+      "start": 63300,
+      "end": 63735
+    },
+    {
+      "name": "AnimateObject",
+      "start": 64088,
+      "end": 64545
+    },
+    {
+      "name": "ObjectOff",
+      "start": 64584,
+      "end": 64651
+    },
+    {
+      "name": "ObjectOn",
+      "start": 64688,
+      "end": 64755
+    },
+    {
+      "name": "SetObjectGraphic",
+      "start": 64800,
+      "end": 64902
+    },
+    {
+      "name": "AreObjectsColliding",
+      "start": 64952,
+      "end": 65867
+    },
+    {
+      "name": "make_ts_func_name",
+      "start": 65876,
+      "end": 65941
+    },
+    {
+      "name": "play_sound",
+      "start": 66604,
+      "end": 66726
+    },
+    {
+      "name": "add_inventory",
+      "start": 66972,
+      "end": 67038
+    },
+    {
+      "name": "RunDialog",
+      "start": 67084,
+      "end": 67161
+    },
+    {
+      "name": "check_click_on_object",
+      "start": 69628,
+      "end": 70089
+    },
+    {
+      "name": "check_click_on_character",
+      "start": 70868,
+      "end": 71129
+    },
+    {
+      "name": "move_object",
+      "start": 71212,
+      "end": 71499
+    },
+    {
+      "name": "newmusic",
+      "start": 73924,
+      "end": 74410
+    },
+    {
+      "name": "SetPlayerCharacter",
+      "start": 74460,
+      "end": 74567
+    },
+    {
+      "name": "QuitGame",
+      "start": 74588,
+      "end": 74642
+    },
+    {
+      "name": "FileRead",
+      "start": 74812,
+      "end": 74900
+    },
+    {
+      "name": "InterfaceOn",
+      "start": 74944,
+      "end": 75066
+    },
+    {
+      "name": "InterfaceOff",
+      "start": 75112,
+      "end": 75234
+    },
+    {
+      "name": "NewRoom",
+      "start": 75316,
+      "end": 75403
+    },
+    {
+      "name": "NewRoomEx",
+      "start": 75448,
+      "end": 75557
+    },
+    {
+      "name": "SetDialogOption",
+      "start": 75704,
+      "end": 76254
+    },
+    {
+      "name": "scGetPal",
+      "start": 76400,
+      "end": 76416
+    },
+    {
+      "name": "GetLocationName",
+      "start": 76604,
+      "end": 77446
+    },
+    {
+      "name": "GetPlayerCharacter",
+      "start": 77648,
+      "end": 77665
+    },
+    {
+      "name": "ReleaseCharacterView",
+      "start": 77904,
+      "end": 77999
+    },
+    {
+      "name": "FaceLocation",
+      "start": 78044,
+      "end": 78296
+    },
+    {
+      "name": "script_debug",
+      "start": 79232,
+      "end": 79786
+    },
+    {
+      "name": "cd_player_control",
+      "start": 79820,
+      "end": 80221
+    },
+    {
+      "name": "run_graph_commandlist",
+      "start": 80668,
+      "end": 82462
+    },
+    {
+      "name": "run_dialog_request",
+      "start": 82992,
+      "end": 83547
+    },
+    {
+      "name": "do_conversation",
+      "start": 83592,
+      "end": 84976
+    },
+    {
+      "name": "find_highest_room_entered",
+      "start": 85060,
+      "end": 85177
+    },
+    {
+      "name": "save_game",
+      "start": 85188,
+      "end": 86198
+    },
+    {
+      "name": "load_game",
+      "start": 86504,
+      "end": 88839
+    },
+    {
+      "name": "setup_script_exports",
+      "start": 95132,
+      "end": 96522
+    },
+    {
+      "name": "main_game_loop",
+      "start": 97408,
+      "end": 97721
+    },
+    {
+      "name": "CSCIGetVersion",
+      "start": 111024,
+      "end": 111037
+    },
+    {
+      "name": "CSCIDrawWindow",
+      "start": 111140,
+      "end": 111484
+    },
+    {
+      "name": "CSCICreateControl",
+      "start": 112724,
+      "end": 113460
+    },
+    {
+      "name": "preparesavegamelist",
+      "start": 113804,
+      "end": 114741
+    },
+    {
+      "name": "enternumberwindow",
+      "start": 115352,
+      "end": 115637
+    },
+    {
+      "name": "get_language_text",
+      "start": 123268,
+      "end": 123779
+    },
+    {
+      "name": "draw_statusbar",
+      "start": 125376,
+      "end": 125567
+    },
+    {
+      "name": "setup_clearscr",
+      "start": 125572,
+      "end": 125745
+    },
+    {
+      "name": "dotextmenu",
+      "start": 125852,
+      "end": 127048
+    },
+    {
+      "name": "csetlib",
+      "start": 136232,
+      "end": 136991
+    },
+    {
+      "name": "lzwcompress",
+      "start": 170972,
+      "end": 171709
+    },
+    {
+      "name": "lzwexpand",
+      "start": 171824,
+      "end": 172226
+    },
+    {
+      "name": "mloadwcursor",
+      "start": 196724,
+      "end": 196793
+    },
+    {
+      "name": "minst",
+      "start": 198204,
+      "end": 198265
+    },
+    {
+      "name": "init_pathfinder",
+      "start": 199324,
+      "end": 199364
+    },
+    {
+      "name": "line_callback",
+      "start": 199420,
+      "end": 199490
+    },
+    {
+      "name": "is_route_possible",
+      "start": 199588,
+      "end": 200194
+    },
+    {
+      "name": "find_route",
+      "start": 201516,
+      "end": 203366
+    },
+    {
+      "name": "getlong",
+      "start": 204496,
+      "end": 204533
+    },
+    {
+      "name": "save_graphical_scripts",
+      "start": 204748,
+      "end": 204765
+    },
+    {
+      "name": "load_graphical_scripts",
+      "start": 204784,
+      "end": 205016
+    }
+  ],
+  "only_206": [
+    {
+      "name": "SetBackgroundFrame",
+      "start": 81524,
+      "end": 81611
+    }
+  ]
+}
