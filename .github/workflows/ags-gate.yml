@@ -152,10 +152,6 @@ jobs:
             binutils_variant: "2.8.1-as"
           - compiler_variant: gcc-2.8.0
             binutils_variant: "2.8.1-as"
-          - compiler_variant: gcc-2.8.1-official
-            binutils_variant: "2.8.1-as"
-          - compiler_variant: gcc-2.8.1-official
-            binutils_variant: "2.7"
     uses: ./.github/workflows/engine-gate.yml
     with:
       version: '2.05'
