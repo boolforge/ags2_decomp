@@ -35,9 +35,8 @@ jobs:
   gate:
     name: ${{ inputs.version }} normalized gate + strict bitmatch (${{ inputs.binutils_variant }}, ${{ inputs.compiler_variant }})
     concurrency:
-      # The parent calibration workflow cancels superseded runs; keep distinct matrix jobs intact.
-      # Source-promoting agent jobs remain serialized separately from read-only measurements.
-      group: engine-gate-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ inputs.compiler_variant }}-${{ inputs.promote_to_main && 'promote' || 'readonly' }}-${{ github.ref }}
+      # Read-only measurements are isolated per workflow run; source promotion is serialized per ref.
+      group: engine-gate-${{ inputs.promote_to_main && 'promote' || 'readonly' }}-${{ inputs.promote_to_main && github.ref || github.run_id }}-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ inputs.compiler_variant }}
       cancel-in-progress: false
     # Optional Sengi acceleration for the expensive agentic jobs only.
     # Keep ordinary matrix gates on free GitHub-hosted runners.
