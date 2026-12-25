@@ -92,6 +92,16 @@ class SectionOffsetLookupTests(unittest.TestCase):
             second.write_bytes(coff(b"object B"))
             self.assertNotEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
 
+    def test_non_coff_input_uses_full_file_hash(self):
+        payload = b"not a COFF object"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "input.bin"
+            path.write_bytes(payload)
+            self.assertEqual(
+                _coff_cache_sha256(path),
+                hashlib.sha256(payload).hexdigest(),
+            )
+
     def test_pe_image_timestamp_is_not_ignored(self):
         def pe(timestamp):
             header = bytearray(20)
