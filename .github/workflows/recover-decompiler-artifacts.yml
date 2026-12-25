@@ -1,0 +1,147 @@
+name: recover-decompiler-artifacts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "recovery/decompiler-run-*.txt"
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Completed agentic-decompiler run whose hash-bound artifacts should be recovered
+        required: true
+        type: string
+
+permissions:
+  actions: write
+  contents: write
+
+concurrency:
+  group: ags2-decompiler-recovery-main
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout current main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Resolve source run id
+        id: source
+        env:
+          INPUT_RUN_ID: \${{ inputs.run_id }}
+          EVENT_NAME: \${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            run_id="$INPUT_RUN_ID"
+          else
+            trigger="$(find recovery -maxdepth 1 -type f -name 'decompiler-run-*.txt' | sort | tail -n 1)"
+            test -n "$trigger"
+            run_id="$(tr -d '[:space:]' < "$trigger")"
+          fi
+          [[ "$run_id" =~ ^[0-9]{6,20}$ ]] || {
+            echo "::error::Invalid source workflow run id."
+            exit 1
+          }
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "Recovering immutable artifacts from run $run_id"
+
+      - name: Download per-binary engine outputs
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RUN_ID: \${{ steps.source.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p work/decompiler-artifacts
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'ags-decompiler-input-*' --dir work/decompiler-artifacts
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'ags-decompiler-zword-*' --dir work/decompiler-artifacts
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'ags-decompilation-catalog-*' --dir work/catalog
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'ags-decompiler-timing-report-*' --dir work/timing
+          count="$(find work/decompiler-artifacts -name manifest.json -type f | wc -l)"
+          echo "Hash-bound engine manifests recovered: $count"
+          test "$count" -ge 100
+
+      - name: Promote all validated hash-bound engine outputs
+        run: |
+          set -euo pipefail
+          python3 tools/promote_decompiler_results.py \
+            --artifacts work/decompiler-artifacts \
+            --output decompilations \
+            --report work/promotion-report.json \
+            --repo-root .
+          python3 - <<'PY'
+          import json
+          report=json.load(open("work/promotion-report.json", encoding="utf-8"))
+          print(json.dumps({k:report.get(k) for k in ("artifacts_seen","published","rejected")}, sort_keys=True))
+          if len(report.get("published", [])) < 100:
+              raise SystemExit("Recovery did not publish the expected validated corpus.")
+          PY
+
+      - name: Commit recovered outputs safely to main
+        id: commit
+        env:
+          TESTED_SHA: \${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "ags-decomp-agent"
+          git config user.email "ags-decomp-agent@users.noreply.github.com"
+
+          git add decompilations/
+          if git diff --cached --quiet; then
+            echo "Recovered outputs are already present on main."
+            echo "promoted=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git commit -m "decompilation: recover hash-verified corpus outputs"
+          for attempt in $(seq 1 10); do
+            git fetch origin main
+            latest_main="$(git rev-parse origin/main)"
+            if ! git merge-base --is-ancestor "$TESTED_SHA" "$latest_main"; then
+              echo "::error::main no longer descends from the tested source commit."
+              exit 1
+            fi
+            if [[ "$(git rev-parse HEAD^)" != "$latest_main" ]]; then
+              if ! git rebase "$latest_main"; then
+                git rebase --abort || true
+                echo "::error::Recovered output commit conflicts with newer decompilation state."
+                exit 1
+              fi
+            fi
+            if git push origin HEAD:main; then
+              echo "promoted=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "main advanced during recovery commit; retrying (attempt $attempt)."
+            sleep 2
+          done
+          echo "::error::Could not publish recovered outputs after 10 safe attempts."
+          exit 1
+
+      - name: Dispatch reconstruction from recovered decompiler evidence
+        if: steps.commit.outputs.promoted == 'true'
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: gh workflow run agentic-reconstruction.yml --repo "$GITHUB_REPOSITORY" --ref main
+
+      - name: Preserve recovery report and original function catalog
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: recovered-decompiler-corpus-\${{ steps.source.outputs.run_id }}
+          path: |
+            work/promotion-report.json
+            work/catalog/
+            work/timing/
+          if-no-files-found: warn
+          retention-days: 30
