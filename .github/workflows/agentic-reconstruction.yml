@@ -30,10 +30,8 @@ on:
         default: "8"
         type: string
 
-concurrency:
-  group: ags2-reconstruction-${{ github.ref }}
-  cancel-in-progress: false
-
+# Same-version exclusion lives in engine-gate.yml. Do not serialize the
+# entire workflow: 2.06 and 2.07 (and later versions) must progress independently.
 permissions:
   contents: write
 
