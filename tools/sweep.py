@@ -361,17 +361,24 @@ def extract_object(objpath, off, end):
     return _obj_cache[key]
 
 
+def relocation_alignment_signature(item):
+    """Instruction shape for relocation discovery, not for bit-match verdicts."""
+    text = item.get('text') or item.get('norm') or ''
+    text = re.sub(r'\\s*<[^>]*>', '', text.lower())
+    text = re.sub(r'(?<![a-z0-9_])(?:0x[0-9a-f]+|[0-9]+)(?![a-z0-9_])', '#', text)
+    return re.sub(r'\\s+', ' ', text).strip()
+
+
 def section_base_samples(target_items, object_items, target_start, object_start,
                           object_path, function_name):
     """Infer object-local section bases from aligned instruction relocations."""
     target_body = J.strip_pads(J.trim_pads(target_items)[1])
     object_body = J.strip_pads(J.trim_pads(object_items)[1])
-    target_norms = [item.get('norm') for _, item in target_body]
-    object_norms = [item.get('norm') for _, item in object_body]
-    # Align instruction sequences, retaining repeated mnemonics as low-confidence
-    # relocation samples. The later consensus is per-function, so one repeated
-    # instruction or one long function cannot dominate an object-wide base.
-    matcher = SequenceMatcher(None, target_norms, object_norms, autojunk=False)
+    target_shapes = [relocation_alignment_signature(item) for _, item in target_body]
+    object_shapes = [relocation_alignment_signature(item) for _, item in object_body]
+    # Mask immediate/displacement values for alignment only. A candidate sample
+    # is admitted later only when every non-relocation instruction byte matches.
+    matcher = SequenceMatcher(None, target_shapes, object_shapes, autojunk=False)
     blocks = matcher.get_matching_blocks()
     matched = sum(block.size for block in blocks)
     coverage = matched / max(len(target_norms), len(object_norms), 1)
@@ -385,18 +392,34 @@ def section_base_samples(target_items, object_items, target_start, object_start,
     samples = []
     section_rx = re.compile(r'^(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?$')
     for target, obj in aligned:
-        if target.get('norm') != obj.get('norm'):
-            continue
         target_bytes = bytes.fromhex(target.get('bytes', ''))
         object_bytes = bytes.fromhex(obj.get('bytes', ''))
-        if len(target_bytes) != len(object_bytes):
+        relocs = list(obj.get('relocs') or [])
+        if not relocs or len(target_bytes) != len(object_bytes):
             continue
-        for relocation_address, relocation_type, relocation_symbol in obj.get('relocs', []):
+        field_offsets = []
+        valid_fields = True
+        for relocation_address, _, _ in relocs:
+            field_offset = relocation_address - obj['addr']
+            if field_offset < 0 or field_offset + 4 > len(object_bytes):
+                valid_fields = False
+                break
+            field_offsets.append(field_offset)
+        if not valid_fields:
+            continue
+        # The alignment signature is deliberately permissive; this byte mask
+        # is the strict guard. Outside all relocation dwords, the instructions
+        # must be byte-for-byte identical before they can vote on a section base.
+        target_masked = bytearray(target_bytes)
+        object_masked = bytearray(object_bytes)
+        for field_offset in field_offsets:
+            target_masked[field_offset:field_offset + 4] = b'\\0' * 4
+            object_masked[field_offset:field_offset + 4] = b'\\0' * 4
+        if target_masked != object_masked:
+            continue
+        for (relocation_address, relocation_type, relocation_symbol), field_offset in zip(relocs, field_offsets):
             match = section_rx.fullmatch(relocation_symbol.strip())
             if not match:
-                continue
-            field_offset = relocation_address - obj['addr']
-            if field_offset < 0 or field_offset + 4 > len(object_bytes) or field_offset + 4 > len(target_bytes):
                 continue
             kind = relocation_type.upper()
             suffix = match.group(2) or ''
@@ -969,7 +992,7 @@ def main():
         for item in sections.values()
     ]
     inference_summary = {
-        'method': 'SequenceMatcher normalized instruction alignment with >=90% body coverage; relocation bytes must agree across independent functions',
+        'method': 'relocation-aware instruction-shape alignment (>=90% body coverage), exact non-relocation bytes, and independent-function consensus',
         'acceptance': {'minimum_samples': 3, 'minimum_functions': 2, 'minimum_consensus': 0.90, 'minimum_alignment_coverage': 0.90},
         'objects': len(_object_section_base_evidence),
         'sections': len(inference_sections),

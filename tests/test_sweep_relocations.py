@@ -225,6 +225,44 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
         self.assertEqual(len(samples), 1)
         self.assertEqual(samples[0]["base"], 0x1000)
 
+    def test_relocation_alignment_masks_out_of_section_absolute_addresses(self):
+        target = [{
+            "addr": 0x5000, "bytes": "0faf15ac2e0b00",
+            "text": "imul edx,DWORD PTR ds:0xb2eac",
+            "norm": "imul edx,DWORD PTR ds:0xb2eac",
+            "pad": False, "nbytes": 7,
+        }]
+        obj = [{
+            "addr": 0x1000, "bytes": "0faf15c8a70100",
+            "text": "imul edx,DWORD PTR ds:0x1a7c8",
+            "norm": "imul edx,DWORD PTR ds:G",
+            "pad": False, "nbytes": 7,
+            "relocs": [(0x1003, "DIR32", ".data-0x1a7b8")],
+        }]
+        samples = section_base_samples(target, obj, 0x5000, 0x1000,
+                                        "/tmp/AC.O", "wgettextwidth")
+        self.assertEqual(len(samples), 1)
+        self.assertEqual(samples[0]["base"], 0xb2e9c)
+        self.assertEqual(samples[0]["section"], ".data")
+
+    def test_relocation_alignment_requires_exact_nonrelocation_opcode_bytes(self):
+        target = [{
+            "addr": 0x5000, "bytes": "0fbf15ac2e0b00",
+            "text": "imul edx,DWORD PTR ds:0xb2eac",
+            "norm": "imul edx,DWORD PTR ds:0xb2eac",
+            "pad": False, "nbytes": 7,
+        }]
+        obj = [{
+            "addr": 0x1000, "bytes": "0faf15c8a70100",
+            "text": "imul edx,DWORD PTR ds:0x1a7c8",
+            "norm": "imul edx,DWORD PTR ds:G",
+            "pad": False, "nbytes": 7,
+            "relocs": [(0x1003, "DIR32", ".data-0x1a7b8")],
+        }]
+        samples = section_base_samples(target, obj, 0x5000, 0x1000,
+                                        "/tmp/AC.O", "wrong_opcode")
+        self.assertEqual(samples, [])
+
     def test_section_base_alignment_rejects_low_coverage_matches(self):
         target = [
             {"addr": 0x5000, "bytes": "b820100000", "norm": "mov eax,G",
