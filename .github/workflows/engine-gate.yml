@@ -22,7 +22,7 @@ on:
         default: true
         type: boolean
       binutils_variant:
-        description: DJGPP Binutils version; 2.7 is the pinned baseline, 2.8.1 is the controlled assembler experiment
+        description: Pinned DJGPP Binutils 2.7, full 2.8.1, or isolated 2.8.1-as / 2.8.1-ld experiment
         required: false
         default: "2.7"
         type: string
@@ -129,7 +129,7 @@ jobs:
           key: ags2-djgpp281-dosbox0831-3f4e3fca-3c7c925e-run2-v1-${{ runner.os }}-${{ runner.arch }}
 
       - name: Overlay checksum-pinned DJGPP Binutils 2.8.1
-        if: inputs.binutils_variant == '2.8.1'
+        if: contains(fromJSON('["2.8.1","2.8.1-as","2.8.1-ld"]'), inputs.binutils_variant)
         shell: bash
         run: |
           set -euo pipefail
@@ -143,15 +143,33 @@ jobs:
           unzip -q /tmp/bnu281/bnu281b.zip -d /tmp/bnu281/extracted
           test "$(md5sum /tmp/bnu281/extracted/bin/as.exe | cut -d' ' -f1)" = "3325ceac587016d4a327dcc0d1442f6a"
           test "$(md5sum /tmp/bnu281/extracted/bin/ld.exe | cut -d' ' -f1)" = "64f3de84d2fed10c46b837c14417a00a"
-          cp -f /tmp/bnu281/extracted/bin/*.exe "$AGS_TOOLCHAIN/bin/"
-          test "$(md5sum "$AGS_TOOLCHAIN/bin/as.exe" | cut -d' ' -f1)" = "3325ceac587016d4a327dcc0d1442f6a"
-          test "$(md5sum "$AGS_TOOLCHAIN/bin/ld.exe" | cut -d' ' -f1)" = "64f3de84d2fed10c46b837c14417a00a"
+          case "${{ inputs.binutils_variant }}" in
+            2.8.1)
+              cp -f /tmp/bnu281/extracted/bin/*.exe "$AGS_TOOLCHAIN/bin/"
+              ;;
+            2.8.1-as)
+              cp -f /tmp/bnu281/extracted/bin/as.exe "$AGS_TOOLCHAIN/bin/"
+              ;;
+            2.8.1-ld)
+              cp -f /tmp/bnu281/extracted/bin/ld.exe "$AGS_TOOLCHAIN/bin/"
+              ;;
+            *)
+              echo "Unsupported Binutils variant: ${{ inputs.binutils_variant }}" >&2
+              exit 2
+              ;;
+          esac
+          if [[ "${{ inputs.binutils_variant }}" != "2.8.1-ld" ]]; then
+            test "$(md5sum "$AGS_TOOLCHAIN/bin/as.exe" | cut -d' ' -f1)" = "3325ceac587016d4a327dcc0d1442f6a"
+          fi
+          if [[ "${{ inputs.binutils_variant }}" != "2.8.1-as" ]]; then
+            test "$(md5sum "$AGS_TOOLCHAIN/bin/ld.exe" | cut -d' ' -f1)" = "64f3de84d2fed10c46b837c14417a00a"
+          fi
           mkdir -p work
           {
-            echo "binutils_variant=2.8.1"
+            echo "binutils_variant=${{ inputs.binutils_variant }}"
             echo "archive_sha256=e6906c081c5a57ef6286a0dffbe595ab100031cc3624c333730344119d7d5c24"
-            echo "as_md5=3325ceac587016d4a327dcc0d1442f6a"
-            echo "ld_md5=64f3de84d2fed10c46b837c14417a00a"
+            echo "as_md5=$(md5sum "$AGS_TOOLCHAIN/bin/as.exe" | cut -d' ' -f1)"
+            echo "ld_md5=$(md5sum "$AGS_TOOLCHAIN/bin/ld.exe" | cut -d' ' -f1)"
           } > work/toolchain_variant.txt
 
       - name: Record pinned Binutils 2.7 baseline
@@ -196,7 +214,7 @@ jobs:
               --expected-total 616 --expected-engine-functions 299 \
               --expected-matches 299 --require-zero-mismatches
           fi
-          if [[ "${{ inputs.binutils_variant }}" == "2.8.1" ]]; then
+          if [[ "${{ inputs.binutils_variant }}" == "2.8.1" || "${{ inputs.binutils_variant }}" == "2.8.1-as" || "${{ inputs.binutils_variant }}" == "2.8.1-ld" ]]; then
             # 2.05 vga256 is a measured strict exact positive control under Binutils 2.8.1.
             python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
               --min-bitmatch-exact 1 --require-exact-functions vga256
@@ -271,7 +289,7 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_agent_queue.py' -v
 
       - name: Capture COFF object diagnostics for Binutils 2.8.1
-        if: always() && inputs.binutils_variant == '2.8.1'
+        if: always() && contains(fromJSON('["2.8.1","2.8.1-as","2.8.1-ld"]'), inputs.binutils_variant)
         shell: bash
         run: |
           set -uo pipefail
