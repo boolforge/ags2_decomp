@@ -1,51 +1,16 @@
 {
   "schema_version": 1,
-  "policy": "Exact-SHA allowlist for the four remaining branches whose work is now represented in merged PR #53. Each candidate is revalidated against its exact head, open PR references, protection flag, and merged integration proof before deletion.",
+  "policy": "Exact-SHA allowlist for branches whose work has been merged to main. Cleanup revalidates exact head SHA, merged PR proof, protection and open-PR references immediately before deletion.",
   "candidates": {
-    "agent/task-transition-journal-20261222": {
-      "expected_sha": "e451b7971297880146c5d7065e6a684e6a54c160",
-      "mode": "integrated_pr",
-      "proof_pr": 53,
-      "proof_head_sha": "1586976c8411a780ac97ce78ac17c4f5d8f6faf1",
-      "proof_files": [
-        "tools/agentic_decompile.py",
-        "tools/run_decompiler_shard.py"
-      ],
-      "reason": "Optional-angr best-effort semantics and core-result preservation are present in merged PR #53; manual cleanup guard was already merged to main."
-    },
-    "perf/cache-decompiler-toolchains-20261223": {
-      "expected_sha": "d7405fd0449952d533aacad163c7fe2aaeacad48",
-      "mode": "integrated_pr",
-      "proof_pr": 53,
-      "proof_head_sha": "1586976c8411a780ac97ce78ac17c4f5d8f6faf1",
-      "proof_files": [
-        ".github/workflows/agentic-decompiler.yml",
-        "tools/agentic_decompile.py",
-        "tools/run_decompiler_shard.py"
-      ],
-      "reason": "Pinned warm JDK/Ghidra/Rizin cache and angr compatibility pins are integrated in merged PR #53."
-    },
-    "perf/incremental-decompiler-cache-20261223": {
-      "expected_sha": "5ffc098776bf67e95f6afe08fba1af4d67a209e3",
-      "mode": "integrated_pr",
-      "proof_pr": 53,
-      "proof_head_sha": "1586976c8411a780ac97ce78ac17c4f5d8f6faf1",
-      "proof_files": [
-        ".github/workflows/agentic-decompiler.yml",
-        "tests/test_agentic_decompile.py",
-        "tests/test_run_decompiler_shard.py",
-        "tools/agentic_decompile.py",
-        "tools/decompiler_schedule.py",
-        "tools/ghidra_scripts/AGSExport.java",
-        "tools/run_decompiler_shard.py",
-        "tools/update_decompiler_timings.py"
-      ],
-      "reason": "All eight implementation and test files from the per-binary cache/LPT branch are included in merged PR #53."
-    },
-    "integration/ags2-per-binary-cache-20261223": {
-      "expected_sha": "1586976c8411a780ac97ce78ac17c4f5d8f6faf1",
+    "docs/reconcile-pr42-artifact-rootcause-20261225": {
+      "expected_sha": "1eee1824789fbb14f95a0f2837c0d65bec3a28c5",
       "mode": "merged_pr",
-      "reason": "Exact head branch of merged PR #53; all changes are now in main."
+      "reason": "PR #58 merged to main; documentation-only correction of the PR #42/PR #51 artifact diagnosis and cleanup workflow behavior."
+    },
+    "resilience/cap-task-ledger-leases-20261225": {
+      "expected_sha": "83fc86538319623805bbd01cb1b1f4a156924273",
+      "mode": "merged_pr",
+      "reason": "PR #59 merged to main; enforces a one-hour maximum task lease in claim and heartbeat paths, with regression tests."
     }
   }
 }
