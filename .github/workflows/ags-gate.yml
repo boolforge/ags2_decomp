@@ -1,5 +1,15 @@
 name: ags-gate
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/sweep.py'
+      - 'tools/judge.py'
+      - 'tools/bitmatch_cache.py'
+      - 'ags206/**'
+      - 'research/targets_gate_206.json'
+      - '.github/workflows/ags-gate.yml'
+      - '.github/workflows/engine-gate.yml'
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
