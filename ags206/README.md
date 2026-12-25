@@ -111,7 +111,8 @@ address. This produces the following evidence-backed provenance breakdown:
 
 The 299 archive-member attributions span the pinned DJGPP runtime/library, including
 startup, stdio, memory, conio, DPMI, filesystem, time, glob, fnmatch and qsort
-members. The independent archive audit found 665 members and 1,869 defined symbols;
+members. The independent archive audit found 665 members and 1,869 defined symbols
+in the pinned archive (SHA-256 e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860);
 all 348 external-report candidates matched a real archive member and symbol, and
 299 also had exact instruction evidence. The audit found zero engine-export
 collisions after preserving significant leading underscores and case. These are
