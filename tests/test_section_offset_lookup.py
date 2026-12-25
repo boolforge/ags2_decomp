@@ -213,27 +213,41 @@ Contents of section .data:
         self.assertIsNone(evidence)
 
 
-    def test_coff_timestamp_does_not_invalidate_content_cache(self):
-        def coff(timestamp, payload=b"same object content"):
+    def test_coff_timestamp_and_unused_metadata_do_not_invalidate_semantic_cache(self):
+        def coff(timestamp, payload=b"same section bytes", trailer=b""):
             header = bytearray(20)
             header[0:2] = (0x014C).to_bytes(2, "little")
             header[2:4] = (3).to_bytes(2, "little")
             header[4:8] = timestamp.to_bytes(4, "little")
             header[16:18] = (0).to_bytes(2, "little")
-            return bytes(header) + payload
+            return bytes(header) + payload + trailer
+
+        def fake_objdump(args):
+            path = Path(args[-1])
+            payload = path.read_bytes()[20:37]
+            flag = args[1]
+            outputs = {
+                "-f": "file format coff-i386",
+                "-h": "Sections: .text size 17 vma 0",
+                "-t": "SYMBOL TABLE: _function",
+                "-r": "RELOCATION RECORDS FOR [.text]:",
+                "-s": "Contents of section .text: " + payload.hex(),
+            }
+            return SimpleNamespace(stdout=outputs[flag])
 
         with tempfile.TemporaryDirectory() as directory:
             first = Path(directory) / "first.o"
             second = Path(directory) / "second.o"
-            first.write_bytes(coff(100))
-            second.write_bytes(coff(200))
+            first.write_bytes(coff(100, trailer=b"unused metadata A"))
+            second.write_bytes(coff(200, trailer=b"unused metadata B"))
             self.assertNotEqual(
                 hashlib.sha256(first.read_bytes()).hexdigest(),
                 hashlib.sha256(second.read_bytes()).hexdigest(),
             )
-            self.assertEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
+            with patch.object(J, "run", side_effect=fake_objdump):
+                self.assertEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
 
-    def test_coff_content_change_still_invalidates_cache(self):
+    def test_coff_section_content_change_invalidates_semantic_cache(self):
         def coff(payload):
             header = bytearray(20)
             header[0:2] = (0x014C).to_bytes(2, "little")
@@ -242,12 +256,43 @@ Contents of section .data:
             header[16:18] = (0).to_bytes(2, "little")
             return bytes(header) + payload
 
+        def fake_objdump(args):
+            path = Path(args[-1])
+            payload = path.read_bytes()[20:]
+            flag = args[1]
+            outputs = {
+                "-f": "file format coff-i386",
+                "-h": "Sections: .text size 8 vma 0",
+                "-t": "SYMBOL TABLE: _function",
+                "-r": "RELOCATION RECORDS FOR [.text]:",
+                "-s": "Contents of section .text: " + payload.hex(),
+            }
+            return SimpleNamespace(stdout=outputs[flag])
+
         with tempfile.TemporaryDirectory() as directory:
             first = Path(directory) / "first.o"
             second = Path(directory) / "second.o"
             first.write_bytes(coff(b"object A"))
             second.write_bytes(coff(b"object B"))
-            self.assertNotEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
+            with patch.object(J, "run", side_effect=fake_objdump):
+                self.assertNotEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
+
+    def test_coff_objdump_failure_uses_timestamp_normalized_fallback(self):
+        def coff(timestamp):
+            header = bytearray(20)
+            header[0:2] = (0x014C).to_bytes(2, "little")
+            header[2:4] = (3).to_bytes(2, "little")
+            header[4:8] = timestamp.to_bytes(4, "little")
+            header[16:18] = (0).to_bytes(2, "little")
+            return bytes(header) + b"fallback"
+
+        with tempfile.TemporaryDirectory() as directory:
+            first = Path(directory) / "first.o"
+            second = Path(directory) / "second.o"
+            first.write_bytes(coff(100))
+            second.write_bytes(coff(200))
+            with patch.object(J, "run", side_effect=RuntimeError("objdump unavailable")):
+                self.assertEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
 
     def test_non_coff_input_uses_full_file_hash(self):
         payload = b"not a COFF object"
