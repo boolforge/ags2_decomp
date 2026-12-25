@@ -156,3 +156,22 @@ The original 2.02–2.05 binaries contain a `push 9` at the `dotextmenu` call co
 `section_offset_lookup` now permits before/after extrapolation only when the nearest two independent anchors share the same section delta and both the anchor gap and target distance are at most 0x400. The final four-byte relocation-field equality check remains mandatory; wrong candidates are rejected. Unit tests cover bracketed interpolation, both extrapolation directions, conflicting deltas, maximum distance, and wrong-field rejection.
 
 This is a candidate-generation improvement, not a credited bit-match gain yet. The next Actions run must measure whether it resolves additional original relocation fields.
+
+
+## Scope of the 100% target
+
+The upstream `adm244/ags2_decomp` README describes its result as instruction
+matching and explicitly warns that this does not guarantee byte-to-byte
+identity because jump targets and global-variable addresses can differ. It
+also documents the reconstructed source as being based on AC 1.14 roommake and
+AGS legacy sources, rather than the unpublished original 2.00–2.05 source tree.
+See [upstream README](https://github.com/adm244/ags2_decomp).
+
+Therefore 100% strict function-byte identity across 2.00–2.05 is a valid
+additional engineering target, but it is **not** an already-established
+property of the adm244 reconstruction. The current 98–99% normalized
+function-level matches show that the recovered code is close; the remaining
+strict gap must be split between genuine source-shape differences, code/data
+layout, and relocation fields. We should not label the older versions
+"byte-identical" until each original function's bytes have been independently
+verified.
