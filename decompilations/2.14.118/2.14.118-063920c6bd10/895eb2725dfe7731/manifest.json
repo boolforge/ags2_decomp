@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.533,
+      "elapsed_seconds": 1.084,
       "exported": 1830,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
         "candidate_count": 1830,
-        "export_ms": 333,
+        "export_ms": 354,
         "exported": 1830,
         "prepare": {
           "binary_id": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
@@ -66,7 +66,7 @@
           "unsupported": 0,
           "user_definitions": "a22b2b0a9577c07898e45d66e99eb312de7a4f2c8e3eedd018df2d57e31db8ec"
         },
-        "prepare_ms": 7,
+        "prepare_ms": 552,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -130,19 +130,9 @@
       "analysis_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.14.118/acwin.exe",
-      "--from",
-      "work/zword-artifacts/2.14.118-063920c6bd10/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f"
-    ],
     "function_count": 1782,
     "ghidra_function_count": 1717,
     "input_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
-    "returncode": 0,
     "rizin_function_count": 1476,
     "rizin_only_function_count": 65,
     "rizin_sections": [
@@ -179,26 +169,16 @@
       "decompilations/2.14.118/2.14.118-063920c6bd10/d01d9bbd475b1806/manifest.json",
       "decompilations/2.14.118/2.14.118-063920c6bd10/fcb543f40beafbe1/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
       "analysis_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.14.118/acwin.exe",
-      "--from",
-      "work/zword-artifacts/2.14.118-063920c6bd10/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f"
-    ],
     "function_count": 1782,
     "ghidra_function_count": 1717,
     "input_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
-    "returncode": 0,
     "rizin_function_count": 1476,
     "rizin_only_function_count": 65,
     "rizin_sections": [
@@ -235,7 +215,7 @@
       "decompilations/2.14.118/2.14.118-063920c6bd10/d01d9bbd475b1806/manifest.json",
       "decompilations/2.14.118/2.14.118-063920c6bd10/fcb543f40beafbe1/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "2.14.118-063920c6bd10",
@@ -251,19 +231,9 @@
       "analysis_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.14.118/acwin.exe",
-      "--from",
-      "work/zword-artifacts/2.14.118-063920c6bd10/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f"
-    ],
     "function_count": 1782,
     "ghidra_function_count": 1717,
     "input_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
-    "returncode": 0,
     "rizin_function_count": 1476,
     "rizin_only_function_count": 65,
     "rizin_sections": [
@@ -300,7 +270,7 @@
       "decompilations/2.14.118/2.14.118-063920c6bd10/d01d9bbd475b1806/manifest.json",
       "decompilations/2.14.118/2.14.118-063920c6bd10/fcb543f40beafbe1/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "2.14.118"
 }
