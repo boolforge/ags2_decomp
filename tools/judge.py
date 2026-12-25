@@ -459,27 +459,26 @@ def object_symbol_table(path):
 
 
 def object_section_symbol_table(path):
-    """Return COFF section-symbol values keyed by (section index, section name).
+    """Return COFF section-symbol values from authoritative section headers.
 
-    Unlike ordinary object_symbol_table(), this deliberately retains storage
-    class 3 section symbols. Their Value fields are significant: GNU objdump
-    renders relocations against them as e.g. .data-0x1a7b8, where 0x1a7b8 is
-    the section symbol's Value, not an arbitrary missing-symbol displacement.
+    GNU objdump renders relocations against a synthesized section symbol as
+    '.data-0x1a7b8'. The synthesized symbol is not necessarily present as a
+    storage-class-3 row in the COFF symbol table; its Value is the section VMA
+    from the COFF section header. Use objdump -h and preserve section indices.
     """
     if path in _obj_section_sym_cache:
         return _obj_section_sym_cache[path]
-    out = run(['objdump', '-t', path]).stdout
+    out = run(['objdump', '-h', path]).stdout
     symbols = {}
-    rx = re.compile(r'^\[\s*\d+\]\(sec\s+(-?\d+)\)\(fl\s+0x[0-9a-f]+\)\(ty\s+\d+\)\(scl\s+(\d+)\)\s*\(nx\s+\d+\)\s+0x([0-9a-fA-F]+)\s+(\S+)\s*$')
+    rx = re.compile(r'^\s*(\d+)\s+(\.\S+)\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)\s+')
     for line in out.splitlines():
-        m = rx.match(line)
-        if not m:
+        match = rx.match(line)
+        if not match:
             continue
-        sec, storage_class = int(m.group(1)), int(m.group(2))
-        if storage_class != 3 or sec <= 0:
-            continue
-        value, name = int(m.group(3), 16), m.group(4)
-        symbols[(sec, name)] = value
+        index = int(match.group(1))
+        name = match.group(2)
+        value = int(match.group(4), 16)
+        symbols[(index + 1, name)] = value
     _obj_section_sym_cache[path] = symbols
     return symbols
 
