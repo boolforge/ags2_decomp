@@ -254,7 +254,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION_TAG="${AGS_VERSION//./}"
           mkdir -p "work/agent-task-ledger/${AGS_VERSION}"
       - name: Restore task history cache
         if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'

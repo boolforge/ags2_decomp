@@ -167,6 +167,56 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
         self.assertIn('conflicting_target_addresses',
                       diagnostics['/tmp/AC.O']['.data']['0x20']['rejection_reasons'])
 
+    def test_single_function_requires_three_distinct_relocation_sites(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'section': '.data', 'object_offset': 0x20,
+             'target_address': 0xb2020, 'function': 'f1', 'function_id': '0x1000',
+             'relocation_address': 0x101, 'target_instruction_address': 0x100},
+            {'object_path': '/tmp/AC.O', 'section': '.data', 'object_offset': 0x20,
+             'target_address': 0xb2020, 'function': 'f1', 'function_id': '0x1000',
+             'relocation_address': 0x202, 'target_instruction_address': 0x200},
+            {'object_path': '/tmp/AC.O', 'section': '.data', 'object_offset': 0x20,
+             'target_address': 0xb2020, 'function': 'f1', 'function_id': '0x1000',
+             'relocation_address': 0x303, 'target_instruction_address': 0x300},
+        ]
+        inferred, evidence, diagnostics = sweep.infer_section_offset_consensus(samples)
+        diagnostic = diagnostics['/tmp/AC.O']['.data']['0x20']
+        self.assertEqual(inferred['/tmp/AC.O']['.data'][0x20], 0xb2020)
+        self.assertEqual(diagnostic['independent_site_count'], 3)
+        self.assertEqual(diagnostic['acceptance_mode'],
+                         'single_function_independent_relocations')
+        self.assertTrue(diagnostic['accepted'])
+        self.assertEqual(evidence['/tmp/AC.O']['.data']['0x20']['function_count'], 1)
+
+    def test_single_function_duplicate_relocation_records_do_not_corroborate(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'section': '.data', 'object_offset': 0x20,
+             'target_address': 0xb2020, 'function': 'f1', 'function_id': '0x1000',
+             'relocation_address': 0x101, 'target_instruction_address': 0x100}
+            for _ in range(3)
+        ]
+        inferred, evidence, diagnostics = sweep.infer_section_offset_consensus(samples)
+        self.assertEqual(inferred, {})
+        diagnostic = diagnostics['/tmp/AC.O']['.data']['0x20']
+        self.assertEqual(diagnostic['independent_site_count'], 0)
+        self.assertIn('insufficient_independent_relocation_sites',
+                      diagnostic['rejection_reasons'])
+
+    def test_single_function_conflicting_sites_fail_closed(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'section': '.data', 'object_offset': 0x20,
+             'target_address': address, 'function': 'f1', 'function_id': '0x1000',
+             'relocation_address': 0x100 + index * 0x100,
+             'target_instruction_address': 0x100 + index * 0x100}
+            for index, address in enumerate((0xb2020, 0xb2020, 0xb3020))
+        ]
+        inferred, evidence, diagnostics = sweep.infer_section_offset_consensus(samples)
+        self.assertEqual(inferred, {})
+        diagnostic = diagnostics['/tmp/AC.O']['.data']['0x20']
+        self.assertEqual(diagnostic['ambiguous_function_count'], 1)
+        self.assertIn('ambiguous_function_observations',
+                      diagnostic['rejection_reasons'])
+
     def test_dir32_uses_independent_section_offset_mapping_before_global_base(self):
         target = [{'addr': 100, 'bytes': 'b8cc240c00', 'text': 'mov eax,0xc24cc',
                    'norm': 'mov eax,G', 'pad': False, 'nbytes': 5}]
@@ -252,6 +302,8 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
         self.assertEqual(len(samples), 1)
         self.assertEqual(samples[0]["base"], 0x1000)
         self.assertEqual(samples[0]["section"], ".data")
+        self.assertEqual(samples[0]["relocation_address"], 0x1001)
+        self.assertEqual(samples[0]["target_instruction_address"], 0x5000)
 
     def test_section_base_inference_aligns_unique_relocation_instruction_across_insertions(self):
         target_ops = [

@@ -474,6 +474,9 @@ def section_base_samples(target_items, object_items, target_start, object_start,
                 'section': match.group(1), 'base': base & 0xffffffff,
                 'function': function_name, 'function_id': function_id or function_name,
                 'relocation_symbol': relocation_symbol, 'relocation_type': kind,
+                'relocation_address': int(relocation_address),
+                'target_instruction_address': int(target['addr']),
+                'object_instruction_address': int(obj['addr']),
             }
             if kind in ('DIR32', 'R_386_32'):
                 sample['object_offset'] = (
@@ -568,12 +571,14 @@ def infer_section_base_consensus(samples, min_samples=3, min_functions=2, min_fr
     return inferred, evidence
 
 
-def infer_section_offset_consensus(samples, min_functions=2):
+def infer_section_offset_consensus(samples, min_functions=2, min_independent_sites=3):
     """Infer exact object-section-offset -> image-address mappings.
 
-    A single object section can have non-uniform layout deltas in the linked
-    image. Accept an offset only when independent functions resolve it to the
-    same absolute image address; conflicts fail closed.
+    Normally an offset needs agreement from independent functions. A single
+    function may corroborate an offset only through at least three distinct
+    relocation fields in three distinct target instructions. Function aliases,
+    duplicate relocation records, ambiguous observations and address conflicts
+    never count as independent evidence.
     """
     grouped = {}
     for sample in samples:
@@ -585,27 +590,66 @@ def infer_section_offset_consensus(samples, min_functions=2):
     for (object_path, section, object_offset), rows in grouped.items():
         by_function = {}
         for row in rows:
-            function_id = row.get('function_id', row['function'])
-            by_function.setdefault(function_id, []).append(int(row['target_address']))
+            function_id = row.get('function_id') or row['function']
+            by_function.setdefault(function_id, []).append(row)
         votes = {}
+        site_counts = {}
         eligible_functions = 0
         ambiguous_functions = 0
-        for function, addresses in by_function.items():
-            unique_addresses = set(addresses)
-            if len(unique_addresses) != 1:
+        for function, observations in by_function.items():
+            addresses = {int(row['target_address']) for row in observations}
+            if len(addresses) != 1:
                 ambiguous_functions += 1
                 continue
             eligible_functions += 1
-            votes.setdefault(next(iter(unique_addresses)), []).append(function)
+            votes.setdefault(next(iter(addresses)), []).append(function)
+            relocation_fields = {
+                row.get('relocation_address') for row in observations
+                if isinstance(row.get('relocation_address'), int)
+                and not isinstance(row.get('relocation_address'), bool)
+            }
+            target_instructions = {
+                row.get('target_instruction_address') for row in observations
+                if isinstance(row.get('target_instruction_address'), int)
+                and not isinstance(row.get('target_instruction_address'), bool)
+            }
+            distinct_sites = {
+                (row.get('relocation_address'), row.get('target_instruction_address'))
+                for row in observations
+                if isinstance(row.get('relocation_address'), int)
+                and not isinstance(row.get('relocation_address'), bool)
+                and isinstance(row.get('target_instruction_address'), int)
+                and not isinstance(row.get('target_instruction_address'), bool)
+            }
+            site_counts[function] = (
+                len(distinct_sites)
+                if len(relocation_fields) >= min_independent_sites
+                and len(target_instructions) >= min_independent_sites
+                else 0
+            )
         ranked_votes = sorted(votes.items(), key=lambda item: (-len(item[1]), item[0]))
         target_address = ranked_votes[0][0] if ranked_votes else None
         winning_functions = ranked_votes[0][1] if ranked_votes else []
         agreement = len(winning_functions) / eligible_functions if eligible_functions else 0
+        winning_site_count = sum(site_counts.get(function, 0) for function in winning_functions)
+        single_function_site_support = (
+            len(winning_functions) == 1
+            and eligible_functions == 1
+            and ambiguous_functions == 0
+            and winning_site_count >= min_independent_sites
+        )
+        acceptance_mode = (
+            'independent_functions' if len(winning_functions) >= min_functions
+            else 'single_function_independent_relocations' if single_function_site_support
+            else None
+        )
         tied = (len(ranked_votes) > 1
                 and len(ranked_votes[1][1]) == len(winning_functions))
         reasons = []
-        if len(winning_functions) < min_functions:
+        if len(winning_functions) < min_functions and not single_function_site_support:
             reasons.append('insufficient_independent_functions')
+            if len(winning_functions) == 1 and winning_site_count < min_independent_sites:
+                reasons.append('insufficient_independent_relocation_sites')
         if ambiguous_functions:
             reasons.append('ambiguous_function_observations')
         if agreement < 1.0:
@@ -620,9 +664,16 @@ def infer_section_offset_consensus(samples, min_functions=2):
             'ambiguous_function_count': ambiguous_functions,
             'target_address': target_address,
             'winning_function_count': len(winning_functions),
+            'independent_site_count': winning_site_count,
+            'acceptance_mode': acceptance_mode,
             'agreement': round(agreement, 6),
             'candidate_votes': [
-                {'target_address': address, 'function_count': len(functions)}
+                {
+                    'target_address': address,
+                    'function_count': len(functions),
+                    'independent_site_count': sum(site_counts.get(function, 0)
+                                                  for function in functions),
+                }
                 for address, functions in ranked_votes[:6]
             ],
             'accepted': not reasons,
@@ -635,6 +686,8 @@ def infer_section_offset_consensus(samples, min_functions=2):
             'target_address': target_address,
             'sample_count': len(rows),
             'function_count': len(winning_functions),
+            'independent_site_count': winning_site_count,
+            'acceptance_mode': acceptance_mode,
             'agreement': round(agreement, 6),
         }
     return inferred, evidence, diagnostics
@@ -679,7 +732,7 @@ def section_bases_for_object(object_path, fallback_bases=None):
 
 
 def section_offsets_for_object(object_path):
-    """Return exact, cross-function-verified section offset mappings."""
+    """Return exact consensus-verified section offset mappings."""
     return _object_section_offset_maps.get(os.path.realpath(object_path), {})
 
 def classify_bitmatch(reasons, padding_repair_count):
