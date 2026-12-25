@@ -22,7 +22,7 @@ def compact(audit,manifest,source_commit="",run_id=""):
       "audited_version_count":audit.get("audited_version_count",len(versions)),
       "failed_version_count":audit.get("failed_version_count",len(audit.get("failed_versions",[]))),
       "resolver_failure_count":audit.get("resolver_failure_count",len(audit.get("resolver_failures",[]))),
-      "totals":audit.get("totals",{}),"libc_archive_sha256_by_version":audit.get("reference_libc_archive_sha256_by_version",{}),
+      "totals":audit.get("totals",{}),"reference_libc_archive_sha256_by_version":audit.get("reference_libc_archive_sha256_by_version",{}),
       "versions":versions,"source_archives":[{k:a.get(k) for k in ("name","purpose","sha256","size","zip_member_count","url")} for a in manifest.get("archives",[])],
       "notes":audit.get("notes",[])}
 
@@ -39,7 +39,7 @@ def render(audit,manifest):
           exact=r.get("exact_instruction_candidate_count","—"),
           verified=r.get("archive_member_and_symbol_verified_count","—"),
           sha=str(r.get("libc_archive_sha256",""))[:12] or "—"))
-    totals=audit.get("totals",{}); hashes=sorted(set(audit.get("libc_archive_sha256_by_version",{}).values()))
+    totals=audit.get("totals",{}); hashes=sorted(set(audit.get("reference_libc_archive_sha256_by_version",{}).values()))
     sources=[f"| {a.get('name')} | {a.get('purpose')} | {a.get('sha256')} | {a.get('size')} bytes |" for a in manifest.get("archives",[])]
     n=audit.get("version_count",len(versions)); images=sum(bool(v.get("original_image_available")) for v in versions)
     return "\n".join(["# DJGPP, GCC and Binutils provenance audit","",
@@ -51,7 +51,7 @@ def render(audit,manifest):
       f"- Archive member + symbol verified records: **{totals.get('archive_member_and_symbol_verified_count','not reported')}**.",
       f"- Distinct pinned reference libc.a hashes (not per-version original libraries): **{len(hashes)}** ({', '.join(hashes) if hashes else 'not recorded'}).","",
       "## Per-version coverage","",
-      "| Version | Original image | Symbol map | Coverage | libc candidates | Exact-instruction signature candidates (not byte identity) | Archive+symbol verified | libc.a SHA-256 prefix |",
+      "| Version | Original image | Symbol map | Coverage | libc candidates | Exact-instruction signature candidates (not byte identity) | Archive+symbol verified | reference libc.a SHA-256 prefix |",
       "|---|---:|---:|---|---:|---:|---:|---|",*rows,"",
       "## Verified source archives","","| Archive | Purpose | SHA-256 | Size |","|---|---|---|---:|",*sources,"",
       "## Interpretation","",
