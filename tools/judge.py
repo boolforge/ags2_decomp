@@ -108,7 +108,7 @@ def _dependency_sources_newer(dependency_dir, archive_path):
     for root, dirs, files in os.walk(dependency_dir):
         dirs[:] = [name for name in dirs if name.lower() not in ('obj', 'lib')]
         for name in files:
-            if name.lower() == 'makefile.dj' or name.lower().endswith(
+            if name.lower().startswith('makefile') or name.lower().endswith(
                 ('.c', '.h', '.s', '.asm', '.inc')
             ):
                 path = os.path.join(root, name)
