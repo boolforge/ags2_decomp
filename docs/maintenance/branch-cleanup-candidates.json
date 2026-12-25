@@ -1,16 +1,56 @@
 {
   "schema_version": 1,
-  "policy": "Exact-SHA allowlist for branches whose work has been merged to main. Cleanup revalidates exact head SHA, merged PR proof, protection and open-PR references immediately before deletion.",
+  "policy": "Exact-SHA allowlist. Branches are deleted only after a successful repo-ci workflow run; each candidate is revalidated for exact head, protection, open PR references and either full integration or no commits ahead of main.",
   "candidates": {
-    "docs/reconcile-pr42-artifact-rootcause-20261225": {
-      "expected_sha": "1eee1824789fbb14f95a0f2837c0d65bec3a28c5",
-      "mode": "merged_pr",
-      "reason": "PR #58 merged to main; documentation-only correction of the PR #42/PR #51 artifact diagnosis and cleanup workflow behavior."
+    "agent/recovered-batch-51549180330": {
+      "expected_sha": "597c7e23270a24f8880e98ad6926f5fef773e0a7",
+      "mode": "behind_main",
+      "reason": "Duplicate of recovered batch 0–49: same 50 archive SHA-256 values, archive IDs, 10 executable records and repository paths as merged PR #60."
     },
-    "resilience/cap-task-ledger-leases-20261225": {
-      "expected_sha": "83fc86538319623805bbd01cb1b1f4a156924273",
-      "mode": "merged_pr",
-      "reason": "PR #59 merged to main; enforces a one-hour maximum task lease in claim and heartbeat paths, with regression tests."
+    "agent/recovered-batch-51632446348": {
+      "expected_sha": "4ea88541fb09c4aa9c87d341732f3a0b30a2966f",
+      "mode": "behind_main",
+      "reason": "Duplicate of recovered batch 0–49; exact archive and executable record sets already integrated by PR #60."
+    },
+    "agent/recovered-batch-51681439726": {
+      "expected_sha": "15b94854d5f47f98656950890e18b1ce0260fa65",
+      "mode": "behind_main",
+      "reason": "Duplicate of recovered batch 0–49; exact archive and executable record sets already integrated by PR #60."
+    },
+    "agent/recovered-batch-51794175251": {
+      "expected_sha": "462ba92e92f433fa5e40d8dbb99f42a290a64863",
+      "mode": "behind_main",
+      "reason": "Duplicate of recovered batch 50–99; exact archive and executable record sets already integrated by PR #61."
+    },
+    "agent/recovered-batch-51320776597": {
+      "expected_sha": "295f3cee94a9883780186badfaf990e95c70e739",
+      "mode": "behind_main",
+      "reason": "Duplicate of recovered batch 0–49; exact archive and executable record sets already integrated by PR #60."
+    },
+    "agent/recovered-batch-51412973961": {
+      "expected_sha": "3883ad59f7c10979f5dd63ac2811f284811be3db",
+      "mode": "behind_main",
+      "reason": "Duplicate of recovered batch 0–49; exact archive and executable record sets already integrated by PR #60."
+    },
+    "agent/recovered-batch-51471868463": {
+      "expected_sha": "0c032e159267f285154301fb67d5496ae0cfe386",
+      "mode": "behind_main",
+      "reason": "Duplicate of recovered batch 0–49; exact archive and executable record sets already integrated by PR #60."
+    },
+    "docs/ci-evidence-pr42-pr51-20261223": {
+      "expected_sha": "78c2248a65789d76cd4619f81123ca832755fbe4",
+      "mode": "behind_main",
+      "reason": "Stale documentation branch; its ROADMAP_BACKLOG content is a strict line subset of the current main version."
+    },
+    "fix/task-ledger-verified-evidence-read-20261223": {
+      "expected_sha": "84eb7867186665636b2158967a38be19ba97361a",
+      "mode": "behind_main",
+      "reason": "No commits ahead of main; fully obsolete."
+    },
+    "resilience/bounded-task-cycles-20261224": {
+      "expected_sha": "cb70d3af9e9cf984cd0722506b3de91518a520ef",
+      "mode": "behind_main",
+      "reason": "No commits ahead of main; fully obsolete."
     }
   }
 }
