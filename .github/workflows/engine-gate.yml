@@ -251,6 +251,46 @@ jobs:
           mkdir -p work
           echo 'compiler_variant=current' >> work/toolchain_variant.txt
 
+      - name: Normalize version-matched DJGPP C++ runtime libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${{ inputs.compiler_variant }}" in
+            gcc-2.7.2.1)
+              libgxx_version=2.71
+              gcc_version=2.71
+              ;;
+            gcc-2.8.0)
+              libgxx_version=2.80
+              gcc_version=2.80
+              ;;
+            gcc-2.8.1-official|current)
+              libgxx_version=2.811
+              gcc_version=2.81
+              ;;
+            *)
+              echo "::error::Unknown compiler variant for C++ runtime: ${{ inputs.compiler_variant }}"
+              exit 2
+              ;;
+          esac
+          runtime_root="$AGS_TOOLCHAIN/gnu/libgxx-$libgxx_version"
+          stdcxx="$(find "$runtime_root" "$AGS_TOOLCHAIN" -type f -iname libstdcxx.a -print -quit 2>/dev/null || true)"
+          gpp="$(find "$runtime_root" "$AGS_TOOLCHAIN" -type f -iname libgpp.a -print -quit 2>/dev/null || true)"
+          if [[ -z "$stdcxx" || -z "$gpp" ]]; then
+            echo "::error::Missing version-matched libstdcxx.a or libgpp.a for $libgxx_version"
+            find "$AGS_TOOLCHAIN" -type f \( -iname 'libstdcxx.a' -o -iname 'libgpp.a' \) -print
+            exit 1
+          fi
+          mkdir -p "$AGS_TOOLCHAIN/lib" "$AGS_TOOLCHAIN/lib/gcc-lib/djgpp/$gcc_version"
+          cp -f "$stdcxx" "$AGS_TOOLCHAIN/lib/libstdcxx.a"
+          cp -f "$gpp" "$AGS_TOOLCHAIN/lib/libgpp.a"
+          cp -f "$stdcxx" "$AGS_TOOLCHAIN/lib/gcc-lib/djgpp/$gcc_version/libstdcxx.a"
+          cp -f "$gpp" "$AGS_TOOLCHAIN/lib/gcc-lib/djgpp/$gcc_version/libgpp.a"
+          {
+            echo "libgxx_version=$libgxx_version"
+            sha256sum "$AGS_TOOLCHAIN/lib/libstdcxx.a" "$AGS_TOOLCHAIN/lib/libgpp.a"
+          } >> work/toolchain_variant.txt
+
       - name: Prepare the DOS build tree
         run: python3 tools/ci_tree.py --version "$AGS_VERSION" --doswork "$AGS_DOSWORK" --toolchain "$AGS_TOOLCHAIN"
 
