@@ -274,6 +274,24 @@ Contents of section .data:
                 self.assertNotEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
                 self.assertEqual(mocked.call_count, 10)
 
+    def test_semantic_coff_fingerprint_is_memoized_per_object_stat(self):
+        header = bytearray(20)
+        header[0:2] = (0x014C).to_bytes(2, "little")
+        header[2:4] = (3).to_bytes(2, "little")
+        header[16:18] = (0).to_bytes(2, "little")
+        outputs = [
+            SimpleNamespace(stdout=value)
+            for value in ("file", "sections", "symbols", "relocations", "contents")
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            object_path = Path(directory) / "same.o"
+            object_path.write_bytes(bytes(header) + b"stable object data")
+            with patch.object(S.J, "run", side_effect=outputs) as mocked:
+                first = _coff_cache_sha256(object_path)
+                second = _coff_cache_sha256(object_path)
+            self.assertEqual(first, second)
+            self.assertEqual(mocked.call_count, 5)
+
     def test_coff_objdump_failure_uses_timestamp_normalized_fallback(self):
         def coff(timestamp):
             header = bytearray(20)
