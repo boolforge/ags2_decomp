@@ -115,10 +115,11 @@ def parse_archive_nm(output, known_members=None):
 
 
 def normalized_symbol(name):
+    """Remove one i386 COFF C-symbol decoration underscore, preserving identity."""
     value = str(name or "").strip()
-    while value.startswith("_"):
+    if value.startswith("_"):
         value = value[1:]
-    return value.split("@", 1)[0].lower()
+    return value.split("@", 1)[0]
 
 
 def parse_object_nm(output):
