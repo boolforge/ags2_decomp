@@ -132,10 +132,12 @@ def _coff_cache_sha256(path):
             digest.update(b'\0')
             digest.update(output)
             digest.update(b'\0')
-        return digest.hexdigest()
+        result = digest.hexdigest()
     except Exception:
         data = data[:4] + b'\0\0\0\0' + data[8:]
-        return hashlib.sha256(data).hexdigest()
+        result = hashlib.sha256(data).hexdigest()
+    _coff_cache_sha_cache[cache_key] = result
+    return result
 
 
 def _matcher_fingerprint():
