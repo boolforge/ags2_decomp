@@ -1,0 +1,91 @@
+{
+  "backend_sources_present": [],
+  "files": {
+    "coff-go32.c": {
+      "optional": true,
+      "present": false
+    },
+    "coff-i386.c": {
+      "optional": true,
+      "present": false
+    },
+    "coff-stubgo32.c": {
+      "optional": true,
+      "present": false
+    },
+    "coffcode.h": {
+      "anchors": {
+        "CALC_ADDEND": 3516,
+        "coff_relocate_section": 804
+      },
+      "line_count": 3861,
+      "path": "gnu/binutl-2.7/bfd/coffcode.h",
+      "present": true,
+      "sha256": "ac0c18ad704db4f2a1b90d54d4cb8586a377625058d7b66fe1215eb57ff75a46",
+      "size_bytes": 111092
+    },
+    "coffgen.c": {
+      "anchors": {
+        "coff_slurp_reloc_table": null,
+        "coff_slurp_symbol_table": 327
+      },
+      "line_count": 2279,
+      "path": "gnu/binutl-2.7/bfd/coffgen.c",
+      "present": true,
+      "sha256": "8781667a205ab47b0647f6e25b5067feffeb3bed79afe59e203e5c1cbe44d5b0",
+      "size_bytes": 62319
+    },
+    "cofflink.c": {
+      "anchors": {
+        "coff_link_add_symbols": 36,
+        "coff_link_input_bfd": 729
+      },
+      "line_count": 2492,
+      "path": "gnu/binutl-2.7/bfd/cofflink.c",
+      "present": true,
+      "sha256": "c16a0e663d1b9421cd191bbab37e716155cd2faee01b476135ddaa2a084b747e",
+      "size_bytes": 68556
+    },
+    "coffswap.h": {
+      "anchors": {
+        "coff_swap_reloc_in": 175,
+        "coff_swap_reloc_out": 201
+      },
+      "line_count": 823,
+      "path": "gnu/binutl-2.7/bfd/coffswap.h",
+      "present": true,
+      "sha256": "13068c2cc2b761ab76ab76f4da1c52687664ccf228f5379e5c6a06c0a2553973",
+      "size_bytes": 28017
+    },
+    "diffs.djg": {
+      "optional": true,
+      "present": false
+    },
+    "i386.h": {
+      "anchors": {
+        "R_DIR32": null,
+        "R_PCRLONG": null
+      },
+      "line_count": 229,
+      "path": "gnu/binutl-2.7/include/coff/i386.h",
+      "present": true,
+      "sha256": "feac3ec2f872b516f14efce0e07f18f3b9e835f0e2da3b2a6c2e2f76717f5285",
+      "size_bytes": 5819
+    },
+    "internal.h": {
+      "anchors": {
+        "struct internal_reloc": 558,
+        "struct internal_syment": 340
+      },
+      "line_count": 712,
+      "path": "gnu/binutl-2.7/include/coff/internal.h",
+      "present": true,
+      "sha256": "f6070fbc28c475d0719c60cdd4ed05ec9d5ab1e4f07111ca6c8dc201693ba1f7",
+      "size_bytes": 25259
+    }
+  },
+  "missing_required_files": [],
+  "schema_version": 1,
+  "scope": "source indexing only; no semantic conclusion is inferred",
+  "source_release": "GNU Binutils 2.7 (bnu27s.zip)"
+}

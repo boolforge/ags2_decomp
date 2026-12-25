@@ -5,34 +5,34 @@
 - Version directories inventoried: **30**; report rows processed: **30**.
 - Original COFF images available for **15/30** versions.
 - Report failures: **0**; resolver failures: **0**.
-- libc candidate targets: **2807**; exact-instruction signature candidates: **2127**.
-- Archive member + symbol verified records: **2807**.
-- Distinct libc.a hashes: **0** (not recorded).
+- libc candidate targets: **2780**; exact-instruction signature candidates: **1452**.
+- Archive member + symbol verified records: **2780**.
+- Distinct pinned reference libc.a hashes (not per-version original libraries): **1** (e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860).
 
 ## Per-version coverage
 
-| Version | Original image | Symbol map | Coverage | libc candidates | Exact-instruction signature candidates (not byte identity) | Archive+symbol verified | libc.a SHA-256 prefix |
+| Version | Original image | Symbol map | Coverage | libc candidates | Exact-instruction signature candidates (not byte identity) | Archive+symbol verified | reference libc.a SHA-256 prefix |
 |---|---:|---:|---|---:|---:|---:|---|
-| 200 | yes | yes | generated_libc_call_target_sweep | 343 | 298 | 343 | e5de4efea11a |
-| 201 | yes | yes | generated_libc_call_target_sweep | 342 | 298 | 342 | e5de4efea11a |
-| 202 | yes | yes | generated_libc_call_target_sweep | 343 | 298 | 343 | e5de4efea11a |
-| 203 | yes | yes | generated_libc_call_target_sweep | 349 | 299 | 349 | e5de4efea11a |
-| 204 | yes | yes | generated_libc_call_target_sweep | 348 | 299 | 348 | e5de4efea11a |
-| 205 | yes | yes | generated_libc_call_target_sweep | 349 | 299 | 349 | e5de4efea11a |
+| 200 | yes | yes | generated_libc_call_target_sweep | 338 | 188 | 338 | e5de4efea11a |
+| 201 | yes | yes | generated_libc_call_target_sweep | 338 | 188 | 338 | e5de4efea11a |
+| 202 | yes | yes | generated_libc_call_target_sweep | 338 | 188 | 338 | e5de4efea11a |
+| 203 | yes | yes | generated_libc_call_target_sweep | 344 | 189 | 344 | e5de4efea11a |
+| 204 | yes | yes | generated_libc_call_target_sweep | 344 | 189 | 344 | e5de4efea11a |
+| 205 | yes | yes | generated_libc_call_target_sweep | 344 | 189 | 344 | e5de4efea11a |
 | 206 | yes | yes | existing_report | 348 | 299 | 348 | e5de4efea11a |
-| 207 | yes | yes | generated_libc_call_target_sweep | 52 | 1 | 52 | e5de4efea11a |
-| 210 | yes | yes | generated_libc_call_target_sweep | 52 | 1 | 52 | e5de4efea11a |
-| 211 | yes | yes | generated_libc_call_target_sweep | 52 | 1 | 52 | e5de4efea11a |
-| 212 | yes | yes | generated_libc_call_target_sweep | 53 | 2 | 53 | e5de4efea11a |
+| 207 | yes | yes | generated_libc_call_target_sweep | 53 | 0 | 53 | e5de4efea11a |
+| 210 | yes | yes | generated_libc_call_target_sweep | 53 | 0 | 53 | e5de4efea11a |
+| 211 | yes | yes | generated_libc_call_target_sweep | 52 | 0 | 52 | e5de4efea11a |
+| 212 | yes | yes | generated_libc_call_target_sweep | 53 | 1 | 53 | e5de4efea11a |
 | 214 | no | yes | no_original_image_or_symbols | 0 | 0 | 0 | e5de4efea11a |
 | 215 | no | yes | no_original_image_or_symbols | 0 | 0 | 0 | e5de4efea11a |
-| 220 | yes | yes | generated_libc_call_target_sweep | 37 | 3 | 37 | e5de4efea11a |
-| 221 | yes | yes | generated_libc_call_target_sweep | 37 | 3 | 37 | e5de4efea11a |
-| 222 | yes | yes | generated_libc_call_target_sweep | 35 | 3 | 35 | e5de4efea11a |
+| 220 | yes | yes | generated_libc_call_target_sweep | 37 | 2 | 37 | e5de4efea11a |
+| 221 | yes | yes | generated_libc_call_target_sweep | 37 | 2 | 37 | e5de4efea11a |
+| 222 | yes | yes | generated_libc_call_target_sweep | 36 | 2 | 36 | e5de4efea11a |
 | 230 | no | yes | no_original_image_or_symbols | 0 | 0 | 0 | e5de4efea11a |
 | 231 | no | yes | no_original_image_or_symbols | 0 | 0 | 0 | e5de4efea11a |
 | 240 | no | yes | no_original_image_or_symbols | 0 | 0 | 0 | e5de4efea11a |
-| 250 | yes | yes | generated_libc_call_target_sweep | 67 | 23 | 67 | e5de4efea11a |
+| 250 | yes | yes | generated_libc_call_target_sweep | 65 | 15 | 65 | e5de4efea11a |
 | 251 | no | yes | no_original_image_or_symbols | 0 | 0 | 0 | e5de4efea11a |
 | 252 | no | yes | no_original_image_or_symbols | 0 | 0 | 0 | e5de4efea11a |
 | 254 | no | yes | no_original_image_or_symbols | 0 | 0 | 0 | e5de4efea11a |
@@ -58,6 +58,6 @@
 - exact_instruction_candidate_count is a resolver signature classification, not strict function-byte bit matching.
 - Source identifier hits are search evidence, not proof of machine-code provenance.
 - Missing images, symbol maps or external reports are coverage limitations, never evidence of zero libc use.
-- A single libc.a hash means all versions were compared against the same pinned archive; it does not establish each version's original DJGPP release.
+- The libc.a hash recorded per version is the same externally supplied reference archive. It does not identify or prove the original libc.a linked into that version.
 - Strict relocation-aware byte equality remains the authority for bit matching.
 - Next: fingerprint each original binary/object against multiple DJGPP runtime, GCC and Binutils releases and pin provenance only when independently supported.
