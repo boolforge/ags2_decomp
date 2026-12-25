@@ -110,6 +110,12 @@ jobs:
             "$OBJDUMP_BIN" -r "$path" > "$DIAG_ROOT/$object.relocations.txt" 2>&1 || true
             sha256sum "$path" > "$DIAG_ROOT/$object.sha256"
           done
+          target="$GITHUB_WORKSPACE/ags${VERSION_TAG}/orig/ac.coff"
+          if [[ -f "$target" ]]; then
+            "$OBJDUMP_BIN" -h "$target" > "$DIAG_ROOT/target-ac.coff.sections.txt" 2>&1 || true
+            "$OBJDUMP_BIN" -t "$target" > "$DIAG_ROOT/target-ac.coff.symbols.txt" 2>&1 || true
+            sha256sum "$target" > "$DIAG_ROOT/target-ac.coff.sha256"
+          fi
 
       - name: Build deterministic mismatch-only agent queue
         id: agent_queue
