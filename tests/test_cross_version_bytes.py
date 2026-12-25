@@ -25,6 +25,7 @@ class CrossVersionByteTests(unittest.TestCase):
         self.assertEqual(report["source_comparisons"]["2.05"]["byte_identical_functions"], 1)
         self.assertEqual(report["historically_identical_names"], ["same_fn"])
         self.assertEqual(report["exact_pairs"][0]["source_version"], "2.05")
+        self.assertEqual(report["latest_identical_source_by_function"], {"same_fn": "2.05"})
 
 
     def test_selects_legacy_code_section_when_not_named_text(self):
