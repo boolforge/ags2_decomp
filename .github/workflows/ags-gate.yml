@@ -29,8 +29,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ags-gate-206
-  cancel-in-progress: false
+  group: ags-gate-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   gate:
     name: 2.06 normalized gate + strict bitmatch measurement
