@@ -202,7 +202,8 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
         ]
         samples = section_base_samples(target, obj, 0x5000, 0x1000,
                                         "/tmp/AC.O", "ambiguous_fn")
-        self.assertEqual(samples, [])
+        self.assertEqual(len(samples), 2)
+        self.assertEqual(infer_section_base_consensus(samples), ({}, {}))
 
     def test_section_base_inference_aligns_across_verified_leading_and_trailing_pads(self):
         target = [
@@ -259,6 +260,19 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
         self.assertEqual(evidence["/tmp/AC.O"][".data"]["function_count"], 9)
         single_function = [dict(samples[0], function="only") for _ in range(4)]
         self.assertEqual(infer_section_base_consensus(single_function), ({}, {}))
+
+    def test_one_long_function_cannot_dominate_cross_function_consensus(self):
+        samples = [
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0xb2e9c, "function": "long_fn"}
+            for _ in range(9)
+        ] + [
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0xb2e9c, "function": "short_fn"},
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0xb3000, "function": "other_fn"},
+        ]
+        self.assertEqual(infer_section_base_consensus(samples), ({}, {}))
 
 
 class SweepRelocationEvidenceTests(unittest.TestCase):
