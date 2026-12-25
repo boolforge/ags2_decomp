@@ -90,17 +90,15 @@ jobs:
       agent_drafts: false
       promote_to_main: false
 
-  gate-206-binutils281:
-    name: AGS 2.06 controlled Binutils 2.8.1 comparison
+  gate-206:
+    name: AGS 2.06 primary strict gate (best measured Binutils 2.8.1)
     uses: ./.github/workflows/engine-gate.yml
     with:
       version: '2.06'
       binutils_variant: "2.8.1"
-      agent_drafts: false
-      promote_to_main: false
 
-  gate-206:
-    name: 2.06 normalized gate + strict bitmatch measurement (Binutils 2.7 reference)
+  gate-206-binutils27:
+    name: AGS 2.06 controlled Binutils 2.7 baseline
     uses: ./.github/workflows/engine-gate.yml
     with:
       version: '2.06'
