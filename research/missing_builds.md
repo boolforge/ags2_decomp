@@ -5,6 +5,14 @@
 Everything below was done in this sandbox under /workspace, without DOSBox and without any paid API.
 Downloads are in /workspace/dl/missing2/; working data in /workspace/scratch/hunt/.
 
+**Additional shared-Drive recovery (2026-12-25):** a separate scan of the owner's shared
+`games/2000`–`games/2003` archive folders recovered ten more game-bundled engine builds
+(2.51.409, 2.51.450, 2.53.491, 2.55.547, 2.55.555, 2.55.561, 2.56.598, 2.57.645,
+2.57.650 and 2.60.684). The nine 2003 builds are now committed as actual executable files
+under `recovered/<build>/`; their hashes were rechecked from GitHub `main`. See §9 and
+`research/game_embedded_engine_recoveries.md`. These are game-bundled PE engine samples,
+not standalone release packages. The 2.13 family remains unresolved, not confirmed absent.
+
 ## 1. Outcome
 
 **No copy of AGS 2.13 (base or SR-1/SR-2/SR-3) was found.** The same is true for 2.07 SR-1, 2.11 SR-1/SR-2,
@@ -296,3 +304,36 @@ Verdict of the second sweep: no 2.13, no 2.4/2.4a, no 2.5a/2.5b and no pre-2.54 
   existing file in place and needs /workspace/md-secrets/gdrive_credentials.json, which does not exist
   in this sandbox. Nothing was dispatched and no credential was touched; the git push is the delivery.
 
+
+
+## 9. Shared-Drive game archive scan (2026-12-25)
+
+The owner's public shared Drive root has a separate `games/` hierarchy, not just
+the `engines/` source-archive folder. This was scanned because game executables
+embed authentic engine code and may preserve intermediate builds missing from
+standalone distributions.
+
+- `games/2000`: 5 packages inspected.
+- `games/2001`: 24 ZIP-compatible packages inspected; DOS executables were
+  unpacked with the repository's corrected DJP/LZO decoder. This confirmed
+  already-known 2.05.046, 2.07.069/.070/.073, 2.12.097, 2.14.110,
+  2.15.130 and later 2.2x builds; no 2.13.x image was found.
+- `games/2002`: 44 selected ZIP packages scanned for embedded ACI version
+  markers. One additional build was found: 2.51.450 in
+  `Search for Sanity Demo.zip`.
+- `games/2003`: 130 entries enumerated; 127 ZIP archives scanned successfully.
+  Nine previously unrepresented build IDs were found: 2.51.409, 2.53.491,
+  2.55.547, 2.55.555, 2.55.561, 2.56.598, 2.57.645, 2.57.650 and 2.60.684.
+
+The ten newly preserved game executables are committed under `recovered/` with
+full SHA-256, source Drive ID, archive SHA-256, member path, size and embedded
+ACI build marker in each build's `meta.json` and `recovery-provenance.json`.
+The exact values are pinned in `tools/recover_game_embedded_builds.py`;
+`tests/test_game_embedded_engine_recoveries.py` checks the committed bytes.
+The nine 2003 executables were independently downloaded from `main` after
+commit and passed 9/9 SHA-256 checks.
+
+This scan does not close the missing 2.05 base/SR-1, 2.07 SR-1, 2.11 SR-1,
+2.13 base/SR-1..SR-3, 2.14 SR-1/SR-2, 2.15 SR-1 or 2.5a gaps. No neighboring
+build is substituted for one of those releases. The 2.13 releases remain
+officially documented but not recovered; continue searching.
