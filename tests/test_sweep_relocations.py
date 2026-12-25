@@ -258,8 +258,8 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
             target, obj = [], []
             for index, object_addend in enumerate(addends):
                 target_value = object_addend - 0x1a7b8 + 0xb2e9c
-                target_bytes = (b"\\xb8" + target_value.to_bytes(4, "little"))
-                object_bytes = (b"\\xb8" + object_addend.to_bytes(4, "little"))
+                target_bytes = (b"\xb8" + target_value.to_bytes(4, "little"))
+                object_bytes = (b"\xb8" + object_addend.to_bytes(4, "little"))
                 target_addr = target_start + index * 5
                 object_addr = object_start + index * 5
                 target.append({
