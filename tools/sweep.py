@@ -432,6 +432,68 @@ def object_section_relocation_offsets(object_path, section_name):
     return offsets
 
 
+def infer_object_section_data_offset_map(object_path):
+    """Infer exact object .data -> linked-image .data byte mappings."""
+    global _target_section_data_cache
+    section_values = [
+        int(value) for (_, name), value in J.object_section_symbol_table(object_path).items()
+        if name == '.data'
+    ]
+    target_sections = [section for section in J.image_sections()
+                       if section.get('name') == '.data']
+    if len(section_values) != 1 or len(target_sections) != 1:
+        return {}, {
+            'accepted': False,
+            'reason': 'missing or ambiguous .data section header',
+            'object_section_count': len(section_values),
+            'target_section_count': len(target_sections),
+        }
+    object_vma = section_values[0]
+    target_vma = int(target_sections[0]['vma'])
+    try:
+        object_output = J.run(['objdump', '-s', '-j', '.data', object_path]).stdout
+        object_dump_vma, object_data, object_error = parse_objdump_section_contents(object_output)
+        if object_error:
+            return {}, {'accepted': False, 'reason': 'object ' + object_error}
+        if object_dump_vma != object_vma:
+            return {}, {'accepted': False, 'reason': 'object .data dump VMA disagrees with section header'}
+        if _target_section_data_cache is None:
+            target_output = J.run(['objdump', '-s', '-j', '.data', J.ORIG]).stdout
+            target_dump_vma, target_data, target_error = parse_objdump_section_contents(target_output)
+            if target_error:
+                return {}, {'accepted': False, 'reason': 'target ' + target_error}
+            if target_dump_vma != target_vma:
+                return {}, {'accepted': False, 'reason': 'target .data dump VMA disagrees with section header'}
+            _target_section_data_cache = (target_vma, target_data)
+        cached_vma, target_data = _target_section_data_cache
+        if cached_vma != target_vma:
+            return {}, {'accepted': False, 'reason': 'cached target .data VMA changed'}
+        relocation_offsets = object_section_relocation_offsets(object_path, '.data')
+        mapping, diagnostics = infer_exact_section_data_offset_map(
+            object_data, target_data, relocation_offsets,
+            window_sizes=(24, 64), stride=4, min_anchors=4)
+        diagnostics.update({
+            'object_path': os.path.realpath(object_path),
+            'object_vma': object_vma,
+            'target_vma': target_vma,
+            'object_data_size': len(object_data),
+            'target_data_size': len(target_data),
+            'object_data_relocation_count': len(relocation_offsets),
+        })
+        if mapping:
+            mapping = {
+                offset: target_vma + target_offset
+                for offset, target_offset in mapping.items()
+            }
+        return mapping, diagnostics
+    except Exception as exc:
+        return {}, {
+            'accepted': False,
+            'reason': '%s: %s' % (type(exc).__name__, exc),
+            'object_path': os.path.realpath(object_path),
+        }
+
+
 def section_symbol_value(relocation_symbol, section_symbols):
     """Resolve the actual COFF section-symbol Value behind an objdump relocation.
 
