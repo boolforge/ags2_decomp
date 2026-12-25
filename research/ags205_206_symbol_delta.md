@@ -24,9 +24,12 @@ Generated from the committed original symbol exports, not inferred from source n
 | Names only in 2.06 | 1 |
 | Duplicate rows in 2.05 / 2.06 | 9 / 6 |
 
-This is strong evidence that the two symbol inventories share a large named surface.
-It is **not** evidence that the 258 functions have identical implementations. The
-addresses belong to separate linked images; 242 common names have different ranges.
+This is strong evidence that the two symbol inventories share a large named surface:
+258 of 259 unique 2.06 names also occur in 2.05. It is **not** evidence that the
+functions have identical implementations. Three names (`processmessage`,
+`pressedon`, `draw`) occur multiple times in both exports; their occurrence-level
+correspondence is ambiguous and is preserved separately in the JSON. Among the
+255 one-to-one common names, 16 have identical ranges and 239 have changed ranges.
 Use the crosswalk to prioritize byte/disassembly comparison and source reuse, not
 to award matches automatically.
 
@@ -53,4 +56,4 @@ they described the same release delta.
 5. Cross-check source changes and the README's 4-added/15-modified claim.
 6. Only after binary evidence, transfer reconstruction results from 2.05 to 2.06.
 
-The machine-readable source is [`ags205_206_symbol_delta.json`](ags205_206_symbol_delta.json).
+The machine-readable source is [`ags205_206_symbol_delta.json`](ags205_206_symbol_delta.json); it preserves all duplicate ranges instead of silently choosing one occurrence.
