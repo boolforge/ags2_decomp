@@ -194,13 +194,13 @@ def main():
         "versions_with_original_image": sum(bool(item.get("original_image_available")) for item in results),
         "versions_with_external_report": sum(bool(item.get("external_report_present")) for item in results),
         "versions_with_generated_external_report": sum(item.get("external_report_origin") == "generated_libc_call_target_sweep" for item in results),
-        "libc_archive_sha256_by_version": {
+        "reference_libc_archive_sha256_by_version": {
             item["version"]: item["libc_archive_sha256"] for item in results
         },
         "totals": totals,
         "versions": results,
         "notes": [
-            "All versions are checked against the same checksum-pinned DJGPP libc.a.",
+            "All versions are checked against the same checksum-pinned external reference libc.a; this is not a per-version original-library fingerprint.",
             "Missing per-version external reports yield zero candidates, not an inferred absence of libc use.",
             "Archive attribution is provenance evidence, not proof of final linked-image byte identity.",
             "Source mentions are search hits, not proof of an implementation.",
