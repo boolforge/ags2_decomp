@@ -274,20 +274,28 @@ jobs:
               ;;
           esac
           runtime_root="$AGS_TOOLCHAIN/gnu/libgxx-$libgxx_version"
-          stdcxx="$(find "$runtime_root" "$AGS_TOOLCHAIN/lib/gcc-lib/djgpp/$gcc_version" -type f -iname libstdcxx.a -print -quit 2>/dev/null || true)"
-          gpp="$(find "$runtime_root" "$AGS_TOOLCHAIN/lib/gcc-lib/djgpp/$gcc_version" -type f -iname libgpp.a -print -quit 2>/dev/null || true)"
+          # The pinned lgp2811b package installs these version-specific archives
+          # directly in $AGS_TOOLCHAIN/lib on some DJGPP layouts. Search that
+          # canonical location too; the previous step omitted it and failed
+          # despite both verified archives being present.
+          stdcxx="$(find "$runtime_root" "$AGS_TOOLCHAIN/lib/gcc-lib/djgpp/$gcc_version" "$AGS_TOOLCHAIN/lib" -type f -iname libstdcxx.a -print -quit 2>/dev/null || true)"
+          gpp="$(find "$runtime_root" "$AGS_TOOLCHAIN/lib/gcc-lib/djgpp/$gcc_version" "$AGS_TOOLCHAIN/lib" -type f -iname libgpp.a -print -quit 2>/dev/null || true)"
           if [[ -z "$stdcxx" || -z "$gpp" ]]; then
             echo "::error::Missing version-matched libstdcxx.a or libgpp.a for $libgxx_version"
             find "$AGS_TOOLCHAIN" -type f \( -iname 'libstdcxx.a' -o -iname 'libgpp.a' \) -print
             exit 1
           fi
           mkdir -p "$AGS_TOOLCHAIN/lib" "$AGS_TOOLCHAIN/lib/gcc-lib/djgpp/$gcc_version"
-          cp -f "$stdcxx" "$AGS_TOOLCHAIN/lib/libstdcxx.a"
-          cp -f "$gpp" "$AGS_TOOLCHAIN/lib/libgpp.a"
-          cp -f "$stdcxx" "$AGS_TOOLCHAIN/lib/gcc-lib/djgpp/$gcc_version/libstdcxx.a"
-          cp -f "$gpp" "$AGS_TOOLCHAIN/lib/gcc-lib/djgpp/$gcc_version/libgpp.a"
+          for target in "$AGS_TOOLCHAIN/lib/libstdcxx.a" "$AGS_TOOLCHAIN/lib/gcc-lib/djgpp/$gcc_version/libstdcxx.a"; do
+            if [[ "$stdcxx" != "$target" ]] && ! cmp -s "$stdcxx" "$target"; then cp -f "$stdcxx" "$target"; fi
+          done
+          for target in "$AGS_TOOLCHAIN/lib/libgpp.a" "$AGS_TOOLCHAIN/lib/gcc-lib/djgpp/$gcc_version/libgpp.a"; do
+            if [[ "$gpp" != "$target" ]] && ! cmp -s "$gpp" "$target"; then cp -f "$gpp" "$target"; fi
+          done
           {
             echo "libgxx_version=$libgxx_version"
+            echo "libstdcxx_source=$stdcxx"
+            echo "libgpp_source=$gpp"
             sha256sum "$AGS_TOOLCHAIN/lib/libstdcxx.a" "$AGS_TOOLCHAIN/lib/libgpp.a"
           } >> work/toolchain_variant.txt
 
