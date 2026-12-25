@@ -435,3 +435,34 @@ confirming the current warm-toolchain preflight in its logs; inspect every
 shard's per-input manifest and cache receipt; compare engine statuses and
 input hashes; then measure elapsed time and verified cache reuse. Do not retry
 the old PR runs or claim their partial engine outputs as accepted results.
+
+
+### PR #51 shard-5 corroboration
+
+A second unexpired artifact was downloaded from run `51221965972`:
+`ags-decompiler-shard-5-51221965972` (artifact ID `17618640579`).
+It contains three per-input manifests:
+
+- `2.07.069` COFF, SHA-256
+  `d84ee1d0da9683c414dca771336e9bb261bd8c7c5c2c6053ff1245ccb27b2274`:
+  Ghidra `ok`, Rizin `ok` (1,328 functions), angr failed at import.
+- `2.22.171` ACWIN.EXE, SHA-256
+  `a640fb8775f12807dd57d17859d105e3c7f4e7b5763c5ce2bdd9cdb2230feed0`:
+  Ghidra `failed`, Rizin `ok` (1,544 functions), angr failed at import.
+- `2.40.291` Firewall DEMO.exe, SHA-256
+  `18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1`:
+  Ghidra `ok`, Rizin `ok` (1,832 functions), angr failed at import.
+
+All three manifests preserve their original input hashes. Each angr runner records the
+virtualenv Python path `/home/runner/work/_temp/angr-venv/bin/python3`; each
+traceback ends in the same `bitstring.ConstBitStream` AttributeError while
+importing pyvex. This corroborates the dependency incompatibility on this
+sampled #51 shard and disproves an interpreter-path diagnosis for these three
+inputs. It does not establish that every cancelled or uninspected shard failed
+for the same reason.
+
+The cache logs for the inspected #51 jobs report misses for the v1 JDK and
+decompiler-toolchain keys, followed by downloads. This run therefore provides
+no warm-cache hit measurement for those shards. Its final decompiler gate
+failed, and several matrix shards were cancelled; it cannot be used as proof
+that the later cache design improved throughput.
