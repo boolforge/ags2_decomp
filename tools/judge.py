@@ -298,7 +298,18 @@ def build_engine(force=False, verbose=False):
     libamp_dir = os.path.join(BUILD_TREE, 'deps', 'libamp')
     libamp_archive = os.path.join(libamp_dir, 'lib', 'libamp.a')
     executable = os.path.join(DOSWORK, 'ac.exe')
-    needs_libamp = os.path.isdir(libamp_dir) and not os.path.isfile(libamp_archive)
+    libamp_sources = []
+    libamp_src_dir = os.path.join(libamp_dir, 'src')
+    if os.path.isdir(libamp_src_dir):
+        for root, _, files in os.walk(libamp_src_dir):
+            for name in files:
+                if name.lower().endswith('.c'):
+                    libamp_sources.append(os.path.join(root, name))
+    archive_mtime = os.path.getmtime(libamp_archive) if os.path.isfile(libamp_archive) else 0
+    needs_libamp = os.path.isdir(libamp_dir) and (
+        not os.path.isfile(libamp_archive) or
+        any(os.path.getmtime(path) > archive_mtime for path in libamp_sources)
+    )
     needs_link = not os.path.isfile(executable)
     if not force and not stale and not missing and not needs_libamp and not needs_link:
         return False, ''
@@ -308,16 +319,12 @@ def build_engine(force=False, verbose=False):
     logp = os.path.join(DOSWORK, 'JBUILD.LOG')
     if os.path.exists(logp):
         os.remove(logp)
-    # -k: KEEP GOING after a failing file. THE GATE COMPARES THE ORIGINAL
-    # IMAGE AGAINST THE BUILT OBJECT: the link is not needed. 2.20 and
-    # 2.50 fail in ac.cpp, which is the FIRST object of the makefile, so
-    # without -k make stops there and NO object is built: the whole
-    # version measures 0. With -k every other file is compiled and every
-    # function that is not defined in the broken file is measured.
-    # run2.exe captures stdout+stderr of the build in ONE log. It is not in
-    # the repository, so a fresh runner uses the DOS shell redirect: the
-    # diagnostics of gcc go to stderr and are LOST, but the OBJECTS are
-    # what the gate reads.
+    # -k keeps compiling independent engine objects after a failing file.
+    # The libamp submake runs from its own directory (old DJGPP make has no
+    # reliable -C support), then the engine make links a fresh ac.exe.
+    # run2.exe captures stdout+stderr in the corresponding DOS log files.
+    if os.path.exists(executable):
+        os.remove(executable)
     has_run2 = os.path.exists(os.path.join(DOSWORK, 'run2.exe'))
     if has_run2:
         libamp_build = 'run2 d:\\libamp.log make -f Makefile.dj CC=gcc AR=ar'
@@ -1057,8 +1064,8 @@ def main():
                 if re.search(r'\berror\b|\bError\b|undefined reference|warning:', line):
                     res['notes'].append('compiler: ' + line)
             res['build_ran'] = ran
-            if ran and re.search(r'\berror\b|undefined reference', log):
-                fail('compile error:\n' + log[-4000:])
+            if ran and re.search(r'(?i)\berror\b|undefined reference|make\.exe: \*\*\*', log):
+                fail('build error:\n' + log[-4000:])
         else:
             # incremental: rebuild only if sources are newer than objects
             try:
