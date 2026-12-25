@@ -29,7 +29,7 @@ on:
       compiler_variant:
         description: Current pinned compiler or a checksum-pinned historical GCC/G++ pair
         required: false
-        default: "current"
+        default: "gcc-2.8.1-official"
         type: string
 jobs:
   gate:
@@ -227,7 +227,10 @@ jobs:
             unzip -tqq "/tmp/ags-compiler/$archive"
             unzip -oq "/tmp/ags-compiler/$archive" -d "$AGS_TOOLCHAIN"
           done
-          if [[ ! -f "$AGS_TOOLCHAIN/bin/g++.exe" && -f "$AGS_TOOLCHAIN/bin/gxx.exe" ]]; then
+          if [[ "${{ inputs.compiler_variant }}" == "gcc-2.7.2.1" ]]; then
+            # This DJGPP G++ package supplies gxx.exe, not the separate g++.exe driver.
+            cp "$AGS_TOOLCHAIN/bin/gxx.exe" "$AGS_TOOLCHAIN/bin/g++.exe"
+          elif [[ ! -f "$AGS_TOOLCHAIN/bin/g++.exe" && -f "$AGS_TOOLCHAIN/bin/gxx.exe" ]]; then
             cp "$AGS_TOOLCHAIN/bin/gxx.exe" "$AGS_TOOLCHAIN/bin/g++.exe"
           fi
           test -f "$AGS_TOOLCHAIN/bin/gcc.exe"
