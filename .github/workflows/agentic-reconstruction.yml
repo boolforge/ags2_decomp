@@ -20,7 +20,7 @@ on:
       - "tools/coff_address_map.py"
       - "tools/judge.py"
       - "tools/sweep206.py"
-      - "tools/sweep.py"
+      - "tools/sweep.py"\n      - "tools/cross_version_bytes.py"\n      - "tests/test_cross_version_bytes.py"
       - "tools/bitmatch_cache.py"
       - "tools/audit_djgpp_libc.py"
       - "ags206/src/**"
