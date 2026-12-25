@@ -19,8 +19,8 @@ class DJGPPBfdRelocationTests(unittest.TestCase):
     def test_pcrlong_does_not_subtract_relocation_address_twice(self):
         # BFD 2.7 i386 HOWTO defaults PCRELOFFSET to false. The encoded
         # in-place addend already includes the PC/place adjustment.
-        addend = -4
         relocation_address = 0x24
+        addend = -(relocation_address + 4)
         data = self.make_text_object(addend, relocation_address, resolver.RELOC_PC32)
         sections = [dict(name=".text", size=64, scnptr=60, relptr=68, nreloc=1)]
         symbols = [dict(name="_callee", value=0, sec=0, type=0, scl=2, naux=0)]
@@ -34,6 +34,8 @@ class DJGPPBfdRelocationTests(unittest.TestCase):
         actual = struct.unpack_from("<I", result, 60 + relocation_address)[0]
         expected = (0x10000 + addend) & 0xFFFFFFFF
         self.assertEqual(actual, expected)
+        displacement = struct.unpack_from("<i", result, 60 + relocation_address)[0]
+        self.assertEqual(relocation_address + 4 + displacement, 0x10000)
         self.assertEqual(stats["patched_relocs"], 1)
 
     def test_dir32_keeps_absolute_in_place_addend(self):
