@@ -98,7 +98,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/audit_bfd_coff_sources.py --manifest work/djgpp-source-manifest.json
-          python3 -m unittest discover -s tests -p 'test_bfd_coff_sources.py' -v\n      - name: Audit all checked-in AGS versions against libc.a and DJGPP source
+          python3 -m unittest discover -s tests -p 'test_bfd_coff_sources.py' -v
+      - name: Audit all checked-in AGS versions against libc.a and DJGPP source
         timeout-minutes: 50
         run: |
           set -euo pipefail
