@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "build_directory": "2.72.920",
+  "engine_version_directory": "ags272",
+  "status": "missing",
+  "source_catalog": "research/build_numbers.json",
+  "catalog_group": "bin",
+  "note": "Original executable candidates are pinned to the AGS Archives engines distribution. Recovery is accepted only after exact SHA-256 verification; see recovery-provenance.json.",
+  "expected_files": [
+    {
+      "filename": "acwin.exe",
+      "container": "pe (win32)",
+      "expected_sha256": "bea7a8554b3124ef58f3df9f20b14d7df115eee5df2dcf60b0e9a8daba5f2a80",
+      "historical_workspace_path": "/workspace/bin/ags-272/acwin.exe",
+      "analysis_lane": "native-pe",
+      "status": "missing"
+    }
+  ]
+}
