@@ -3,8 +3,6 @@ name: Recover hash-verified AGS originals from shared archive
 on:
   push:
     branches: [main]
-    paths:
-      - .github/workflows/recover-drive-archives.yml
   workflow_dispatch:
 
 permissions:
@@ -16,6 +14,7 @@ concurrency:
 
 jobs:
   recover:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'ci:')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
