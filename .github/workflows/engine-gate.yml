@@ -43,6 +43,27 @@ jobs:
     steps:
       - name: Checkout the requested commit
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: |
+            /tools/
+            /tests/
+            /decompilations/index.json
+            /toolchain/run2.exe
+          sparse-checkout-cone-mode: false
+
+      - name: Add only the requested engine and decompiler evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_TAG="${AGS_VERSION//./}"
+          git sparse-checkout add "/ags${VERSION_TAG}/" "/decompilations/ags${VERSION_TAG}/"
+          test -d "ags${VERSION_TAG}/src"
+          test -f "ags${VERSION_TAG}/orig/ac.coff"
+          test -f decompilations/index.json
+          echo "Sparse checkout size:"
+          du -sh .
+          echo "Sparse checkout paths:"
+          git sparse-checkout list
 
       - name: Install checksum-pinned DJGPP and DOSBox assets
         run: |
