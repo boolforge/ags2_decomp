@@ -1,8 +1,87 @@
 {
   "schema_version": 1,
-  "generated": "2026-12-25 03:44:16",
+  "generated": "2026-12-25 03:51:09",
   "repository": "boolforge/ags2_decomp",
   "workflow": {
+    "name": "agentic-reconstruction",
+    "run_id": 51719736343,
+    "run_number": 194,
+    "head_sha": "2cf6f7eb7c35661da0ef6b34c28b5575af8e5695",
+    "conclusion": "success",
+    "artifact": "ags-bitmatch-2.06-51719736343",
+    "artifact_sha256": "a561b493b37aa6f3e2cf77b12da3e2b65db1194ab0899d15df6c835c4a19c39c",
+    "actions_url": "https://github.com/boolforge/ags2_decomp/actions/runs/51719736343"
+  },
+  "original": {
+    "build": "2.06.054 SR-1 DOS/DJGPP",
+    "sha256": "dc3bfde4efcb05cae3c46e229037de306b21688e1276f1153a851cdac3e0bb07"
+  },
+  "metrics": {
+    "symbols_total": 616,
+    "engine_functions_checked": 299,
+    "normalized_functions_matched": 299,
+    "normalized_instructions_matched": 27784,
+    "normalized_instructions_total": 27784,
+    "strict_bitmatch_exact": 118,
+    "strict_bitmatch_checked": 299,
+    "strict_bitmatch_percent": 39.46,
+    "exact_after_padding_canonicalization": 158,
+    "canonical_checked": 299,
+    "canonical_percent": 52.84,
+    "raw_object_byte_exact_before_relocations": 30,
+    "raw_object_byte_checked": 299,
+    "raw_byte_percent": 10.03,
+    "strict_not_exact": 181,
+    "canonical_not_exact": 141,
+    "padding_different_functions": 104,
+    "relocation_applied_bytes_differ_functions": 141,
+    "functions_with_unresolved_relocations": 112,
+    "unresolved_relocation_notes": 478,
+    "verified_section_offset_interpolations": 67,
+    "functions_with_verified_interpolations": 31,
+    "function_length_mismatches": 2,
+    "normalized_instruction_sequence_mismatches": 2,
+    "unresolved_relocation_note_top_symbols": {
+      ".data-0x1a7b8": 205,
+      ".text": 100,
+      ".data-0x13f8": 35,
+      "_mousey": 20,
+      "_mousex": 17,
+      "_fonts": 13,
+      ".data-0x2ff8": 9,
+      "_scErrorNo": 4,
+      "_unload_amp": 4,
+      "_scErrorMsg": 3
+    },
+    "bitmatch_cache": {
+      "lookups": 328,
+      "hits": 0,
+      "misses": 328,
+      "writes": 328
+    },
+    "section_base_inference": {
+      "objects": 5,
+      "sections": 5,
+      "samples": 296,
+      "functions": 41,
+      "diagnostic_sections": 16,
+      "rejected_sections": 11
+    },
+    "section_offset_inference": {
+      "mappings": 354,
+      "accepted": 354,
+      "rejected": 73,
+      "diagnostics": 427
+    }
+  },
+  "interpretation": "The build and normalized instruction gate passed. Strict bit matching is still partial at 118/299. The section-offset interpolation improved strict exactness by seven functions and reduced unresolved relocation notes by 64, with every accepted interpolated field byte-verified against the original. Padding canonicalization remains diagnostic only. No whole-image identity is established.",
+  "caveats": [
+    "Raw object-byte exactness is measured before applying relocations; do not compare it directly with final linked-image identity.",
+    "Padding canonicalization is not byte identity.",
+    "No whole-executable byte-for-byte identity is established.",
+    "The 317 additional symbols are a separate inventory, not part of the 299 engine-function strict matcher denominator."
+  ],
+  "previous_run": {
     "name": "ags-gate",
     "run_id": 51718990093,
     "run_number": 5,
@@ -11,11 +90,7 @@
     "artifact": "ags-gate-2.06-51718990093",
     "artifact_sha256": "a504d0744cbd84b666a356a818fdb2b713878b6cea4b2388a47c2890262b2c2a"
   },
-  "original": {
-    "build": "2.06.054 SR-1 DOS/DJGPP",
-    "sha256": "dc3bfde4efcb05cae3c46e229037de306b21688e1276f1153a851cdac3e0bb07"
-  },
-  "metrics": {
+  "previous_metrics": {
     "symbols_total": 616,
     "engine_functions_checked": 299,
     "normalized_functions_matched": 299,
@@ -71,11 +146,21 @@
       "diagnostics": 427
     }
   },
-  "interpretation": "Workflow success means the DOS build and normalized instruction gate passed. It does not mean strict bit matching passed. Strict byte/relocation evidence currently establishes 111/299 exact functions. Padding-canonicalized equivalence is a separate 148/299 measure. The 124-function/542-note unresolved-relocation workload is the major next blocker.",
-  "caveats": [
-    "Raw object-byte exactness is measured before applying relocations; do not compare it directly with final linked-image identity.",
-    "Padding canonicalization is not byte identity.",
-    "No whole-executable byte-for-byte identity is established.",
-    "The 317 additional symbols are a separate inventory, not part of the 299 engine-function strict matcher denominator."
-  ]
+  "delta_from_previous_run": {
+    "strict_exact_functions": "+7 (111 → 118)",
+    "padding_canonicalized_exact_functions": "+10 (148 → 158)",
+    "unresolved_relocation_notes": "-64 (542 → 478)",
+    "functions_with_unresolved_relocations": "-12 (124 → 112)",
+    "verified_interpolations": "67 relocations across 31 functions",
+    "note": "Each interpolated candidate was accepted only after the resulting four-byte relocation field exactly matched the original executable bytes."
+  },
+  "agentic_execution": {
+    "mismatch_queue": "built",
+    "local_model_cache": "skipped",
+    "ollama_start": "skipped",
+    "openai_api_verification": "skipped",
+    "decompiler_evidence": "skipped",
+    "closed_loop_candidate_generation": "skipped",
+    "source_patch_commit": "no source patch was generated; commit step completed without a source change"
+  }
 }
