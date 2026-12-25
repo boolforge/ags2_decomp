@@ -103,6 +103,18 @@ jobs:
           echo "count=$(jq 'length' "work/agent_manifest_${VERSION_TAG}.json")" >> "$GITHUB_OUTPUT"
           python3 -m unittest discover -s tests -p 'test_agent_queue.py' -v
 
+      - name: Publish immediate bit-match evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ags-bitmatch-${{ inputs.version }}-${{ github.run_id }}
+          path: |
+            work/sweep_gate_*.json
+            work/sweep_gate_*.tsv
+            work/agent_manifest_*.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Cache local model runtime and weights
         if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
