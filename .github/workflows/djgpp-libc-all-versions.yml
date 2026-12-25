@@ -8,9 +8,11 @@ on:
       - 'tools/fetch_djgpp_sources.py'
       - 'tools/render_djgpp_docs.py'
       - 'tools/inventory_ags_originals.py'
+      - 'tools/audit_bfd_coff_sources.py'
       - 'tests/test_render_djgpp_docs.py'
       - 'tests/test_inventory_ags_originals.py'
       - 'tests/test_coff_relocation_patch.py'
+      - 'tests/test_bfd_coff_sources.py'
       - 'tests/test_djgpp_libc_audit.py'
       - 'ags*/src/**'
       - 'ags*/deps/**'
@@ -42,9 +44,11 @@ jobs:
             /tools/fetch_djgpp_sources.py
             /tools/render_djgpp_docs.py
             /tools/inventory_ags_originals.py
+            /tools/audit_bfd_coff_sources.py
             /tests/test_render_djgpp_docs.py
             /tests/test_inventory_ags_originals.py
             /tests/test_coff_relocation_patch.py
+            /tests/test_bfd_coff_sources.py
             /README.md
             /STATUS.md
             /NOW.md
@@ -88,7 +92,7 @@ jobs:
           python3 tools/fetch_djgpp_sources.py \
             --output-dir work/djgpp-source-archives \
             --manifest work/djgpp-source-manifest.json
-      - name: Audit all checked-in AGS versions against libc.a and DJGPP source
+      - name: Index pinned Binutils 2.7 BFD and COFF implementation\n        run: |\n          set -euo pipefail\n          python3 tools/audit_bfd_coff_sources.py --manifest work/djgpp-source-manifest.json\n          python3 -m unittest discover -s tests -p 'test_bfd_coff_sources.py' -v\n      - name: Audit all checked-in AGS versions against libc.a and DJGPP source
         timeout-minutes: 50
         run: |
           set -euo pipefail
@@ -105,7 +109,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/inventory_ags_originals.py --repo-root "$GITHUB_WORKSPACE"
-          python3 -m unittest tests.test_inventory_ags_originals tests.test_coff_relocation_patch -v
+          python3 -m unittest discover -s tests -p 'test_inventory_ags_originals.py' -v\n          python3 -m unittest discover -s tests -p 'test_coff_relocation_patch.py' -v
       - name: Render and test generated project documentation
         if: success()
         env:
@@ -140,7 +144,7 @@ jobs:
           set -euo pipefail
           git config user.name "ags-docs-agent"
           git config user.email "ags-docs-agent@users.noreply.github.com"
-          git add README.md STATUS.md NOW.md docs/DJGPP_TOOLCHAIN_AUDIT.md reports/djgpp-libc-all-versions.json docs/AGS_BINARY_CORPUS.md reports/ags-binary-corpus.json
+          git add README.md STATUS.md NOW.md docs/DJGPP_TOOLCHAIN_AUDIT.md reports/djgpp-libc-all-versions.json docs/AGS_BINARY_CORPUS.md reports/ags-binary-corpus.json docs/BFD_COFF_SOURCE_INDEX.md reports/bfd-coff-source-index.json
           while IFS= read -r -d '' path; do git add -- "$path"; done < <(find ags* -path '*/README.md' -type f -print0 2>/dev/null || true)
           if git diff --cached --quiet; then echo "Generated documentation is already current."; exit 0; fi
           git commit -m "docs: refresh generated DJGPP provenance and project status"
@@ -148,7 +152,7 @@ jobs:
             echo "Documentation publication attempt $attempt/5"
             git fetch origin main
             if ! git merge-base --is-ancestor "$SOURCE_COMMIT" origin/main; then echo "::notice::Source commit is no longer on main; refusing stale documentation promotion."; exit 0; fi
-            if git diff --name-only "$SOURCE_COMMIT" origin/main | grep -E '^(ags[0-9]+/(orig|src|deps)/|tools/(audit_|inventory_ags_originals|resolve_externals|symtransfer))' >/dev/null; then echo "::notice::Corpus or audit code changed during this run; a newer audit must publish documentation."; exit 0; fi
+            if git diff --name-only "$SOURCE_COMMIT" origin/main | grep -E '^(ags[0-9]+/(orig|src|deps)/|tools/(audit_|inventory_ags_originals|audit_bfd_coff_sources|resolve_externals|symtransfer))' >/dev/null; then echo "::notice::Corpus or audit code changed during this run; a newer audit must publish documentation."; exit 0; fi
             git rebase origin/main
             if git push origin HEAD:main; then echo "Published generated DJGPP report and documentation."; exit 0; fi
             sleep 2
