@@ -142,6 +142,17 @@ jobs:
             /recovered/2.30.221/
             /recovered/2.31.246/
             /recovered/2.40.325/
+            /recovered/2.50.390/
+            /recovered/2.51.440/
+            /recovered/2.52.455/
+            /recovered/2.54.522/
+            /recovered/2.55.560/
+            /recovered/2.56.627/
+            /recovered/2.61.747/
+            /recovered/2.62.772/
+            /recovered/2.70.864/
+            /recovered/2.71.894/
+            /recovered/2.72.920/
           sparse-checkout-cone-mode: false
       - name: Run pipeline guard tests
         run: python3 -m unittest discover -s tests -v
