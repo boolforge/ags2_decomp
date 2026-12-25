@@ -6,8 +6,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tools import agent_loop
-from tools.agent_loop import (CONTRACT, has_usable_provider_output, live_providers, make_prompt, source_signature,
-    existing_source_body, load_symbol_address_map, render_symbol_address_context)
+from tools.agent_loop import (CONTRACT, has_usable_provider_output, should_retry_task,
+    live_providers, make_prompt, source_signature, existing_source_body,
+    load_symbol_address_map, render_symbol_address_context)
 
 
 class AgentLoopPromptTests(unittest.TestCase):
@@ -167,6 +168,18 @@ class AgentLoopPromptTests(unittest.TestCase):
             {"status": "rejected_or_inconclusive", "reason": "instruction mismatch"}
         ]}]
         self.assertTrue(has_usable_provider_output(reports))
+
+    def test_transient_provider_failures_are_retried_not_terminally_cached(self):
+        self.assertTrue(should_retry_task([]))
+        self.assertTrue(should_retry_task([
+            {"status": "provider_error"}, {"status": "no_code"}
+        ]))
+        self.assertFalse(should_retry_task([
+            {"status": "rejected_or_inconclusive"}
+        ]))
+        self.assertFalse(should_retry_task([
+            {"status": "repeatable_exact_match"}
+        ]))
 
 
 if __name__ == "__main__":

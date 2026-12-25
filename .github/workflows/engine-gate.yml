@@ -307,7 +307,7 @@ jobs:
             --task-ledger-dir "work/agent-task-ledger/${AGS_VERSION}" \
             --toolchain "$AGS_TOOLCHAIN" --dosbox "$AGS_DOSBOX" \
             --object-cache "$AGS_DOSWORK/ags${VERSION_TAG}/src" \
-            --budget 1500 --max-attempts 2
+            --budget 4200 --max-attempts 2
 
       - name: Save task history cache
         if: always() && inputs.agent_drafts && steps.agent_queue.outputs.count != '0'

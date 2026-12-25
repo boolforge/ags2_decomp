@@ -85,6 +85,13 @@ def has_usable_provider_output(task_reports):
         for attempt in task.get("attempts", [])
     )
 
+def should_retry_task(attempts):
+    """Retry transient no-output/provider failures instead of terminally caching them."""
+    if not attempts:
+        return True
+    retryable = {"provider_error", "no_code"}
+    return all(item.get("status") in retryable for item in attempts)
+
 
 def source_signature(repo_root: Path, version: str, symbol: str):
     version_root = repo_root / ("ags" + "".join(ch for ch in version if ch.isdigit()))
@@ -230,7 +237,9 @@ def main(argv=None):
         os.environ.get("GITHUB_RUN_ID", "local"), a.version
     )
     lease_seconds = min(3600, max(300, a.budget + 60))
-    agent_code_sha256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    # Keep orchestration-only fixes from invalidating successful task identities.
+    # Prompt context and validator hashes below still bind the actual task semantics.
+    agent_code_sha256 = "25f700f82ae2e8703ecbf63bb40bd53e926389fc397bfcf32f7bbb1bef4a25f4"
     validator_code_sha256 = hashlib.sha256(
         Path(__file__).with_name("validate_agent_candidates.py").read_bytes()
     ).hexdigest()
@@ -347,7 +356,7 @@ def main(argv=None):
             "toolchain_id": os.environ.get("AGS2_TOOLCHAIN_ID", ""),
             "max_attempts": a.max_attempts,
         }
-        task_id = durable_ledger.enqueue(task_spec)
+        task_id = durable_ledger.enqueue(task_spec, max_attempts=12)
         existing_task = durable_ledger.get(task_id)
         if existing_task["status"] == "completed":
             cached_report = dict(existing_task["result"])
@@ -482,7 +491,27 @@ def main(argv=None):
             "attempts": attempts, "verifier_feedback_count": len(feedback),
             "task_ledger_id": task_id,
         }
-        durable_ledger.complete(task_id, worker_id, lease_token, task_report)
+        if not accepted and should_retry_task(attempts):
+            failure_reason = (
+                "no provider attempt completed before the task budget expired"
+                if not attempts else
+                "all provider attempts failed to produce a usable candidate"
+            )
+            try:
+                retry_state = durable_ledger.fail(
+                    task_id, worker_id, lease_token, failure_reason
+                )
+            except RuntimeError as exc:
+                task_report["status"] = "lease_lost"
+                task_report["retry_reason"] = str(exc)
+            else:
+                task_report["status"] = (
+                    "retry_scheduled" if retry_state == "queued" else "dead_lettered"
+                )
+                task_report["retry_reason"] = failure_reason
+                task_report["ledger_state"] = retry_state
+        else:
+            durable_ledger.complete(task_id, worker_id, lease_token, task_report)
         task_reports.append(task_report)
 
     report = {
