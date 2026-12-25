@@ -601,7 +601,7 @@ def infer_section_base_consensus(samples, min_samples=3, min_functions=2, min_fr
     return inferred, evidence
 
 
-def infer_section_offset_consensus(samples, min_functions=2, min_independent_sites=3):
+def infer_section_offset_consensus(samples, min_functions=2, min_independent_sites=2):
     """Infer exact object-section-offset -> image-address mappings.
 
     Normally an offset needs agreement from independent functions. A single
@@ -624,6 +624,7 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
             by_function.setdefault(function_id, []).append(row)
         votes = {}
         site_counts = {}
+        raw_site_counts = {}
         eligible_functions = 0
         ambiguous_functions = 0
         for function, observations in by_function.items():
@@ -651,6 +652,7 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
                 and isinstance(row.get('target_instruction_address'), int)
                 and not isinstance(row.get('target_instruction_address'), bool)
             }
+            raw_site_counts[function] = len(distinct_sites)
             site_counts[function] = (
                 len(distinct_sites)
                 if len(relocation_fields) >= min_independent_sites
@@ -695,6 +697,8 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
             'target_address': target_address,
             'winning_function_count': len(winning_functions),
             'independent_site_count': winning_site_count,
+            'raw_distinct_site_count': sum(raw_site_counts.get(function, 0)
+                                           for function in by_function),
             'acceptance_mode': acceptance_mode,
             'agreement': round(agreement, 6),
             'candidate_votes': [
@@ -703,6 +707,8 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
                     'function_count': len(functions),
                     'independent_site_count': sum(site_counts.get(function, 0)
                                                   for function in functions),
+                    'raw_distinct_site_count': sum(raw_site_counts.get(function, 0)
+                                                   for function in functions),
                 }
                 for address, functions in ranked_votes[:6]
             ],
@@ -723,7 +729,7 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
     return inferred, evidence, diagnostics
 
 
-def infer_symbol_address_consensus(samples, min_functions=2, min_independent_sites=3):
+def infer_symbol_address_consensus(samples, min_functions=2, min_independent_sites=2):
     """Infer an external symbol address from independent exact-byte relocation anchors."""
     grouped = {}
     for sample in samples:
