@@ -157,7 +157,8 @@ and [machine-readable crosswalk](../research/ags205_206_symbol_delta.json).
 
 The latest run [51726092991](https://github.com/boolforge/ags2_decomp/actions/runs/51726092991)
 completed successfully with COFF section-header values, one-based COFF section
-indices, exact data-byte anchors and exact instruction-start anchors. Artifact
+indices and exact data-byte anchors. An instruction-start mapping experiment
+was also measured but accepted zero additional mappings. Artifact
 **ags-bitmatch-2.06-51726092991**, SHA-256
 3397b644aca2ac9af95a31f10978610667a443ae57c7cd77dca5d79e9d5cd9f8.
 
@@ -178,8 +179,8 @@ indices, exact data-byte anchors and exact instruction-start anchors. Artifact
 | Function-length mismatches | 2 |
 
 Compared with the preceding 2.06 run (118/299 strict, 158/299 canonical,
-478 unresolved notes), the new data-byte and instruction-start mapping pass
-raised strict exactness by one function and canonical exactness by two, applied
+478 unresolved notes), the new data-byte mapping pass and corrected section-symbol handling raised
+strict exactness by one function and canonical exactness by two, applied
 27 additional relocations, and removed 27 unresolved notes across two functions.
 The newly exact function is sc_invscreen; processallevents also became exact
 after recognized padding canonicalization. The raw-object equality count did
