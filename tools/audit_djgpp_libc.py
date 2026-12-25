@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Audit DJGPP libc.a provenance against AGS reports, objects and source trees.
+
+This is an inventory/provenance check, not a substitute for relocation-aware
+byte matching. A report attribution is confirmed only when its named archive
+member and raw COFF symbol are present in the pinned libc.a.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+
+SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".h", ".hpp", ".s", ".S"}
+
+
+def run(argv):
+    proc = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          text=True, errors="replace")
+    if proc.returncode:
+        raise RuntimeError("%s failed (%d): %s" %
+                           (" ".join(argv), proc.returncode, proc.stderr[-2000:]))
+    return proc.stdout
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def find_libc_archive(toolchain, explicit=None):
+    if explicit:
+        candidates = [Path(explicit)]
+    else:
+        root = Path(toolchain)
+        candidates = [
+            root / "lib" / "libc.a",
+            root / "lib" / "gcc-lib" / "djgpp" / "2.81" / "libc.a",
+        ]
+        if root.exists():
+            candidates.extend(sorted(root.glob("**/libc.a")))
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate.resolve()
+    raise FileNotFoundError("DJGPP libc.a not found under %s" % toolchain)
+
+
+def archive_members(archive):
+    ar = shutil.which("ar")
+    if not ar:
+        raise RuntimeError("host GNU ar is required to inspect DJGPP libc.a")
+    return [line.strip() for line in run([ar, "t", str(archive)]).splitlines()
+            if line.strip()]
+
+
+def parse_archive_nm(output):
+    """Map archive member -> defined symbol names from GNU nm -A output."""
+    result = {}
+    patterns = (
+        re.compile(r"^.*?\(([^()]*)\):\s*(?:[0-9a-fA-F]+\s+)?([A-Za-z])\s+(\S+)$"),
+        re.compile(r"^.*?\[([^\[\]]+)\]:\s*(?:[0-9a-fA-F]+\s+)?([A-Za-z])\s+(\S+)$"),
+    )
+    for line in output.splitlines():
+        match = next((rx.match(line.strip()) for rx in patterns if rx.match(line.strip())), None)
+        if not match:
+            continue
+        member, kind, symbol = match.groups()
+        if kind.upper() in {"U"}:
+            continue
+        result.setdefault(member, set()).add(symbol)
+    return result
+
+
+def normalized_symbol(name):
+    value = str(name or "").strip()
+    while value.startswith("_"):
+        value = value[1:]
+    return value.split("@", 1)[0].lower()
+
+
+def parse_object_nm(output):
+    symbols = set()
+    rx = re.compile(r"^(?:.*?:)?\s*(?:[0-9a-fA-F]+\s+)?([A-Za-z])\s+(\S+)$")
+    for line in output.splitlines():
+        match = rx.match(line.strip())
+        if match and match.group(1).upper() != "U":
+            symbols.add(match.group(2))
+    return symbols
+
+
+def source_mentions(source_roots, names):
+    needles = {name for name in names if name}
+    if not needles:
+        return {}
+    patterns = {name: re.compile(r"(?<![A-Za-z0-9_])" + re.escape(name) +
+                                 r"(?![A-Za-z0-9_])") for name in needles}
+    hits = {name: [] for name in needles}
+    for root in source_roots:
+        if not root.is_dir():
+            continue
+        for path in root.rglob("*"):
+            if not path.is_file() or path.suffix not in SOURCE_SUFFIXES:
+                continue
+            try:
+                if path.stat().st_size > 2 * 1024 * 1024:
+                    continue
+                text = path.read_text(encoding="latin-1", errors="ignore")
+            except OSError:
+                continue
+            for name, pattern in patterns.items():
+                if pattern.search(text):
+                    hits[name].append(str(path))
+    return {name: sorted(set(paths))[:12] for name, paths in hits.items() if paths}
+
+
+def audit(version, repo_root, toolchain, doswork, output, archive=None):
+    repo = Path(repo_root).resolve()
+    tag = "ags" + version.replace(".", "")
+    archive_path = find_libc_archive(toolchain, archive)
+    members = set(archive_members(archive_path))
+    nm = shutil.which("nm")
+    if not nm:
+        raise RuntimeError("host GNU nm is required to inspect DJGPP libc.a")
+    member_symbols = parse_archive_nm(run([nm, "-A", "--defined-only", str(archive_path)]))
+    object_root = Path(doswork) / tag / "src"
+    object_paths = sorted(p for p in object_root.glob("*")
+                          if p.is_file() and p.suffix.lower() in {".o", ".obj"})
+    object_symbols = set()
+    if object_paths:
+        object_symbols = parse_object_nm(run([nm, "-A", "--defined-only"] +
+                                             [str(p) for p in object_paths]))
+    source_roots = [repo / tag / "src", repo / tag / "deps"]
+    report_path = repo / tag / "orig" / "externals_report.json"
+    report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {}
+    targets = report.get("targets", []) if isinstance(report, dict) else []
+    candidates = []
+    names_to_scan = set()
+    for item in targets:
+        source = item.get("candidate_source") or ""
+        if not source.startswith("libc.a:"):
+            continue
+        member = source.split(":", 1)[1]
+        raw_symbol = item.get("raw_symbol") or ""
+        resolved_name = item.get("resolved_name") or ""
+        names_to_scan.update((raw_symbol, resolved_name))
+        symbols = member_symbols.get(member, set())
+        symbol_present = any(
+            normalized_symbol(candidate) in {
+                normalized_symbol(symbol) for symbol in symbols
+            }
+            for candidate in (raw_symbol, resolved_name) if candidate
+        )
+        evidence = item.get("evidence") or {}
+        exact_candidate = (
+            item.get("status") == "resolved"
+            and float(item.get("confidence") or 0) == 1.0
+            and evidence.get("mode") == "exact"
+            and evidence.get("matched_insns") == evidence.get("candidate_insns")
+            and int(evidence.get("residual_count") or 0) == 0
+        )
+        candidates.append({
+            "target": item.get("target"),
+            "resolved_name": resolved_name,
+            "raw_symbol": raw_symbol,
+            "archive_member": member,
+            "archive_member_present": member in members,
+            "archive_symbol_present": symbol_present,
+            "report_status": item.get("status"),
+            "report_confidence": item.get("confidence"),
+            "exact_instruction_candidate": exact_candidate,
+            "validated_member_and_symbol": bool(member in members and symbol_present),
+            "engine_object_defines_symbol": any(
+                normalized_symbol(candidate) == normalized_symbol(symbol)
+                for candidate in (raw_symbol, resolved_name) if candidate
+                for symbol in object_symbols
+            ),
+        })
+    mentions = source_mentions(source_roots, names_to_scan)
+    for item in candidates:
+        item["source_mentions"] = mentions.get(item["raw_symbol"], []) or mentions.get(
+            item["resolved_name"], [])
+    exact = [item for item in candidates if item["exact_instruction_candidate"]]
+    validated = [item for item in candidates if item["validated_member_and_symbol"]]
+    result = {
+        "schema_version": 1,
+        "version": version,
+        "toolchain_archive": str(archive_path),
+        "libc_archive_sha256": sha256(archive_path),
+        "archive_member_count": len(members),
+        "archive_defined_member_count": len(member_symbols),
+        "engine_object_count": len(object_paths),
+        "engine_object_defined_symbol_count": len(object_symbols),
+        "external_report": str(report_path) if report_path.is_file() else None,
+        "external_report_target_count": len(targets),
+        "libc_candidate_count": len(candidates),
+        "exact_instruction_candidate_count": len(exact),
+        "archive_member_and_symbol_verified_count": len(validated),
+        "exact_and_archive_verified_count": sum(
+            item["exact_instruction_candidate"] and item["validated_member_and_symbol"]
+            for item in candidates
+        ),
+        "candidates": candidates,
+        "notes": [
+            "Source mentions are search hits, not proof of an implementation.",
+            "Archive attribution is not proof of final linked-image byte identity.",
+            "Only the strict relocation-aware bitmatch gate establishes function-byte equality.",
+        ],
+    }
+    Path(output).parent.mkdir(parents=True, exist_ok=True)
+    Path(output).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n",
+                            encoding="utf-8")
+    print("[djgpp-libc] archive=%s members=%d report_candidates=%d exact_candidates=%d "
+          "member+symbol_verified=%d exact+verified=%d" % (
+              archive_path.name, len(members), len(candidates), len(exact),
+              len(validated), result["exact_and_archive_verified_count"]))
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", required=True)
+    parser.add_argument("--repo-root", default=os.environ.get("AGS_REPO_ROOT", "."))
+    parser.add_argument("--toolchain", default=os.environ.get("AGS_TOOLCHAIN", "/opt/djgpp"))
+    parser.add_argument("--doswork", default=os.environ.get("AGS_DOSWORK", "/tmp/doswork"))
+    parser.add_argument("--archive", default=None)
+    parser.add_argument("--output", required=True)
+    args = parser.parse_args()
+    try:
+        audit(args.version, args.repo_root, args.toolchain, args.doswork,
+              args.output, args.archive)
+    except Exception as exc:
+        print("[djgpp-libc] ERROR: %s: %s" % (type(exc).__name__, exc), file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
