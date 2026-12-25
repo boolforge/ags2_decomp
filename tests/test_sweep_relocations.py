@@ -316,6 +316,37 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
         self.assertEqual(samples[0]["relocation_address"], 0x1001)
         self.assertEqual(samples[0]["target_instruction_address"], 0x5000)
 
+
+    def test_pc32_section_relocation_records_object_offset_and_absolute_target(self):
+        target = [{'addr': 0x5000, 'bytes': 'e8ff1f0000',
+                   'norm': 'call T', 'pad': False, 'nbytes': 5}]
+        obj = [{'addr': 0x1000, 'bytes': 'e8fcfeffff',
+                'norm': 'call T', 'pad': False, 'nbytes': 5,
+                'relocs': [(0x1001, 'DISP32', '.text+0x20')]}]
+        samples = section_base_samples(target, obj, 0x5000, 0x1000,
+                                        '/tmp/AC.O', 'fn_a', '0x5000')
+        self.assertEqual(len(samples), 1)
+        self.assertEqual(samples[0]['object_offset'], 0xf1d)
+        self.assertEqual(samples[0]['target_address'], 0x7000)
+
+    def test_pc32_section_offset_mapping_reproduces_original_bytes(self):
+        target = [{'addr': 0x5000, 'bytes': 'e8ff1f0000',
+                   'norm': 'call T', 'pad': False, 'nbytes': 5}]
+        obj = [{'addr': 0x1000, 'bytes': 'e8fcfeffff',
+                'norm': 'call T', 'pad': False, 'nbytes': 5,
+                'relocs': [(0x1001, 'DISP32', '.text+0x20')]}]
+        linked, applied, pads, unresolved, semantic, padding_ok = (
+            apply_linked_instruction_bytes(
+                target, obj, 0x5000, 0x1000, {},
+                section_offset_maps={'.text': {0xf1d: 0x7000}}
+            )
+        )
+        self.assertEqual(linked, bytes.fromhex('e8ff1f0000'))
+        self.assertEqual(applied, 1)
+        self.assertEqual(unresolved, [])
+        self.assertTrue(semantic)
+        self.assertTrue(padding_ok)
+
     def test_section_base_inference_aligns_unique_relocation_instruction_across_insertions(self):
         target_ops = [
             ("55", "push ebp"), ("b820100000", "mov eax,G"),

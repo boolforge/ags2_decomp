@@ -351,6 +351,31 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                             (relocation_symbol, hex(relocation_address), object_offset,
                              int(mapped_address)))
                     continue
+            if kind in ('DISP32', 'REL32', 'R_386_PC32') and section_match:
+                suffix = section_match.group(2) or ''
+                symbol_addend = (int(suffix[1:], 16) if suffix.startswith('+') else
+                                 -int(suffix[1:], 16) if suffix.startswith('-') else 0)
+                object_addend = int.from_bytes(
+                    object_bytes[field_offset:field_offset + width], 'little', signed=True)
+                object_offset = (
+                    int(relocation_address) + object_addend + symbol_addend
+                ) & 0xffffffff
+                mapped_address = (section_offset_maps or {}).get(
+                    section_match.group(1), {}).get(object_offset)
+                if mapped_address is not None:
+                    place = (int(target['addr']) + field_offset) & 0xffffffff
+                    expected_value = (int(mapped_address) - place) & 0xffffffff
+                    expected = expected_value.to_bytes(width, 'little')
+                    if expected == target_field:
+                        object_bytes[field_offset:field_offset + width] = expected
+                        applied += 1
+                    else:
+                        unresolved.append(
+                            '%s at %s: independently inferred PC-relative section offset '
+                            '0x%x maps to 0x%x, which does not reproduce original bytes' %
+                            (relocation_symbol, hex(relocation_address), object_offset,
+                             int(mapped_address)))
+                    continue
             candidate_addresses = resolve_target_symbol_candidates(
                 relocation_symbol, symbol_addresses, target.get('addr'),
                 callsite_addresses, coff_candidates, section_bases,
@@ -486,20 +511,24 @@ def section_base_samples(target_items, object_items, target_start, object_start,
                     object_addend = int.from_bytes(object_field, 'little', signed=False)
                     target_value = int.from_bytes(target_field, 'little', signed=False)
                     base = target_value - object_addend - symbol_addend
+                    object_offset = (object_addend + symbol_addend) & 0xffffffff
+                    target_address = target_value
                 elif kind in ('DISP32', 'REL32', 'R_386_PC32'):
                     object_addend = int.from_bytes(object_field, 'little', signed=True)
                     target_value = int.from_bytes(target_field, 'little', signed=True)
                     instruction_delta = target['addr'] - obj['addr']
                     base = target_value - object_addend + instruction_delta - symbol_addend
+                    object_offset = (
+                        int(relocation_address) + object_addend + symbol_addend
+                    ) & 0xffffffff
+                    target_address = (
+                        int(target['addr']) + field_offset + target_value
+                    ) & 0xffffffff
                 else:
                     continue
                 sample = dict(provenance, section=match.group(1), base=base & 0xffffffff)
-                if kind in ('DIR32', 'R_386_32'):
-                    sample['object_offset'] = (
-                        int.from_bytes(object_field, 'little', signed=False)
-                        + symbol_addend) & 0xffffffff
-                    sample['target_address'] = int.from_bytes(
-                        target_field, 'little', signed=False)
+                sample['object_offset'] = object_offset
+                sample['target_address'] = target_address
             else:
                 symbol = relocation_symbol.strip()
                 if not symbol or symbol.startswith('.'):
