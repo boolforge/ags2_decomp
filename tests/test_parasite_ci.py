@@ -3,7 +3,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from tools.parasite_ci import call_openai
+from tools.parasite_ci import call_openai, compact_disassembly
 
 
 class FakeResponse:
@@ -21,6 +21,14 @@ class FakeResponse:
 
 
 class LocalModelBudgetTests(unittest.TestCase):
+    def test_compact_disassembly_uses_relative_offsets_and_keeps_operands(self):
+        asm = "00019890: push ebp\\n00019891: mov ebp,esp\\n00019894: call 0x198a0"
+        compact = compact_disassembly(asm, 0x19890)
+        self.assertIn("+0000: push ebp", compact)
+        self.assertIn("+0001: mov ebp,esp", compact)
+        self.assertIn("+0004: call 0x198a0", compact)
+        self.assertNotIn("00019890:", compact)
+
     def test_local_ollama_uses_configurable_timeout_and_bounded_output(self):
         with patch.dict(os.environ, {"AGS_LOCAL_LLM_TIMEOUT": "420"}):
             with patch("tools.parasite_ci.urllib.request.urlopen",
