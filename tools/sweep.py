@@ -372,14 +372,21 @@ def section_base_samples(target_items, object_items, target_start, object_start,
     # relocation samples. The later consensus is per-function, so one repeated
     # instruction or one long function cannot dominate an object-wide base.
     matcher = SequenceMatcher(None, target_norms, object_norms, autojunk=False)
+    blocks = matcher.get_matching_blocks()
+    matched = sum(block.size for block in blocks)
+    coverage = matched / max(len(target_norms), len(object_norms), 1)
+    if coverage < 0.90:
+        return []
     aligned = []
-    for block in matcher.get_matching_blocks():
+    for block in blocks:
         for delta in range(block.size):
             ti, oi = block.a + delta, block.b + delta
             aligned.append((target_body[ti][1], object_body[oi][1]))
     samples = []
     section_rx = re.compile(r'^(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?$')
     for target, obj in aligned:
+        if target.get('norm') != obj.get('norm'):
+            continue
         target_bytes = bytes.fromhex(target.get('bytes', ''))
         object_bytes = bytes.fromhex(obj.get('bytes', ''))
         if len(target_bytes) != len(object_bytes):
@@ -962,8 +969,8 @@ def main():
         for item in sections.values()
     ]
     inference_summary = {
-        'method': 'SequenceMatcher unique normalized instruction anchors; relocation bytes must agree across independent functions',
-        'acceptance': {'minimum_samples': 3, 'minimum_functions': 2, 'minimum_consensus': 0.90},
+        'method': 'SequenceMatcher normalized instruction alignment with >=90% body coverage; relocation bytes must agree across independent functions',
+        'acceptance': {'minimum_samples': 3, 'minimum_functions': 2, 'minimum_consensus': 0.90, 'minimum_alignment_coverage': 0.90},
         'objects': len(_object_section_base_evidence),
         'sections': len(inference_sections),
         'samples': sum(item.get('sample_count', 0) for item in inference_sections),
