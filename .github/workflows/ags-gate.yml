@@ -6,21 +6,51 @@ on:
       - 'tools/sweep.py'
       - 'tools/judge.py'
       - 'tools/bitmatch_cache.py'
+      - 'tools/ci_tree.py'
       - 'tools/audit_djgpp_libc.py'
-      - 'tests/test_section_offset_lookup.py'
-      - 'tests/test_djgpp_libc_audit.py'
+      - 'tests/**'
+      - 'ags200/src/**'
+      - 'ags200/deps/**'
+      - 'ags200/Makefile*'
+      - 'ags200/orig/ac.coff'
+      - 'ags200/orig/ac_symbols.txt'
+      - 'ags201/src/**'
+      - 'ags201/deps/**'
+      - 'ags201/Makefile*'
+      - 'ags201/orig/ac.coff'
+      - 'ags201/orig/ac_symbols.txt'
+      - 'ags202/src/**'
+      - 'ags202/deps/**'
+      - 'ags202/Makefile*'
+      - 'ags202/orig/ac.coff'
+      - 'ags202/orig/ac_symbols.txt'
+      - 'ags203/src/**'
+      - 'ags203/deps/**'
+      - 'ags203/Makefile*'
+      - 'ags203/orig/ac.coff'
+      - 'ags203/orig/ac_symbols.txt'
+      - 'ags204/src/**'
+      - 'ags204/deps/**'
+      - 'ags204/Makefile*'
+      - 'ags204/orig/ac.coff'
+      - 'ags204/orig/ac_symbols.txt'
+      - 'ags205/src/**'
+      - 'ags205/deps/**'
+      - 'ags205/Makefile*'
+      - 'ags205/orig/ac.coff'
+      - 'ags205/orig/ac_symbols.txt'
       - 'ags206/src/**'
       - 'ags207/src/**'
       - 'ags207/deps/**'
       - 'ags207/Makefile*'
       - 'ags207/orig/ac.coff'
       - 'ags207/orig/ac_symbols.txt'
-      - 'research/targets_gate_207.json'
       - 'ags206/deps/**'
       - 'ags206/Makefile*'
       - 'ags206/orig/ac.coff'
       - 'ags206/orig/ac_symbols.txt'
       - 'research/targets_gate_206.json'
+      - 'research/targets_gate_207.json'
       - '.github/workflows/ags-gate.yml'
       - '.github/workflows/engine-gate.yml'
   schedule:
@@ -32,11 +62,25 @@ concurrency:
   group: ags-gate-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  gate:
+  historical-build-matrix:
+    name: Historical AGS ${{ matrix.version }} compile + original comparison
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        version: ['2.00', '2.01', '2.02', '2.03', '2.04', '2.05']
+    uses: ./.github/workflows/engine-gate.yml
+    with:
+      version: ${{ matrix.version }}
+      agent_drafts: false
+      promote_to_main: false
+
+  gate-206:
     name: 2.06 normalized gate + strict bitmatch measurement
     uses: ./.github/workflows/engine-gate.yml
     with:
       version: '2.06'
+
   gate-207:
     name: 2.07 normalized gate + strict bitmatch measurement
     uses: ./.github/workflows/engine-gate.yml
