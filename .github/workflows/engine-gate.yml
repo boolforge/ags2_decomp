@@ -195,6 +195,11 @@ jobs:
               --expected-total 616 --expected-engine-functions 299 \
               --expected-matches 299 --require-zero-mismatches
           fi
+          if [[ "${{ inputs.binutils_variant }}" == "2.8.1" ]]; then
+            # 2.05 vga256 is a measured strict exact positive control under Binutils 2.7.
+            python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
+              --min-bitmatch-exact 1 --require-exact-functions vga256
+          fi
 
       - name: Audit pinned DJGPP libc.a against engine symbols and sources
         if: always()
@@ -264,6 +269,26 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           python3 -m unittest discover -s tests -p 'test_agent_queue.py' -v
 
+      - name: Capture COFF object diagnostics for Binutils 2.8.1
+        if: always() && inputs.binutils_variant == '2.8.1'
+        shell: bash
+        run: |
+          set -uo pipefail
+          VERSION_TAG="${AGS_VERSION//./}"
+          OBJECT_ROOT="${AGS_DOSWORK}/ags${VERSION_TAG}/src"
+          OUT="work/binutils281-objects"
+          mkdir -p "$OUT"
+          for object in "$OBJECT_ROOT"/*.o "$OBJECT_ROOT"/*.O; do
+            [[ -f "$object" ]] || continue
+            base="$(basename "$object")"
+            cp "$object" "$OUT/$base"
+            file "$object" > "$OUT/$base.file.txt" 2>&1 || true
+            objdump -h "$object" > "$OUT/$base.sections.txt" 2>&1 || true
+            objdump -t "$object" > "$OUT/$base.symbols.txt" 2>&1 || true
+            objdump -r "$object" > "$OUT/$base.relocations.txt" 2>&1 || true
+          done
+          find "$OUT" -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort > "$OUT/index.txt"
+
       - name: Publish immediate bit-match evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -279,6 +304,7 @@ jobs:
             work/coff-diagnostics/
             work/cross-version/
             work/toolchain_variant.txt
+            work/binutils281-objects/
           if-no-files-found: warn
           retention-days: 14
 
