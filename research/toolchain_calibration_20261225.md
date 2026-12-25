@@ -10,8 +10,8 @@ This is function-level strict byte identity after applying only relocations that
 
 ## Reproducible matrix
 
-Actions run: [51821832789](https://github.com/boolforge/ags2_decomp/actions/runs/51821832789)  
-Tested source commit: `5a289b419aff51f0ddeb56bfec7b92b37e06dc54`  
+Actions run: [51821832789](https://github.com/boolforge/ags2_decomp/actions/runs/51821832789)
+Tested source commit: `5a289b419aff51f0ddeb56bfec7b92b37e06dc54`
 All jobs in this matrix completed successfully, including historical source builds and strict comparisons.
 
 | Version | Binutils 2.7 strict | Binutils 2.8.1 strict | Gain |
