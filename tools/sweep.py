@@ -58,6 +58,7 @@ _object_instruction_offset_samples = []
 _object_relocation_target_offsets = {}
 _object_section_data_alignment_diagnostics = {}
 _target_section_data_cache = None
+_target_section_text_cache = None
 _bitmatch_cache = None
 _file_sha_cache = {}
 
@@ -520,6 +521,76 @@ def infer_object_section_data_offset_map(object_path):
             'object_data_size': len(object_data),
             'target_data_size': len(target_data),
             'object_data_relocation_count': len(relocation_offsets),
+        })
+        if mapping:
+            mapping = {
+                offset: target_vma + target_offset
+                for offset, target_offset in mapping.items()
+            }
+        return mapping, diagnostics
+    except Exception as exc:
+        return {}, {
+            'accepted': False,
+            'reason': '%s: %s' % (type(exc).__name__, exc),
+            'object_path': os.path.realpath(object_path),
+        }
+
+
+
+def infer_object_section_text_offset_map(object_path):
+    """Infer exact object .text -> linked-image .text byte mappings.
+
+    This complements instruction-start alignment: code labels may point into
+    the middle of functions or basic blocks, so requiring a function-start
+    correspondence leaves legitimate COFF .text relocations unresolved.
+    Unique, relocation-free byte windows provide address anchors; the final
+    four-byte relocation-field comparison remains the acceptance gate.
+    """
+    global _target_section_text_cache
+    section_values = [
+        int(value) for (_, name), value in J.object_section_symbol_table(object_path).items()
+        if name == '.text'
+    ]
+    target_sections = [section for section in J.image_sections()
+                       if section.get('name') == '.text']
+    if len(section_values) != 1 or len(target_sections) != 1:
+        return {}, {
+            'accepted': False,
+            'reason': 'missing or ambiguous .text section header',
+            'object_section_count': len(section_values),
+            'target_section_count': len(target_sections),
+        }
+    object_vma = section_values[0]
+    target_vma = int(target_sections[0]['vma'])
+    try:
+        object_output = J.run(['objdump', '-s', '-j', '.text', object_path]).stdout
+        object_dump_vma, object_data, object_error = parse_objdump_section_contents(object_output)
+        if object_error:
+            return {}, {'accepted': False, 'reason': 'object ' + object_error}
+        if object_dump_vma != object_vma:
+            return {}, {'accepted': False, 'reason': 'object .text dump VMA disagrees with section header'}
+        if _target_section_text_cache is None:
+            target_output = J.run(['objdump', '-s', '-j', '.text', J.ORIG]).stdout
+            target_dump_vma, target_data, target_error = parse_objdump_section_contents(target_output)
+            if target_error:
+                return {}, {'accepted': False, 'reason': 'target ' + target_error}
+            if target_dump_vma != target_vma:
+                return {}, {'accepted': False, 'reason': 'target .text dump VMA disagrees with section header'}
+            _target_section_text_cache = (target_vma, target_data)
+        cached_vma, target_data = _target_section_text_cache
+        if cached_vma != target_vma:
+            return {}, {'accepted': False, 'reason': 'cached target .text VMA changed'}
+        relocation_offsets = object_section_relocation_offsets(object_path, '.text')
+        mapping, diagnostics = infer_exact_section_data_offset_map(
+            object_data, target_data, relocation_offsets,
+            window_sizes=(24, 64), stride=4, min_anchors=4)
+        diagnostics.update({
+            'object_path': os.path.realpath(object_path),
+            'object_vma': object_vma,
+            'target_vma': target_vma,
+            'object_text_size': len(object_data),
+            'target_text_size': len(target_data),
+            'object_text_relocation_count': len(relocation_offsets),
         })
         if mapping:
             mapping = {
@@ -1591,6 +1662,28 @@ def infer_object_section_bases(symbols):
         text_evidence = object_evidence.setdefault('.text', {})
         instruction_added = 0
         instruction_conflicts = 0
+        text_byte_map, text_diagnostics = infer_object_section_text_offset_map(path)
+        text_byte_added = 0
+        text_byte_conflicts = 0
+        for offset in text_targets:
+            if offset not in text_byte_map:
+                continue
+            address = int(text_byte_map[offset])
+            if offset in text_map and int(text_map[offset]) != address:
+                text_byte_conflicts += 1
+                continue
+            if offset not in text_map:
+                text_map[offset] = address
+                text_byte_added += 1
+            text_evidence.setdefault(hex(offset), {
+                'target_address': address,
+                'sample_count': text_diagnostics.get('anchor_count', 0),
+                'function_count': 0,
+                'independent_site_count': 0,
+                'acceptance_mode': 'unique_exact_text_window',
+                'agreement': 1.0,
+                'window_sizes': text_diagnostics.get('window_sizes', []),
+            })
         for offset in text_targets:
             addresses = instruction_candidates.get(path, {}).get(offset, set())
             if len(addresses) != 1:
@@ -1642,6 +1735,10 @@ def infer_object_section_bases(symbols):
             'instruction_relocation_targets': len(text_targets),
             'instruction_mapping_count': instruction_added,
             'instruction_mapping_conflicts': instruction_conflicts,
+            'text_byte_mapping_count': text_byte_added,
+            'text_byte_mapping_conflicts': text_byte_conflicts,
+            'text_byte_resolved_relocation_targets': sum(1 for offset in text_targets if offset in text_byte_map),
+            'text_alignment': text_diagnostics,
             'data_relocation_targets': len(data_targets),
             'data_mapping_count': data_added,
             'data_resolved_relocation_targets': data_resolved_targets,
