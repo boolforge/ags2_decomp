@@ -37,6 +37,8 @@ def validate(
     expected_total: int | None = None,
     expected_engine_functions: int | None = None,
     min_engine_functions: int | None = None,
+    min_bitmatch_exact: int | None = None,
+    required_exact_functions: set[str] | None = None,
 ):
     problems = []
     if not isinstance(report, dict):
@@ -51,6 +53,7 @@ def validate(
 
     observed = Counter()
     identities = set()
+    exact_functions = set()
     for index, row in enumerate(results):
         if not isinstance(row, dict):
             problems.append(f"results[{index}] must be a JSON object")
@@ -85,6 +88,9 @@ def validate(
                 )
             else:
                 identities.add(identity)
+        if row.get("bitmatch_status") == "exact":
+            if isinstance(name, str) and name:
+                exact_functions.add(name)
         if not isinstance(status, str) or status not in KNOWN_STATUSES:
             problems.append(f"results[{index}] has unknown status: {status!r}")
         else:
@@ -112,6 +118,20 @@ def validate(
 
     matches = observed["match"]
     mismatches = observed["mismatch"]
+    declared_exact = report.get("bitmatch_exact")
+    if declared_exact is not None and declared_exact != len(exact_functions):
+        problems.append(
+            f"bitmatch_exact={declared_exact}, but results contain "
+            f"{len(exact_functions)} strict exact functions"
+        )
+    if min_bitmatch_exact is not None and len(exact_functions) < min_bitmatch_exact:
+        problems.append(
+            f"expected at least {min_bitmatch_exact} strict bitmatches, "
+            f"found {len(exact_functions)}"
+        )
+    missing_exact = sorted((required_exact_functions or set()) - exact_functions)
+    if missing_exact:
+        problems.append("required strict exact functions missing: " + ", ".join(missing_exact))
     engine_functions = report.get("engine_functions")
     if not isinstance(engine_functions, int) or isinstance(engine_functions, bool):
         problems.append("engine_functions must be an integer")
@@ -156,6 +176,8 @@ def validate(
         "errors": observed["error"],
         "engine_functions": engine_functions,
         "total": len(results),
+        "bitmatch_exact": len(exact_functions),
+        "required_exact_missing": missing_exact,
     }
 
 
@@ -167,6 +189,11 @@ def main(argv=None):
     parser.add_argument("--min-engine-functions", type=int)
     parser.add_argument("--expected-matches", type=int)
     parser.add_argument("--require-zero-mismatches", action="store_true")
+    parser.add_argument("--min-bitmatch-exact", type=int)
+    parser.add_argument(
+        "--require-exact-functions",
+        help="comma-separated function names that must have strict bitmatch_status=exact",
+    )
     args = parser.parse_args(argv)
     try:
         with open(args.report, encoding="utf-8") as fh:
@@ -182,6 +209,8 @@ def main(argv=None):
         args.expected_total,
         args.expected_engine_functions,
         args.min_engine_functions,
+        args.min_bitmatch_exact,
+        {name.strip() for name in (args.require_exact_functions or "").split(",") if name.strip()},
     )
     if problems:
         for problem in problems:
