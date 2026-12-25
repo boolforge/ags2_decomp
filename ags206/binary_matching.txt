@@ -61,3 +61,24 @@ a relocation-complete link and a byte-for-byte comparison of the final image.
 - `research/ags206_uncompiled_symbol_audit.json` joins all 317 inventory records to `orig/externals_report.json` by exact target address: 299 are attributed to concrete `libc.a` archive members (confidence 1.0, exact candidate instruction evidence), one maps to an `AC.O` candidate, and 17 have no matching external-report record and remain unresolved. These are provenance classifications, not whole-image identity.
 - `research/ags205_206_symbol_delta.json` compares the original symbol exports: 258 common unique names (258/259 of 2.06), 16 identical start/end ranges, 242 changed ranges, 81 names only in 2.05 and one only in 2.06. Name correspondence does not prove equal code.
 - A fresh run using the current strict-byte matcher is required before publishing strict exact-byte totals. The 2026-12-24 artifact was generated from commit `b0ce3f16`, whose `tools/sweep.py` predates the current raw-byte SHA-256 and `bitmatch_status` fields. The current matcher includes those fields; the new main-triggered run is tracked in Actions.
+
+## Fresh strict bit-match run (2026-12-25)
+
+Actions run [51718990093](https://github.com/boolforge/ags2_decomp/actions/runs/51718990093) completed successfully using the current strict matcher. Artifact ags-gate-2.06-51718990093, SHA-256 a504d0744cbd84b666a356a818fdb2b713878b6cea4b2388a47c2890262b2c2a.
+
+| Measure | Result |
+|---|---:|
+| Normalized function matching | 299/299 (100%) |
+| Normalized instructions | 27,784/27,784 (100%) |
+| Strict relocation-applied byte identity | **111/299 (37.12%)** |
+| Exact after recognized padding canonicalization | 148/299 (49.50%) |
+| Raw object bytes equal before relocations | 30/299 (10.03%) |
+| Functions with padding differences | 104 |
+| Functions where relocation-applied bytes differ | 151 |
+| Functions with unresolved relocation notes | **124** |
+| Unresolved relocation notes | **542** |
+| Function-length mismatches | 2 |
+
+The 124-function/542-note strict report supersedes the earlier coarse note about 16 functions with inferred relocation-section classification; those are not comparable denominators. The largest unresolved buckets are .data-0x1a7b8 (259), .text (100), .data-0x13f8 (35), _mousey (20), .data-0x2ff8 (19), _mousex (17), and _fonts (13).
+
+The cache was cold (328 lookups, 0 hits, 328 misses, 328 writes). The workflow success means the build and normalized instruction gate passed, not that strict bit matching passed. Full summary: research/bitmatch_206_20261225_summary.json.
