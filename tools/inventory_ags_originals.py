@@ -110,7 +110,7 @@ def update_managed(path, block):
         _, after = tail.split(end, 1)
         new = before + block + after
     else:
-        new = old.rstrip() + ("\\n\\n" if old.strip() else "") + block + "\\n"
+        new = old.rstrip() + ("\n\n" if old.strip() else "") + block + "\n"
     if new == old:
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -139,7 +139,7 @@ def main():
         prefix = "../" if path.parent != root else ""
         local = summary.replace("docs/AGS_BINARY_CORPUS.md", prefix + "docs/AGS_BINARY_CORPUS.md").replace(
             "reports/ags-binary-corpus.json", prefix + "reports/ags-binary-corpus.json")
-        block = "<!-- BEGIN AUTO BINARY CORPUS -->\\n\\n## Automated binary corpus\\n\\n" + local + "\\n\\n<!-- END AUTO BINARY CORPUS -->"
+        block = "<!-- BEGIN AUTO BINARY CORPUS -->\n\n## Automated binary corpus\n\n" + local + "\n\n<!-- END AUTO BINARY CORPUS -->"
         update_managed(path, block)
     print(json.dumps({k: data[k] for k in ("version_count", "ac_coff_present_count", "valid_i386_coff_count")}, sort_keys=True))
 
