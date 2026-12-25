@@ -270,7 +270,7 @@ Contents of section .data:
             second.write_bytes(coff(b"object B"))
             mocked_outputs = [SimpleNamespace(stdout=value)
                               for value in outputs_a + outputs_b]
-            with patch.object(J, "run", side_effect=mocked_outputs) as mocked:
+            with patch.object(S.J, "run", side_effect=mocked_outputs) as mocked:
                 self.assertNotEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
                 self.assertEqual(mocked.call_count, 10)
 
