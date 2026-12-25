@@ -1129,6 +1129,56 @@ def compare_one(name, start, end, cand):
             'target_length': len(target_raw),
             'object_length': len(object_raw),
         }
+    if not res['relocation_applied_bytes_equal']:
+        limit = min(len(target_raw), len(linked_object_raw))
+        diff_at = next((i for i in range(limit)
+                        if target_raw[i] != linked_object_raw[i]), limit)
+        def linked_byte_location(items, offset):
+            cursor = 0
+            for item in items:
+                raw = bytes.fromhex(item.get('bytes', ''))
+                if cursor <= offset < cursor + len(raw):
+                    return {'addr': item.get('addr'),
+                            'instruction': item.get('text'),
+                            'instruction_byte_offset': offset - cursor}
+                cursor += len(raw)
+            return None
+        relocation_field = None
+        cursor = 0
+        for item in obj:
+            for address, relocation_type, relocation_symbol in item.get('relocs', []):
+                field_start = cursor + (address - item['addr'])
+                if field_start <= diff_at < field_start + 4:
+                    relocation_field = {
+                        'symbol': relocation_symbol,
+                        'type': relocation_type,
+                        'address': hex(address),
+                        'field_byte_offset': diff_at - field_start,
+                    }
+                    break
+            if relocation_field:
+                break
+            cursor += len(bytes.fromhex(item.get('bytes', '')))
+        res['linked_mismatch_byte_count'] = (
+            sum(a != b for a, b in zip(target_raw, linked_object_raw))
+            + abs(len(target_raw) - len(linked_object_raw))
+        )
+        res['first_linked_diff'] = {
+            'stream_offset': diff_at,
+            'target_byte': target_raw[diff_at] if diff_at < len(target_raw) else None,
+            'linked_object_byte': (
+                linked_object_raw[diff_at] if diff_at < len(linked_object_raw) else None
+            ),
+            'target_context': target_raw[max(0, diff_at-12):diff_at+13].hex(' '),
+            'linked_object_context': linked_object_raw[
+                max(0, diff_at-12):diff_at+13
+            ].hex(' '),
+            'target_location': linked_byte_location(tgt, diff_at),
+            'object_location': linked_byte_location(obj, diff_at),
+            'relocation_field': relocation_field,
+            'target_length': len(target_raw),
+            'linked_object_length': len(linked_object_raw),
+        }
     unresolved_relocations = list(relocation_apply_errors)
     if not relocation_record_count:
         unresolved_relocations.extend(n for n in notes if any(t in n.lower() for t in
