@@ -62,12 +62,21 @@ jobs:
       - name: Prepare the DOS build tree
         run: python3 tools/ci_tree.py --version "$AGS_VERSION" --doswork "$AGS_DOSWORK" --toolchain "$AGS_TOOLCHAIN"
 
+      - name: Restore strict exact bitmatch cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/bitmatch-cache
+          key: ags-bitmatch-${{ inputs.version }}-${{ runner.os }}-${{ hashFiles('tools/sweep.py', 'tools/judge.py', 'tools/bitmatch_cache.py', 'ags*/orig/ac.coff', 'ags*/src/**') }}
+          restore-keys: |
+            ags-bitmatch-${{ inputs.version }}-${{ runner.os }}-
+
       - name: Build and sweep the selected version
         run: |
           set -euo pipefail
           mkdir -p work
           VERSION_TAG="${AGS_VERSION//./}"
           python3 tools/sweep.py --version "$AGS_VERSION" --build \
+            --bitmatch-cache work/bitmatch-cache \
             --json "work/sweep_gate_${VERSION_TAG}.json" \
             --tsv "work/sweep_gate_${VERSION_TAG}.tsv" \
             --version-name "$AGS_VERSION"
