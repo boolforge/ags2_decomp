@@ -6,7 +6,7 @@ Last reconciled: 2026-12-25. This backlog is evidence-driven. Do not close an it
 
 - [ ] Keep normalized instruction equivalence separate from exact raw-byte function matching, relocation-complete matching, and whole-image identity.
 - [ ] Update all status surfaces so 299/299 and 27,784/27,784 are explicitly labelled **normalized instruction matching**, never bit matching.
-- [ ] Resolve the 104 padding-encoding differences recorded by the 2026-12-24 raw-byte audit. Compare original/rebuilt byte spans and identify whether each difference is compiler output, alignment, extraction boundary, or real code.
+- [ ] Resolve the 104 padding-encoding differences recorded by the 2026-12-24 raw-byte audit. Compare original/rebuilt byte spans and identify whether each difference is compiler output, alignment, extraction boundary, or real code. The current report does not yet publish a complete per-function strict-byte verdict table.
 - [ ] Investigate `INIreaditem` (+8 bytes) and `DisplayMessage` (+4 bytes), including function boundaries, compiler flags, object extraction and padding placement.
 - [ ] Eliminate the 16 relocation fallback cases by resolving every relocation from explicit COFF symbol, section and relocation records. No inferred section may qualify as exact.
 - [ ] Recompute per-function exactness from hash-bound raw byte streams. A function is exact only when byte spans, lengths, padding and relocation interpretation satisfy the exact policy.
@@ -14,14 +14,17 @@ Last reconciled: 2026-12-25. This backlog is evidence-driven. Do not close an it
 
 ### 317 additional symbols without compiled object counterparts
 
-- [ ] Export all 317 records to a stable machine-readable inventory.
-- [ ] Classify each independently: engine function, engine data/global, type/debug metadata, absolute/undefined symbol, DJGPP/runtime/library, linker/compiler artifact, duplicate/alias, extraction/parser defect, or unknown.
+- [x] Export all 317 records to a stable machine-readable inventory: `research/ags206_uncompiled_symbol_audit.json`.
+- [x] Join the inventory to `ags206/orig/externals_report.json` by exact target address: 299 entries are attributed to concrete `libc.a` members with confidence 1.0 and exact instruction evidence; one entry maps to an `AC.O` candidate.
+- [ ] Resolve the remaining 17 no-report entries (16 structure/type-like records plus `CD_IOCTL` and `CD_DEVINFO`) using COFF symbol classes, debug/type records, data sections and relocation references. Keep them unresolved until that evidence exists.
+- [ ] Validate that every one of the 299 runtime candidate attributions corresponds to the pinned archive member and exact build/toolchain; candidate attribution is not final linked-image proof.
 - [ ] Record name, address/range, section, symbol-table class, source/object provenance, relocation references, evidence, confidence, disposition and next action.
-- [ ] Identify genuine missing engine code/data and add it to reconstruction scope; do not treat all 317 as harmless, nor as 317 missing functions.
+- [ ] Identify genuine missing engine code/data and add it to reconstruction scope; do not treat the 317 as 317 missing functions.
 - [ ] Add count invariants and tests so symbols cannot disappear from the inventory silently.
 
 ## P0 — AGS 2.05 ↔ 2.06 cross-version differential
 
+- [x] Produce a name/range crosswalk: 258 common unique symbol names, 16 with identical start/end ranges, 242 with changed ranges, 81 only in 2.05 and one only in 2.06. See `research/ags205_206_symbol_delta.{md,json}`.
 - [ ] Compare original build identities, COFF sections, symbol tables, relocations, object inventories and compiler/linker metadata.
 - [ ] Build a deterministic symbol/function correspondence map: unchanged, moved, changed, added, removed, split/merged, ambiguous.
 - [ ] Compare normalized instruction streams and raw bytes independently for mapped functions.
