@@ -65,13 +65,26 @@ jobs:
           echo "Sparse checkout paths:"
           git sparse-checkout list
 
+      - name: Restore pinned toolchain archives
+        id: toolchain-archive-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ags-toolchain-archives
+          key: ags2-djgpp281-dosbox0831-3f4e3fca-3c7c925e-${{ runner.os }}-${{ runner.arch }}
+
       - name: Install checksum-pinned DJGPP and DOSBox assets
+        shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /opt /tmp/dl
-          cd /tmp/dl
-          curl -fSsL -o tc.tar.gz https://github.com/boolforge/ags2_decomp/releases/download/toolchain-djgpp281/djgpp281-toolchain.tar.gz
-          curl -fSsL -o dosbox.tar.xz https://github.com/boolforge/ags2_decomp/releases/download/toolchain-djgpp281/dosbox-staging-0.83.1-linux-x86_64.tar.xz
+          ARCHIVE_DIR="$HOME/.cache/ags-toolchain-archives"
+          mkdir -p /opt "$ARCHIVE_DIR"
+          cd "$ARCHIVE_DIR"
+          if [[ ! -s tc.tar.gz ]]; then
+            curl -fSsL -o tc.tar.gz https://github.com/boolforge/ags2_decomp/releases/download/toolchain-djgpp281/djgpp281-toolchain.tar.gz
+          fi
+          if [[ ! -s dosbox.tar.xz ]]; then
+            curl -fSsL -o dosbox.tar.xz https://github.com/boolforge/ags2_decomp/releases/download/toolchain-djgpp281/dosbox-staging-0.83.1-linux-x86_64.tar.xz
+          fi
           echo '3f4e3fca62fa8c1bbb76f6df475e0e44a0a67a7c67143ce410be8c5a8549edf5  tc.tar.gz' | sha256sum -c -
           echo '3c7c925e28a5c88ae9f9f1a315ad07d91176b135fbe5f6f240eeee148ed176b0  dosbox.tar.xz' | sha256sum -c -
           tar xzf tc.tar.gz -C /opt
@@ -81,6 +94,13 @@ jobs:
           test -f "$AGS_TOOLCHAIN/bin/make.exe"
           test -f "$AGS_TOOLCHAIN/djgpp.env"
           test -x "$AGS_DOSBOX"
+
+      - name: Cache verified toolchain archives
+        if: steps.toolchain-archive-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ags-toolchain-archives
+          key: ags2-djgpp281-dosbox0831-3f4e3fca-3c7c925e-${{ runner.os }}-${{ runner.arch }}
 
       - name: Prepare the DOS build tree
         run: python3 tools/ci_tree.py --version "$AGS_VERSION" --doswork "$AGS_DOSWORK" --toolchain "$AGS_TOOLCHAIN"
