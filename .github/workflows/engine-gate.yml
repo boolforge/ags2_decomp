@@ -131,6 +131,19 @@ jobs:
               --expected-matches 299 --require-zero-mismatches
           fi
 
+      - name: Audit pinned DJGPP libc.a against engine symbols and sources
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_TAG="${AGS_VERSION//./}"
+          python3 tools/audit_djgpp_libc.py \
+            --version "$AGS_VERSION" \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --toolchain "$AGS_TOOLCHAIN" \
+            --doswork "$AGS_DOSWORK" \
+            --output "work/djgpp_libc_audit_${VERSION_TAG}.json"
+
       - name: Capture unresolved COFF object section diagnostics
         if: always() && (inputs.version == '2.06' || inputs.version == '2.07')
         shell: bash
@@ -195,6 +208,7 @@ jobs:
             work/agent_manifest_*.json
             work/relocation_manifest_*.json
             work/padding_manifest_*.json
+            work/djgpp_libc_audit_*.json
             work/coff-diagnostics/
           if-no-files-found: warn
           retention-days: 14
