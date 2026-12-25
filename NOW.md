@@ -633,4 +633,4 @@ SR-1 (and 2.06.053, a DIFFERENT binary, in recovered/), 2.07.073 SR-4,
 
 **Automated binary corpus inventory:** 15/30 AGS version trees contain ac.coff; 1 pass basic i386 COFF structural checks; 0 libc.a copies are checked in version trees. Historical provenance is unverified. [See the complete inventory](docs/AGS_BINARY_CORPUS.md) and [machine-readable hashes](reports/ags-binary-corpus.json).
 
-<!-- END AUTO BINARY CORPUS -->
+<!-- END AUTO BINARY CORPUS -->\n\n<!-- BEGIN AUTO ORIGINAL COFF CORPUS -->\nOriginal DOS COFF corpus: 4 checksum-verified release images recovered; 11 entries remain unavailable or require source review. See docs/ORIGINAL_COFF_CORPUS.md and reports/original-coff-recovery.json. COFF relocation notes: docs/DJGPP_BFD_2_7_RELOCATION_MODEL.md. Strict bit matching is measured separately; corpus recovery is not a bit-match claim.\n<!-- END AUTO ORIGINAL COFF CORPUS -->\n

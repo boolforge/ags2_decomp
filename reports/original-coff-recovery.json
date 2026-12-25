@@ -18,8 +18,9 @@
       "version": "214"
     },
     {
-      "error": "File is not a zip file",
-      "status": "archive_error",
+      "archive": "ags_215_sr3.zip",
+      "archive_sha256": "a528b7fc264054c5eb492fe2ba6de30ef9b971ff5816b87bc4fd29c17682dac1",
+      "status": "archive_invalid_or_incomplete",
       "version": "215"
     },
     {
@@ -40,25 +41,15 @@
       "version": "230"
     },
     {
-      "error": "File is not a zip file",
-      "status": "archive_error",
+      "archive": "ags_231.zip",
+      "archive_sha256": "ac933f89e790071f840e85769b6443f131ea251b2aec5c30c88da7f80d663aa2",
+      "status": "archive_invalid_or_incomplete",
       "version": "231"
     },
     {
-      "coff_sha256": "7e6f8bfe2887d47c95e183e48baaca1c5a3446e72583c79a8d1ca7e4137116ed",
-      "coff_size": 1847296,
-      "extraction_method": "GO32 stub LZO1X decompression; raw COFF payload",
-      "mz_stub_offset": 2048,
-      "release_archive": "ags_24b.zip",
-      "release_archive_sha256": "1a8569e3c60db0cf4ab173a5990cb4c51e272e5e715fd38ad5c7fe6cb6b8eab7",
-      "release_executable_member": "acdos.exe",
-      "release_executable_sha256": "242941e53db172866abacadd90a7408cbe22f7fe186d0e692571d30f0a84ed71",
-      "source": "AGS Archives historical release torrent",
-      "status": "recovered_from_original_release",
-      "torrent_file_index": 2038,
-      "torrent_sha256": "6c18d7d4681b159674c0791f8ddb580ff319550e522f0a169e9a0800af348b7f",
-      "torrent_url": "https://www.agsarchives.com/agsarchives.torrent",
-      "transformed": false,
+      "archive": "ags_24b.zip",
+      "archive_sha256": "54f23f734f68c13a6771e78a03209ceeeb043655a896b872ffecfa5615f41780",
+      "status": "archive_invalid_or_incomplete",
       "version": "240b"
     },
     {
@@ -79,25 +70,15 @@
       "version": "251"
     },
     {
-      "error": "File is not a zip file",
-      "status": "archive_error",
+      "archive": "ags_252.zip",
+      "archive_sha256": "cfb813ba4ab8ddd9172e49a375e390209fb20e7eac205572ab83a7568e1be385",
+      "status": "archive_invalid_or_incomplete",
       "version": "252"
     },
     {
-      "coff_sha256": "8763df6d135edfcda31d54282fbeae976761f8460088ff463e7405fa46016e40",
-      "coff_size": 2179584,
-      "extraction_method": "UPX unpack of original release executable; raw GO32 COFF payload",
-      "mz_stub_offset": 2048,
-      "release_archive": "ags_254.zip",
-      "release_archive_sha256": "38f308af311f2632066d578c102cf200d8a0fbcac46ca0abb4db0e02540d3b6d",
-      "release_executable_member": "acdos.exe",
-      "release_executable_sha256": "7f0e523b82575e978511c4a8c924bd3a6587aea9c204fba22a2e3c12a4ec5265",
-      "source": "AGS Archives historical release torrent",
-      "status": "recovered_from_original_release",
-      "torrent_file_index": 2042,
-      "torrent_sha256": "6c18d7d4681b159674c0791f8ddb580ff319550e522f0a169e9a0800af348b7f",
-      "torrent_url": "https://www.agsarchives.com/agsarchives.torrent",
-      "transformed": false,
+      "archive": "ags_254.zip",
+      "archive_sha256": "47777bf3829ced1370363981cde89581a4e01577b3c040164d753f7a6c574478",
+      "status": "archive_invalid_or_incomplete",
       "version": "254"
     },
     {
@@ -118,25 +99,15 @@
       "version": "256"
     },
     {
-      "error": "File is not a zip file",
-      "status": "archive_error",
+      "archive": "ags_261.zip",
+      "archive_sha256": "d6b9b21c9de7823836dff8ebf10c5eb35ec26dbc0988fbd622ee2a111e22b0d2",
+      "status": "archive_invalid_or_incomplete",
       "version": "261"
     },
     {
-      "coff_sha256": "e9a323099cd6190fafb575fe0344f40397d3e3c0f4d6860c6356945811a366a2",
-      "coff_size": 1715200,
-      "extraction_method": "UPX unpack of original release executable; raw GO32 COFF payload",
-      "mz_stub_offset": 2048,
-      "release_archive": "ags_262.zip",
-      "release_archive_sha256": "2ff4651b8263886f0245dbcabfbe884257d7f8f4b697ae5e12407cc3923ca249",
-      "release_executable_member": "acdos.exe",
-      "release_executable_sha256": "f1a8d6af963d4a30d824f2cdb5123334e8ad9f5125728568fbda41e8ce8ea5c8",
-      "source": "AGS Archives historical release torrent",
-      "status": "recovered_from_original_release",
-      "torrent_file_index": 2046,
-      "torrent_sha256": "6c18d7d4681b159674c0791f8ddb580ff319550e522f0a169e9a0800af348b7f",
-      "torrent_url": "https://www.agsarchives.com/agsarchives.torrent",
-      "transformed": false,
+      "archive": "ags_262.zip",
+      "archive_sha256": "7bc3ac1729edc75b85855d58a17009fa006f42ea694b57c1c414ca0b7d4fae8a",
+      "status": "archive_invalid_or_incomplete",
       "version": "262"
     },
     {
@@ -146,19 +117,21 @@
       "version": "255"
     },
     {
-      "error": "File is not a zip file",
-      "status": "archive_error",
+      "archive": "ags_27.zip",
+      "archive_sha256": "870773850a59d2fcd237af1b7646d80b65afe1443cad1e9811e9b0266aca9b06",
+      "status": "archive_invalid_or_incomplete",
       "version": "270"
     },
     {
       "archive": "ags_271.zip",
-      "archive_sha256": "4b52e541f7ebfce534d455f742b6291132ce78246c988f59d9115c51e9b1ef7b",
-      "status": "no_original_dos_engine",
+      "archive_sha256": "76452791e7bf6e7ebd30fdc450b54b65bd778cae265dd7a00353ac052ef45878",
+      "status": "archive_invalid_or_incomplete",
       "version": "271"
     },
     {
-      "error": "File is not a zip file",
-      "status": "archive_error",
+      "archive": "ags_272.zip",
+      "archive_sha256": "2e81891d4421dda8e7fe603b23e5d43d84808cf63a06f8fa382e460cca0ee700",
+      "status": "archive_invalid_or_incomplete",
       "version": "272"
     }
   ],
