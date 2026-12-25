@@ -208,6 +208,19 @@ def symbol_context(coff, asm):
         "\n".join("  " + line for line in lines)
 
 
+def compact_disassembly(asm, start):
+    """Keep instruction offsets while removing repeated long absolute addresses."""
+    lines = []
+    for line in asm.splitlines():
+        match = re.match(r"^\s*([0-9a-fA-F]+):\s*(.*)$", line)
+        if match:
+            offset = int(match.group(1), 16) - start
+            lines.append("+%04x: %s" % (offset, match.group(2)))
+        else:
+            lines.append(line)
+    return "\n".join(lines)
+
+
 def build_prompt(coff, name, start, end, data, secs, version="2.06"):
     asm = disasm(coff, start, end)
     strs = {}
@@ -221,8 +234,9 @@ def build_prompt(coff, name, start, end, data, secs, version="2.06"):
         block = '\nString literals referenced (use VERBATIM):\n'
         for vma in sorted(strs):
             block += '  0x%x -> %r\n' % (vma, strs[vma])
+    compact_asm = compact_disassembly(asm, start)
     return context_for_version(version) + '\nFunction name: ' + name + block + \
-        '\nDisassembly (intel syntax):\n' + asm + '\n'
+        '\nDisassembly (intel syntax; offsets relative to function start):\n' + compact_asm + '\n'
 
 
 def extract_code(text):
