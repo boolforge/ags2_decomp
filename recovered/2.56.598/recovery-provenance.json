@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "build_directory": "2.56.598",
+  "source": {
+    "kind": "user-shared-google-drive-game-archive",
+    "name": "apprentice.zip",
+    "drive_file_id": "1BvUSeiJAzhNrhn265KxBbA5meohn_z6F",
+    "archive_path": "downloaded-from-drive-at-build-time",
+    "archive_sha256": "205a8a4bdfa10b00fe1e94278db559635fb030f98faeea216cd47eed45a13c11",
+    "member": "App.exe"
+  },
+  "files": [
+    {
+      "filename": "app.exe",
+      "size": 14110306,
+      "sha256": "a51407462bf2098945e4244199e00b153785c7313e28d1ce81b3fa97ee212bfb",
+      "embedded_version": "2.56.598",
+      "verification": [
+        "source archive SHA-256",
+        "extracted executable SHA-256",
+        "MZ executable signature",
+        "embedded ACI version marker"
+      ]
+    }
+  ]
+}

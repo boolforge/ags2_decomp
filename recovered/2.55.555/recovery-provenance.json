@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "build_directory": "2.55.555",
+  "source": {
+    "kind": "user-shared-google-drive-game-archive",
+    "name": "Conspiracy of Songo.zip",
+    "drive_file_id": "1E-aQ70TPYlZKOGHItwoVybJaAga-JhxC",
+    "archive_path": "downloaded-from-drive-at-build-time",
+    "archive_sha256": "a99d15ebc514274b7848a93950be9fab1dc94f54dcbe54a6fdf1d4bc156e22b3",
+    "member": "Songo.exe"
+  },
+  "files": [
+    {
+      "filename": "songo.exe",
+      "size": 31526905,
+      "sha256": "b16532cdf71708aa782ce787ec6d07c90a4d0c3d5d590e08c748f5d08af058db",
+      "embedded_version": "2.55.555",
+      "verification": [
+        "source archive SHA-256",
+        "extracted executable SHA-256",
+        "MZ executable signature",
+        "embedded ACI version marker"
+      ]
+    }
+  ]
+}

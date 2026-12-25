@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "build_directory": "2.57.645",
+  "source": {
+    "kind": "user-shared-google-drive-game-archive",
+    "name": "setup-btsdemo-0.1.zip",
+    "drive_file_id": "19QfZWXV2Hj3ZVIY3Ridv1DhPQNwKd6f0",
+    "archive_path": "downloaded-from-drive-at-build-time",
+    "archive_sha256": "2fea249238623cfc7793490e4c89dc8aabffede3317d1568a2565f9044e0f37f",
+    "member": "bts.exe"
+  },
+  "files": [
+    {
+      "filename": "bts.exe",
+      "size": 60246329,
+      "sha256": "e4c1eb76bfa4e7197685f386519c2055021181664db3ac8743e23f64513186f2",
+      "embedded_version": "2.57.645",
+      "verification": [
+        "source archive SHA-256",
+        "extracted executable SHA-256",
+        "MZ executable signature",
+        "embedded ACI version marker"
+      ]
+    }
+  ]
+}

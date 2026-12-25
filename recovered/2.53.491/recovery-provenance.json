@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "build_directory": "2.53.491",
+  "source": {
+    "kind": "user-shared-google-drive-game-archive",
+    "name": "AGS JukeBox.zip",
+    "drive_file_id": "1Dz3tU9NIRgpv4PHbbNHG16Zubfu19Tco",
+    "archive_path": "downloaded-from-drive-at-build-time",
+    "archive_sha256": "ea2809b3e6d6a6592f4d61b767d9e717cf4497b1c8994567372926cceceb93cb",
+    "member": "AGS JukeBox/JukeBox2.exe"
+  },
+  "files": [
+    {
+      "filename": "jukebox2.exe",
+      "size": 2914973,
+      "sha256": "2975157012e073d0dcf2465a99965fc4dd124786c9f0951fd40e52dedca50300",
+      "embedded_version": "2.53.491",
+      "verification": [
+        "source archive SHA-256",
+        "extracted executable SHA-256",
+        "MZ executable signature",
+        "embedded ACI version marker"
+      ]
+    }
+  ]
+}

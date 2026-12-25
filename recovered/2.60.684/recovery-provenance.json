@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "build_directory": "2.60.684",
+  "source": {
+    "kind": "user-shared-google-drive-game-archive",
+    "name": "Spellbound.zip",
+    "drive_file_id": "17qC3HdN40eLBXedptaTiJQO_jNk5OdsR",
+    "archive_path": "downloaded-from-drive-at-build-time",
+    "archive_sha256": "7ff7dae170f4232bae9eac8c77863d8438a8681285fb82299ea3525dc8d9d44e",
+    "member": "Spellbound.exe"
+  },
+  "files": [
+    {
+      "filename": "spellbound.exe",
+      "size": 8809110,
+      "sha256": "e7b56cadfc503a95bcc3bc3771999897f01829d030188e5492fae23d1ddc4ce8",
+      "embedded_version": "2.60.684",
+      "verification": [
+        "source archive SHA-256",
+        "extracted executable SHA-256",
+        "MZ executable signature",
+        "embedded ACI version marker"
+      ]
+    }
+  ]
+}

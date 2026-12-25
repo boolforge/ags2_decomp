@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "build_directory": "2.57.650",
+  "source": {
+    "kind": "user-shared-google-drive-game-archive",
+    "name": "Saddson Issein.zip",
+    "drive_file_id": "1DAeJCjKqqIIDOl6Z4EBp1Lz0UluhEKTy",
+    "archive_path": "downloaded-from-drive-at-build-time",
+    "archive_sha256": "046287a5f9e39dcfa4b62df526d7ca5623e0570a244b236258614a1cdc4b0f61",
+    "member": "Issein.exe"
+  },
+  "files": [
+    {
+      "filename": "issein.exe",
+      "size": 4070795,
+      "sha256": "9436296ab502e439f11cfcca269b6ef04835380388b569ae5e2492564067a9e7",
+      "embedded_version": "2.57.650",
+      "verification": [
+        "source archive SHA-256",
+        "extracted executable SHA-256",
+        "MZ executable signature",
+        "embedded ACI version marker"
+      ]
+    }
+  ]
+}

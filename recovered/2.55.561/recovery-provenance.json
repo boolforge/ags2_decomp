@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "build_directory": "2.55.561",
+  "source": {
+    "kind": "user-shared-google-drive-game-archive",
+    "name": "Escape From Lurrilous.zip",
+    "drive_file_id": "1AKKLsqeQ4YCaY_FvOPBC4GrtEQ4XpI4Y",
+    "archive_path": "downloaded-from-drive-at-build-time",
+    "archive_sha256": "0c9b488fcbacb1ec5fa9dadbdf056c7d262dfc869ea98149d3388e86bf69ffe8",
+    "member": "EFL.exe"
+  },
+  "files": [
+    {
+      "filename": "efl.exe",
+      "size": 2756979,
+      "sha256": "a98beed1bbd3f0d98a9993314cec451603870e7da1eb58ebff492a2b6675cf21",
+      "embedded_version": "2.55.561",
+      "verification": [
+        "source archive SHA-256",
+        "extracted executable SHA-256",
+        "MZ executable signature",
+        "embedded ACI version marker"
+      ]
+    }
+  ]
+}

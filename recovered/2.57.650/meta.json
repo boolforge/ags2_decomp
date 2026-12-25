@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "build": "2.57.650",
+  "artifact_kind": "game-bundled-engine-executable",
+  "platform": "Windows PE",
+  "embedded_version": "2.57.650",
+  "standalone_distribution": false,
+  "engine_code_is_embedded_in_game_executable": true,
+  "sha256": "9436296ab502e439f11cfcca269b6ef04835380388b569ae5e2492564067a9e7",
+  "size": 4070795,
+  "status": "original-game-executable-located-and-version-identified",
+  "note": "Authentic game executable containing the AGS engine; not represented as a clean standalone engine distribution."
+}

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "build_directory": "2.51.409",
+  "source": {
+    "kind": "user-shared-google-drive-game-archive",
+    "name": "platform.zip",
+    "drive_file_id": "19rB2vad2UIiPQScXX7vdL5oItPu7qFLf",
+    "archive_path": "downloaded-from-drive-at-build-time",
+    "archive_sha256": "7f6d57581a09c8462cecfa6a2b4998d2e01bed0358d23faee8fc026b25616e03",
+    "member": "platformerius.exe"
+  },
+  "files": [
+    {
+      "filename": "platformerius.exe",
+      "size": 1512479,
+      "sha256": "456ee3009e0c92c580150bfa80c286b0ffa660c45b07f708d4eeb9b9a6e5013e",
+      "embedded_version": "2.51.409",
+      "verification": [
+        "source archive SHA-256",
+        "extracted executable SHA-256",
+        "MZ executable signature",
+        "embedded ACI version marker"
+      ]
+    }
+  ]
+}

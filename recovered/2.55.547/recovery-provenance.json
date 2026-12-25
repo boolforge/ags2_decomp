@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "build_directory": "2.55.547",
+  "source": {
+    "kind": "user-shared-google-drive-game-archive",
+    "name": "Alien Rape Escape.zip",
+    "drive_file_id": "1D1aRjY3eWWNPiLO8gFkMZd_1hJyll3ls",
+    "archive_path": "downloaded-from-drive-at-build-time",
+    "archive_sha256": "a3d434dda30dbfca0bc8bede14af6bd8bc08a230a6b59eeb545725c0a6a1788f",
+    "member": "A.R.E.exe"
+  },
+  "files": [
+    {
+      "filename": "a.r.e.exe",
+      "size": 4802707,
+      "sha256": "de296d38985879f4ffa7681ee3ead0f26ef0b82d5b49a84697288a66e746c995",
+      "embedded_version": "2.55.547",
+      "verification": [
+        "source archive SHA-256",
+        "extracted executable SHA-256",
+        "MZ executable signature",
+        "embedded ACI version marker"
+      ]
+    }
+  ]
+}
