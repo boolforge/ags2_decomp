@@ -161,11 +161,41 @@ class ZwordGhidraSeedTests(unittest.TestCase):
             self.assertIsNotNone(seed)
             self.assertEqual(len(seed["identity"]["source_manifests"]), 2)
 
-    def test_conflicting_manifests_for_same_hash_fail_closed(self):
+    def test_same_hash_manifests_union_verified_ghidra_and_rizin_starts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_export(root, "first", "a" * 64, [
+                ("00001000", "entry", True),
+            ])
+            self.make_export(root, "second", "a" * 64, [
+                ("00001020", "worker", True),
+            ])
+            self.make_rizin_export(root, "second", [
+                {"offset": 0x1010, "size": 8, "type": "fcn", "name": "rizin_only"},
+            ], [{"vaddr": 0x1000, "vsize": 0x100, "perm": "-r-x"}])
+            manifest_path = root / "decompilations" / "second" / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["engines"]["rizin"] = {"status": "partial", "function_count": 1}
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            seed = matching_seed({"sha256": "a" * 64}, build_seed_index(root))
+            self.assertIsNotNone(seed)
+            self.assertEqual([item["address"] for item in seed["starts"]],
+                             ["0x1000", "0x1010", "0x1020"])
+            self.assertEqual(seed["identity"]["ghidra_function_count"], 2)
+            self.assertEqual(seed["identity"]["rizin_function_count"], 1)
+            self.assertEqual(seed["identity"]["rizin_only_function_count"], 1)
+            self.assertEqual(seed["identity"]["combined_function_count"], 3)
+            self.assertEqual(seed["identity"]["manifest_count"], 2)
+
+    def test_same_input_hash_with_conflicting_source_identity_fails_closed(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             self.make_export(root, "first", "a" * 64, [("00001000", "entry", True)])
-            self.make_export(root, "second", "a" * 64, [("00001100", "different", True)])
+            self.make_export(root, "second", "a" * 64, [("00001100", "worker", True)])
+            manifest_path = root / "decompilations" / "second" / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["source_sha256"] = "c" * 64
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
             self.assertIsNone(matching_seed({"sha256": "a" * 64}, build_seed_index(root)))
 
     def test_seed_file_is_deterministic_and_hash_bound(self):
