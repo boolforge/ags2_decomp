@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.455,
+      "elapsed_seconds": 0.416,
       "exported": 1786,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
         "candidate_count": 1786,
-        "export_ms": 310,
+        "export_ms": 269,
         "exported": 1786,
         "prepare": {
           "binary_id": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "bff4cac765b7a7e493b755eb16387bd3fb8933d3fff186e1abf3f9723141e4de"
         },
-        "prepare_ms": 10,
+        "prepare_ms": 9,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -122,19 +122,9 @@
       "analysis_sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.30.225/ACWIN.EXE",
-      "--from",
-      "work/zword-artifacts/2.30.225-e5c8c5234769/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7"
-    ],
     "function_count": 1727,
     "ghidra_function_count": 1675,
     "input_sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
-    "returncode": 0,
     "rizin_function_count": 1342,
     "rizin_only_function_count": 52,
     "rizin_sections": [
@@ -171,26 +161,16 @@
       "decompilations/2.30.225/2.30.225-e5c8c5234769/550c58f6ed9545a2/manifest.json",
       "decompilations/2.30.225/2.30.225-e5c8c5234769/a2e544b3cc848649/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
       "analysis_sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.30.225/ACWIN.EXE",
-      "--from",
-      "work/zword-artifacts/2.30.225-e5c8c5234769/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7"
-    ],
     "function_count": 1727,
     "ghidra_function_count": 1675,
     "input_sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
-    "returncode": 0,
     "rizin_function_count": 1342,
     "rizin_only_function_count": 52,
     "rizin_sections": [
@@ -227,7 +207,7 @@
       "decompilations/2.30.225/2.30.225-e5c8c5234769/550c58f6ed9545a2/manifest.json",
       "decompilations/2.30.225/2.30.225-e5c8c5234769/a2e544b3cc848649/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "2.30.225-e5c8c5234769",
@@ -243,19 +223,9 @@
       "analysis_sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.30.225/ACWIN.EXE",
-      "--from",
-      "work/zword-artifacts/2.30.225-e5c8c5234769/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7"
-    ],
     "function_count": 1727,
     "ghidra_function_count": 1675,
     "input_sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
-    "returncode": 0,
     "rizin_function_count": 1342,
     "rizin_only_function_count": 52,
     "rizin_sections": [
@@ -292,7 +262,7 @@
       "decompilations/2.30.225/2.30.225-e5c8c5234769/550c58f6ed9545a2/manifest.json",
       "decompilations/2.30.225/2.30.225-e5c8c5234769/a2e544b3cc848649/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "2.30.225"
 }

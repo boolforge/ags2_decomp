@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.407,
+      "elapsed_seconds": 0.369,
       "exported": 2358,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
         "candidate_count": 2358,
-        "export_ms": 269,
+        "export_ms": 275,
         "exported": 2358,
         "prepare": {
           "binary_id": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "7e74f0c9051e93c036a8b7ce157b6299c03372d2723657c846c28e110a7c8806"
         },
-        "prepare_ms": 9,
+        "prepare_ms": 12,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -122,19 +122,9 @@
       "analysis_sha256": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.311/peninsula.exe",
-      "--from",
-      "work/zword-artifacts/2.40.311-4cabbf8cdf6e/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1"
-    ],
     "function_count": 2296,
     "ghidra_function_count": 2217,
     "input_sha256": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
-    "returncode": 0,
     "rizin_function_count": 1849,
     "rizin_only_function_count": 79,
     "rizin_sections": [
@@ -171,26 +161,16 @@
       "decompilations/2.40.311/2.40.311-4cabbf8cdf6e/3f53c93a2ae8b7c7/manifest.json",
       "decompilations/2.40.311/2.40.311-4cabbf8cdf6e/f2aef99d7633dba3/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
       "analysis_sha256": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.311/peninsula.exe",
-      "--from",
-      "work/zword-artifacts/2.40.311-4cabbf8cdf6e/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1"
-    ],
     "function_count": 2296,
     "ghidra_function_count": 2217,
     "input_sha256": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
-    "returncode": 0,
     "rizin_function_count": 1849,
     "rizin_only_function_count": 79,
     "rizin_sections": [
@@ -227,7 +207,7 @@
       "decompilations/2.40.311/2.40.311-4cabbf8cdf6e/3f53c93a2ae8b7c7/manifest.json",
       "decompilations/2.40.311/2.40.311-4cabbf8cdf6e/f2aef99d7633dba3/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "2.40.311-4cabbf8cdf6e",
@@ -243,19 +223,9 @@
       "analysis_sha256": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.311/peninsula.exe",
-      "--from",
-      "work/zword-artifacts/2.40.311-4cabbf8cdf6e/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1"
-    ],
     "function_count": 2296,
     "ghidra_function_count": 2217,
     "input_sha256": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
-    "returncode": 0,
     "rizin_function_count": 1849,
     "rizin_only_function_count": 79,
     "rizin_sections": [
@@ -292,7 +262,7 @@
       "decompilations/2.40.311/2.40.311-4cabbf8cdf6e/3f53c93a2ae8b7c7/manifest.json",
       "decompilations/2.40.311/2.40.311-4cabbf8cdf6e/f2aef99d7633dba3/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "2.40.311"
 }

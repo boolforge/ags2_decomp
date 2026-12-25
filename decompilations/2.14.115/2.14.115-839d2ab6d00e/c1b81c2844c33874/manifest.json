@@ -50,7 +50,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 2.163,
+      "elapsed_seconds": 0.365,
       "exported": 1832,
       "input_immutable": true,
       "returncode": 0,
@@ -58,14 +58,14 @@
       "summary": {
         "binary_id": "560e0135dd984fd4299c427fd26713a21fcebea586db1af1acd0c031c4b81d55",
         "candidate_count": 1832,
-        "export_ms": 311,
+        "export_ms": 259,
         "exported": 1832,
         "prepare": {
           "binary_id": "560e0135dd984fd4299c427fd26713a21fcebea586db1af1acd0c031c4b81d55",
           "candidate_count": 1832,
-          "complete": 0,
-          "complete_under_assumptions": 0,
-          "complete_zero_assumptions": 0,
+          "complete": 870,
+          "complete_under_assumptions": 822,
+          "complete_zero_assumptions": 48,
           "decoded_bytes": 578573,
           "decoded_instructions": 171761,
           "discovery_limits": {
@@ -90,23 +90,23 @@
             "max_blocks": 2048,
             "max_instructions": 16384
           },
-          "partial": 0,
-          "pending": 1832,
+          "partial": 962,
+          "pending": 0,
           "scanned_bytes": 234037,
-          "status": "pending",
+          "status": "partial",
           "sweep_id": "f91009a7b12db8181ad8d0ca251ea41bb8f5ea6343a8a062798080443f0a008f",
           "unexplored_bytes": 233211,
           "unexplored_range_count": 5396,
           "unsupported": 0,
           "user_definitions": "bae5cb08f9fb18d55746401dcbab762138f9a9a13a8da5f9f413114272f1ee43"
         },
-        "prepare_ms": 64,
-        "prepared_pending": 1832,
+        "prepare_ms": 19,
+        "prepared_pending": 0,
         "status": "partial",
         "sweep": {
           "abandoned_workers": 0,
           "deadline_expired": 0,
-          "elapsed_ms": 1485,
+          "elapsed_ms": 0,
           "panicked": 0,
           "progress": {
             "binary_id": "560e0135dd984fd4299c427fd26713a21fcebea586db1af1acd0c031c4b81d55",
@@ -138,7 +138,7 @@
             },
             "partial": 962,
             "pending": 0,
-            "processed_this_call": 1832,
+            "processed_this_call": 0,
             "scanned_bytes": 234037,
             "status": "partial",
             "sweep_id": "f91009a7b12db8181ad8d0ca251ea41bb8f5ea6343a8a062798080443f0a008f",
@@ -147,14 +147,14 @@
             "unsupported": 0,
             "user_definitions": "bae5cb08f9fb18d55746401dcbab762138f9a9a13a8da5f9f413114272f1ee43"
           },
-          "published": 1832,
+          "published": 0,
           "retries_exhausted": 0,
           "stop_reason": "finished",
           "transient_retries": 0,
           "workers": 2
         },
         "sweep_id": "f91009a7b12db8181ad8d0ca251ea41bb8f5ea6343a8a062798080443f0a008f",
-        "sweep_ms": 1485
+        "sweep_ms": 0
       }
     }
   },
@@ -203,19 +203,9 @@
       ],
       "verified_section_manifest": "decompilations/2.14.115/2.14.115-839d2ab6d00e/903ec0b4a0f190ec/manifest.json"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/normalized/2.14.115/MODPLAY-839d2ab6d00e-zword-pe32.exe",
-      "--from",
-      "work/zword-artifacts/2.14.115-839d2ab6d00e/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/560e0135dd984fd4299c427fd26713a21fcebea586db1af1acd0c031c4b81d55"
-    ],
     "function_count": 1814,
     "ghidra_function_count": 1797,
     "input_sha256": "560e0135dd984fd4299c427fd26713a21fcebea586db1af1acd0c031c4b81d55",
-    "returncode": 0,
     "rizin_function_count": 1371,
     "rizin_only_function_count": 17,
     "rizin_sections": [
@@ -246,7 +236,7 @@
       "decompilations/2.14.115/2.14.115-839d2ab6d00e/b2df2f3979e33ee1/manifest.json",
       "decompilations/2.14.115/2.14.115-839d2ab6d00e/d886be71fdb5b3c3/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
@@ -293,19 +283,9 @@
       ],
       "verified_section_manifest": "decompilations/2.14.115/2.14.115-839d2ab6d00e/903ec0b4a0f190ec/manifest.json"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/normalized/2.14.115/MODPLAY-839d2ab6d00e-zword-pe32.exe",
-      "--from",
-      "work/zword-artifacts/2.14.115-839d2ab6d00e/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/560e0135dd984fd4299c427fd26713a21fcebea586db1af1acd0c031c4b81d55"
-    ],
     "function_count": 1814,
     "ghidra_function_count": 1797,
     "input_sha256": "560e0135dd984fd4299c427fd26713a21fcebea586db1af1acd0c031c4b81d55",
-    "returncode": 0,
     "rizin_function_count": 1371,
     "rizin_only_function_count": 17,
     "rizin_sections": [
@@ -336,7 +316,7 @@
       "decompilations/2.14.115/2.14.115-839d2ab6d00e/b2df2f3979e33ee1/manifest.json",
       "decompilations/2.14.115/2.14.115-839d2ab6d00e/d886be71fdb5b3c3/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "2.14.115-839d2ab6d00e",
@@ -392,19 +372,9 @@
       ],
       "verified_section_manifest": "decompilations/2.14.115/2.14.115-839d2ab6d00e/903ec0b4a0f190ec/manifest.json"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/normalized/2.14.115/MODPLAY-839d2ab6d00e-zword-pe32.exe",
-      "--from",
-      "work/zword-artifacts/2.14.115-839d2ab6d00e/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/560e0135dd984fd4299c427fd26713a21fcebea586db1af1acd0c031c4b81d55"
-    ],
     "function_count": 1814,
     "ghidra_function_count": 1797,
     "input_sha256": "560e0135dd984fd4299c427fd26713a21fcebea586db1af1acd0c031c4b81d55",
-    "returncode": 0,
     "rizin_function_count": 1371,
     "rizin_only_function_count": 17,
     "rizin_sections": [
@@ -435,7 +405,7 @@
       "decompilations/2.14.115/2.14.115-839d2ab6d00e/b2df2f3979e33ee1/manifest.json",
       "decompilations/2.14.115/2.14.115-839d2ab6d00e/d886be71fdb5b3c3/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "2.14.115"
 }

@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.707,
+      "elapsed_seconds": 0.482,
       "exported": 2271,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
         "candidate_count": 2271,
-        "export_ms": 448,
+        "export_ms": 361,
         "exported": 2271,
         "prepare": {
           "binary_id": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "c1f580ce96306fa50e7a573cf0dfd639ede7d65df4782fb6a7532cb4eab5735e"
         },
-        "prepare_ms": 17,
+        "prepare_ms": 14,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -122,19 +122,9 @@
       "analysis_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.261/3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f.exe",
-      "--from",
-      "work/zword-artifacts/2.40.261-3b6b2a2c81bb/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f"
-    ],
     "function_count": 2210,
     "ghidra_function_count": 2133,
     "input_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
-    "returncode": 0,
     "rizin_function_count": 1779,
     "rizin_only_function_count": 77,
     "rizin_sections": [
@@ -171,26 +161,16 @@
       "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/9e04c691e77217ed/manifest.json",
       "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/d3def03119ffd81e/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
       "analysis_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.261/3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f.exe",
-      "--from",
-      "work/zword-artifacts/2.40.261-3b6b2a2c81bb/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f"
-    ],
     "function_count": 2210,
     "ghidra_function_count": 2133,
     "input_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
-    "returncode": 0,
     "rizin_function_count": 1779,
     "rizin_only_function_count": 77,
     "rizin_sections": [
@@ -227,7 +207,7 @@
       "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/9e04c691e77217ed/manifest.json",
       "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/d3def03119ffd81e/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "2.40.261-3b6b2a2c81bb",
@@ -243,19 +223,9 @@
       "analysis_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.261/3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f.exe",
-      "--from",
-      "work/zword-artifacts/2.40.261-3b6b2a2c81bb/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f"
-    ],
     "function_count": 2210,
     "ghidra_function_count": 2133,
     "input_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
-    "returncode": 0,
     "rizin_function_count": 1779,
     "rizin_only_function_count": 77,
     "rizin_sections": [
@@ -292,7 +262,7 @@
       "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/9e04c691e77217ed/manifest.json",
       "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/d3def03119ffd81e/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "2.40.261"
 }

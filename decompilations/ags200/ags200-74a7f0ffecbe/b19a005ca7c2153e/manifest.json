@@ -50,7 +50,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 1.662,
+      "elapsed_seconds": 0.402,
       "exported": 1543,
       "input_immutable": true,
       "returncode": 0,
@@ -58,14 +58,14 @@
       "summary": {
         "binary_id": "238f65d4e4144c6050f5d21bb51fd25f3dace34051c39f66c99d545db984b0f2",
         "candidate_count": 1543,
-        "export_ms": 217,
+        "export_ms": 238,
         "exported": 1543,
         "prepare": {
           "binary_id": "238f65d4e4144c6050f5d21bb51fd25f3dace34051c39f66c99d545db984b0f2",
           "candidate_count": 1543,
-          "complete": 0,
-          "complete_under_assumptions": 0,
-          "complete_zero_assumptions": 0,
+          "complete": 808,
+          "complete_under_assumptions": 763,
+          "complete_zero_assumptions": 45,
           "decoded_bytes": 477721,
           "decoded_instructions": 141417,
           "discovery_limits": {
@@ -88,23 +88,23 @@
             "max_blocks": 2048,
             "max_instructions": 16384
           },
-          "partial": 0,
-          "pending": 1543,
+          "partial": 735,
+          "pending": 0,
           "scanned_bytes": 176749,
-          "status": "pending",
+          "status": "partial",
           "sweep_id": "7cfd6003cb5ae892d9efcd643a1c46cd97bb9d1d9a9a87d9ceada3073c8c5dc7",
           "unexplored_bytes": 176287,
           "unexplored_range_count": 4792,
           "unsupported": 0,
           "user_definitions": "8b6ff2b1959870e28463d5bfa8258d0ea6a4514ca6c7b0d6076906e3b339fde6"
         },
-        "prepare_ms": 30,
-        "prepared_pending": 1543,
+        "prepare_ms": 29,
+        "prepared_pending": 0,
         "status": "partial",
         "sweep": {
           "abandoned_workers": 0,
           "deadline_expired": 0,
-          "elapsed_ms": 1178,
+          "elapsed_ms": 0,
           "panicked": 0,
           "progress": {
             "binary_id": "238f65d4e4144c6050f5d21bb51fd25f3dace34051c39f66c99d545db984b0f2",
@@ -134,7 +134,7 @@
             },
             "partial": 735,
             "pending": 0,
-            "processed_this_call": 1543,
+            "processed_this_call": 0,
             "scanned_bytes": 176749,
             "status": "partial",
             "sweep_id": "7cfd6003cb5ae892d9efcd643a1c46cd97bb9d1d9a9a87d9ceada3073c8c5dc7",
@@ -143,14 +143,14 @@
             "unsupported": 0,
             "user_definitions": "8b6ff2b1959870e28463d5bfa8258d0ea6a4514ca6c7b0d6076906e3b339fde6"
           },
-          "published": 1543,
+          "published": 0,
           "retries_exhausted": 0,
           "stop_reason": "finished",
           "transient_retries": 0,
           "workers": 2
         },
         "sweep_id": "7cfd6003cb5ae892d9efcd643a1c46cd97bb9d1d9a9a87d9ceada3073c8c5dc7",
-        "sweep_ms": 1178
+        "sweep_ms": 0
       }
     }
   },
@@ -199,19 +199,9 @@
       ],
       "verified_section_manifest": "decompilations/ags200/ags200-74a7f0ffecbe/2567657b1e00a75d/manifest.json"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/normalized/ags200/ac-74a7f0ffecbe-zword-pe32.exe",
-      "--from",
-      "work/zword-artifacts/ags200-74a7f0ffecbe/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/238f65d4e4144c6050f5d21bb51fd25f3dace34051c39f66c99d545db984b0f2"
-    ],
     "function_count": 1533,
     "ghidra_function_count": 1517,
     "input_sha256": "238f65d4e4144c6050f5d21bb51fd25f3dace34051c39f66c99d545db984b0f2",
-    "returncode": 0,
     "rizin_function_count": 1256,
     "rizin_only_function_count": 16,
     "rizin_sections": [
@@ -242,7 +232,7 @@
       "decompilations/ags200/ags200-74a7f0ffecbe/dfbfa10efb0e14b5/manifest.json",
       "decompilations/ags200/ags200-74a7f0ffecbe/e3d49614f47dbf27/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
@@ -289,19 +279,9 @@
       ],
       "verified_section_manifest": "decompilations/ags200/ags200-74a7f0ffecbe/2567657b1e00a75d/manifest.json"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/normalized/ags200/ac-74a7f0ffecbe-zword-pe32.exe",
-      "--from",
-      "work/zword-artifacts/ags200-74a7f0ffecbe/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/238f65d4e4144c6050f5d21bb51fd25f3dace34051c39f66c99d545db984b0f2"
-    ],
     "function_count": 1533,
     "ghidra_function_count": 1517,
     "input_sha256": "238f65d4e4144c6050f5d21bb51fd25f3dace34051c39f66c99d545db984b0f2",
-    "returncode": 0,
     "rizin_function_count": 1256,
     "rizin_only_function_count": 16,
     "rizin_sections": [
@@ -332,7 +312,7 @@
       "decompilations/ags200/ags200-74a7f0ffecbe/dfbfa10efb0e14b5/manifest.json",
       "decompilations/ags200/ags200-74a7f0ffecbe/e3d49614f47dbf27/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "ags200-74a7f0ffecbe",
@@ -388,19 +368,9 @@
       ],
       "verified_section_manifest": "decompilations/ags200/ags200-74a7f0ffecbe/2567657b1e00a75d/manifest.json"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/normalized/ags200/ac-74a7f0ffecbe-zword-pe32.exe",
-      "--from",
-      "work/zword-artifacts/ags200-74a7f0ffecbe/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/238f65d4e4144c6050f5d21bb51fd25f3dace34051c39f66c99d545db984b0f2"
-    ],
     "function_count": 1533,
     "ghidra_function_count": 1517,
     "input_sha256": "238f65d4e4144c6050f5d21bb51fd25f3dace34051c39f66c99d545db984b0f2",
-    "returncode": 0,
     "rizin_function_count": 1256,
     "rizin_only_function_count": 16,
     "rizin_sections": [
@@ -431,7 +401,7 @@
       "decompilations/ags200/ags200-74a7f0ffecbe/dfbfa10efb0e14b5/manifest.json",
       "decompilations/ags200/ags200-74a7f0ffecbe/e3d49614f47dbf27/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "ags200"
 }

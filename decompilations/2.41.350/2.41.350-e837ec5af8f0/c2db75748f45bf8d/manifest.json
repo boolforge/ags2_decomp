@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.335,
+      "elapsed_seconds": 0.442,
       "exported": 2408,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
         "candidate_count": 2408,
-        "export_ms": 205,
+        "export_ms": 279,
         "exported": 2408,
         "prepare": {
           "binary_id": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
@@ -62,13 +62,13 @@
           "unsupported": 0,
           "user_definitions": "f4ee4077f10a0648d4f8d26d92b95ec9fb37a8235ac5e341c4282c29a1c7ea54"
         },
-        "prepare_ms": 24,
+        "prepare_ms": 11,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
           "abandoned_workers": 0,
           "deadline_expired": 0,
-          "elapsed_ms": 0,
+          "elapsed_ms": 16,
           "panicked": 0,
           "progress": {
             "binary_id": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
@@ -113,7 +113,7 @@
           "workers": 2
         },
         "sweep_id": "306a8f8ecc49e4692196a17e46fefba88bd62f89d58f943db23cae4c3b943559",
-        "sweep_ms": 0
+        "sweep_ms": 16
       }
     }
   },
@@ -122,9 +122,19 @@
       "analysis_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
       "kind": "exact-analysis-input-hash"
     },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/recovered/2.41.350/exile.exe",
+      "--from",
+      "work/zword-artifacts/2.41.350-e837ec5af8f0/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08"
+    ],
     "function_count": 2347,
     "ghidra_function_count": 2266,
     "input_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
+    "returncode": 0,
     "rizin_function_count": 1885,
     "rizin_only_function_count": 81,
     "rizin_sections": [
@@ -155,22 +165,33 @@
     ],
     "schema": 2,
     "seed_sha256": "567b84dd6a7560d7cc35f866896693c6c745bd0c621810be8f8326dd58fba8f1",
-    "source_manifest": "decompilations/2.41.350/2.41.350-e837ec5af8f0/69ffabacb4385ab0/manifest.json",
+    "source_manifest": "decompilations/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
     "source_manifests": [
+      "decompilations/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
       "decompilations/2.41.350/2.41.350-e837ec5af8f0/69ffabacb4385ab0/manifest.json",
       "decompilations/2.41.350/2.41.350-e837ec5af8f0/7d3b70b1381f9a50/manifest.json",
       "decompilations/2.41.350/2.41.350-e837ec5af8f0/b6e87792335ec26f/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "ghidra_function_seeds": {
     "address_map": {
       "analysis_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
       "kind": "exact-analysis-input-hash"
     },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/recovered/2.41.350/exile.exe",
+      "--from",
+      "work/zword-artifacts/2.41.350-e837ec5af8f0/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08"
+    ],
     "function_count": 2347,
     "ghidra_function_count": 2266,
     "input_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
+    "returncode": 0,
     "rizin_function_count": 1885,
     "rizin_only_function_count": 81,
     "rizin_sections": [
@@ -201,13 +222,14 @@
     ],
     "schema": 2,
     "seed_sha256": "567b84dd6a7560d7cc35f866896693c6c745bd0c621810be8f8326dd58fba8f1",
-    "source_manifest": "decompilations/2.41.350/2.41.350-e837ec5af8f0/69ffabacb4385ab0/manifest.json",
+    "source_manifest": "decompilations/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
     "source_manifests": [
+      "decompilations/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
       "decompilations/2.41.350/2.41.350-e837ec5af8f0/69ffabacb4385ab0/manifest.json",
       "decompilations/2.41.350/2.41.350-e837ec5af8f0/7d3b70b1381f9a50/manifest.json",
       "decompilations/2.41.350/2.41.350-e837ec5af8f0/b6e87792335ec26f/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "input_immutable": true,
   "input_key": "2.41.350-e837ec5af8f0",
@@ -223,9 +245,19 @@
       "analysis_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
       "kind": "exact-analysis-input-hash"
     },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/recovered/2.41.350/exile.exe",
+      "--from",
+      "work/zword-artifacts/2.41.350-e837ec5af8f0/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08"
+    ],
     "function_count": 2347,
     "ghidra_function_count": 2266,
     "input_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
+    "returncode": 0,
     "rizin_function_count": 1885,
     "rizin_only_function_count": 81,
     "rizin_sections": [
@@ -256,13 +288,14 @@
     ],
     "schema": 2,
     "seed_sha256": "567b84dd6a7560d7cc35f866896693c6c745bd0c621810be8f8326dd58fba8f1",
-    "source_manifest": "decompilations/2.41.350/2.41.350-e837ec5af8f0/69ffabacb4385ab0/manifest.json",
+    "source_manifest": "decompilations/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
     "source_manifests": [
+      "decompilations/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
       "decompilations/2.41.350/2.41.350-e837ec5af8f0/69ffabacb4385ab0/manifest.json",
       "decompilations/2.41.350/2.41.350-e837ec5af8f0/7d3b70b1381f9a50/manifest.json",
       "decompilations/2.41.350/2.41.350-e837ec5af8f0/b6e87792335ec26f/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "version": "2.41.350"
 }

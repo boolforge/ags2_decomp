@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.416,
+      "elapsed_seconds": 0.363,
       "exported": 2334,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c",
         "candidate_count": 2334,
-        "export_ms": 259,
+        "export_ms": 261,
         "exported": 2334,
         "prepare": {
           "binary_id": "b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "4418b57e299b3d40abf5e88471a5b96fab9dd41a455c2aa630ac4aeb29767d90"
         },
-        "prepare_ms": 9,
+        "prepare_ms": 14,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -122,19 +122,9 @@
       "analysis_sha256": "b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.297/sq2vgademo.exe",
-      "--from",
-      "work/zword-artifacts/2.40.297-b4d4e30a3a5b/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c"
-    ],
     "function_count": 2273,
     "ghidra_function_count": 2196,
     "input_sha256": "b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c",
-    "returncode": 0,
     "rizin_function_count": 1832,
     "rizin_only_function_count": 77,
     "rizin_sections": [
@@ -172,26 +162,16 @@
       "decompilations/2.40.297/2.40.297-b4d4e30a3a5b/546e40c0d341f62a/manifest.json",
       "decompilations/2.40.297/2.40.297-b4d4e30a3a5b/d59e0049a6c9fbab/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
       "analysis_sha256": "b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.297/sq2vgademo.exe",
-      "--from",
-      "work/zword-artifacts/2.40.297-b4d4e30a3a5b/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c"
-    ],
     "function_count": 2273,
     "ghidra_function_count": 2196,
     "input_sha256": "b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c",
-    "returncode": 0,
     "rizin_function_count": 1832,
     "rizin_only_function_count": 77,
     "rizin_sections": [
@@ -229,7 +209,7 @@
       "decompilations/2.40.297/2.40.297-b4d4e30a3a5b/546e40c0d341f62a/manifest.json",
       "decompilations/2.40.297/2.40.297-b4d4e30a3a5b/d59e0049a6c9fbab/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "2.40.297-b4d4e30a3a5b",
@@ -245,19 +225,9 @@
       "analysis_sha256": "b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.297/sq2vgademo.exe",
-      "--from",
-      "work/zword-artifacts/2.40.297-b4d4e30a3a5b/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c"
-    ],
     "function_count": 2273,
     "ghidra_function_count": 2196,
     "input_sha256": "b4d4e30a3a5bfd730d6225af4118b511d6fc65fd6081dd56912799b23f12c38c",
-    "returncode": 0,
     "rizin_function_count": 1832,
     "rizin_only_function_count": 77,
     "rizin_sections": [
@@ -295,7 +265,7 @@
       "decompilations/2.40.297/2.40.297-b4d4e30a3a5b/546e40c0d341f62a/manifest.json",
       "decompilations/2.40.297/2.40.297-b4d4e30a3a5b/d59e0049a6c9fbab/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "2.40.297"
 }

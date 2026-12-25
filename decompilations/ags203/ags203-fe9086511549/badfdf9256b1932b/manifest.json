@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.117,
+      "elapsed_seconds": 0.071,
       "exported": 426,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8",
         "candidate_count": 426,
-        "export_ms": 59,
+        "export_ms": 47,
         "exported": 426,
         "prepare": {
           "binary_id": "fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8",
@@ -122,19 +122,9 @@
       "analysis_sha256": "fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/ags203/orig/acwin.exe",
-      "--from",
-      "work/zword-artifacts/ags203-fe9086511549/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8"
-    ],
     "function_count": 427,
     "ghidra_function_count": 426,
     "input_sha256": "fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8",
-    "returncode": 0,
     "rizin_function_count": 411,
     "rizin_only_function_count": 1,
     "rizin_sections": [
@@ -166,26 +156,16 @@
       "decompilations/ags203/ags203-fe9086511549/73e4a774bca39467/manifest.json",
       "decompilations/ags203/ags203-fe9086511549/b18a45adfbd60987/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
       "analysis_sha256": "fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/ags203/orig/acwin.exe",
-      "--from",
-      "work/zword-artifacts/ags203-fe9086511549/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8"
-    ],
     "function_count": 427,
     "ghidra_function_count": 426,
     "input_sha256": "fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8",
-    "returncode": 0,
     "rizin_function_count": 411,
     "rizin_only_function_count": 1,
     "rizin_sections": [
@@ -217,7 +197,7 @@
       "decompilations/ags203/ags203-fe9086511549/73e4a774bca39467/manifest.json",
       "decompilations/ags203/ags203-fe9086511549/b18a45adfbd60987/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "ags203-fe9086511549",
@@ -233,19 +213,9 @@
       "analysis_sha256": "fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/ags203/orig/acwin.exe",
-      "--from",
-      "work/zword-artifacts/ags203-fe9086511549/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8"
-    ],
     "function_count": 427,
     "ghidra_function_count": 426,
     "input_sha256": "fe908651154970cfec4bfaabe9e7e12b5e6bff743336cc4f0fbb022f005b39e8",
-    "returncode": 0,
     "rizin_function_count": 411,
     "rizin_only_function_count": 1,
     "rizin_sections": [
@@ -277,7 +247,7 @@
       "decompilations/ags203/ags203-fe9086511549/73e4a774bca39467/manifest.json",
       "decompilations/ags203/ags203-fe9086511549/b18a45adfbd60987/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "ags203"
 }

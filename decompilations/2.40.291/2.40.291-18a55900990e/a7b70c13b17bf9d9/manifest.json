@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.443,
+      "elapsed_seconds": 0.361,
       "exported": 2332,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1",
         "candidate_count": 2332,
-        "export_ms": 260,
+        "export_ms": 265,
         "exported": 2332,
         "prepare": {
           "binary_id": "18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "f228289b19be179090b51451c492c0362747ccf7b2bcfcd86ea9ba195d0c9e6c"
         },
-        "prepare_ms": 8,
+        "prepare_ms": 13,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -122,19 +122,9 @@
       "analysis_sha256": "18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.291/Firewall DEMO.exe",
-      "--from",
-      "work/zword-artifacts/2.40.291-18a55900990e/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1"
-    ],
     "function_count": 2271,
     "ghidra_function_count": 2198,
     "input_sha256": "18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1",
-    "returncode": 0,
     "rizin_function_count": 1830,
     "rizin_only_function_count": 73,
     "rizin_sections": [
@@ -172,26 +162,16 @@
       "decompilations/2.40.291/2.40.291-18a55900990e/8e62397110338e92/manifest.json",
       "decompilations/2.40.291/2.40.291-18a55900990e/c450b1008c71e3bc/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
       "analysis_sha256": "18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.291/Firewall DEMO.exe",
-      "--from",
-      "work/zword-artifacts/2.40.291-18a55900990e/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1"
-    ],
     "function_count": 2271,
     "ghidra_function_count": 2198,
     "input_sha256": "18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1",
-    "returncode": 0,
     "rizin_function_count": 1830,
     "rizin_only_function_count": 73,
     "rizin_sections": [
@@ -229,7 +209,7 @@
       "decompilations/2.40.291/2.40.291-18a55900990e/8e62397110338e92/manifest.json",
       "decompilations/2.40.291/2.40.291-18a55900990e/c450b1008c71e3bc/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "2.40.291-18a55900990e",
@@ -245,19 +225,9 @@
       "analysis_sha256": "18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.291/Firewall DEMO.exe",
-      "--from",
-      "work/zword-artifacts/2.40.291-18a55900990e/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1"
-    ],
     "function_count": 2271,
     "ghidra_function_count": 2198,
     "input_sha256": "18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1",
-    "returncode": 0,
     "rizin_function_count": 1830,
     "rizin_only_function_count": 73,
     "rizin_sections": [
@@ -295,7 +265,7 @@
       "decompilations/2.40.291/2.40.291-18a55900990e/8e62397110338e92/manifest.json",
       "decompilations/2.40.291/2.40.291-18a55900990e/c450b1008c71e3bc/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "2.40.291"
 }

@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.44,
+      "elapsed_seconds": 0.296,
       "exported": 1851,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
         "candidate_count": 1851,
-        "export_ms": 218,
+        "export_ms": 214,
         "exported": 1851,
         "prepare": {
           "binary_id": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "05d51c64d3721d4c03b4fc511ae340524a3fe26b8f5f17a016fedc06c5c83319"
         },
-        "prepare_ms": 9,
+        "prepare_ms": 11,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -122,19 +122,9 @@
       "analysis_sha256": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.21.158/Calsoon.exe",
-      "--from",
-      "work/zword-artifacts/2.21.158-0735beda9d79/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed"
-    ],
     "function_count": 1517,
     "ghidra_function_count": 0,
     "input_sha256": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
-    "returncode": 0,
     "rizin_function_count": 1517,
     "rizin_only_function_count": 1517,
     "rizin_sections": [
@@ -171,26 +161,16 @@
       "decompilations/2.21.158/2.21.158-0735beda9d79/d6d683b8e97d4c1a/manifest.json",
       "decompilations/2.21.158/2.21.158-0735beda9d79/f2b59f5308b2c355/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
       "analysis_sha256": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.21.158/Calsoon.exe",
-      "--from",
-      "work/zword-artifacts/2.21.158-0735beda9d79/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed"
-    ],
     "function_count": 1517,
     "ghidra_function_count": 0,
     "input_sha256": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
-    "returncode": 0,
     "rizin_function_count": 1517,
     "rizin_only_function_count": 1517,
     "rizin_sections": [
@@ -227,7 +207,7 @@
       "decompilations/2.21.158/2.21.158-0735beda9d79/d6d683b8e97d4c1a/manifest.json",
       "decompilations/2.21.158/2.21.158-0735beda9d79/f2b59f5308b2c355/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "2.21.158-0735beda9d79",
@@ -243,19 +223,9 @@
       "analysis_sha256": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.21.158/Calsoon.exe",
-      "--from",
-      "work/zword-artifacts/2.21.158-0735beda9d79/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed"
-    ],
     "function_count": 1517,
     "ghidra_function_count": 0,
     "input_sha256": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
-    "returncode": 0,
     "rizin_function_count": 1517,
     "rizin_only_function_count": 1517,
     "rizin_sections": [
@@ -292,7 +262,7 @@
       "decompilations/2.21.158/2.21.158-0735beda9d79/d6d683b8e97d4c1a/manifest.json",
       "decompilations/2.21.158/2.21.158-0735beda9d79/f2b59f5308b2c355/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "2.21.158"
 }
