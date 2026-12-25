@@ -361,6 +361,7 @@ def patch_object(data, secs, syms, params, code_syms, data_syms, stats):
                 # i386 COFF R_DIR32: S + A.
                 val = sentinel + addend
             struct.pack_into("<I", buf, foff, val & 0xFFFFFFFF)
+            stats["patched_relocs"] = stats.get("patched_relocs", 0) + 1
     return buf
 
 
@@ -732,7 +733,9 @@ def main():
     # ---- candidate objects ----------------------------------------------
     global CAND_DB
     CAND_DB = CandidateDB()
-    stats = dict(relocs=0, unknown_relocs=collections.Counter(),
+    stats = dict(relocs=0, patched_relocs=0, invalid_relocs=0,
+                 unknown_relocs=collections.Counter(),
+                 unclassified_relocs=collections.Counter(),
                  candidate_functions=0, candidate_insns=0)
     for path in args.candidate:
         if not os.path.exists(path):
@@ -745,6 +748,11 @@ def main():
     if stats["unknown_relocs"]:
         log("WARNING: unpatched reloc types: %s"
             % {hex(k): v for k, v in stats["unknown_relocs"].items()})
+    if stats["unclassified_relocs"]:
+        log("WARNING: relocations with unknown/common/ambiguous targets left untouched: %s"
+            % {hex(k): v for k, v in stats["unclassified_relocs"].items()})
+    if stats["invalid_relocs"]:
+        log("WARNING: invalid relocation records or offsets: %d" % stats["invalid_relocs"])
     if not CAND_DB.cands:
         sys.exit("no candidate functions found (no --candidate objects with .text symbols)")
 
@@ -855,6 +863,11 @@ def main():
         candidates=args.candidate,
         candidate_functions=stats["candidate_functions"],
         candidate_instructions=stats["candidate_insns"],
+        relocations_seen=stats["relocs"],
+        relocations_patched=stats["patched_relocs"],
+        relocations_unknown_type=sum(stats["unknown_relocs"].values()),
+        relocations_unclassified_target=sum(stats["unclassified_relocs"].values()),
+        relocations_invalid=stats["invalid_relocs"],
         call_sites_total=len(calls),
         call_sites_already_known=known_sites,
         call_sites_out_of_text=out_of_text,
