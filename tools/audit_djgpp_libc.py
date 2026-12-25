@@ -167,7 +167,7 @@ def source_mentions(source_roots, names):
 
 
 
-def audit(version, repo_root, toolchain, doswork, output, archive=None):
+def audit(version, repo_root, toolchain, doswork, output, archive=None,\n          djgpp_source_root=None):
     repo = Path(repo_root).resolve()
     tag = "ags" + version.replace(".", "")
     archive_path = find_libc_archive(toolchain, archive)
@@ -186,6 +186,7 @@ def audit(version, repo_root, toolchain, doswork, output, archive=None):
         object_symbols = parse_object_nm(run([nm, "-A", "--defined-only"] +
                                              [str(p) for p in object_paths]))
     source_roots = [repo / tag / "src", repo / tag / "deps"]
+    djgpp_source_roots = [Path(djgpp_source_root).resolve()] if djgpp_source_root else []
     report_path = repo / tag / "orig" / "externals_report.json"
     report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {}
     targets = report.get("targets", []) if isinstance(report, dict) else []
@@ -259,11 +260,15 @@ def audit(version, repo_root, toolchain, doswork, output, archive=None):
             "engine_object_definitions": sorted(object_definitions),
         })
     mentions = source_mentions(source_roots, names_to_scan)
+    djgpp_mentions = source_mentions(djgpp_source_roots, names_to_scan)
     for item in candidates:
         item["source_mentions"] = mentions.get(item["raw_symbol"], []) or mentions.get(
             item["resolved_name"], [])
+        item["djgpp_source_mentions"] = djgpp_mentions.get(item["raw_symbol"], []) or djgpp_mentions.get(
+            item["resolved_name"], [])
     for item in export_overlaps:
         item["source_mentions"] = mentions.get(item["export_name"], [])
+        item["djgpp_source_mentions"] = djgpp_mentions.get(item["export_name"], [])
     exact = [item for item in candidates if item["exact_instruction_candidate"]]
     validated = [item for item in candidates if item["validated_member_and_symbol"]]
     result = {
@@ -277,6 +282,7 @@ def audit(version, repo_root, toolchain, doswork, output, archive=None):
         "engine_object_count": len(object_paths),
         "engine_object_defined_symbol_count": len(object_symbols),
         "external_report": str(report_path) if report_path.is_file() else None,
+        "djgpp_source_root": str(djgpp_source_roots[0]) if djgpp_source_roots else None,
         "external_report_target_count": len(targets),
         "libc_candidate_count": len(candidates),
         "exact_instruction_candidate_count": len(exact),
@@ -312,11 +318,12 @@ def main():
     parser.add_argument("--toolchain", default=os.environ.get("AGS_TOOLCHAIN", "/opt/djgpp"))
     parser.add_argument("--doswork", default=os.environ.get("AGS_DOSWORK", "/tmp/doswork"))
     parser.add_argument("--archive", default=None)
+    parser.add_argument("--djgpp-source-root", default=None)
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
     try:
         audit(args.version, args.repo_root, args.toolchain, args.doswork,
-              args.output, args.archive)
+              args.output, args.archive, args.djgpp_source_root)
     except Exception as exc:
         print("[djgpp-libc] ERROR: %s: %s" % (type(exc).__name__, exc), file=sys.stderr)
         return 2
