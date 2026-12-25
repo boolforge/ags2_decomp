@@ -217,33 +217,34 @@ def _verified_wrapper_address_map(adapter: dict, source_digest: str,
     adapter_sections = sorted(adapter_sections)
     if not adapter_sections or not any(name == ".text" for name, _, _ in adapter_sections):
         return None
-    if not matches:
-        return None
     for match in matches:
         identity = match.get("identity", {})
         if identity.get("source_sha256") != source_digest:
-            return None
+            continue
         layout = identity.get("rizin_sections") or []
         source_sections = sorted(
             (item.get("name"), item.get("virtual_address"), item.get("virtual_size"))
             for item in layout
             if isinstance(item, dict)
+            and isinstance(item.get("name"), str)
             and isinstance(item.get("virtual_address"), int)
             and isinstance(item.get("virtual_size"), int)
             and item.get("virtual_size") > 0
         )
-        if source_sections != adapter_sections:
-            return None
-    return {
-        "kind": "source-section-layout-identity",
-        "source_sha256": source_digest,
-        "analysis_sha256": _sha(adapter.get("sha256")),
-        "sections": [
-            {"name": name, "virtual_address": address, "virtual_size": size}
-            for name, address, size in adapter_sections
-        ],
-        "verified_manifest_count": len(matches),
-    }
+        if source_sections == adapter_sections:
+            return {
+                "kind": "source-section-layout-identity",
+                "source_sha256": source_digest,
+                "analysis_sha256": _sha(adapter.get("sha256")),
+                "input_sha256": identity.get("input_sha256"),
+                "sections": [
+                    {"name": name, "virtual_address": address, "virtual_size": size}
+                    for name, address, size in adapter_sections
+                ],
+                "verified_section_manifest": identity.get("manifest"),
+                "verified_rizin_sections": layout,
+            }
+    return None
 
 
 def matching_seed(row: dict, index: dict[str, list[dict]]) -> dict | None:
@@ -270,7 +271,14 @@ def matching_seed(row: dict, index: dict[str, list[dict]]) -> dict | None:
         address_map = _verified_wrapper_address_map(adapter, source_digest, source_matches)
         if address_map is None:
             return None
-        matches = source_matches
+        verified_input = address_map.get("input_sha256")
+        matches = [
+            match for match in source_matches
+            if match.get("identity", {}).get("input_sha256") == verified_input
+            and match.get("identity", {}).get("source_sha256") == source_digest
+        ]
+        if not matches:
+            return None
     if not matches:
         return None
     identities = {
@@ -321,6 +329,8 @@ def matching_seed(row: dict, index: dict[str, list[dict]]) -> dict | None:
     chosen = sorted(matches, key=lambda match: match["identity"]["manifest"])[0]
     identity = dict(chosen["identity"])
     identity["address_map"] = address_map
+    if not identity.get("rizin_sections") and address_map.get("verified_rizin_sections"):
+        identity["rizin_sections"] = address_map["verified_rizin_sections"]
     identity.update({
         "source_manifests": sorted({
             match["identity"]["manifest"] for match in matches
