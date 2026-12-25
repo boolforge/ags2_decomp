@@ -1,5 +1,5 @@
 {
-  "result_count": 367,
+  "result_count": 371,
   "results": [
     {
       "engines": {
@@ -777,6 +777,20 @@
       "input_sha256": "b21b6ac95ff1ae3fc8fa40dde5effa8504416b490fefaec5f4216174c3808d24",
       "key": "2.14.118-b21b6ac95ff1",
       "path": "decompilations/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f",
+      "source_path": "recovered/2.14.118/ac-dos.exe",
+      "status": "partial",
+      "version": "2.14.118"
+    },
+    {
+      "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "73cc12ca67bd2e99382279ebbbeed711cf35af3965587991a70e25632ebf53c8",
+      "input_sha256": "b21b6ac95ff1ae3fc8fa40dde5effa8504416b490fefaec5f4216174c3808d24",
+      "key": "2.14.118-b21b6ac95ff1",
+      "path": "decompilations/2.14.118/2.14.118-b21b6ac95ff1/73cc12ca67bd2e99",
       "source_path": "recovered/2.14.118/ac-dos.exe",
       "status": "partial",
       "version": "2.14.118"
@@ -1949,6 +1963,20 @@
       "input_sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
       "key": "2.30.226-f6edb3f9262e",
       "path": "decompilations/2.30.226/2.30.226-f6edb3f9262e/1653c82256bc47e5",
+      "source_path": "recovered/2.30.226/RODEQUEST1.exe",
+      "status": "partial",
+      "version": "2.30.226"
+    },
+    {
+      "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "1a5ece6101ef9832d655f84a4bc2265ee5dfa17f65fa471d8581a792bc26d0f4",
+      "input_sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
+      "key": "2.30.226-f6edb3f9262e",
+      "path": "decompilations/2.30.226/2.30.226-f6edb3f9262e/1a5ece6101ef9832",
       "source_path": "recovered/2.30.226/RODEQUEST1.exe",
       "status": "partial",
       "version": "2.30.226"
@@ -3233,6 +3261,20 @@
     },
     {
       "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "18cc6f50e2d3a6b92ef555336eaaf2ee5e10daa8141b7e40727cad74888bfe25",
+      "input_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
+      "key": "2.41.350-e837ec5af8f0",
+      "path": "decompilations/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9",
+      "source_path": "recovered/2.41.350/exile.exe",
+      "status": "partial",
+      "version": "2.41.350"
+    },
+    {
+      "engines": {
         "zword": "partial"
       },
       "identity": "68c34b42f8cc10239ef25bc9f6a3bfbcb9f749e6a10f4cf535da2e8d8c9676fd",
@@ -4454,6 +4496,20 @@
       "source_path": "ags214/orig/ac.coff",
       "status": "partial",
       "version": "ags214"
+    },
+    {
+      "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "3f7dae07b9ed53f81a6a0c8eb471a0577d652f4f358171397c31d058179c6556",
+      "input_sha256": "5e3c810b521048a879da15f72cf8c62c46834cf11fae97c2c991560a3b8ef301",
+      "key": "ags220-5e3c810b5210",
+      "path": "decompilations/ags220/ags220-5e3c810b5210/3f7dae07b9ed53f8",
+      "source_path": "ags220/orig/ac.coff",
+      "status": "partial",
+      "version": "ags220"
     },
     {
       "engines": {

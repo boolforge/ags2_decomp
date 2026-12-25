@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.33,
+      "elapsed_seconds": 0.573,
       "exported": 1790,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
         "candidate_count": 1790,
-        "export_ms": 206,
+        "export_ms": 286,
         "exported": 1790,
         "prepare": {
           "binary_id": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
@@ -62,13 +62,13 @@
           "unsupported": 0,
           "user_definitions": "b26b57d7bbf71197e24dba250796300a683a601501f13685397d3ed822a31623"
         },
-        "prepare_ms": 7,
+        "prepare_ms": 141,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
           "abandoned_workers": 0,
           "deadline_expired": 0,
-          "elapsed_ms": 0,
+          "elapsed_ms": 1,
           "panicked": 0,
           "progress": {
             "binary_id": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
@@ -113,7 +113,7 @@
           "workers": 2
         },
         "sweep_id": "48f8e002f1d1bb9b905624061ad2aa8ece3572493e02b58103bd8b0207b92ab9",
-        "sweep_ms": 0
+        "sweep_ms": 1
       }
     }
   },
@@ -122,19 +122,9 @@
       "analysis_sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.30.226/RODEQUEST1.exe",
-      "--from",
-      "work/zword-artifacts/2.30.226-f6edb3f9262e/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898"
-    ],
     "function_count": 1731,
     "ghidra_function_count": 1681,
     "input_sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
-    "returncode": 0,
     "rizin_function_count": 1345,
     "rizin_only_function_count": 50,
     "rizin_sections": [
@@ -171,26 +161,16 @@
       "decompilations/2.30.226/2.30.226-f6edb3f9262e/3e2a7ad25788dd5d/manifest.json",
       "decompilations/2.30.226/2.30.226-f6edb3f9262e/9f33ee8af8446490/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
       "analysis_sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.30.226/RODEQUEST1.exe",
-      "--from",
-      "work/zword-artifacts/2.30.226-f6edb3f9262e/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898"
-    ],
     "function_count": 1731,
     "ghidra_function_count": 1681,
     "input_sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
-    "returncode": 0,
     "rizin_function_count": 1345,
     "rizin_only_function_count": 50,
     "rizin_sections": [
@@ -227,7 +207,7 @@
       "decompilations/2.30.226/2.30.226-f6edb3f9262e/3e2a7ad25788dd5d/manifest.json",
       "decompilations/2.30.226/2.30.226-f6edb3f9262e/9f33ee8af8446490/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "2.30.226-f6edb3f9262e",
@@ -243,19 +223,9 @@
       "analysis_sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.30.226/RODEQUEST1.exe",
-      "--from",
-      "work/zword-artifacts/2.30.226-f6edb3f9262e/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898"
-    ],
     "function_count": 1731,
     "ghidra_function_count": 1681,
     "input_sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
-    "returncode": 0,
     "rizin_function_count": 1345,
     "rizin_only_function_count": 50,
     "rizin_sections": [
@@ -292,7 +262,7 @@
       "decompilations/2.30.226/2.30.226-f6edb3f9262e/3e2a7ad25788dd5d/manifest.json",
       "decompilations/2.30.226/2.30.226-f6edb3f9262e/9f33ee8af8446490/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "2.30.226"
 }
