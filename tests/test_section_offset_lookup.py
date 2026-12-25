@@ -49,7 +49,7 @@ Contents of section .data:
 """
         base, data, error = parse_objdump_section_contents(dump)
         self.assertEqual(base, 0x1000)
-        self.assertEqual(data, bytes.fromhex("01020304050607083120796763"))
+        self.assertEqual(data, bytes.fromhex("01020304050607083139206279206763"))
         self.assertIsNone(error)
 
     def test_exact_data_windows_create_only_unique_byte_mappings(self):
