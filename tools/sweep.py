@@ -1560,6 +1560,7 @@ def compare_one(name, start, end, cand):
     res['bitmatch_reasons_with_padding'] = bitmatch_verdict['canonical_reasons']
     res['unresolved_relocation_notes'] = unresolved_relocations
     res['section_offset_interpolations'] = section_offset_interpolations
+    res['section_base_applications'] = section_base_applications
 
     first_diff = None
     n = min(len(t_strict), len(o_strict))
