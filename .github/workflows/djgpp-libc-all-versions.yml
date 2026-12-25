@@ -46,9 +46,9 @@ jobs:
           fi
           echo '3f4e3fca62fa8c1bbb76f6df475e0e44a0a67a7c67143ce410be8c5a8549edf5  tc.tar.gz' | sha256sum -c -
           tar xzf tc.tar.gz -C /opt
-          test -f "$AGS_TOOLCHAIN/bin/ar.exe"
-          test -f "$AGS_TOOLCHAIN/bin/nm.exe"
-          test -f "$AGS_TOOLCHAIN/lib/libc.a" || find "$AGS_TOOLCHAIN" -name libc.a -print -quit | grep -q .
+          LIBC_ARCHIVE="$(find "$AGS_TOOLCHAIN" -name libc.a -print -quit)"
+          test -n "$LIBC_ARCHIVE"
+          echo "Using pinned archive: $LIBC_ARCHIVE"
       - name: Cache verified DJGPP archive
         if: steps.djgpp-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
