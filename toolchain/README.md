@@ -59,10 +59,13 @@ The official 2.8.1 package set and the base toolchain produced the **same exact
 function set** (174 functions) and the same normalized instruction count in this
 2.05 test. The distinct official `g++.exe` driver is therefore a provenance
 correction, not a measured bit-match gain. GCC/G++ 2.8.0 was worse by five exact
-functions. The 2.7.2.1 row from this run is **not accepted as a clean result**:
-the old overlay left the base `g++.exe` in place. The workflow now explicitly
-copies the 2.7.2.1 `gxx.exe` to `g++.exe`; that variant must be rerun before
-its metric is compared.
+functions. The corrected GCC/G++ 2.7.2.1 overlay was also measured in run
+[51826663275](https://github.com/boolforge/ags2_decomp/actions/runs/51826663275):
+it produced only 146/331 normalized function matches and 50/331 strict exact
+functions, and its executable link failed because `libamp.a` was not on that
+driver's library search path. This is decisively worse than 2.8.1 and is
+removed from the recurring matrix. The archive hashes remain recorded for
+provenance; 2.7.2.1 is not treated as the original AGS compiler.
 
 ## Binutils findings
 
