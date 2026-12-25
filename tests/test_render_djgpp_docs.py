@@ -2,7 +2,7 @@ import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
-SPEC=importlib.util.spec_from_file_location("render_djgpp_docs",Path(__file__).with_name("render_djgpp_docs.py"))
+SPEC=importlib.util.spec_from_file_location("render_djgpp_docs",Path(__file__).resolve().parents[1]/"tools"/"render_djgpp_docs.py")
 MODULE=importlib.util.module_from_spec(SPEC); SPEC.loader.exec_module(MODULE)
 
 class RenderDjgppDocsTests(unittest.TestCase):
