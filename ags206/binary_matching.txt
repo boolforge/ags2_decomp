@@ -83,19 +83,59 @@ The 124-function/542-note strict report supersedes the earlier coarse note about
 
 The cache was cold (328 lookups, 0 hits, 328 misses, 328 writes). The workflow success means the build and normalized instruction gate passed, not that strict bit matching passed. Full summary: research/bitmatch_206_20261225_summary.json.
 
-## Latest strict run after section-offset interpolation (2026-12-25)
+## Latest strict run after exact section-data mapping (2026-12-25)
 
-Agentic workflow run [51719736343](https://github.com/boolforge/ags2_decomp/actions/runs/51719736343) completed the build and strict matcher. Artifact `ags-bitmatch-2.06-51719736343`, SHA-256 `a561b493b37aa6f3e2cf77b12da3e2b65db1194ab0899d15df6c835c4a19c39c`.
+Actions run [51726092991](https://github.com/boolforge/ags2_decomp/actions/runs/51726092991)
+completed successfully. Artifact ags-bitmatch-2.06-51726092991,
+SHA-256 3397b644aca2ac9af95a31f10978610667a443ae57c7cd77dca5d79e9d5cd9f8.
 
 | Measure | Latest result |
 |---|---:|
-| Strict relocation-applied byte identity | **118/299 (39.46%)** |
-| Exact after recognized padding canonicalization | 158/299 (52.84%) |
+| Normalized function matching | 299/299 (100%) |
+| Normalized instructions | 27,784/27,784 (100%) |
+| Strict relocation-applied byte identity | **119/299 (39.80%)** |
+| Exact after recognized padding canonicalization | 160/299 (53.51%) |
 | Raw object bytes equal before relocations | 30/299 (10.03%) |
-| Functions with unresolved relocation notes | 112 |
-| Unresolved relocation notes | 478 |
-| Accepted section-offset interpolations | 67 across 31 functions |
+| Functions with padding differences | 104 |
+| Functions where relocation-applied bytes differ | 139 |
+| Functions with unresolved relocation notes | **110** |
+| Unresolved relocation notes | **451** |
+| Verified section-offset interpolations | 82 across 33 functions |
+| Exact section-base relocation applications | 6 |
+| New exact data-offset map entries | 9 |
+| Relocations applied | 2,928 |
+| Section-offset mappings | 363 |
 
-Relative to run 51718990093, strict exactness increased by 7 functions, canonicalized exactness by 10, unresolved relocation functions decreased by 12, and unresolved notes decreased by 64. Every interpolated relocation was accepted only after its four-byte field matched the original executable exactly.
+Compared with the preceding strict run 51719736343:
+- Strict exact functions: 118 → 119 (+1).
+- Padding-canonicalized exact functions: 158 → 160 (+2).
+- Relocations applied: 2,901 → 2,928 (+27).
+- Functions with unresolved relocation notes: 112 → 110 (-2).
+- Unresolved relocation notes: 478 → 451 (-27).
+- The newly strict-exact function is sc_invscreen; processallevents became exact after recognized padding canonicalization.
 
-Remaining largest buckets: `.data-0x1a7b8` (205), `.text` (100), `.data-0x13f8` (35), `_mousey` (20), `_mousex` (17), `_fonts` (13), `.data-0x2ff8` (9). Full report: `research/bitmatch_206_20261225_summary.json`.
+The section resolver now reads synthesized COFF section-symbol values from the
+actual section headers, converts objdump's zero-based section rows to COFF's
+one-based indices, and uses independently verified section-base candidates.
+For .data it additionally finds unique, exact byte windows shared by the object
+section and original executable, excluding windows that overlap object-section
+relocations. New offset candidates are still accepted only after the resulting
+four-byte relocation field exactly matches the original executable.
+
+The data alignment diagnostics found 21 unique windows in AC.O and 10 in
+ACDIALOG.O. They contributed nine new relocation-target offset entries; the
+section map now contains 363 mappings. The AC.O .data section is not assigned
+one guessed global base: its mapping remains piecewise. Remaining unresolved
+buckets: .data-0x1a7b8 (178), .text (100), .data-0x13f8 (35), _mousey (20),
+_mousex (17), _fonts (13), and .data-0x2ff8 (9).
+
+The independent pinned DJGPP libc.a audit found 665 archive members and 1,869
+defined symbols. All 348 external-report candidates matched a real archive
+member and symbol; 299 also had exact instruction evidence. No engine exports
+collided with libc symbols after exact symbol-decoration normalization.
+This is library provenance evidence, not proof of final executable identity.
+
+The two function-length mismatches remain INIreaditem (+8 bytes) and
+DisplayMessage (+4 bytes). Padding canonicalization is diagnostic only;
+raw-object equality is measured before relocations. No whole-executable
+byte-for-byte identity is established.
