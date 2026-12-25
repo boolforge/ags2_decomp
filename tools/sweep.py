@@ -431,7 +431,7 @@ def section_base_samples(target_items, object_items, target_start, object_start,
             ti, oi = block.a + delta, block.b + delta
             aligned.append((target_body[ti][1], object_body[oi][1]))
     samples = []
-    section_rx = re.compile(r'^(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?
+    section_rx = re.compile(r'^(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?$')
     for target, obj in aligned:
         target_bytes = bytes.fromhex(target.get('bytes', ''))
         object_bytes = bytes.fromhex(obj.get('bytes', ''))
