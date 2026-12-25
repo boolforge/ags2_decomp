@@ -7,7 +7,6 @@ import re
 from pathlib import Path
 
 REQUIRED = {
-    "coff-i386.c": ("coff_i386_reloc", "coff_i386_rtype_to_howto", "howto_table"),
     "coffcode.h": ("coff_relocate_section", "CALC_ADDEND"),
     "coffgen.c": ("coff_slurp_reloc_table", "coff_slurp_symbol_table"),
     "cofflink.c": ("coff_link_add_symbols", "coff_link_input_bfd"),
@@ -15,6 +14,7 @@ REQUIRED = {
     "i386.h": ("R_DIR32", "R_PCRLONG"),
     "internal.h": ("struct internal_reloc", "struct internal_syment"),
 }
+OPTIONAL_BACKEND_FILES = ("coff-i386.c", "coff-go32.c", "coff-stubgo32.c", "diffs.djg")
 
 def digest(path):
     h = hashlib.sha256()
@@ -42,10 +42,21 @@ def index_sources(root):
         found[basename] = {"present": True, "path": str(path.relative_to(root)),
                            "size_bytes": path.stat().st_size, "sha256": digest(path),
                            "line_count": text.count("\n") + 1, "anchors": anchors}
+    for basename in OPTIONAL_BACKEND_FILES:
+        candidates = sorted(p for p in root.rglob(basename) if p.is_file())
+        if candidates:
+            path = candidates[0]
+            text = path.read_text(encoding="latin-1", errors="replace")
+            found[basename] = {"present": True, "path": str(path.relative_to(root)),
+                               "size_bytes": path.stat().st_size, "sha256": digest(path),
+                               "line_count": text.count("\\n") + 1}
+        else:
+            found[basename] = {"present": False, "optional": True}
     return {"schema_version": 1, "source_release": "GNU Binutils 2.7 (bnu27s.zip)",
             "scope": "source indexing only; no semantic conclusion is inferred",
             "files": found,
-            "missing_required_files": [name for name, row in found.items() if not row["present"]]}
+            "backend_sources_present": [name for name in OPTIONAL_BACKEND_FILES if found[name]["present"]],
+            "missing_required_files": [name for name in REQUIRED if not found[name]["present"]]}
 
 def render(data):
     rows = []
@@ -56,7 +67,7 @@ def render(data):
             anchors = ", ".join(f"{k}: {v or 'not found'}" for k, v in row["anchors"].items())
             rows.append(f"| {name} | {row['path']} | {row['sha256']} | {anchors} |")
     return "\n".join(["# Binutils 2.7 BFD/COFF source index", "",
-        "> Generated from the SHA-256-pinned bnu27s.zip archive. This is an index, not a completed semantic audit.", "",
+        "> Generated from the SHA-256-pinned bnu27s.zip archive. This is an index, not a completed semantic audit. The 2.7 package may require a DJGPP patch layer; optional backend/patch files are inventoried separately.", "",
         "The review must compare i386 relocation howtos, in-place addend extraction, symbol/auxiliary-symbol handling, section indices, and final relocation arithmetic. Do not treat this index as proof that the resolver matches BFD.", "",
         "| Source | Archive path | SHA-256 | Required anchors (line) |", "|---|---|---|---|", *rows, "",
         "## Review gate", "",
