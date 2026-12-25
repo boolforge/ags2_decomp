@@ -22,7 +22,7 @@ def compact(audit,manifest,source_commit="",run_id=""):
       "audited_version_count":audit.get("audited_version_count",len(versions)),
       "failed_version_count":audit.get("failed_version_count",len(audit.get("failed_versions",[]))),
       "resolver_failure_count":audit.get("resolver_failure_count",len(audit.get("resolver_failures",[]))),
-      "totals":audit.get("totals",{}),"libc_archive_sha256_by_version":audit.get("libc_archive_sha256_by_version",{}),
+      "totals":audit.get("totals",{}),"libc_archive_sha256_by_version":audit.get("reference_libc_archive_sha256_by_version",{}),
       "versions":versions,"source_archives":[{k:a.get(k) for k in ("name","purpose","sha256","size","zip_member_count","url")} for a in manifest.get("archives",[])],
       "notes":audit.get("notes",[])}
 
@@ -49,7 +49,7 @@ def render(audit,manifest):
       f"- Report failures: **{audit.get('failed_version_count',0)}**; resolver failures: **{audit.get('resolver_failure_count',0)}**.",
       f"- libc candidate targets: **{totals.get('libc_candidate_count','not reported')}**; exact-instruction signature candidates: **{totals.get('exact_instruction_candidate_count','not reported')}**.",
       f"- Archive member + symbol verified records: **{totals.get('archive_member_and_symbol_verified_count','not reported')}**.",
-      f"- Distinct libc.a hashes: **{len(hashes)}** ({', '.join(hashes) if hashes else 'not recorded'}).","",
+      f"- Distinct pinned reference libc.a hashes (not per-version original libraries): **{len(hashes)}** ({', '.join(hashes) if hashes else 'not recorded'}).","",
       "## Per-version coverage","",
       "| Version | Original image | Symbol map | Coverage | libc candidates | Exact-instruction signature candidates (not byte identity) | Archive+symbol verified | libc.a SHA-256 prefix |",
       "|---|---:|---:|---|---:|---:|---:|---|",*rows,"",
@@ -59,7 +59,7 @@ def render(audit,manifest):
       "- exact_instruction_candidate_count is a resolver signature classification, not strict function-byte bit matching.",
       "- Source identifier hits are search evidence, not proof of machine-code provenance.",
       "- Missing images, symbol maps or external reports are coverage limitations, never evidence of zero libc use.",
-      "- A single libc.a hash means all versions were compared against the same pinned archive; it does not establish each version's original DJGPP release.",
+      "- The libc.a hash recorded per version is the same externally supplied reference archive. It does not identify or prove the original libc.a linked into that version.",
       "- Strict relocation-aware byte equality remains the authority for bit matching.",
       "- Next: fingerprint each original binary/object against multiple DJGPP runtime, GCC and Binutils releases and pin provenance only when independently supported.",""])
 
@@ -81,7 +81,7 @@ def main():
     rp.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     dp=root/"docs/DJGPP_TOOLCHAIN_AUDIT.md"; dp.parent.mkdir(parents=True,exist_ok=True)
     dp.write_text(render(audit,manifest),encoding="utf-8")
-    summary=(f"**Latest automated DJGPP audit:** {sum(bool(v.get('original_image_available')) for v in audit.get('versions',[]))}/{audit.get('version_count',0)} version directories had original images; {audit.get('failed_version_count',0)} report failures and {audit.get('resolver_failure_count',0)} resolver failures. This is archive/source attribution, not bit-identity proof. See [the generated audit](docs/DJGPP_TOOLCHAIN_AUDIT.md) and [machine-readable summary](reports/djgpp-libc-all-versions.json).")
+    summary=(f"**Latest automated DJGPP audit:** {sum(bool(v.get('original_image_available')) for v in audit.get('versions',[]))}/{audit.get('version_count',0)} version directories had original images; {audit.get('failed_version_count',0)} report failures and {audit.get('resolver_failure_count',0)} resolver failures. All versions were compared against one pinned reference libc.a; original per-version libc.a provenance is not yet established. This is not bit-identity proof. See [the generated audit](docs/DJGPP_TOOLCHAIN_AUDIT.md) and [machine-readable summary](reports/djgpp-libc-all-versions.json).")
     targets=[root/"README.md",root/"STATUS.md",root/"NOW.md"]+sorted(root.glob("ags*/README.md")); changed=[]
     for path in targets:
         prefix="../" if path.parent!=root else ""
