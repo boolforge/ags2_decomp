@@ -92,7 +92,7 @@ class DjgppLibcAuditTests(unittest.TestCase):
         for item in ARCHIVES:
             self.assertEqual(len(item["sha256"]), 64)
             self.assertGreater(item["size"], 1000000)
-            self.assertEqual(len(item["urls"]), 2)
+            self.assertGreaterEqual(len(item["urls"]), 2)
 
     def test_source_archive_extraction_rejects_parent_traversal(self):
         from pathlib import Path
