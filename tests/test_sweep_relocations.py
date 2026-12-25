@@ -846,3 +846,49 @@ class FunctionLocalSectionBaseTests(unittest.TestCase):
         self.assertEqual(row['acceptance_mode'], 'single_function_local_section_base')
         self.assertEqual(row['function_local_base_site_count'], 3)
 
+
+
+class TextByteWindowRelocationTests(unittest.TestCase):
+    def test_interior_text_relocation_targets_map_from_unique_exact_windows(self):
+        import types
+
+        object_data = bytes(range(1, 129))
+        target_vma = 0x401000
+        target_data = bytes([0xFE]) * 32 + object_data + bytes([0xFD]) * 32
+
+        def dump(vma, data):
+            lines = ["Contents of section .text:"]
+            for offset in range(0, len(data), 16):
+                chunk = data[offset:offset + 16]
+                groups = [chunk[index:index + 4].hex()
+                          for index in range(0, len(chunk), 4)]
+                lines.append(" %08x %s  ........" % (vma + offset, " ".join(groups)))
+            return "\\n".join(lines)
+
+        def fake_run(argv):
+            if argv[:4] == ["objdump", "-s", "-j", ".text"]:
+                if argv[-1] == "/tmp/interior.o":
+                    return types.SimpleNamespace(stdout=dump(0, object_data))
+                return types.SimpleNamespace(stdout=dump(target_vma, target_data))
+            if argv[:2] == ["objdump", "-r"]:
+                return types.SimpleNamespace(stdout="")
+            raise AssertionError("unexpected objdump invocation: " + repr(argv))
+
+        previous_cache = sweep._target_section_text_cache
+        sweep._target_section_text_cache = None
+        try:
+            with patch.object(sweep.J, "run", side_effect=fake_run), \\
+                 patch.object(sweep.J, "object_section_symbol_table",
+                              return_value={(1, ".text"): 0}), \\
+                 patch.object(sweep.J, "image_sections",
+                              return_value=[{"name": ".text", "vma": target_vma}]), \\
+                 patch.object(sweep.J, "ORIG", "/tmp/original.exe", create=True):
+                mapping, diagnostics = sweep.infer_object_section_text_offset_map(
+                    "/tmp/interior.o")
+        finally:
+            sweep._target_section_text_cache = previous_cache
+
+        self.assertTrue(diagnostics["accepted"])
+        self.assertGreaterEqual(diagnostics["anchor_count"], 4)
+        self.assertEqual(mapping[0x20], target_vma + 0x20 + 32)
+        self.assertEqual(mapping[0x5C], target_vma + 0x5C + 32)
