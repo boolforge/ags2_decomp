@@ -88,6 +88,29 @@ jobs:
               --expected-matches 299 --require-zero-mismatches
           fi
 
+      - name: Capture unresolved COFF object section diagnostics
+        if: always() && (inputs.version == '2.06' || inputs.version == '2.07')
+        shell: bash
+        run: |
+          set -uo pipefail
+          VERSION_TAG="${AGS_VERSION//./}"
+          OBJECT_ROOT="${AGS_DOSWORK}/ags${VERSION_TAG}/src"
+          DIAG_ROOT="work/coff-diagnostics"
+          mkdir -p "$DIAG_ROOT"
+          OBJDUMP_BIN="$(command -v i586-pc-msdosdjgpp-objdump || command -v objdump || true)"
+          if [[ -z "$OBJDUMP_BIN" ]]; then
+            echo "::warning::No objdump executable available for COFF diagnostics."
+            exit 0
+          fi
+          for object in AC.O ACDIALOG.O; do
+            path="$OBJECT_ROOT/$object"
+            [[ -f "$path" ]] || continue
+            "$OBJDUMP_BIN" -h "$path" > "$DIAG_ROOT/$object.sections.txt" 2>&1 || true
+            "$OBJDUMP_BIN" -t "$path" > "$DIAG_ROOT/$object.symbols.txt" 2>&1 || true
+            "$OBJDUMP_BIN" -r "$path" > "$DIAG_ROOT/$object.relocations.txt" 2>&1 || true
+            sha256sum "$path" > "$DIAG_ROOT/$object.sha256"
+          done
+
       - name: Build deterministic mismatch-only agent queue
         id: agent_queue
         if: inputs.agent_drafts
@@ -123,6 +146,7 @@ jobs:
             work/agent_manifest_*.json
             work/relocation_manifest_*.json
             work/padding_manifest_*.json
+            work/coff-diagnostics/
           if-no-files-found: warn
           retention-days: 14
 
@@ -309,6 +333,7 @@ jobs:
             work/agent_manifest_*.json
             work/relocation_manifest_*.json
             work/padding_manifest_*.json
+            work/coff-diagnostics/
             work/agent_run_*/
             work/openai_preflight.json
             /tmp/doswork/JBUILD.LOG
