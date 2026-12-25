@@ -527,6 +527,35 @@ def infer_object_section_data_offset_map(object_path):
                 offset: target_vma + target_offset
                 for offset, target_offset in mapping.items()
             }
+
+        target_symbol_ranges = defaultdict(list)
+        symbols_path = getattr(J, "SYMBOLS", None)
+        if symbols_path and os.path.isfile(symbols_path):
+            with open(symbols_path, encoding="utf-8", errors="replace") as stream:
+                for line in stream:
+                    fields = line.strip().split(";")
+                    if len(fields) < 3 or not fields[0]:
+                        continue
+                    try:
+                        target_symbol_ranges[fields[0].strip()].append(
+                            (int(fields[1], 10), int(fields[2], 10)))
+                    except ValueError:
+                        continue
+        text_section_indices = {
+            int(index) for (index, name) in J.object_section_symbol_table(object_path)
+            if name == ".text"
+        }
+        symbol_map, symbol_diagnostics = infer_exact_symbol_text_offset_map(
+            J.object_symbol_table(object_path), text_section_indices,
+            target_symbol_ranges, target_vma, len(target_data), len(object_data))
+        symbol_conflicts_with_byte_map = 0
+        for offset, address in symbol_map.items():
+            if offset in mapping and int(mapping[offset]) != int(address):
+                symbol_conflicts_with_byte_map += 1
+                continue
+            mapping.setdefault(offset, address)
+        diagnostics.update(symbol_diagnostics)
+        diagnostics["symbol_anchor_byte_map_conflicts"] = symbol_conflicts_with_byte_map
         return mapping, diagnostics
     except Exception as exc:
         return {}, {
@@ -535,6 +564,56 @@ def infer_object_section_data_offset_map(object_path):
             'object_path': os.path.realpath(object_path),
         }
 
+
+
+def infer_exact_symbol_text_offset_map(object_symbols, text_section_indices,
+                                             target_symbol_ranges, target_vma,
+                                             target_size, object_text_size):
+    """Map unique COFF function-entry symbols to exact original .text VMAs.
+
+    A mapping is emitted only when the object symbol belongs to .text, its
+    name resolves to one unambiguous original symbol address, and both
+    addresses lie inside their respective .text sections. No range
+    interpolation or fuzzy name selection is performed.
+    """
+    candidates = defaultdict(set)
+    rejected = Counter()
+    for object_name, (section_index, object_offset) in object_symbols.items():
+        object_offset = int(object_offset)
+        if int(section_index) not in text_section_indices:
+            continue
+        if object_offset < 0 or object_offset >= object_text_size:
+            rejected["object_symbol_outside_text"] += 1
+            continue
+        target_addresses = set()
+        for target_name, ranges in target_symbol_ranges.items():
+            if len(ranges) != 1 or not J.symbol_matches(object_name, target_name):
+                continue
+            target_addresses.add(int(ranges[0][0]))
+        if len(target_addresses) != 1:
+            if target_addresses:
+                rejected["ambiguous_target_symbol"] += 1
+            else:
+                rejected["no_unique_target_symbol"] += 1
+            continue
+        target_address = next(iter(target_addresses))
+        if not (target_vma <= target_address < target_vma + target_size):
+            rejected["target_symbol_outside_text"] += 1
+            continue
+        candidates[object_offset].add(target_address)
+
+    mapping = {}
+    conflicts = 0
+    for object_offset, addresses in candidates.items():
+        if len(addresses) == 1:
+            mapping[object_offset] = next(iter(addresses))
+        else:
+            conflicts += 1
+    return mapping, {
+        "symbol_anchor_count": len(mapping),
+        "symbol_anchor_conflicts": conflicts,
+        "symbol_anchor_rejections": dict(sorted(rejected.items())),
+    }
 
 
 def infer_object_section_text_offset_map(object_path):
