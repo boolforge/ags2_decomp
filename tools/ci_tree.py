@@ -9,8 +9,8 @@ against the OBJECTS built with DJGPP GCC 2.8.1 inside DOSBox. It needs:
   <doswork>/<ver>/deps/...   the dependency HEADERS of the tree
   <doswork>/libstdcx.a       the 8.3 copy of libstdcxx.a (the link only)
 
-The libamp archive is built from its checked-in source before linking; the
-other dependency archives are shipped in the version's deps tree.
+The Allegro, libamp, JGMOD and SeeR archives are built from each version's
+checked-in sources and wrapper Makefiles before linking the engine executable.
 
 usage:
   python3 tools/ci_tree.py --version 2.20 --doswork /tmp/doswork \\
