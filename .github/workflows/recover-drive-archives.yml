@@ -34,6 +34,11 @@ jobs:
             /recovered/2.30.221/
             /recovered/2.31.246/
             /recovered/2.40.325/
+            /recovered/2.06.054/
+            /recovered/2.07.073/
+            /recovered/2.10.088/
+            /recovered/2.11.089/
+            /recovered/2.12.097/
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -49,7 +54,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add recovered/2.14.119 recovered/2.15.132 recovered/2.20.154 recovered/2.21.168 recovered/2.22.181 recovered/2.30.221 recovered/2.31.246 recovered/2.40.325
+          git add recovered/2.14.119 recovered/2.15.132 recovered/2.20.154 recovered/2.21.168 recovered/2.22.181 recovered/2.30.221 recovered/2.31.246 recovered/2.40.325 recovered/2.06.054 recovered/2.07.073 recovered/2.10.088 recovered/2.11.089 recovered/2.12.097
           if git diff --cached --quiet; then
             echo "No new exact-hash recoveries."
             exit 0
