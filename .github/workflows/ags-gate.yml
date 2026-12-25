@@ -60,8 +60,8 @@ permissions:
   contents: read
 concurrency:
   group: ags-gate-${{ github.ref }}
-  # Preserve the complete historical/compiler comparison matrix across main pushes.
-  cancel-in-progress: false
+  # Each main commit supersedes the previous read-only calibration matrix.
+  cancel-in-progress: true
 jobs:
   probe-historical-gcc-archives:
     name: Verify archived DJGPP GCC and G++ candidate packages
@@ -178,6 +178,8 @@ jobs:
     with:
       version: '2.06'
       binutils_variant: "2.8.1"
+      agent_drafts: false
+      promote_to_main: false
 
   gate-206-binutils27:
     name: AGS 2.06 controlled Binutils 2.7 baseline
