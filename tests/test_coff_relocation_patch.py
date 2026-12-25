@@ -33,9 +33,9 @@ class CoffRelocationPatchTests(unittest.TestCase):
         self.assertEqual(struct.unpack_from("<I", patched, 44)[0], 0x80000000 + 0x1234)
 
     def test_pc32_data_symbol_uses_global_sentinel(self):
-        data, sections, symbols, params, stats = self.make_object(0x14, -4, 0, "_global")
+        data, sections, symbols, params, stats = self.make_object(0x14, -8, 0, "_global")
         patched = patch_object(data, sections, symbols, params, set(), {"_global"}, stats)
-        self.assertEqual(struct.unpack_from("<I", patched, 44)[0], (0x80000000 - 4) & 0xffffffff)
+        self.assertEqual(struct.unpack_from("<I", patched, 44)[0], (0x80000000 - 8) & 0xffffffff)
 
     def test_common_symbol_is_not_guessed(self):
         data, sections, symbols, params, stats = self.make_object(0x06, 0x20, 0, "_common")
