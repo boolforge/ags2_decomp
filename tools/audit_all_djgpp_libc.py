@@ -8,13 +8,15 @@ engine build or a strict bitmatch target manifest.
 import argparse
 import json
 import re
+import subprocess
+import os
 import sys
 from pathlib import Path
 
 try:
-    from .audit_djgpp_libc import audit
+    from .audit_djgpp_libc import audit, find_libc_archive
 except ImportError:  # direct script execution from tools/
-    from audit_djgpp_libc import audit
+    from audit_djgpp_libc import audit, find_libc_archive
 
 
 def discover_versions(repo_root):
@@ -46,14 +48,63 @@ def main():
 
     results = []
     failures = []
+    resolver_failures = []
     per_version_dir = output.parent / (output.stem + "_versions")
     per_version_dir.mkdir(parents=True, exist_ok=True)
+    libc_archive = find_libc_archive(args.toolchain)
+    resolver_cache = output.parent / "resolve_externals_cache"
+    resolver_cache.mkdir(parents=True, exist_ok=True)
     for version in versions:
         tag = "ags" + version
         target = per_version_dir / (tag + ".json")
+        image = repo / tag / "orig" / "ac.coff"
+        symbols = repo / tag / "orig" / "ac_symbols.txt"
+        existing_report = repo / tag / "orig" / "externals_report.json"
+        report_override = existing_report if existing_report.is_file() else None
+        report_origin = "existing" if report_override else "not_available"
+        if report_override is None and image.is_file() and symbols.is_file():
+            generated_report = per_version_dir / (tag + "_resolved_externals.json")
+            env = os.environ.copy()
+            env["RESOLVE_CACHE"] = str(resolver_cache)
+            command = [
+                sys.executable, str(repo / "tools" / "resolve_externals.py"),
+                "--image", str(image), "--symbols", str(symbols),
+                "--candidate", str(libc_archive),
+                "--type-archive", str(libc_archive),
+                "--report", str(generated_report),
+                "--quiet",
+            ]
+            try:
+                completed = subprocess.run(
+                    command, cwd=str(repo), env=env, text=True,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=900,
+                )
+                if completed.returncode != 0 or not generated_report.is_file():
+                    raise RuntimeError(
+                        "resolve_externals exit=%d stderr=%s stdout=%s" % (
+                            completed.returncode, completed.stderr[-2000:],
+                            completed.stdout[-1000:]))
+                report_override = generated_report
+                report_origin = "generated_libc_call_target_sweep"
+                print("[djgpp-libc] %s generated %s" % (tag, generated_report.name))
+            except Exception as exc:
+                resolver_failures.append({
+                    "version": tag, "error_type": type(exc).__name__,
+                    "error": str(exc),
+                })
+                print("[djgpp-libc] RESOLVER FAILED %s: %s" % (tag, exc),
+                      file=sys.stderr)
+        elif report_override is None:
+            report_origin = "no_original_image_or_symbols"
         try:
-            result = audit(version, repo, args.toolchain, args.doswork, target,
-                           djgpp_source_root=args.djgpp_source_root)
+            result = audit(
+                version, repo, args.toolchain, args.doswork, target,
+                djgpp_source_root=args.djgpp_source_root,
+                report_override=report_override,
+            )
+            result["external_report_origin"] = report_origin
+            result["original_image_available"] = image.is_file()
+            result["original_symbol_map_available"] = symbols.is_file()
             results.append(result)
         except Exception as exc:
             failure = {"version": tag, "error_type": type(exc).__name__,
@@ -90,9 +141,14 @@ def main():
         "discovered_versions": ["ags" + value for value in versions],
         "audited_versions": [item["version"] for item in results],
         "failed_versions": failures,
+        "resolver_failures": resolver_failures,
         "version_count": len(versions),
         "audited_version_count": len(results),
         "failed_version_count": len(failures),
+        "resolver_failure_count": len(resolver_failures),
+        "versions_with_original_image": sum(bool(item.get("original_image_available")) for item in results),
+        "versions_with_external_report": sum(bool(item.get("external_report_present")) for item in results),
+        "versions_with_generated_external_report": sum(item.get("external_report_origin") == "generated_libc_call_target_sweep" for item in results),
         "libc_archive_sha256_by_version": {
             item["version"]: item["libc_archive_sha256"] for item in results
         },
@@ -113,7 +169,7 @@ def main():
         totals["libc_candidate_count"],
         totals["archive_member_and_symbol_verified_count"],
     ))
-    return 1 if failures else 0
+    return 1 if failures or resolver_failures else 0
 
 
 if __name__ == "__main__":
