@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "/home/runner/work/_temp/rizin/bin/rz-bin",
+    "-Sj",
+    "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/recovered/2.40.299/bert.exe"
+  ],
+  "elapsed_seconds": 0.2,
+  "parsed_count": 1,
+  "parsed_type": "dict",
+  "returncode": 0,
+  "status": "ok",
+  "stderr": "",
+  "stdout": "{\"sections\":[{\"name\":\".text\",\"size\":696320,\"vsize\":696320,\"perm\":\"-r-x\",\"flags\":[\"CNT_CODE\"],\"paddr\":4096,\"vaddr\":4198400},{\"name\":\".rdata\",\"size\":28672,\"vsize\":28672,\"perm\":\"-r--\",\"flags\":[\"CNT_INITIALIZED_DATA\"],\"paddr\":700416,\"vaddr\":4894720},{\"name\":\".data\",\"size\":102400,\"vsize\":692224,\"perm\":\"-rw-\",\"flags\":[\"CNT_INITIALIZED_DATA\"],\"paddr\":729088,\"vaddr\":4923392},{\"name\":\".rsrc\",\"size\":4096,\"vsize\":4096,\"perm\":\"-r--\",\"flags\":[\"CNT_INITIALIZED_DATA\"],\"paddr\":831488,\"vaddr\":5615616}]}\n"
+}

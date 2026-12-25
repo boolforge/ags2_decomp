@@ -1,0 +1,14 @@
+program=input-a640fb8775f12807.exe
+language=x86:LE:32:default
+compiler_spec=windows
+functions=1797
+functions_total=1797
+function_manager_total=1998
+pseudocode_nonempty=1796
+checkpoint_reused=0
+instructions=155388
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=1
+cancelled=false

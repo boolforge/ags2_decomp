@@ -1,0 +1,208 @@
+{
+  "analysis_identity": "e1c6c6fbb7af8071763c003860b789f3e3aeade5df9e4dc7bc8e8d2b3ab805b5",
+  "analysis_input_path": "raw/ags204/orig/acwin.exe",
+  "analysis_wrapper": null,
+  "engines": {
+    "zword": {
+      "command": [
+        "zword",
+        "sweep-export",
+        "work/decompiler-inputs/raw/ags204/orig/acwin.exe",
+        "--output",
+        "work/zword-artifacts/ags204-6bf6d42d0ec6/zword/sweep.tsv",
+        "--store",
+        "work/zword-store/6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+        "--workers",
+        "2"
+      ],
+      "elapsed_seconds": 0.399,
+      "exported": 430,
+      "input_immutable": true,
+      "returncode": 0,
+      "status": "partial",
+      "summary": {
+        "binary_id": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+        "candidate_count": 430,
+        "export_ms": 64,
+        "exported": 430,
+        "prepare": {
+          "binary_id": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+          "candidate_count": 430,
+          "complete": 0,
+          "complete_under_assumptions": 0,
+          "complete_zero_assumptions": 0,
+          "decoded_bytes": 83503,
+          "decoded_instructions": 28608,
+          "discovery_limits": {
+            "max_candidates": 1048576,
+            "max_instructions": 134217728,
+            "max_scan_bytes": 536870912
+          },
+          "discovery_status": "partial",
+          "discovery_warnings": [
+            "control flow has unresolved successors",
+            "indirect calls have unresolved targets"
+          ],
+          "failed": 0,
+          "function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 8192
+          },
+          "large_pe_x64_function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 16384
+          },
+          "partial": 0,
+          "pending": 430,
+          "scanned_bytes": 16487,
+          "status": "pending",
+          "sweep_id": "c4e2849d5dd6e98a07dfabbe1bfacc304c14c1e179d44ce2c2c2817900937346",
+          "unexplored_bytes": 16123,
+          "unexplored_range_count": 241,
+          "unsupported": 0,
+          "user_definitions": "3993f9db8243625a8266efef1abcd14ec8bdb97e28dc2b9d3fa23b5ef21e62a3"
+        },
+        "prepare_ms": 9,
+        "prepared_pending": 430,
+        "status": "partial",
+        "sweep": {
+          "abandoned_workers": 0,
+          "deadline_expired": 0,
+          "elapsed_ms": 244,
+          "panicked": 0,
+          "progress": {
+            "binary_id": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+            "candidate_count": 430,
+            "complete": 183,
+            "decoded_bytes": 83503,
+            "decoded_instructions": 28608,
+            "discovery_limits": {
+              "max_candidates": 1048576,
+              "max_instructions": 134217728,
+              "max_scan_bytes": 536870912
+            },
+            "discovery_status": "partial",
+            "discovery_warnings": [
+              "control flow has unresolved successors",
+              "indirect calls have unresolved targets"
+            ],
+            "failed": 0,
+            "function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 8192
+            },
+            "large_pe_x64_function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 16384
+            },
+            "partial": 247,
+            "pending": 0,
+            "processed_this_call": 430,
+            "scanned_bytes": 16487,
+            "status": "partial",
+            "sweep_id": "c4e2849d5dd6e98a07dfabbe1bfacc304c14c1e179d44ce2c2c2817900937346",
+            "unexplored_bytes": 16123,
+            "unexplored_range_count": 241,
+            "unsupported": 0,
+            "user_definitions": "3993f9db8243625a8266efef1abcd14ec8bdb97e28dc2b9d3fa23b5ef21e62a3"
+          },
+          "published": 430,
+          "retries_exhausted": 0,
+          "stop_reason": "finished",
+          "transient_retries": 0,
+          "workers": 2
+        },
+        "sweep_id": "c4e2849d5dd6e98a07dfabbe1bfacc304c14c1e179d44ce2c2c2817900937346",
+        "sweep_ms": 244
+      }
+    }
+  },
+  "function_seeds": {
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags204/orig/acwin.exe",
+      "--from",
+      "work/zword-artifacts/ags204-6bf6d42d0ec6/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1"
+    ],
+    "function_count": 431,
+    "ghidra_function_count": 430,
+    "input_sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+    "returncode": 0,
+    "rizin_function_count": 415,
+    "rizin_only_function_count": 1,
+    "schema": 2,
+    "seed_sha256": "f9b1221472ed4afc236a34e132ad75699563f5de697a1e03841ae591d4b4952f",
+    "source_manifest": "decompilations/ags204/ags204-6bf6d42d0ec6/562712388064ba38/manifest.json",
+    "source_manifests": [
+      "decompilations/ags204/ags204-6bf6d42d0ec6/562712388064ba38/manifest.json",
+      "decompilations/ags204/ags204-6bf6d42d0ec6/c5aa129e5e29261a/manifest.json",
+      "decompilations/ags204/ags204-6bf6d42d0ec6/d820371797ac6ef3/manifest.json"
+    ],
+    "status": "applied"
+  },
+  "ghidra_function_seeds": {
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags204/orig/acwin.exe",
+      "--from",
+      "work/zword-artifacts/ags204-6bf6d42d0ec6/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1"
+    ],
+    "function_count": 431,
+    "ghidra_function_count": 430,
+    "input_sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+    "returncode": 0,
+    "rizin_function_count": 415,
+    "rizin_only_function_count": 1,
+    "schema": 2,
+    "seed_sha256": "f9b1221472ed4afc236a34e132ad75699563f5de697a1e03841ae591d4b4952f",
+    "source_manifest": "decompilations/ags204/ags204-6bf6d42d0ec6/562712388064ba38/manifest.json",
+    "source_manifests": [
+      "decompilations/ags204/ags204-6bf6d42d0ec6/562712388064ba38/manifest.json",
+      "decompilations/ags204/ags204-6bf6d42d0ec6/c5aa129e5e29261a/manifest.json",
+      "decompilations/ags204/ags204-6bf6d42d0ec6/d820371797ac6ef3/manifest.json"
+    ],
+    "status": "applied"
+  },
+  "input_immutable": true,
+  "input_key": "ags204-6bf6d42d0ec6",
+  "input_sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+  "input_sha256_after": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+  "input_size": 131072,
+  "schema": 1,
+  "source_analysis_sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+  "source_path": "ags204/orig/acwin.exe",
+  "source_sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+  "verified_function_seeds": {
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags204/orig/acwin.exe",
+      "--from",
+      "work/zword-artifacts/ags204-6bf6d42d0ec6/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1"
+    ],
+    "function_count": 431,
+    "ghidra_function_count": 430,
+    "input_sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+    "returncode": 0,
+    "rizin_function_count": 415,
+    "rizin_only_function_count": 1,
+    "schema": 2,
+    "seed_sha256": "f9b1221472ed4afc236a34e132ad75699563f5de697a1e03841ae591d4b4952f",
+    "source_manifest": "decompilations/ags204/ags204-6bf6d42d0ec6/562712388064ba38/manifest.json",
+    "source_manifests": [
+      "decompilations/ags204/ags204-6bf6d42d0ec6/562712388064ba38/manifest.json",
+      "decompilations/ags204/ags204-6bf6d42d0ec6/c5aa129e5e29261a/manifest.json",
+      "decompilations/ags204/ags204-6bf6d42d0ec6/d820371797ac6ef3/manifest.json"
+    ],
+    "status": "applied"
+  },
+  "version": "ags204"
+}

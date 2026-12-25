@@ -50,7 +50,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 2.285,
+      "elapsed_seconds": 0.286,
       "exported": 1279,
       "input_immutable": true,
       "returncode": 0,
@@ -58,14 +58,14 @@
       "summary": {
         "binary_id": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
         "candidate_count": 1279,
-        "export_ms": 152,
+        "export_ms": 170,
         "exported": 1279,
         "prepare": {
           "binary_id": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
           "candidate_count": 1279,
-          "complete": 0,
-          "complete_under_assumptions": 0,
-          "complete_zero_assumptions": 0,
+          "complete": 632,
+          "complete_under_assumptions": 620,
+          "complete_zero_assumptions": 12,
           "decoded_bytes": 349343,
           "decoded_instructions": 104058,
           "discovery_limits": {
@@ -90,22 +90,22 @@
             "max_blocks": 2048,
             "max_instructions": 16384
           },
-          "partial": 0,
-          "pending": 1279,
+          "partial": 647,
+          "pending": 0,
           "scanned_bytes": 728271,
-          "status": "pending",
+          "status": "partial",
           "sweep_id": "d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6",
           "unexplored_bytes": 378985,
           "unexplored_range_count": 3707,
           "unsupported": 0
         },
-        "prepare_ms": 44,
-        "prepared_pending": 1279,
+        "prepare_ms": 6,
+        "prepared_pending": 0,
         "status": "partial",
         "sweep": {
           "abandoned_workers": 0,
           "deadline_expired": 0,
-          "elapsed_ms": 2016,
+          "elapsed_ms": 0,
           "panicked": 0,
           "progress": {
             "binary_id": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
@@ -137,7 +137,7 @@
             },
             "partial": 647,
             "pending": 0,
-            "processed_this_call": 1279,
+            "processed_this_call": 0,
             "scanned_bytes": 728271,
             "status": "partial",
             "sweep_id": "d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6",
@@ -145,14 +145,14 @@
             "unexplored_range_count": 3707,
             "unsupported": 0
           },
-          "published": 1279,
+          "published": 0,
           "retries_exhausted": 0,
           "stop_reason": "finished",
           "transient_retries": 0,
           "workers": 2
         },
         "sweep_id": "d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6",
-        "sweep_ms": 2016
+        "sweep_ms": 0
       }
     }
   },
@@ -171,5 +171,8 @@
   "source_analysis_sha256": "cb1ed1ff5882732e23ca8a842eee4163e218766ec6230f4474936f17d4391d4e",
   "source_path": "ags206/orig/ac.coff",
   "source_sha256": "dc3bfde4efcb05cae3c46e229037de306b21688e1276f1153a851cdac3e0bb07",
+  "verified_function_seeds": {
+    "status": "no_exact_binary_match"
+  },
   "version": "ags206"
 }
