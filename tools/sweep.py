@@ -524,9 +524,6 @@ def section_base_samples(target_items, object_items, target_start, object_start,
 def infer_section_base_consensus(samples, min_samples=3, min_functions=2, min_fraction=0.90):
     """Accept a base only when independent functions vote for the same value."""
     global _object_section_base_diagnostics
-    function_local_maps, function_local_evidence, function_local_diagnostics = (
-        infer_function_local_section_bases(samples)
-    )
     grouped = {}
     for sample in samples:
         grouped.setdefault((sample['object_path'], sample['section']), []).append(sample)
@@ -691,6 +688,9 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
     duplicate relocation records, ambiguous observations and address conflicts
     never count as independent evidence.
     """
+    function_local_maps, function_local_evidence, function_local_diagnostics = (
+        infer_function_local_section_bases(samples)
+    )
     grouped = {}
     for sample in samples:
         if sample.get('object_offset') is None or sample.get('target_address') is None:
