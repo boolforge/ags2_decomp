@@ -13,16 +13,12 @@ on:
       - "tools/coff_address_map.py"
       - "tools/judge.py"
       - "tools/sweep206.py"
+      - "tools/sweep.py"
+      - "tools/bitmatch_cache.py"
       - "ags206/src/**"
       - "ags206/orig/**"
       - "tools/build_decompilation_catalog.py"
       - "tools/provider_scheduler.py"
-      - "tests/test_provider_scheduler.py"
-      - "tests/test_agent_loop.py"
-      - "tests/test_agent_queue.py"
-      - "tests/test_sweep_relocations.py"
-      - "tests/test_candidate_oracle.py"
-      - "tests/test_validate_source_patch.py"
   schedule:
     - cron: "17 0,2,3,5,6,8,10,11,13,14,16,18,19,21,23 * * *"
   workflow_dispatch:
