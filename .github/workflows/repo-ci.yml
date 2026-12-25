@@ -27,6 +27,12 @@ jobs:
       - name: Checkout with history for change detection
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          sparse-checkout: |
+            /.github/
+            /tools/ci_gate_paths.py
+            /tools/ci_decompiler_paths.py
+          sparse-checkout-cone-mode: false
+        with:
           fetch-depth: 0
 
       - name: Check changed-file whitespace
@@ -71,6 +77,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: |
+            *.py
+            *.sh
+          sparse-checkout-cone-mode: false
 
       - name: Compile tracked Python files
         run: |
@@ -91,6 +102,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          sparse-checkout: |
+            /.github/
+          sparse-checkout-cone-mode: false
+        with:
           persist-credentials: false
       - name: Validate workflow syntax and expressions
         uses: rhysd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca # v1.7.12
@@ -101,6 +116,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: |
+            /tools/
+            /tests/
+            /research/
+            /recovered/*/missing-binaries.json
+          sparse-checkout-cone-mode: false
       - name: Run pipeline guard tests
         run: python3 -m unittest discover -s tests -v
 
@@ -110,6 +132,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: |
+            /tools/
+            /work/
+            /research/
+            /recovered/
+            /ags*/
+            /STATUS_MEASURED.md
+          sparse-checkout-cone-mode: false
       - name: Generate strict all-version and all-format corpus inventory
         run: |
           set -euo pipefail
