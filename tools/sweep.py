@@ -514,7 +514,7 @@ def infer_object_section_data_offset_map(object_path):
         relocation_offsets = object_section_relocation_offsets(object_path, '.data')
         mapping, diagnostics = infer_exact_section_data_offset_map(
             object_data, target_data, relocation_offsets,
-            window_sizes=(24, 64), stride=4, min_anchors=4)
+            window_sizes=(12, 16, 24, 64), stride=4, min_anchors=4)
         diagnostics.update({
             'object_path': os.path.realpath(object_path),
             'object_vma': object_vma,
@@ -667,7 +667,7 @@ def infer_object_section_text_offset_map(object_path):
         relocation_offsets = object_section_relocation_offsets(object_path, '.text')
         mapping, diagnostics = infer_exact_section_data_offset_map(
             object_data, target_data, relocation_offsets,
-            window_sizes=(24, 64), stride=4, min_anchors=4)
+            window_sizes=(12, 16, 24, 64), stride=4, min_anchors=4)
         diagnostics.update({
             'object_path': os.path.realpath(object_path),
             'object_vma': object_vma,
