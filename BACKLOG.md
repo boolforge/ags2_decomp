@@ -28,7 +28,7 @@ Last reconciled: 2026-12-25. This backlog is evidence-driven. Do not close an it
 
 ## P0 — AGS 2.05 ↔ 2.06 cross-version differential
 
-- [x] Produce a name/range crosswalk: 258 common unique symbol names, 16 with identical start/end ranges, 242 with changed ranges, 81 only in 2.05 and one only in 2.06. See `research/ags205_206_symbol_delta.{md,json}`.
+- [x] Produce a name/range crosswalk: 258 common unique symbol names; 255 are one-to-one (16 identical ranges, 239 changed ranges) and three duplicate-name groups remain ambiguous; 81 only in 2.05 and one only in 2.06. See `research/ags205_206_symbol_delta.{md,json}`.
 - [ ] Compare original build identities, COFF sections, symbol tables, relocations, object inventories and compiler/linker metadata.
 - [ ] Build a deterministic symbol/function correspondence map: unchanged, moved, changed, added, removed, split/merged, ambiguous.
 - [ ] Compare normalized instruction streams and raw bytes independently for mapped functions.
