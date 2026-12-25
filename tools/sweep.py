@@ -740,19 +740,6 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
                 and len(target_instructions) >= min_independent_sites
                 else 0
             )
-            local_support = [
-                item for item in function_local_maps.get(
-                    (object_path, section, object_offset), []
-                ) if item['function_id'] == function
-            ]
-            if local_support and all(
-                item['target_address'] == next(iter(addresses))
-                for item in local_support
-            ):
-                site_counts[function] = max(
-                    site_counts[function],
-                    max(item['site_count'] for item in local_support)
-                )
         ranked_votes = sorted(votes.items(), key=lambda item: (-len(item[1]), item[0]))
         target_address = ranked_votes[0][0] if ranked_votes else None
         winning_functions = ranked_votes[0][1] if ranked_votes else []
