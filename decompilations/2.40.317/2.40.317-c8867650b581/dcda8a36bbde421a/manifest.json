@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.43,
+      "elapsed_seconds": 0.402,
       "exported": 2360,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
         "candidate_count": 2360,
-        "export_ms": 264,
+        "export_ms": 248,
         "exported": 2360,
         "prepare": {
           "binary_id": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
@@ -62,13 +62,13 @@
           "unsupported": 0,
           "user_definitions": "b1299205f5f8badd6c07236876946e43f5c527807c3e1e7631e361455063b211"
         },
-        "prepare_ms": 9,
+        "prepare_ms": 25,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
           "abandoned_workers": 0,
           "deadline_expired": 0,
-          "elapsed_ms": 0,
+          "elapsed_ms": 6,
           "panicked": 0,
           "progress": {
             "binary_id": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
@@ -113,7 +113,7 @@
           "workers": 2
         },
         "sweep_id": "d26b04ae7c3052fbb821f06fdb614d0aa528f1cf9d3965a8257820ffbcb38d4c",
-        "sweep_ms": 0
+        "sweep_ms": 6
       }
     }
   },
@@ -122,19 +122,9 @@
       "analysis_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.317/Java Jo's Koffee Stand!.exe",
-      "--from",
-      "work/zword-artifacts/2.40.317-c8867650b581/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3"
-    ],
     "function_count": 2298,
     "ghidra_function_count": 2217,
     "input_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
-    "returncode": 0,
     "rizin_function_count": 1849,
     "rizin_only_function_count": 81,
     "rizin_sections": [
@@ -172,26 +162,16 @@
       "decompilations/2.40.317/2.40.317-c8867650b581/734cde679ad12d59/manifest.json",
       "decompilations/2.40.317/2.40.317-c8867650b581/7d633940b3d4cf97/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
       "analysis_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.317/Java Jo's Koffee Stand!.exe",
-      "--from",
-      "work/zword-artifacts/2.40.317-c8867650b581/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3"
-    ],
     "function_count": 2298,
     "ghidra_function_count": 2217,
     "input_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
-    "returncode": 0,
     "rizin_function_count": 1849,
     "rizin_only_function_count": 81,
     "rizin_sections": [
@@ -229,7 +209,7 @@
       "decompilations/2.40.317/2.40.317-c8867650b581/734cde679ad12d59/manifest.json",
       "decompilations/2.40.317/2.40.317-c8867650b581/7d633940b3d4cf97/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "2.40.317-c8867650b581",
@@ -245,19 +225,9 @@
       "analysis_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.317/Java Jo's Koffee Stand!.exe",
-      "--from",
-      "work/zword-artifacts/2.40.317-c8867650b581/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3"
-    ],
     "function_count": 2298,
     "ghidra_function_count": 2217,
     "input_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
-    "returncode": 0,
     "rizin_function_count": 1849,
     "rizin_only_function_count": 81,
     "rizin_sections": [
@@ -295,7 +265,7 @@
       "decompilations/2.40.317/2.40.317-c8867650b581/734cde679ad12d59/manifest.json",
       "decompilations/2.40.317/2.40.317-c8867650b581/7d633940b3d4cf97/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "2.40.317"
 }
