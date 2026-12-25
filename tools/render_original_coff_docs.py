@@ -41,3 +41,44 @@ if readme.exists():
     else:
         text = text.rstrip() + "\n\n" + block + "\n"
     readme.write_text(text, encoding="utf-8")
+
+def update_managed(path, begin, end, body):
+    if not path.exists():
+        return
+    text = path.read_text(encoding="utf-8")
+    block = begin + "\\n" + body.strip() + "\\n" + end
+    if begin in text and end in text:
+        text = text.split(begin, 1)[0] + block + text.split(end, 1)[1]
+    else:
+        text = text.rstrip() + "\\n\\n" + block + "\\n"
+    path.write_text(text, encoding="utf-8")
+
+
+recovered = sum(x.get("status") == "recovered_from_original_release"
+                for x in report.get("results", []))
+not_recovered = len(report.get("results", [])) - recovered
+summary = (
+    "Original DOS COFF corpus: {0} checksum-verified release images recovered; "
+    "{1} entries remain unavailable or require source review. "
+    "See docs/ORIGINAL_COFF_CORPUS.md and reports/original-coff-recovery.json. "
+    "COFF relocation notes: docs/DJGPP_BFD_2_7_RELOCATION_MODEL.md. "
+    "Strict bit matching is measured separately; corpus recovery is not a bit-match claim."
+).format(recovered, not_recovered)
+for name in ("STATUS.md", "NOW.md"):
+    update_managed(root / name, "<!-- BEGIN AUTO ORIGINAL COFF CORPUS -->",
+                   "<!-- END AUTO ORIGINAL COFF CORPUS -->", summary)
+
+for version_dir in root.glob("ags*/"):
+    manifest_path = version_dir / "orig" / "ac.coff.provenance.json"
+    if not manifest_path.exists():
+        continue
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    body = (
+        "Original COFF recovered from {archive}; SHA-256: {digest}. "
+        "Provenance: orig/ac.coff.provenance.json. This establishes source-file "
+        "provenance only, not a reconstruction or bit-match result."
+    ).format(archive=manifest.get("release_archive", "historical release"),
+             digest=manifest.get("coff_sha256", "unknown"))
+    update_managed(version_dir / "README.md",
+                   "<!-- BEGIN AUTO ORIGINAL COFF CORPUS -->",
+                   "<!-- END AUTO ORIGINAL COFF CORPUS -->", body)
