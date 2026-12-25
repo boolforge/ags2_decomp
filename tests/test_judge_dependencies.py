@@ -28,6 +28,8 @@ class JudgeDependencyTests(unittest.TestCase):
         self.assertIn("TOOLCHAIN=djgpp", judge._dependency_make_args("seer", "ags205"))
         self.assertNotIn("TOOLCHAIN", judge._dependency_make_args("jgmod", "ags202"))
         self.assertIn("TOOLCHAIN=djgpp", judge._dependency_make_args("jgmod", "ags203"))
+        self.assertIn("TOOLCHAIN=djgpp", judge._dependency_make_args("seer", "ags206"))
+        self.assertIn("TOOLCHAIN=djgpp", judge._dependency_make_args("jgmod", "ags207"))
 
     def test_archive_lookup_is_case_insensitive(self):
         with tempfile.TemporaryDirectory() as tmp:
