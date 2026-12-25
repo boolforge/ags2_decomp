@@ -6,6 +6,7 @@ agsNNN trees are audited, including versions that do not yet have a runnable
 engine build or a strict bitmatch target manifest.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import re
 import subprocess
@@ -37,7 +38,13 @@ def main():
     parser.add_argument("--doswork", default="/tmp/doswork")
     parser.add_argument("--output", required=True)
     parser.add_argument("--djgpp-source-root", default=None)
+    parser.add_argument("--workers", type=int, default=2, help="bounded parallel version audits (1-4; default: 2)")
+    parser.add_argument("--resolver-timeout", type=int, default=240, help="per-version external resolver timeout in seconds")
     args = parser.parse_args()
+    if not 1 <= args.workers <= 4:
+        parser.error("--workers must be between 1 and 4")
+    if args.resolver_timeout < 30:
+        parser.error("--resolver-timeout must be at least 30 seconds")
 
     repo = Path(args.repo_root).resolve()
     output = Path(args.output)
@@ -54,7 +61,7 @@ def main():
     libc_archive = find_libc_archive(args.toolchain)
     resolver_cache = output.parent / "resolve_externals_cache"
     resolver_cache.mkdir(parents=True, exist_ok=True)
-    for version in versions:
+    def process_version(version):
         tag = "ags" + version
         target = per_version_dir / (tag + ".json")
         image = repo / tag / "orig" / "ac.coff"
@@ -62,22 +69,24 @@ def main():
         existing_report = repo / tag / "orig" / "externals_report.json"
         report_override = existing_report if existing_report.is_file() else None
         report_origin = "existing" if report_override else "not_available"
+        resolver_failure = None
         if report_override is None and image.is_file() and symbols.is_file():
             generated_report = per_version_dir / (tag + "_resolved_externals.json")
             env = os.environ.copy()
-            env["RESOLVE_CACHE"] = str(resolver_cache)
+            # Per-version namespaces prevent concurrent cache writers colliding.
+            env["RESOLVE_CACHE"] = str(resolver_cache / tag)
             command = [
                 sys.executable, str(repo / "tools" / "resolve_externals.py"),
                 "--image", str(image), "--symbols", str(symbols),
                 "--candidate", str(libc_archive),
                 "--type-archive", str(libc_archive),
-                "--report", str(generated_report),
-                "--quiet",
+                "--report", str(generated_report), "--quiet",
             ]
             try:
                 completed = subprocess.run(
                     command, cwd=str(repo), env=env, text=True,
-                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    timeout=args.resolver_timeout,
                 )
                 if completed.returncode != 0 or not generated_report.is_file():
                     raise RuntimeError(
@@ -86,14 +95,12 @@ def main():
                             completed.stdout[-1000:]))
                 report_override = generated_report
                 report_origin = "generated_libc_call_target_sweep"
-                print("[djgpp-libc] %s generated %s" % (tag, generated_report.name))
             except Exception as exc:
-                resolver_failures.append({
+                resolver_failure = {
                     "version": tag, "error_type": type(exc).__name__,
                     "error": str(exc),
-                })
-                print("[djgpp-libc] RESOLVER FAILED %s: %s" % (tag, exc),
-                      file=sys.stderr)
+                }
+                report_origin = "resolver_failed"
         elif report_override is None:
             report_origin = "no_original_image_or_symbols"
         try:
@@ -103,19 +110,44 @@ def main():
                 report_override=report_override,
             )
             result["external_report_origin"] = report_origin
-            result["coverage_status"] = (
-                "existing_report" if report_origin == "existing" else
-                "generated_libc_call_target_sweep" if report_origin == "generated_libc_call_target_sweep" else
-                "no_original_image_or_symbols"
-            )
+            result["coverage_status"] = report_origin
             result["original_image_available"] = image.is_file()
             result["original_symbol_map_available"] = symbols.is_file()
-            results.append(result)
+            return result, None, resolver_failure
         except Exception as exc:
             failure = {"version": tag, "error_type": type(exc).__name__,
                        "error": str(exc)}
-            failures.append(failure)
-            print("[djgpp-libc] FAILED %s: %s" % (tag, exc), file=sys.stderr)
+            return None, failure, resolver_failure
+
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futures = {pool.submit(process_version, version): version for version in versions}
+        for future in as_completed(futures):
+            version = futures[future]
+            try:
+                result, failure, resolver_failure = future.result()
+            except Exception as exc:
+                result, failure, resolver_failure = None, {
+                    "version": "ags" + version, "error_type": type(exc).__name__,
+                    "error": str(exc),
+                }, None
+            if result is not None:
+                results.append(result)
+            if failure is not None:
+                failures.append(failure)
+                print("[djgpp-libc] FAILED %s: %s" % (failure["version"], failure["error"]),
+                      file=sys.stderr, flush=True)
+            if resolver_failure is not None:
+                resolver_failures.append(resolver_failure)
+                print("[djgpp-libc] RESOLVER FAILED %s: %s" % (
+                    resolver_failure["version"], resolver_failure["error"]),
+                    file=sys.stderr, flush=True)
+            status = "ok" if result is not None else "failed"
+            print("[djgpp-libc] completed %s (%s)" % ("ags" + version, status),
+                  flush=True)
+
+    results.sort(key=lambda item: int(item["version"].replace("ags", "")))
+    failures.sort(key=lambda item: item["version"])
+    resolver_failures.sort(key=lambda item: item["version"])
 
     totals = {}
     count_fields = (
@@ -152,6 +184,8 @@ def main():
         "audited_version_count": len(results),
         "failed_version_count": len(failures),
         "resolver_failure_count": len(resolver_failures),
+        "resolver_workers": args.workers,
+        "resolver_timeout_seconds": args.resolver_timeout,
         "versions_with_original_image": sum(bool(item.get("original_image_available")) for item in results),
         "versions_with_external_report": sum(bool(item.get("external_report_present")) for item in results),
         "versions_with_generated_external_report": sum(item.get("external_report_origin") == "generated_libc_call_target_sweep" for item in results),
