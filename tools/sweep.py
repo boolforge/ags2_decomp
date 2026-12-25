@@ -32,6 +32,10 @@ for _p in ('/workspace/tools', os.path.join(os.path.dirname(_HERE), 'tools'), _H
     if _p not in sys.path:
         sys.path.insert(0, _p)
 import judge as J  # noqa: E402
+try:
+    from .bitmatch_cache import ExactResultCache
+except ImportError:
+    from bitmatch_cache import ExactResultCache
 
 RESOLVED = None
 TVMA = TEND = None
@@ -39,6 +43,51 @@ _tgt_cache = {}
 _obj_cache = {}
 _object_section_bases_by_path = {}
 _object_section_base_evidence = {}
+_bitmatch_cache = None
+_file_sha_cache = {}
+
+
+def _file_sha256(path):
+    if not path or not os.path.isfile(path):
+        return None
+    real = os.path.realpath(path)
+    stat = os.stat(real)
+    cache_key = (real, stat.st_size, getattr(stat, "st_mtime_ns", int(stat.st_mtime * 1e9)))
+    if cache_key not in _file_sha_cache:
+        digest = hashlib.sha256()
+        with open(real, "rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        _file_sha_cache[cache_key] = digest.hexdigest()
+    return _file_sha_cache[cache_key]
+
+
+def _matcher_fingerprint():
+    digest = hashlib.sha256()
+    for path in (__file__, getattr(J, "__file__", None),
+                 os.path.join(_HERE, "bitmatch_cache.py")):
+        if path and os.path.isfile(path):
+            digest.update(os.path.basename(path).encode("utf-8"))
+            digest.update(bytes.fromhex(_file_sha256(path)))
+    digest.update(str(getattr(J, "TOOLCHAIN", "")).encode("utf-8"))
+    digest.update(os.environ.get("AGS2_TOOLCHAIN_ID", "").encode("utf-8"))
+    return digest.hexdigest()
+
+
+def _resolver_context_sha(symbol_addresses, callsite_addresses, coff_candidates,
+                          section_bases):
+    payload = {
+        "symbols": sorted((str(name), int(address))
+                          for name, address in symbol_addresses.items()),
+        "callsites": sorted((int(site), str(symbol), sorted(int(v) for v in values))
+                            for (site, symbol), values in callsite_addresses.items()),
+        "coff": sorted((str(name), sorted(int(v) for v in values))
+                       for name, values in coff_candidates.items()),
+        "sections": sorted((str(name), int(address))
+                           for name, address in section_bases.items()),
+    }
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def load_symbols(path=None):
@@ -456,16 +505,42 @@ def compare_one(name, start, end, cand):
     objpath, sym, sec, off = cand
     res = {'object': os.path.basename(objpath), 'object_symbol': sym,
            'object_offset': off}
+    tgt = extract_target(start, end)
+    if not tgt:
+        res.update(status='error', error='no target instructions')
+        return res
+    target_raw = b''.join(bytes.fromhex(i['bytes']) for i in tgt if i.get('bytes'))
+    symbol_addresses, callsite_addresses, coff_candidates, fallback_bases = load_target_symbol_addresses()
+    section_bases = section_bases_for_object(objpath, fallback_bases)
+    cache_key = None
+    if _bitmatch_cache is not None:
+        cache_identity = {
+            'target_image_sha256': _file_sha256(getattr(J, 'ORIG', None)),
+            'target_function_sha256': hashlib.sha256(target_raw).hexdigest(),
+            'object_file_sha256': _file_sha256(objpath),
+            'resolver_context_sha256': _resolver_context_sha(
+                symbol_addresses, callsite_addresses, coff_candidates, section_bases),
+            'symbol_file_sha256': {
+                'resolved': _file_sha256(RESOLVED),
+                'symbols': _file_sha256(getattr(J, 'SYMBOLS', None)),
+                'extra': _file_sha256(getattr(J, 'EXTRA_SYMBOLS', None)),
+            },
+            'name': name, 'start': int(start), 'end': int(end),
+            'object_symbol': sym, 'object_offset': int(off),
+            'object_basename': os.path.basename(objpath),
+        }
+        cache_key = _bitmatch_cache.make_key(cache_identity)
+        cached = _bitmatch_cache.load(cache_key)
+        if cached is not None:
+            cached['bitmatch_cache_hit'] = True
+            return cached
+        res['bitmatch_cache_hit'] = False
     obj_end = J.find_obj_end(objpath, off)
     if obj_end is None:
         obj_end = off + 0x8000
     obj, notes = extract_object(objpath, off, obj_end)
     if notes:
         res['obj_notes'] = notes
-    tgt = extract_target(start, end)
-    if not tgt:
-        res.update(status='error', error='no target instructions')
-        return res
     if not obj:
         res.update(status='error', error='no object instructions')
         return res
@@ -479,12 +554,9 @@ def compare_one(name, start, end, cand):
     res['object_insns'] = len(o_strict)
     res['target_bytes'] = sum(i['nbytes'] for i in tgt)
     res['object_bytes'] = sum(i['nbytes'] for i in obj)
-    target_raw = b''.join(bytes.fromhex(i['bytes']) for i in tgt if i.get('bytes'))
     object_raw = b''.join(bytes.fromhex(i['bytes']) for i in obj if i.get('bytes'))
     relocation_insns = [i for i in obj if i.get('relocs')]
     relocation_record_count = sum(len(i.get('relocs', [])) for i in relocation_insns)
-    symbol_addresses, callsite_addresses, coff_candidates, section_bases = load_target_symbol_addresses()
-    section_bases = section_bases_for_object(objpath, section_bases)
     linked_object_raw, relocation_applied_count, padding_repair_count, relocation_apply_errors, semantic_equal, padding_complete = apply_linked_instruction_bytes(
         tgt, obj, start, off, symbol_addresses, callsite_addresses, coff_candidates, section_bases)
     res['target_raw_sha256'] = hashlib.sha256(target_raw).hexdigest()
@@ -598,6 +670,8 @@ def compare_one(name, start, end, cand):
     if first_diff is None:
         res['status'] = 'match'
         res['padding_diff'] = (not pad['gap_layout_same']) or pad['encoding_differs']
+        if _bitmatch_cache is not None and cache_key is not None:
+            _bitmatch_cache.store(cache_key, res)
         return res
 
     res['status'] = 'mismatch'
