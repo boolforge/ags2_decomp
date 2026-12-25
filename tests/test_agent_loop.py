@@ -8,10 +8,35 @@ from unittest.mock import patch
 from tools import agent_loop
 from tools.agent_loop import (CONTRACT, has_usable_provider_output, should_retry_task,
     live_providers, make_prompt, source_signature, existing_source_body,
-    load_symbol_address_map, render_symbol_address_context)
+    load_symbol_address_map, render_symbol_address_context,
+    extract_candidate_definition)
 
 
 class AgentLoopPromptTests(unittest.TestCase):
+    def test_candidate_extractor_strips_headers_and_unrelated_helpers(self):
+        raw = """Here is the implementation:
+```cpp
+#include <stdio.h>
+static int helper(int x) { return x; }
+int target(int x) { return helper(x); }
+```
+"""
+        candidate = extract_candidate_definition(raw, "target")
+        self.assertEqual(candidate, "int target(int x) { return helper(x); }")
+
+    def test_candidate_extractor_recovers_unfenced_target_definition(self):
+        raw = "The function is below.\nint target(int x) { return x + 1; }\n"
+        self.assertEqual(
+            extract_candidate_definition(raw, "target"),
+            "int target(int x) { return x + 1; }",
+        )
+
+    def test_candidate_extractor_rejects_missing_or_ambiguous_target(self):
+        self.assertIsNone(extract_candidate_definition("int other(void) { return 0; }", "target"))
+        raw = "int target(void) { return 0; }\nint target(void) { return 1; }"
+        self.assertIsNone(extract_candidate_definition(raw, "target"))
+
+
     def test_harness_instructions_precede_untrusted_evidence(self):
         prompt = make_prompt("disassembly evidence", [])
         self.assertLess(prompt.index(CONTRACT), prompt.index("<untrusted_task_evidence>"))
