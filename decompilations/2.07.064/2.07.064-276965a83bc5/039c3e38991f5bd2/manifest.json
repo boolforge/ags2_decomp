@@ -1,0 +1,437 @@
+{
+  "analysis_identity": "039c3e38991f5bd245c2eb77d15ef0d4ca42cc4873b7838b0deee91504d30812",
+  "analysis_input_path": "normalized/2.07.064/ac-276965a83bc5-zword-pe32.exe",
+  "analysis_wrapper": {
+    "analysis_only": true,
+    "architecture": "i386",
+    "entry_va": 4344,
+    "executable": false,
+    "format": "pe",
+    "image_base": 0,
+    "kind": "analysis-only-pe32-wrapper",
+    "machine": 332,
+    "note": "Preserves already-linked section bytes and addresses; not a runnable Windows executable.",
+    "path": "normalized/2.07.064/ac-276965a83bc5-zword-pe32.exe",
+    "relocations_applied": 0,
+    "schema": 1,
+    "sections": [
+      {
+        "name": ".text",
+        "raw_size": 736008,
+        "virtual_address": 4344,
+        "virtual_size": 736008
+      },
+      {
+        "name": ".data",
+        "raw_size": 233472,
+        "virtual_address": 740352,
+        "virtual_size": 233472
+      },
+      {
+        "name": ".bss",
+        "raw_size": 0,
+        "virtual_address": 973824,
+        "virtual_size": 202752
+      }
+    ],
+    "sha256": "7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b",
+    "status": "converted"
+  },
+  "engines": {
+    "zword": {
+      "command": [
+        "zword",
+        "sweep-export",
+        "work/decompiler-inputs/normalized/2.07.064/ac-276965a83bc5-zword-pe32.exe",
+        "--output",
+        "work/zword-artifacts/2.07.064-276965a83bc5/zword/sweep.tsv",
+        "--store",
+        "work/zword-store/7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b",
+        "--workers",
+        "2"
+      ],
+      "elapsed_seconds": 3.386,
+      "exported": 1674,
+      "input_immutable": true,
+      "returncode": 0,
+      "status": "partial",
+      "summary": {
+        "binary_id": "7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b",
+        "candidate_count": 1674,
+        "export_ms": 281,
+        "exported": 1674,
+        "prepare": {
+          "binary_id": "7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b",
+          "candidate_count": 1674,
+          "complete": 0,
+          "complete_under_assumptions": 0,
+          "complete_zero_assumptions": 0,
+          "decoded_bytes": 536512,
+          "decoded_instructions": 158309,
+          "discovery_limits": {
+            "max_candidates": 1048576,
+            "max_instructions": 134217728,
+            "max_scan_bytes": 536870912
+          },
+          "discovery_status": "partial",
+          "discovery_warnings": [
+            "control flow enters a previously decoded instruction",
+            "control flow has unresolved successors",
+            "indirect calls have unresolved targets"
+          ],
+          "failed": 0,
+          "function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 8192
+          },
+          "large_pe_x64_function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 16384
+          },
+          "partial": 0,
+          "pending": 1674,
+          "scanned_bytes": 199935,
+          "status": "pending",
+          "sweep_id": "11e1e0daa1edefc1cd029c7d4b37b7754e6195307090fe36233e12593bda8150",
+          "unexplored_bytes": 199496,
+          "unexplored_range_count": 4923,
+          "unsupported": 0,
+          "user_definitions": "e6f05da72bc54ebe32dbcd602cd816cda241c052f755fa5cf91be670bdaff541"
+        },
+        "prepare_ms": 47,
+        "prepared_pending": 1674,
+        "status": "partial",
+        "sweep": {
+          "abandoned_workers": 0,
+          "deadline_expired": 0,
+          "elapsed_ms": 2805,
+          "panicked": 0,
+          "progress": {
+            "binary_id": "7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b",
+            "candidate_count": 1674,
+            "complete": 813,
+            "decoded_bytes": 536512,
+            "decoded_instructions": 158309,
+            "discovery_limits": {
+              "max_candidates": 1048576,
+              "max_instructions": 134217728,
+              "max_scan_bytes": 536870912
+            },
+            "discovery_status": "partial",
+            "discovery_warnings": [
+              "control flow enters a previously decoded instruction",
+              "control flow has unresolved successors",
+              "indirect calls have unresolved targets"
+            ],
+            "failed": 0,
+            "function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 8192
+            },
+            "large_pe_x64_function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 16384
+            },
+            "partial": 861,
+            "pending": 0,
+            "processed_this_call": 1674,
+            "scanned_bytes": 199935,
+            "status": "partial",
+            "sweep_id": "11e1e0daa1edefc1cd029c7d4b37b7754e6195307090fe36233e12593bda8150",
+            "unexplored_bytes": 199496,
+            "unexplored_range_count": 4923,
+            "unsupported": 0,
+            "user_definitions": "e6f05da72bc54ebe32dbcd602cd816cda241c052f755fa5cf91be670bdaff541"
+          },
+          "published": 1674,
+          "retries_exhausted": 0,
+          "stop_reason": "finished",
+          "transient_retries": 0,
+          "workers": 2
+        },
+        "sweep_id": "11e1e0daa1edefc1cd029c7d4b37b7754e6195307090fe36233e12593bda8150",
+        "sweep_ms": 2805
+      }
+    }
+  },
+  "function_seeds": {
+    "address_map": {
+      "analysis_sha256": "7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b",
+      "input_sha256": "276965a83bc5ced7cca5163fb9ca1667ccf2bf46e2d7df74891fabcc72243868",
+      "kind": "source-section-layout-identity",
+      "sections": [
+        {
+          "name": ".bss",
+          "virtual_address": 973824,
+          "virtual_size": 202752
+        },
+        {
+          "name": ".data",
+          "virtual_address": 740352,
+          "virtual_size": 233472
+        },
+        {
+          "name": ".text",
+          "virtual_address": 4344,
+          "virtual_size": 736008
+        }
+      ],
+      "source_sha256": "aee7b3837a4fa778eafc12a8f896123f52bf77ec86beb9bc6189825342995471",
+      "verified_rizin_sections": [
+        {
+          "executable": true,
+          "name": ".text",
+          "virtual_address": 4344,
+          "virtual_size": 736008
+        },
+        {
+          "executable": false,
+          "name": ".data",
+          "virtual_address": 740352,
+          "virtual_size": 233472
+        },
+        {
+          "executable": false,
+          "name": ".bss",
+          "virtual_address": 973824,
+          "virtual_size": 202752
+        }
+      ],
+      "verified_section_manifest": "decompilations/2.07.064/2.07.064-276965a83bc5/c1bf96bcf813272e/manifest.json"
+    },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/normalized/2.07.064/ac-276965a83bc5-zword-pe32.exe",
+      "--from",
+      "work/zword-artifacts/2.07.064-276965a83bc5/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b"
+    ],
+    "function_count": 1664,
+    "ghidra_function_count": 1640,
+    "input_sha256": "7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b",
+    "returncode": 0,
+    "rizin_function_count": 1324,
+    "rizin_only_function_count": 24,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4344,
+        "virtual_size": 736008
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 740352,
+        "virtual_size": 233472
+      },
+      {
+        "executable": false,
+        "name": ".bss",
+        "virtual_address": 973824,
+        "virtual_size": 202752
+      }
+    ],
+    "schema": 2,
+    "seed_sha256": "165532d0f26f333e1203aec5babb537931122001c1d2a3a59a5d07b06032f3c9",
+    "source_manifest": "decompilations/2.07.064/2.07.064-276965a83bc5/c1bf96bcf813272e/manifest.json",
+    "source_manifests": [
+      "decompilations/2.07.064/2.07.064-276965a83bc5/c1bf96bcf813272e/manifest.json",
+      "decompilations/2.07.064/2.07.064-276965a83bc5/f4065ebbc29cedc0/manifest.json",
+      "decompilations/2.07.064/2.07.064-276965a83bc5/fbf265c470ab5d67/manifest.json"
+    ],
+    "status": "applied"
+  },
+  "ghidra_function_seeds": {
+    "address_map": {
+      "analysis_sha256": "7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b",
+      "input_sha256": "276965a83bc5ced7cca5163fb9ca1667ccf2bf46e2d7df74891fabcc72243868",
+      "kind": "source-section-layout-identity",
+      "sections": [
+        {
+          "name": ".bss",
+          "virtual_address": 973824,
+          "virtual_size": 202752
+        },
+        {
+          "name": ".data",
+          "virtual_address": 740352,
+          "virtual_size": 233472
+        },
+        {
+          "name": ".text",
+          "virtual_address": 4344,
+          "virtual_size": 736008
+        }
+      ],
+      "source_sha256": "aee7b3837a4fa778eafc12a8f896123f52bf77ec86beb9bc6189825342995471",
+      "verified_rizin_sections": [
+        {
+          "executable": true,
+          "name": ".text",
+          "virtual_address": 4344,
+          "virtual_size": 736008
+        },
+        {
+          "executable": false,
+          "name": ".data",
+          "virtual_address": 740352,
+          "virtual_size": 233472
+        },
+        {
+          "executable": false,
+          "name": ".bss",
+          "virtual_address": 973824,
+          "virtual_size": 202752
+        }
+      ],
+      "verified_section_manifest": "decompilations/2.07.064/2.07.064-276965a83bc5/c1bf96bcf813272e/manifest.json"
+    },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/normalized/2.07.064/ac-276965a83bc5-zword-pe32.exe",
+      "--from",
+      "work/zword-artifacts/2.07.064-276965a83bc5/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b"
+    ],
+    "function_count": 1664,
+    "ghidra_function_count": 1640,
+    "input_sha256": "7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b",
+    "returncode": 0,
+    "rizin_function_count": 1324,
+    "rizin_only_function_count": 24,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4344,
+        "virtual_size": 736008
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 740352,
+        "virtual_size": 233472
+      },
+      {
+        "executable": false,
+        "name": ".bss",
+        "virtual_address": 973824,
+        "virtual_size": 202752
+      }
+    ],
+    "schema": 2,
+    "seed_sha256": "165532d0f26f333e1203aec5babb537931122001c1d2a3a59a5d07b06032f3c9",
+    "source_manifest": "decompilations/2.07.064/2.07.064-276965a83bc5/c1bf96bcf813272e/manifest.json",
+    "source_manifests": [
+      "decompilations/2.07.064/2.07.064-276965a83bc5/c1bf96bcf813272e/manifest.json",
+      "decompilations/2.07.064/2.07.064-276965a83bc5/f4065ebbc29cedc0/manifest.json",
+      "decompilations/2.07.064/2.07.064-276965a83bc5/fbf265c470ab5d67/manifest.json"
+    ],
+    "status": "applied"
+  },
+  "input_immutable": true,
+  "input_key": "2.07.064-276965a83bc5",
+  "input_sha256": "7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b",
+  "input_sha256_after": "7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b",
+  "input_size": 970240,
+  "schema": 1,
+  "source_analysis_sha256": "276965a83bc5ced7cca5163fb9ca1667ccf2bf46e2d7df74891fabcc72243868",
+  "source_path": "recovered/2.07.064/ac.exe",
+  "source_sha256": "aee7b3837a4fa778eafc12a8f896123f52bf77ec86beb9bc6189825342995471",
+  "verified_function_seeds": {
+    "address_map": {
+      "analysis_sha256": "7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b",
+      "input_sha256": "276965a83bc5ced7cca5163fb9ca1667ccf2bf46e2d7df74891fabcc72243868",
+      "kind": "source-section-layout-identity",
+      "sections": [
+        {
+          "name": ".bss",
+          "virtual_address": 973824,
+          "virtual_size": 202752
+        },
+        {
+          "name": ".data",
+          "virtual_address": 740352,
+          "virtual_size": 233472
+        },
+        {
+          "name": ".text",
+          "virtual_address": 4344,
+          "virtual_size": 736008
+        }
+      ],
+      "source_sha256": "aee7b3837a4fa778eafc12a8f896123f52bf77ec86beb9bc6189825342995471",
+      "verified_rizin_sections": [
+        {
+          "executable": true,
+          "name": ".text",
+          "virtual_address": 4344,
+          "virtual_size": 736008
+        },
+        {
+          "executable": false,
+          "name": ".data",
+          "virtual_address": 740352,
+          "virtual_size": 233472
+        },
+        {
+          "executable": false,
+          "name": ".bss",
+          "virtual_address": 973824,
+          "virtual_size": 202752
+        }
+      ],
+      "verified_section_manifest": "decompilations/2.07.064/2.07.064-276965a83bc5/c1bf96bcf813272e/manifest.json"
+    },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/normalized/2.07.064/ac-276965a83bc5-zword-pe32.exe",
+      "--from",
+      "work/zword-artifacts/2.07.064-276965a83bc5/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b"
+    ],
+    "function_count": 1664,
+    "ghidra_function_count": 1640,
+    "input_sha256": "7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b",
+    "returncode": 0,
+    "rizin_function_count": 1324,
+    "rizin_only_function_count": 24,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4344,
+        "virtual_size": 736008
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 740352,
+        "virtual_size": 233472
+      },
+      {
+        "executable": false,
+        "name": ".bss",
+        "virtual_address": 973824,
+        "virtual_size": 202752
+      }
+    ],
+    "schema": 2,
+    "seed_sha256": "165532d0f26f333e1203aec5babb537931122001c1d2a3a59a5d07b06032f3c9",
+    "source_manifest": "decompilations/2.07.064/2.07.064-276965a83bc5/c1bf96bcf813272e/manifest.json",
+    "source_manifests": [
+      "decompilations/2.07.064/2.07.064-276965a83bc5/c1bf96bcf813272e/manifest.json",
+      "decompilations/2.07.064/2.07.064-276965a83bc5/f4065ebbc29cedc0/manifest.json",
+      "decompilations/2.07.064/2.07.064-276965a83bc5/fbf265c470ab5d67/manifest.json"
+    ],
+    "status": "applied"
+  },
+  "version": "2.07.064"
+}
