@@ -438,7 +438,7 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
             if kind in ('DIR32', 'R_386_32') and section_match:
                 section_value, section_error = section_symbol_value(
                     relocation_symbol, section_symbols)
-                if section_error and section_error.startswith('ambiguous'):
+                if section_error and 'fallback' not in section_error:
                     unresolved.append('%s at %s: %s' % (
                         relocation_symbol, hex(relocation_address), section_error))
                     continue
@@ -636,7 +636,7 @@ def section_base_samples(target_items, object_items, target_start, object_start,
             if match:
                 section_value, section_error = section_symbol_value(
                     relocation_symbol, section_symbols)
-                if section_error and section_error.startswith('ambiguous'):
+                if section_error and 'fallback' not in section_error:
                     continue
                 section_value = int(section_value or 0)
                 if kind in ('DIR32', 'R_386_32'):
