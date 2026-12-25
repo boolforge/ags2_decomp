@@ -152,11 +152,11 @@ one only in 2.06. This is a prioritization map, not proof of implementation
 identity. See [the measured differential](../research/ags205_206_symbol_delta.md)
 and [machine-readable crosswalk](../research/ags205_206_symbol_delta.json).
 
-### Fresh strict bit-match result (2026-12-25)
+### Previous detailed strict bit-match result (2026-12-25; Binutils 2.7)
 
 **Build and normalized gate: passed. Strict bit-match: partial.**
 
-The latest run [51726092991](https://github.com/boolforge/ags2_decomp/actions/runs/51726092991)
+The previous detailed run [51726092991](https://github.com/boolforge/ags2_decomp/actions/runs/51726092991)
 completed successfully with COFF section-header values, one-based COFF section
 indices and exact data-byte anchors. An instruction-start mapping experiment
 was also measured but accepted zero additional mappings. Artifact
@@ -204,6 +204,38 @@ Remaining relocation buckets: .data-0x1a7b8 (178 notes), .text (100),
 .data-0x2ff8 (9). The next task is the remaining .text and
 .data-0x13f8 relocations, then the still-unmapped .data-0x1a7b8
 offsets. No whole-executable identity is claimed.
+
+
+### Latest controlled toolchain A/B (2026-12-25)
+
+The latest reproducible A/B comparison built the same 2.06 source tree twice,
+changing only DJGPP Binutils from 2.7 to 2.8.1. Both runs retained 299/299
+normalized function matches and 27,784/27,784 normalized instruction matches.
+
+| Measure | Binutils 2.7 | Binutils 2.8.1 |
+|---|---:|---:|
+| Strict relocation-applied exact functions | 124/299 (41.47%) | **167/299 (55.85%)** |
+| Exact after recognized padding canonicalization | 167/299 | 167/299 |
+| Strict exact gain | — | **+43 functions / +14.38 percentage points** |
+
+This is a strict byte-match increase; it does not count padding repair or
+instruction normalization. The 317 symbols without compiled object
+counterparts remain outside the 299-function denominator. No whole-executable
+identity is claimed.
+
+The same Binutils 2.8.1 improvement reproduced across original builds 2.00
+through 2.05, adding 43–51 strict exact functions per version. The six
+historical versions also passed a mandatory strict `vga256` positive control
+under both toolchain variants. See the [complete seven-version A/B report]
+(../research/bitmatch_toolchain_ab_20261225.md) and
+[GitHub Actions evidence](https://github.com/boolforge/ags2_decomp/actions/runs/51820306102).
+The 2.06 Binutils 2.8.1 artifact is
+[available here](https://github.com/boolforge/ags2_decomp/actions/runs/51820306102/artifacts/17860884793).
+
+Binutils 2.8.1 is currently the best measured code-generation match, but
+the A/B result alone does not establish historical toolchain provenance.
+Keep the 2.7 baseline available until the original assembler/linker version
+is established independently.
 
 ## Historical measurement
 
