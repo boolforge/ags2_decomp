@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Recover catalogued AGS originals from the user-shared AGS Archives Drive folder.
+
+Every archive is pinned by Drive file ID and SHA-256. A binary is accepted only
+when its extracted bytes match the existing build_numbers.json SHA-256 exactly.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import urllib.parse
+import urllib.request
+import zipfile
+from io import BytesIO
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCES = {
+    "2.14.119": {"archive": "ags_214_sr5.zip", "drive_id": "1S-Z4IqG_MoSBlnCeH1JzV2cziDzm4U94", "sha256": "3491b26b94ec3d0d4fa297727f86139342b9dae89fcae3c3c583735e49aea2f2"},
+    "2.15.132": {"archive": "ags_215_sr3.zip", "drive_id": "1Q9faYUsxxmUAY-vT6Smqr36k09N7kcfx", "sha256": "39040d93e26c4c84da828c266204e778ffa64de09344bc493ec311cb207b7ff8"},
+    "2.20.154": {"archive": "ags_22.zip", "drive_id": "1k1bmeXOXTKP0RYzblDxyuMqURJGPrN4i", "sha256": "f58813bd314a796d9d4e01b1e1e5556ea695a4c154089c6d104114eb1fcc1885"},
+    "2.21.168": {"archive": "ags_221.zip", "drive_id": "1Q5HyKM55HB9kOc87jVkpI_mzNK3Mvfbn", "sha256": "a6541300ef0f0e38ce9f30adc2a108a005f525238265950de196434d87285079"},
+    "2.22.181": {"archive": "ags_222.zip", "drive_id": "1kh_LB2ofcrARRsLT0gLIP4zpVi89skLF", "sha256": "852b940da68259a743b4f92895aa452e1c6e8ee632e2cedb672e040444c2333b"},
+    "2.30.221": {"archive": "ags_23.zip", "drive_id": "1ShwQJo8wTSln2cyWbsPsa8RyylRAqh_i", "sha256": "f2ee732d184d6fe60f43135f117f286bd9889b77f23bb60d7d54eea7a7b0a7a3"},
+    "2.31.246": {"archive": "ags_231.zip", "drive_id": "1kc8qs7XRy9sgKrOFO6iP9WwHK3I9yY2S", "sha256": "f243bbc329ffa4039562c6ffe1c5e4bebff58c992478a5e97fbe7dbbe309e9a2"},
+    "2.40.325": {"archive": "ags_24b.zip", "drive_id": "1RV3hBOboYwyt_aoBzcyuo5vWtglzy01P", "sha256": "1a8569e3c60db0cf4ab173a5990cb4c51e272e5e715fd38ad5c7fe6cb6b8eab7"},
+}
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def fetch_archive(drive_id: str) -> bytes:
+    query = urllib.parse.urlencode({"export": "download", "id": drive_id})
+    request = urllib.request.Request(
+        f"https://drive.google.com/uc?{query}",
+        headers={"User-Agent": "ags2-decomp-original-recovery/1.0"},
+    )
+    with urllib.request.urlopen(request, timeout=90) as response:
+        return response.read()
+
+
+def main() -> int:
+    plans = []
+    for build, source in SOURCES.items():
+        archive_bytes = fetch_archive(source["drive_id"])
+        archive_hash = sha256(archive_bytes)
+        if archive_hash != source["sha256"]:
+            raise SystemExit(
+                f"{build}: archive hash mismatch: expected {source['sha256']}, got {archive_hash}"
+            )
+
+        manifest_path = ROOT / "recovered" / build / "missing-binaries.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        files = []
+        with zipfile.ZipFile(BytesIO(archive_bytes)) as archive:
+            members = archive.infolist()
+            for expected in manifest["expected_files"]:
+                wanted_name = expected["filename"].casefold()
+                matches = []
+                for member in members:
+                    if member.is_dir() or Path(member.filename).name.casefold() != wanted_name:
+                        continue
+                    data = archive.read(member)
+                    digest = sha256(data)
+                    if digest == expected["expected_sha256"]:
+                        matches.append((member.filename, data, digest))
+                if len(matches) != 1:
+                    raise SystemExit(
+                        f"{build}/{expected['filename']}: expected exactly one exact-hash "
+                        f"archive member, found {len(matches)}"
+                    )
+                member_name, data, digest = matches[0]
+                files.append({
+                    "filename": expected["filename"],
+                    "member": member_name,
+                    "bytes": len(data),
+                    "sha256": digest,
+                    "data": data,
+                })
+
+        plans.append({
+            "build": build,
+            "source": source,
+            "archive_bytes": len(archive_bytes),
+            "archive_sha256": archive_hash,
+            "manifest": manifest,
+            "files": files,
+        })
+
+    # Write only after every archive and every expected executable passed.
+    for plan in plans:
+        build_dir = ROOT / "recovered" / plan["build"]
+        for item in plan["files"]:
+            (build_dir / item["filename"]).write_bytes(item["data"])
+            for expected in plan["manifest"]["expected_files"]:
+                if expected["filename"] == item["filename"]:
+                    expected["status"] = "original-located-and-hash-verified"
+                    expected["actual_sha256"] = item["sha256"]
+        plan["manifest"]["status"] = "original-located-and-hash-verified"
+        plan["manifest"]["note"] = (
+            f"All expected original binaries were extracted from {plan['source']['archive']} "
+            "and matched their catalogued SHA-256 values exactly. See recovery-provenance.json."
+        )
+        (build_dir / "missing-binaries.json").write_text(
+            json.dumps(plan["manifest"], indent=2) + "\n", encoding="utf-8"
+        )
+        provenance = {
+            "schema": 1,
+            "build_directory": plan["build"],
+            "source": {
+                "provider": "Google Drive public folder shared by repository owner",
+                "folder": "AGS Archives / engines",
+                "archive": plan["source"]["archive"],
+                "drive_file_id": plan["source"]["drive_id"],
+                "archive_bytes": plan["archive_bytes"],
+                "archive_sha256": plan["archive_sha256"],
+            },
+            "files": [
+                {key: item[key] for key in ("filename", "member", "bytes", "sha256")}
+                for item in plan["files"]
+            ],
+            "verification": "Every recovered file is byte-identical to the expected catalog hash.",
+        }
+        (build_dir / "recovery-provenance.json").write_text(
+            json.dumps(provenance, indent=2) + "\n", encoding="utf-8"
+        )
+
+    print(json.dumps({
+        "builds": len(plans),
+        "binaries": sum(len(plan["files"]) for plan in plans),
+        "recovered": [
+            {"build": plan["build"], "files": [
+                {"filename": item["filename"], "bytes": item["bytes"], "sha256": item["sha256"]}
+                for item in plan["files"]
+            ]}
+            for plan in plans
+        ],
+    }, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
