@@ -1,0 +1,62 @@
+# AGS2 reconstruction backlog
+
+Last reconciled: 2026-12-25. This backlog is evidence-driven. Do not close an item by changing labels or README prose alone; attach reproducible artifacts and CI results.
+
+## P0 — AGS 2.06 exactness and misleading metrics
+
+- [ ] Keep normalized instruction equivalence separate from exact raw-byte function matching, relocation-complete matching, and whole-image identity.
+- [ ] Update all status surfaces so 299/299 and 27,784/27,784 are explicitly labelled **normalized instruction matching**, never bit matching.
+- [ ] Resolve the 104 padding-encoding differences recorded by the 2026-12-24 raw-byte audit. Compare original/rebuilt byte spans and identify whether each difference is compiler output, alignment, extraction boundary, or real code.
+- [ ] Investigate `INIreaditem` (+8 bytes) and `DisplayMessage` (+4 bytes), including function boundaries, compiler flags, object extraction and padding placement.
+- [ ] Eliminate the 16 relocation fallback cases by resolving every relocation from explicit COFF symbol, section and relocation records. No inferred section may qualify as exact.
+- [ ] Recompute per-function exactness from hash-bound raw byte streams. A function is exact only when byte spans, lengths, padding and relocation interpretation satisfy the exact policy.
+- [ ] Prove whole-image identity only after a deterministic relocation-complete link and byte-for-byte comparison against the same original build.
+
+### 317 additional symbols without compiled object counterparts
+
+- [ ] Export all 317 records to a stable machine-readable inventory.
+- [ ] Classify each independently: engine function, engine data/global, type/debug metadata, absolute/undefined symbol, DJGPP/runtime/library, linker/compiler artifact, duplicate/alias, extraction/parser defect, or unknown.
+- [ ] Record name, address/range, section, symbol-table class, source/object provenance, relocation references, evidence, confidence, disposition and next action.
+- [ ] Identify genuine missing engine code/data and add it to reconstruction scope; do not treat all 317 as harmless, nor as 317 missing functions.
+- [ ] Add count invariants and tests so symbols cannot disappear from the inventory silently.
+
+## P0 — AGS 2.05 ↔ 2.06 cross-version differential
+
+- [ ] Compare original build identities, COFF sections, symbol tables, relocations, object inventories and compiler/linker metadata.
+- [ ] Build a deterministic symbol/function correspondence map: unchanged, moved, changed, added, removed, split/merged, ambiguous.
+- [ ] Compare normalized instruction streams and raw bytes independently for mapped functions.
+- [ ] Reuse 2.05 reconstruction/source as a hypothesis/prior only when corroborated by 2.06 binary evidence; never infer equivalence from similar names or release proximity alone.
+- [ ] Prioritize the shared unchanged code first, then isolate genuine deltas. Publish coverage by mapped common-function denominator and by total eligible 2.06 engine functions.
+
+## P1 — Reliable, fast, incremental matching
+
+- [ ] Cache keys include original binary SHA-256, every object SHA-256, compiler/toolchain fingerprint, matcher version and resolver-context hash.
+- [ ] Add explicit cache invalidation tests; no stale match may survive any input or resolver change.
+- [ ] Parallelize independent functions and versions with bounded concurrency, per-task timeouts, cancellation and failure isolation.
+- [ ] Persist partial results atomically; resume interrupted sweeps without rerunning verified work.
+- [ ] Report queue time, compile time, disassembly time, compare time, cache hits/misses, failures and throughput.
+- [ ] Keep normalized, raw-byte, relocation and image-level results as distinct fields and gates.
+
+## P1 — Generated, consistent README/status for every version
+
+- [ ] Define a version-neutral machine-readable status schema with build identity, source/object inventory, normalized metrics, exact-byte metrics, relocation status, unresolved symbol counts, toolchain identity, evidence paths, generation time and explicit limitations.
+- [ ] Generate each `agsXXX/README.md` and per-version matching summary from that schema and the actual latest artifacts.
+- [ ] Include original binary provenance/hash, supported platform/build variant, build instructions, evidence links, exact meaning of every percentage and remaining blockers.
+- [ ] Add CI drift checks: generated docs must be current; stale, contradictory, missing or hand-edited generated sections fail.
+- [ ] Preserve dated historical reports and never rewrite old measurements as current results.
+- [ ] Roll the generator/schema out across every version, including explicit `not measured`, `unsupported` and `missing evidence` states.
+
+## P2 — Coverage and independent analysis
+
+- [ ] Reconcile all recovered AGS versions/build variants and original binary hashes before aggregating progress.
+- [ ] Track Ghidra, Rizin, angr and Zword outputs as independent analysis evidence, not source or bit-match proof.
+- [ ] Correlate decompiler outputs by input hash, address, function identity and tool version; deduplicate results and preserve disagreements.
+- [ ] Prioritize disagreements and unclassified ranges for human/source reconstruction and deterministic tests.
+
+## Acceptance rules
+
+1. Never call normalized instruction matching “bit matching”.
+2. Never claim 100% without naming the exact denominator, comparison level, original build/hash and evidence.
+3. Unknowns remain visible; absence of evidence is not a match.
+4. Every generated report is reproducible from committed inputs and pinned tool identities.
+5. Improvements must not regress already verified versions; run affected-version gates and repository-wide documentation validation.
