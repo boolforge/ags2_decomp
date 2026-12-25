@@ -2,10 +2,10 @@
   "schema": 1,
   "build_directory": "2.62.772",
   "engine_version_directory": "ags262",
-  "status": "missing",
+  "status": "original-located-and-hash-verified",
   "source_catalog": "research/build_numbers.json",
   "catalog_group": "bin",
-  "note": "Original executable candidates are pinned to the AGS Archives engines distribution. Recovery is accepted only after exact SHA-256 verification; see recovery-provenance.json.",
+  "note": "All expected original binaries were extracted from ags_262.zip and matched their catalogued SHA-256 values exactly. See recovery-provenance.json.",
   "expected_files": [
     {
       "filename": "acdos.exe",
@@ -13,7 +13,8 @@
       "expected_sha256": "f1a8d6af963d4a30d824f2cdb5123334e8ad9f5125728568fbda41e8ce8ea5c8",
       "historical_workspace_path": "/workspace/bin/ags-262/acdos.exe",
       "analysis_lane": "upx-packed-original",
-      "status": "missing"
+      "status": "original-located-and-hash-verified",
+      "actual_sha256": "f1a8d6af963d4a30d824f2cdb5123334e8ad9f5125728568fbda41e8ce8ea5c8"
     },
     {
       "filename": "acwin.exe",
@@ -21,7 +22,8 @@
       "expected_sha256": "05e7b195362c92e725e08b150a3f6ee7b8a9c32704ee9973844d7a101831c0ec",
       "historical_workspace_path": "/workspace/bin/ags-262/acwin.exe",
       "analysis_lane": "upx-packed-original",
-      "status": "missing"
+      "status": "original-located-and-hash-verified",
+      "actual_sha256": "05e7b195362c92e725e08b150a3f6ee7b8a9c32704ee9973844d7a101831c0ec"
     }
   ]
 }

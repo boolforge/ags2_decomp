@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "build_directory": "2.72.920",
+  "source": {
+    "provider": "Google Drive public folder shared by repository owner",
+    "folder": "AGS Archives / engines",
+    "archive": "ags_272.zip",
+    "drive_file_id": "1S7czhNIQ0wr0IMv6Lsym4TiI6C1YVQHv",
+    "archive_bytes": 3899799,
+    "archive_sha256": "e73a7dbddeb54eb9950e09e235c5575c6a884b1a3594131c241842957a0d412e"
+  },
+  "files": [
+    {
+      "filename": "acwin.exe",
+      "member": "acwin.exe",
+      "bytes": 1368064,
+      "sha256": "bea7a8554b3124ef58f3df9f20b14d7df115eee5df2dcf60b0e9a8daba5f2a80"
+    }
+  ],
+  "verification": "Every recovered file is byte-identical to the expected catalog hash."
+}

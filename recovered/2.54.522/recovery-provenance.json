@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "build_directory": "2.54.522",
+  "source": {
+    "provider": "Google Drive public folder shared by repository owner",
+    "folder": "AGS Archives / engines",
+    "archive": "ags_254.zip",
+    "drive_file_id": "1RA-fhqJmNCcs-0tCL4kBx-6NztDUltK6",
+    "archive_bytes": 3318129,
+    "archive_sha256": "38f308af311f2632066d578c102cf200d8a0fbcac46ca0abb4db0e02540d3b6d"
+  },
+  "files": [
+    {
+      "filename": "acdos.exe",
+      "member": "acdos.exe",
+      "bytes": 589056,
+      "sha256": "7f0e523b82575e978511c4a8c924bd3a6587aea9c204fba22a2e3c12a4ec5265"
+    },
+    {
+      "filename": "acwin.exe",
+      "member": "acwin.exe",
+      "bytes": 494080,
+      "sha256": "566a539440d70eb7a49d0182e201ab49111d172faf8c8a8047ac28098dda9ce0"
+    }
+  ],
+  "verification": "Every recovered file is byte-identical to the expected catalog hash."
+}
