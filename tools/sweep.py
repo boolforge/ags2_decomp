@@ -586,12 +586,16 @@ def infer_exact_symbol_text_offset_map(object_symbols, text_section_indices,
             rejected["object_symbol_outside_text"] += 1
             continue
         target_addresses = set()
+        matched_ambiguous_name = False
         for target_name, ranges in target_symbol_ranges.items():
-            if len(ranges) != 1 or not J.symbol_matches(object_name, target_name):
+            if not J.symbol_matches(object_name, target_name):
+                continue
+            if len(ranges) != 1:
+                matched_ambiguous_name = True
                 continue
             target_addresses.add(int(ranges[0][0]))
-        if len(target_addresses) != 1:
-            if target_addresses:
+        if matched_ambiguous_name or len(target_addresses) != 1:
+            if matched_ambiguous_name or target_addresses:
                 rejected["ambiguous_target_symbol"] += 1
             else:
                 rejected["no_unique_target_symbol"] += 1
