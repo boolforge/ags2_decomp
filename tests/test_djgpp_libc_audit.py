@@ -1,0 +1,36 @@
+import unittest
+
+from tools.audit_djgpp_libc import (
+    normalized_symbol,
+    parse_archive_nm,
+    parse_object_nm,
+)
+
+
+class DjgppLibcAuditTests(unittest.TestCase):
+    def test_parse_archive_nm_keeps_member_to_symbol_provenance(self):
+        output = """\
+/opt/djgpp/lib/libc.a(malloc.o):00000000 T _malloc
+/opt/djgpp/lib/libc.a(malloc.o):00000020 t _morecore
+/opt/djgpp/lib/libc.a(fopen.o):00000000 T _fopen
+/opt/djgpp/lib/libc.a(fopen.o):         U _malloc
+"""
+        parsed = parse_archive_nm(output)
+        self.assertEqual(parsed["malloc.o"], {"_malloc", "_morecore"})
+        self.assertEqual(parsed["fopen.o"], {"_fopen"})
+
+    def test_normalized_symbol_handles_coff_leading_underscores(self):
+        self.assertEqual(normalized_symbol("___djgpp_hw_lock_end"), "djgpp_hw_lock_end")
+        self.assertEqual(normalized_symbol("_malloc@8"), "malloc")
+
+    def test_parse_object_nm_collects_defined_symbols_only(self):
+        output = """\
+/tmp/AC.O:00000000 T _engine_fn
+/tmp/AC.O:         U _malloc
+/tmp/ACDIALOG.O:00000010 D _dialog_state
+"""
+        self.assertEqual(parse_object_nm(output), {"_engine_fn", "_dialog_state"})
+
+
+if __name__ == "__main__":
+    unittest.main()
