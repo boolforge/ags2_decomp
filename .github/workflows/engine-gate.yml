@@ -26,12 +26,17 @@ on:
         required: false
         default: "2.7"
         type: string
+      compiler_variant:
+        description: Current pinned compiler or a checksum-pinned historical GCC/G++ pair
+        required: false
+        default: "current"
+        type: string
 jobs:
   gate:
-    name: ${{ inputs.version }} normalized gate + strict bitmatch (${{ inputs.binutils_variant }})
+    name: ${{ inputs.version }} normalized gate + strict bitmatch (${{ inputs.binutils_variant }}, ${{ inputs.compiler_variant }})
     concurrency:
       # Read-only calibration gates may run beside an agentic job; only jobs allowed to promote source serialize with each other.
-      group: engine-gate-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ inputs.promote_to_main && 'promote' || 'readonly' }}-${{ github.ref }}
+      group: engine-gate-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ inputs.compiler_variant }}-${{ inputs.promote_to_main && 'promote' || 'readonly' }}-${{ github.ref }}
       cancel-in-progress: false
     # Optional Sengi acceleration for the expensive agentic jobs only.
     # Keep ordinary matrix gates on free GitHub-hosted runners.
@@ -179,6 +184,70 @@ jobs:
           mkdir -p work
           echo 'binutils_variant=2.7' > work/toolchain_variant.txt
 
+      - name: Overlay checksum-pinned historical GCC/G++ toolchain
+        if: inputs.compiler_variant != 'current'
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu"
+          case "${{ inputs.compiler_variant }}" in
+            gcc-2.7.2.1)
+              packages=(
+                "gcc2721b.zip:ae2cd8bbfe5ef773aff7584f134d50590a901c51d3d64e262b8cc423b061d653"
+                "gpp2721b.zip:63353be098b1e03373ab0469928302e0d41cc4e6f497a8d794c69231c7310221"
+                "lgp271b.zip:5eb320bcb0f9f7028baa24ce9ee44ff922e06482c0992f4fde407816a5818741"
+              )
+              ;;
+            gcc-2.8.0)
+              packages=(
+                "gcc280b.zip:9040cb5e918405ff8a0e787f0cc2736313342e26e9a4a7145a973e1085298da2"
+                "gpp280b.zip:a39782cb9e4a0767950aee50af72459028c7efa3f313fc635db2fd807df8ee63"
+                "lgp280b.zip:bb489d3a32fef7a113d2d2f01f20ceb1bb21ac5a6aa7aa92b6e4e7d74fb00aa6"
+              )
+              ;;
+            gcc-2.8.1-official)
+              packages=(
+                "gcc281b.zip:5ce6411a83e6810fcfc84b9b98c28bd1d3875650a1bce66cff66224c9c00fb5d"
+                "gpp281b.zip:9c739983afb6d014c1b39ec1c0b1273ceb18c65661fc6e9bf2322b45e3132b7f"
+                "lgp2811b.zip:22bd1b896722bdbac22b0bc93331ce4007654209d94f22747a031c5d818ea3d2"
+              )
+              ;;
+            *)
+              echo "Unsupported compiler variant: ${{ inputs.compiler_variant }}" >&2
+              exit 2
+              ;;
+          esac
+          mkdir -p /tmp/ags-compiler
+          for spec in "${packages[@]}"; do
+            archive="${spec%%:*}"
+            expected="${spec#*:}"
+            curl --retry 2 --connect-timeout 15 -fSsL "$base/$archive" -o "/tmp/ags-compiler/$archive"
+            echo "$expected  /tmp/ags-compiler/$archive" | sha256sum -c -
+            unzip -tqq "/tmp/ags-compiler/$archive"
+            unzip -oq "/tmp/ags-compiler/$archive" -d "$AGS_TOOLCHAIN"
+          done
+          if [[ ! -f "$AGS_TOOLCHAIN/bin/g++.exe" && -f "$AGS_TOOLCHAIN/bin/gxx.exe" ]]; then
+            cp "$AGS_TOOLCHAIN/bin/gxx.exe" "$AGS_TOOLCHAIN/bin/g++.exe"
+          fi
+          test -f "$AGS_TOOLCHAIN/bin/gcc.exe"
+          test -f "$AGS_TOOLCHAIN/bin/g++.exe"
+          test -n "$(find "$AGS_TOOLCHAIN" -iname cc1.exe -print -quit)"
+          test -n "$(find "$AGS_TOOLCHAIN" -iname cc1plus.exe -print -quit)"
+          {
+            echo "compiler_variant=${{ inputs.compiler_variant }}"
+            for binary in "$AGS_TOOLCHAIN/bin/gcc.exe" "$AGS_TOOLCHAIN/bin/g++.exe" "$AGS_TOOLCHAIN/bin/gxx.exe"; do
+              [[ -f "$binary" ]] && sha256sum "$binary"
+            done
+            find "$AGS_TOOLCHAIN" -iname cc1.exe -o -iname cc1plus.exe | while read -r binary; do sha256sum "$binary"; done
+          } >> work/toolchain_variant.txt
+
+      - name: Record current compiler variant
+        if: inputs.compiler_variant == 'current'
+        shell: bash
+        run: |
+          mkdir -p work
+          echo 'compiler_variant=current' >> work/toolchain_variant.txt
+
       - name: Prepare the DOS build tree
         run: python3 tools/ci_tree.py --version "$AGS_VERSION" --doswork "$AGS_DOSWORK" --toolchain "$AGS_TOOLCHAIN"
 
@@ -186,7 +255,7 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/bitmatch-cache
-          key: ags-bitmatch-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ runner.os }}-${{ hashFiles('tools/sweep.py', 'tools/judge.py', 'tools/bitmatch_cache.py', 'tools/ci_tree.py', '.github/workflows/engine-gate.yml', 'ags*/orig/ac.coff', 'ags*/src/**', 'ags*/Makefile') }}
+          key: ags-bitmatch-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ inputs.compiler_variant }}-${{ runner.os }}-${{ hashFiles('tools/sweep.py', 'tools/judge.py', 'tools/bitmatch_cache.py', 'tools/ci_tree.py', '.github/workflows/engine-gate.yml', 'ags*/orig/ac.coff', 'ags*/src/**', 'ags*/Makefile') }}
           restore-keys: |
             ags-bitmatch-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ runner.os }}-
 
