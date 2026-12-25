@@ -871,6 +871,45 @@ class FunctionLocalSectionBaseTests(unittest.TestCase):
 
 
 
+class SectionOffsetInterpolationTests(unittest.TestCase):
+    def test_large_bracketed_gap_is_only_a_candidate_until_field_matches(self):
+        mapping = {
+            ".data": {
+                0x100: 0x1100,
+                0x300: 0x1300,
+            }
+        }
+        field = (0x1200).to_bytes(4, "little")
+        address, evidence, method, error = sweep.resolve_section_relocation(
+            mapping, ".data", 0x200, field
+        )
+        self.assertEqual(address, 0x1200)
+        self.assertEqual(method, "bracketed_interpolation")
+        self.assertEqual(evidence["gap"], 0x200)
+        self.assertIsNone(error)
+
+        wrong_field = (0x1204).to_bytes(4, "little")
+        address, evidence, method, error = sweep.resolve_section_relocation(
+            mapping, ".data", 0x200, wrong_field
+        )
+        self.assertIsNone(address)
+        self.assertEqual(error, "no section candidate reproduces the original field")
+
+    def test_interpolation_still_rejects_gaps_over_the_limit(self):
+        mapping = {
+            ".data": {
+                0x100: 0x1100,
+                0x700: 0x1700,
+            }
+        }
+        field = (0x1400).to_bytes(4, "little")
+        address, evidence, method, error = sweep.resolve_section_relocation(
+            mapping, ".data", 0x400, field
+        )
+        self.assertIsNone(address)
+        self.assertEqual(error, "no section candidate reproduces the original field")
+
+
 class TextByteWindowRelocationTests(unittest.TestCase):
     def test_interior_text_relocation_targets_map_from_unique_exact_windows(self):
         import types
