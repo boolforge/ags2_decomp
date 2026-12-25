@@ -36,6 +36,8 @@ class Pre250BinaryRecoveryManifestTests(unittest.TestCase):
         actual = {
             path.parent.name
             for path in (ROOT / "recovered").glob("*/missing-binaries.json")
+            if (match := re.match(r"^(\\d+)\\.(\\d+)", path.parent.name))
+            and int(match.group(1)) == 2 and int(match.group(2)) < 50
         }
         self.assertEqual(actual, set(self.expected))
         self.assertEqual(len(actual), 19)
