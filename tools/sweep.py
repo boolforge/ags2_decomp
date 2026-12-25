@@ -524,6 +524,9 @@ def section_base_samples(target_items, object_items, target_start, object_start,
 def infer_section_base_consensus(samples, min_samples=3, min_functions=2, min_fraction=0.90):
     """Accept a base only when independent functions vote for the same value."""
     global _object_section_base_diagnostics
+    function_local_maps, function_local_evidence, function_local_diagnostics = (
+        infer_function_local_section_bases(samples)
+    )
     grouped = {}
     for sample in samples:
         grouped.setdefault((sample['object_path'], sample['section']), []).append(sample)
@@ -604,12 +607,87 @@ def infer_section_base_consensus(samples, min_samples=3, min_functions=2, min_fr
     return inferred, evidence
 
 
+def infer_function_local_section_bases(samples, min_sites=3):
+    """Infer a function-local section base from distinct offsets and instructions."""
+    grouped = {}
+    for row in samples:
+        if row.get('object_offset') is None or row.get('target_address') is None:
+            continue
+        if not isinstance(row.get('relocation_address'), int) or isinstance(row.get('relocation_address'), bool):
+            continue
+        if not isinstance(row.get('target_instruction_address'), int) or isinstance(row.get('target_instruction_address'), bool):
+            continue
+        function_id = row.get('function_id') or row['function']
+        key = (row['object_path'], row['section'], function_id)
+        grouped.setdefault(key, []).append(row)
+    mappings, evidence, diagnostics = {}, {}, {}
+    for (object_path, section, function_id), rows in grouped.items():
+        by_offset = {}
+        by_base = {}
+        for row in rows:
+            offset = int(row['object_offset'])
+            address = int(row['target_address']) & 0xffffffff
+            base = (address - offset) & 0xffffffff
+            by_offset.setdefault(offset, set()).add(address)
+            by_base.setdefault(base, []).append(row)
+        function_diag = {}
+        for base, base_rows in by_base.items():
+            offsets = {int(row['object_offset']) for row in base_rows}
+            relocation_fields = {int(row['relocation_address']) for row in base_rows}
+            target_instructions = {
+                int(row['target_instruction_address']) for row in base_rows
+            }
+            conflicting_offsets = {
+                offset for offset in offsets if len(by_offset.get(offset, set())) != 1
+            }
+            accepted_offsets = offsets - conflicting_offsets
+            accepted = (
+                len(accepted_offsets) >= min_sites
+                and len(relocation_fields) >= min_sites
+                and len(target_instructions) >= min_sites
+            )
+            function_diag[hex(base)] = {
+                'sample_count': len(base_rows),
+                'object_offset_count': len(offsets),
+                'relocation_field_count': len(relocation_fields),
+                'target_instruction_count': len(target_instructions),
+                'conflicting_offset_count': len(conflicting_offsets),
+                'accepted': accepted,
+            }
+            if not accepted:
+                continue
+            support = {
+                'function_id': function_id,
+                'base': base,
+                'site_count': min(
+                    len(accepted_offsets), len(relocation_fields),
+                    len(target_instructions)
+                ),
+                'object_offset_count': len(accepted_offsets),
+                'relocation_field_count': len(relocation_fields),
+                'target_instruction_count': len(target_instructions),
+            }
+            for offset in accepted_offsets:
+                key = (object_path, section, offset)
+                entry = dict(support)
+                entry['target_address'] = (base + offset) & 0xffffffff
+                mappings.setdefault(key, []).append(entry)
+                evidence.setdefault(object_path, {}).setdefault(section, {}).setdefault(
+                    hex(offset), []
+                ).append(entry)
+        diagnostics.setdefault(object_path, {}).setdefault(section, {})[
+            str(function_id)
+        ] = function_diag
+    return mappings, evidence, diagnostics
+
+
 def infer_section_offset_consensus(samples, min_functions=2, min_independent_sites=2):
     """Infer exact object-section-offset -> image-address mappings.
 
     Normally an offset needs agreement from independent functions. A single
-    function may corroborate an offset only through at least three distinct
-    relocation fields in three distinct target instructions. Function aliases,
+    function may corroborate an offset through two distinct relocation fields
+    in two distinct target instructions, or through a three-site local base
+    established by references to three distinct section offsets. Function aliases,
     duplicate relocation records, ambiguous observations and address conflicts
     never count as independent evidence.
     """
@@ -662,6 +740,19 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
                 and len(target_instructions) >= min_independent_sites
                 else 0
             )
+            local_support = [
+                item for item in function_local_maps.get(
+                    (object_path, section, object_offset), []
+                ) if item['function_id'] == function
+            ]
+            if local_support and all(
+                item['target_address'] == next(iter(addresses))
+                for item in local_support
+            ):
+                site_counts[function] = max(
+                    site_counts[function],
+                    max(item['site_count'] for item in local_support)
+                )
         ranked_votes = sorted(votes.items(), key=lambda item: (-len(item[1]), item[0]))
         target_address = ranked_votes[0][0] if ranked_votes else None
         winning_functions = ranked_votes[0][1] if ranked_votes else []
@@ -673,15 +764,33 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
             and ambiguous_functions == 0
             and winning_site_count >= min_independent_sites
         )
+        winning_local_support = [
+            item for function in winning_functions
+            for item in function_local_maps.get(
+                (object_path, section, object_offset), []
+            ) if item['function_id'] == function
+        ]
+        single_function_local_base_support = (
+            len(winning_functions) == 1
+            and eligible_functions == 1
+            and ambiguous_functions == 0
+            and bool(winning_local_support)
+            and all(item['target_address'] == target_address
+                    for item in winning_local_support)
+            and max(item['site_count'] for item in winning_local_support) >= 3
+        )
         acceptance_mode = (
             'independent_functions' if len(winning_functions) >= min_functions
             else 'single_function_independent_relocations' if single_function_site_support
+            else 'single_function_local_section_base' if single_function_local_base_support
             else None
         )
         tied = (len(ranked_votes) > 1
                 and len(ranked_votes[1][1]) == len(winning_functions))
         reasons = []
-        if len(winning_functions) < min_functions and not single_function_site_support:
+        if (len(winning_functions) < min_functions
+                and not single_function_site_support
+                and not single_function_local_base_support):
             reasons.append('insufficient_independent_functions')
             if len(winning_functions) == 1 and winning_site_count < min_independent_sites:
                 reasons.append('insufficient_independent_relocation_sites')
@@ -702,6 +811,10 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
             'independent_site_count': winning_site_count,
             'raw_distinct_site_count': sum(raw_site_counts.get(function, 0)
                                            for function in by_function),
+            'function_local_base_site_count': max(
+                (item['site_count'] for item in winning_local_support), default=0
+            ),
+            'function_local_base_support': winning_local_support,
             'acceptance_mode': acceptance_mode,
             'agreement': round(agreement, 6),
             'candidate_votes': [
@@ -726,6 +839,9 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
             'sample_count': len(rows),
             'function_count': len(winning_functions),
             'independent_site_count': winning_site_count,
+            'function_local_base_site_count': max(
+                (item['site_count'] for item in winning_local_support), default=0
+            ),
             'acceptance_mode': acceptance_mode,
             'agreement': round(agreement, 6),
         }

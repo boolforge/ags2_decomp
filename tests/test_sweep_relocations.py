@@ -768,3 +768,50 @@ class GlobalExternalSymbolConsensusTests(unittest.TestCase):
         self.assertIn('conflicting_symbol_addresses',
                       diagnostics['_global_value']['rejection_reasons'])
 
+
+
+class FunctionLocalSectionBaseTests(unittest.TestCase):
+    def _samples(self, count=3):
+        return [
+            {'object_path': '/tmp/AC.O', 'section': '.data',
+             'object_offset': offset, 'target_address': 0xb0000 + offset,
+             'function': 'f1', 'function_id': '0x1000',
+             'relocation_address': 0x100 + index * 0x100,
+             'target_instruction_address': 0x2000 + index * 0x20}
+            for index, offset in enumerate((0x10, 0x20, 0x30)[:count])
+        ]
+
+    def test_three_distinct_offsets_in_three_instructions_infer_local_base(self):
+        samples = self._samples()
+        mappings, evidence, diagnostics = sweep.infer_function_local_section_bases(samples)
+        self.assertEqual(len(mappings), 3)
+        self.assertEqual(mappings[('/tmp/AC.O', '.data', 0x20)][0]['base'], 0xb0000)
+        self.assertTrue(diagnostics['/tmp/AC.O']['.data']['0x1000']['0xb0000']['accepted'])
+
+    def test_two_offsets_are_not_enough_for_local_base(self):
+        mappings, evidence, diagnostics = sweep.infer_function_local_section_bases(
+            self._samples(2)
+        )
+        self.assertEqual(mappings, {})
+
+    def test_three_relocations_in_one_instruction_are_not_independent(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'section': '.data',
+             'object_offset': 0x10 + index * 0x10,
+             'target_address': 0xb0010 + index * 0x10,
+             'function': 'f1', 'function_id': '0x1000',
+             'relocation_address': 0x100 + index * 4,
+             'target_instruction_address': 0x2000}
+            for index in range(3)
+        ]
+        mappings, evidence, diagnostics = sweep.infer_function_local_section_bases(samples)
+        self.assertEqual(mappings, {})
+
+    def test_section_offset_uses_local_base_to_accept_single_site(self):
+        samples = self._samples()
+        inferred, evidence, diagnostics = sweep.infer_section_offset_consensus(samples)
+        self.assertEqual(inferred['/tmp/AC.O']['.data'][0x20], 0xb0020)
+        row = diagnostics['/tmp/AC.O']['.data']['0x20']
+        self.assertEqual(row['acceptance_mode'], 'single_function_local_section_base')
+        self.assertEqual(row['function_local_base_site_count'], 3)
+
