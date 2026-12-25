@@ -17,13 +17,13 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: djgpp-libc-all-versions-\${{ github.ref }}
+  group: djgpp-libc-all-versions-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   audit-all:
     name: Audit DJGPP libc provenance across every AGS version
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     env:
       AGS_TOOLCHAIN: /opt/djgpp
       AGS_DOSWORK: /tmp/doswork
@@ -42,7 +42,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ags-djgpp
-          key: ags-djgpp281-libc-3f4e3fca-\${{ runner.os }}-\${{ runner.arch }}
+          key: ags-djgpp281-libc-3f4e3fca-${{ runner.os }}-${{ runner.arch }}
       - name: Install checksum-pinned DJGPP archive
         shell: bash
         run: |
@@ -62,7 +62,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ags-djgpp
-          key: ags-djgpp281-libc-3f4e3fca-\${{ runner.os }}-\${{ runner.arch }}
+          key: ags-djgpp281-libc-3f4e3fca-${{ runner.os }}-${{ runner.arch }}
       - name: Fetch and verify original DJGPP, GCC and Binutils source archives
         run: |
           set -euo pipefail
@@ -84,7 +84,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: djgpp-libc-all-versions-\${{ github.run_id }}
+          name: djgpp-libc-all-versions-${{ github.run_id }}
           path: |
             work/djgpp_libc_all_versions.json
             work/djgpp_libc_all_versions_versions/
