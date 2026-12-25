@@ -124,7 +124,7 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(claimed["task_id"], target_id)
         self.assertEqual(self.ledger.get(first_id)["status"], "queued")
         self.assertEqual(self.ledger.get(target_id)["status"], "running")
-        self.assertIsNone(self.ledger.claim_task(first_id, "other-worker", lease_seconds=30))
+        self.assertIsNone(self.ledger.claim_task(target_id, "other-worker", lease_seconds=30))
         with self.assertRaises(ValueError):
             self.ledger.claim_task("../" + "0" * 61, "worker")
 
