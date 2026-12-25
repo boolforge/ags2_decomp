@@ -17,6 +17,7 @@ ARCHIVES = [
         "size": 1472676,
         "purpose": "DJGPP 2.01 C library, core utilities and runtime sources",
         "urls": [
+            "https://www.apajalista.net/tiedostot/PC/Ohjelmointi/DOS-ohjelmointi_C_ja_Cplusplus/djlsr201.zip",
             "https://ftp.delorie.com/djgpp/v2/djlsr201.zip",
             "https://ftp.no.gpg4win.org/pub/djgpp/deleted/v2/djlsr201.zip",
         ],
@@ -27,6 +28,7 @@ ARCHIVES = [
         "size": 5394322,
         "purpose": "DJGPP GCC 2.8.1 compiler source",
         "urls": [
+            "https://www.apajalista.net/tiedostot/Ullakko/Vanhat_PC-ohjelmointi_-tiedostot/GCC281S.ZIP",
             "https://ftp.delorie.com/djgpp/v2gnu/gcc281s.zip",
             "https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu/gcc281s.zip",
         ],
@@ -37,6 +39,7 @@ ARCHIVES = [
         "size": 2961110,
         "purpose": "DJGPP GNU Binutils 2.7 source, including BFD/COFF",
         "urls": [
+            "https://www.apajalista.net/tiedostot/PC/Ohjelmointi/DOS-ohjelmointi_C_ja_Cplusplus/bnu27s.zip",
             "https://ftp.delorie.com/djgpp/v2gnu/bnu27s.zip",
             "https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu/bnu27s.zip",
         ],
