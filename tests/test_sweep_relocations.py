@@ -687,6 +687,38 @@ class InferredExternalSymbolAddressTests(unittest.TestCase):
         self.assertTrue(padding_ok)
 
 
+
+
+    def test_object_symbol_lookup_merges_consistent_global_evidence(self):
+        old_global = sweep._global_symbol_address_maps
+        old_object = sweep._object_symbol_address_maps
+        try:
+            sweep._global_symbol_address_maps = {'_global_value': 0xb2020}
+            sweep._object_symbol_address_maps = {
+                '/tmp/AC.O': {'_local_value': 0xb3030}
+            }
+            resolved = sweep.symbol_addresses_for_object('/tmp/AC.O')
+            self.assertEqual(resolved['_global_value'], 0xb2020)
+            self.assertEqual(resolved['_local_value'], 0xb3030)
+        finally:
+            sweep._global_symbol_address_maps = old_global
+            sweep._object_symbol_address_maps = old_object
+
+    def test_object_symbol_lookup_drops_conflicting_global_and_local_evidence(self):
+        old_global = sweep._global_symbol_address_maps
+        old_object = sweep._object_symbol_address_maps
+        try:
+            sweep._global_symbol_address_maps = {'_global_value': 0xb2020}
+            sweep._object_symbol_address_maps = {
+                '/tmp/AC.O': {'_global_value': 0xb3030}
+            }
+            resolved = sweep.symbol_addresses_for_object('/tmp/AC.O')
+            self.assertNotIn('_global_value', resolved)
+        finally:
+            sweep._global_symbol_address_maps = old_global
+            sweep._object_symbol_address_maps = old_object
+
+
 class GlobalExternalSymbolConsensusTests(unittest.TestCase):
     def test_global_symbol_requires_two_objects_and_two_functions(self):
         samples = [
