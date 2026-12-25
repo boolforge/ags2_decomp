@@ -31,6 +31,7 @@ def main():
     parser.add_argument("--toolchain", default="/opt/djgpp")
     parser.add_argument("--doswork", default="/tmp/doswork")
     parser.add_argument("--output", required=True)
+    parser.add_argument("--djgpp-source-root", default=None)
     args = parser.parse_args()
 
     repo = Path(args.repo_root).resolve()
@@ -48,7 +49,8 @@ def main():
         tag = "ags" + version
         target = per_version_dir / (tag + ".json")
         try:
-            result = audit(version, repo, args.toolchain, args.doswork, target)
+            result = audit(version, repo, args.toolchain, args.doswork, target,
+                           djgpp_source_root=args.djgpp_source_root)
             results.append(result)
         except Exception as exc:
             failure = {"version": tag, "error_type": type(exc).__name__,
@@ -74,6 +76,7 @@ def main():
     report = {
         "schema_version": 1,
         "scope": "all checked-in agsNNN engine directories",
+        "djgpp_runtime_source_root": args.djgpp_source_root,
         "discovered_versions": ["ags" + value for value in versions],
         "audited_versions": [item["version"] for item in results],
         "failed_versions": failures,
