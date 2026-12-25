@@ -356,10 +356,15 @@ def patch_object(data, secs, syms, params, code_syms, data_syms, stats):
             addend = struct.unpack_from("<I", data, foff)[0]
             sentinel = tgt if target_kind == "code" else gsent
             if ty == RELOC_PC32:
-                # i386 COFF R_PCRLONG: S + A - P; P is the relocation field VA.
-                val = sentinel + addend - va
+                # DJGPP BFD 2.7's i386 R_PCRLONG howto has pcrel_offset=false
+                # (coff-i38.c). The in-place COFF addend already carries the
+                # negative relocation-place adjustment; subtracting r_vaddr
+                # again double-applies P and corrupts the normalized target.
+                # Preserve the encoded addend exactly as BFD's partial-inplace
+                # path does. The instruction's PC bias is already in that field.
+                val = sentinel + addend
             else:
-                # i386 COFF R_DIR32: S + A.
+                # i386 COFF R_DIR32 is an absolute S + A relocation.
                 val = sentinel + addend
             struct.pack_into("<I", buf, foff, val & 0xFFFFFFFF)
             stats["patched_relocs"] = stats.get("patched_relocs", 0) + 1
