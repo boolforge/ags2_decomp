@@ -167,7 +167,8 @@ def source_mentions(source_roots, names):
 
 
 
-def audit(version, repo_root, toolchain, doswork, output, archive=None,\n          djgpp_source_root=None):
+def audit(version, repo_root, toolchain, doswork, output, archive=None,
+          djgpp_source_root=None):
     repo = Path(repo_root).resolve()
     tag = "ags" + version.replace(".", "")
     archive_path = find_libc_archive(toolchain, archive)
