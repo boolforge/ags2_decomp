@@ -1,8 +1,8 @@
-"""Content-addressed cache for strict, independently verified bitmatch results.
+"""Content-addressed cache for conclusive, independently verified bitmatch results.
 
-Only strict relocation-applied exact results are persisted. Padding-canonicalized
-matches are deliberately excluded. Cache identities must include every input
-that can change the byte-level relocation verdict.
+Strict exact, padding-canonicalized, and instruction-mismatch verdicts are all
+safe to reuse when the complete binary, toolchain, matcher, and resolver identity
+matches. Cache reuse never upgrades a non-exact verdict to exact.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 
 class ExactResultCache:
-    SCHEMA = 1
+    SCHEMA = 2
 
     def __init__(self, root: Path | str, matcher_fingerprint: str, version: str):
         self.root = Path(root)
@@ -36,6 +36,21 @@ class ExactResultCache:
     def _path(self, key: str) -> Path:
         return self.root / key[:2] / (key + ".json")
 
+    @staticmethod
+    def _is_conclusive(result: dict) -> bool:
+        if not isinstance(result, dict):
+            return False
+        if result.get("status") not in {"match", "mismatch"}:
+            return False
+        if result.get("bitmatch_status") not in {"exact", "not_exact"}:
+            return False
+        repairs = result.get("padding_repair_count", 0)
+        if not isinstance(repairs, int) or isinstance(repairs, bool) or repairs < 0:
+            return False
+        if result.get("bitmatch_status") == "exact":
+            return repairs == 0 and result.get("status") == "match"
+        return True
+
     def load(self, key: str) -> dict | None:
         self.stats["lookups"] += 1
         path = self._path(key)
@@ -43,9 +58,7 @@ class ExactResultCache:
             record = json.loads(path.read_text(encoding="utf-8"))
             result = record.get("result")
             if (record.get("schema") != self.SCHEMA or record.get("key") != key
-                    or not isinstance(result, dict)
-                    or result.get("bitmatch_status") != "exact"
-                    or result.get("padding_repair_count", 0) != 0):
+                    or not self._is_conclusive(result)):
                 self.stats["misses"] += 1
                 return None
             self.stats["hits"] += 1
@@ -55,8 +68,7 @@ class ExactResultCache:
             return None
 
     def store(self, key: str, result: dict) -> bool:
-        if (not isinstance(result, dict) or result.get("bitmatch_status") != "exact"
-                or result.get("padding_repair_count", 0) != 0):
+        if not self._is_conclusive(result):
             return False
         path = self._path(key)
         path.parent.mkdir(parents=True, exist_ok=True)

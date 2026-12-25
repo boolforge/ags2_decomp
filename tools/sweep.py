@@ -901,6 +901,8 @@ def compare_one(name, start, end, cand):
         res['first_diff'] = {'target': None,
                              'object': {'addr': oi['addr'], 'text': oi['text'], 'norm': oi['norm']},
                              'note': 'built has more instructions (%d vs %d)' % (len(t_strict), len(o_strict))}
+    if _bitmatch_cache is not None and cache_key is not None:
+        _bitmatch_cache.store(cache_key, res)
     return res
 
 
