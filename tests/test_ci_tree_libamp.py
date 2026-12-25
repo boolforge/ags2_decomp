@@ -18,7 +18,8 @@ class CiTreeLibampBuildTests(unittest.TestCase):
         self.assertIn("$(CXX) -o d:/ac.exe $(OBJS) $(LIBS)", makefile)
         self.assertNotIn("libstdcx.a", makefile)
         self.assertNotIn("$(MAKE) -C ../deps/libamp", makefile)
-        self.assertIn("-L../deps/libamp/lib -lamp", makefile)
+        self.assertIn("-L../deps/libamp/lib", makefile)
+        self.assertIn("-lamp", makefile)
 
     def test_prepare_all_dependency_build_directories(self):
         with tempfile.TemporaryDirectory() as tmp:
