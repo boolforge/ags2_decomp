@@ -68,6 +68,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
+      - uses: actions/checkout@v4
+      - name: Inspect original MIDI menu strings across versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          for version in 2.00 2.01 2.02 2.03 2.04 2.05 2.06 2.07; do
+            tag="ags${version//./}"
+            binary="$tag/orig/ac.coff"
+            echo "=== original $version: MIDI menu strings ==="
+            test -f "$binary"
+            strings -a "$binary" | grep -i -E 'General MIDI|Software wavetable|wavetable synth|MIDI card|music card' | head -30 || true
+          done
       - name: Download, validate and fingerprint historical compiler archives
         shell: bash
         run: |
