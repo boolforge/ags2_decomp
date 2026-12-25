@@ -60,7 +60,8 @@ permissions:
   contents: read
 concurrency:
   group: ags-gate-${{ github.ref }}
-  cancel-in-progress: true
+  # Preserve the complete historical/compiler comparison matrix across main pushes.
+  cancel-in-progress: false
 jobs:
   historical-build-matrix:
     name: Historical AGS ${{ matrix.version }} compile + original comparison
