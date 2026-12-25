@@ -82,3 +82,20 @@ Actions run [51718990093](https://github.com/boolforge/ags2_decomp/actions/runs/
 The 124-function/542-note strict report supersedes the earlier coarse note about 16 functions with inferred relocation-section classification; those are not comparable denominators. The largest unresolved buckets are .data-0x1a7b8 (259), .text (100), .data-0x13f8 (35), _mousey (20), .data-0x2ff8 (19), _mousex (17), and _fonts (13).
 
 The cache was cold (328 lookups, 0 hits, 328 misses, 328 writes). The workflow success means the build and normalized instruction gate passed, not that strict bit matching passed. Full summary: research/bitmatch_206_20261225_summary.json.
+
+## Latest strict run after section-offset interpolation (2026-12-25)
+
+Agentic workflow run [51719736343](https://github.com/boolforge/ags2_decomp/actions/runs/51719736343) completed the build and strict matcher. Artifact `ags-bitmatch-2.06-51719736343`, SHA-256 `a561b493b37aa6f3e2cf77b12da3e2b65db1194ab0899d15df6c835c4a19c39c`.
+
+| Measure | Latest result |
+|---|---:|
+| Strict relocation-applied byte identity | **118/299 (39.46%)** |
+| Exact after recognized padding canonicalization | 158/299 (52.84%) |
+| Raw object bytes equal before relocations | 30/299 (10.03%) |
+| Functions with unresolved relocation notes | 112 |
+| Unresolved relocation notes | 478 |
+| Accepted section-offset interpolations | 67 across 31 functions |
+
+Relative to run 51718990093, strict exactness increased by 7 functions, canonicalized exactness by 10, unresolved relocation functions decreased by 12, and unresolved notes decreased by 64. Every interpolated relocation was accepted only after its four-byte field matched the original executable exactly.
+
+Remaining largest buckets: `.data-0x1a7b8` (205), `.text` (100), `.data-0x13f8` (35), `_mousey` (20), `_mousex` (17), `_fonts` (13), `.data-0x2ff8` (9). Full report: `research/bitmatch_206_20261225_summary.json`.
