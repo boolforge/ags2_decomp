@@ -1,6 +1,8 @@
 import unittest
 from unittest.mock import patch
 
+import tools.sweep as sweep
+
 from tools.sweep import (apply_linked_instruction_bytes, make_object_item,
                          section_base_samples, infer_section_base_consensus,
                          section_bases_for_object, _object_section_bases_by_path, classify_bitmatch)
@@ -139,6 +141,37 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
 
 
 class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
+    def test_rejected_base_consensus_is_preserved_for_diagnosis(self):
+        samples = [
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0x1b10c, "function": "wgettextheight"},
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0x1b10c, "function": "wgettextwidth"},
+        ]
+        inferred, evidence = infer_section_base_consensus(samples)
+        self.assertEqual(inferred, {})
+        self.assertEqual(evidence, {})
+        diagnostic = sweep._object_section_base_diagnostics["/tmp/AC.O"][".data"]
+        self.assertFalse(diagnostic["accepted"])
+        self.assertIn("insufficient_samples", diagnostic["rejection_reasons"])
+
+    def test_conflicting_function_votes_are_not_silently_accepted(self):
+        samples = [
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0x1b10c, "function": "f1"},
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0x1b10c, "function": "f1"},
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0x2b10c, "function": "f2"},
+            {"object_path": "/tmp/AC.O", "section": ".data",
+             "base": 0x2b10c, "function": "f2"},
+        ]
+        inferred, evidence = infer_section_base_consensus(samples)
+        self.assertEqual(inferred, {})
+        diagnostic = sweep._object_section_base_diagnostics["/tmp/AC.O"][".data"]
+        self.assertIn("tied_function_votes", diagnostic["rejection_reasons"])
+        self.assertEqual(diagnostic["eligible_function_count"], 2)
+
     def test_consensus_base_is_applied_over_image_fallback_per_object(self):
         path = "/tmp/AC.O"
         with patch.dict("tools.sweep._object_section_bases_by_path", {
