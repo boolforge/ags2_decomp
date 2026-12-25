@@ -319,8 +319,18 @@ def patch_object(data, secs, syms, params, code_syms, data_syms, stats):
                 break
             va, idx, ty = struct.unpack_from("<IIH", data, roff)
             stats["relocs"] += 1
+            foff = s["scnptr"] + va
+            if foff < 0 or foff + 4 > len(data):
+                stats["invalid_relocs"] = stats.get("invalid_relocs", 0) + 1
+                continue
+            # COFF i386 stores the relocation addend in the relocated field
+            # (partial_inplace in BFD). Preserve it when substituting a stable
+            # sentinel, otherwise REL32 sites with non-canonical addends and
+            # DIR32 references silently lose information.
+            addend = struct.unpack_from("<I", data, foff)[0]
             if ty == RELOC_PC32:
-                val = tgt - (va + 4)
+                # COFF: S + A - P, where P is the address of this field.
+                val = tgt + addend - va
             elif ty == RELOC_DIR32:
                 sym = syms[idx] if idx < len(syms) else None
                 is_code = False
@@ -329,13 +339,11 @@ def patch_object(data, secs, syms, params, code_syms, data_syms, stats):
                         is_code = True
                     elif sym["sec"] == 0:
                         is_code = (sym["name"] in code_syms) and (sym["name"] not in data_syms)
-                val = tgt if is_code else gsent
+                val = (tgt if is_code else gsent) + addend
             else:
                 stats["unknown_relocs"][ty] += 1
                 continue
-            foff = s["scnptr"] + va
-            if foff + 4 <= len(buf):
-                struct.pack_into("<I", buf, foff, val & 0xFFFFFFFF)
+            struct.pack_into("<I", buf, foff, val & 0xFFFFFFFF)
     return buf
 
 
