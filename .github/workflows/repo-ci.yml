@@ -27,13 +27,12 @@ jobs:
       - name: Checkout with history for change detection
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          fetch-depth: 0
           sparse-checkout: |
             /.github/
             /tools/ci_gate_paths.py
             /tools/ci_decompiler_paths.py
           sparse-checkout-cone-mode: false
-        with:
-          fetch-depth: 0
 
       - name: Check changed-file whitespace
         env:
@@ -102,11 +101,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           sparse-checkout: |
             /.github/
           sparse-checkout-cone-mode: false
-        with:
-          persist-credentials: false
       - name: Validate workflow syntax and expressions
         uses: rhysd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca # v1.7.12
 
