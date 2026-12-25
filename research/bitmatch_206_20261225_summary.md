@@ -1,14 +1,17 @@
 # AGS 2.06 strict bit-match measurement — 2026-12-25
 
-Two fresh main-branch measurements were completed. The second includes a conservative section-offset interpolation improvement and supersedes the first as the latest status.
+The latest verified measurement includes COFF section-header parsing, corrected
+COFF section indices, conservative consensus-base resolution, exact section-data
+byte-window anchors, and the pinned DJGPP libc audit.
 
-## Latest run after interpolation
+## Latest run
 
-- Actions run: [51719736343](https://github.com/boolforge/ags2_decomp/actions/runs/51719736343)
-- Commit tested: `2cf6f7eb7c35661da0ef6b34c28b5575af8e5695`
-- Artifact: `ags-bitmatch-2.06-51719736343`
-- Artifact SHA-256: `a561b493b37aa6f3e2cf77b12da3e2b65db1194ab0899d15df6c835c4a19c39c`
-- Original build: AGS 2.06.054 SR-1 DOS/DJGPP, SHA-256 `dc3bfde4efcb05cae3c46e229037de306b21688e1276f1153a851cdac3e0bb07`
+- Actions run: [51726092991](https://github.com/boolforge/ags2_decomp/actions/runs/51726092991)
+- Commit tested: 1518fc83288aaecd84cf1dff9e3646992f100ae5
+- Artifact: ags-bitmatch-2.06-51726092991
+- Artifact SHA-256: 3397b644aca2ac9af95a31f10978610667a443ae57c7cd77dca5d79e9d5cd9f8
+- Original build: AGS 2.06.054 SR-1 DOS/DJGPP, SHA-256
+  dc3bfde4efcb05cae3c46e229037de306b21688e1276f1153a851cdac3e0bb07
 
 ## Latest measured results
 
@@ -16,53 +19,107 @@ Two fresh main-branch measurements were completed. The second includes a conserv
 |---|---:|
 | Normalized function matching | 299/299 (100%) |
 | Normalized instructions | 27,784/27,784 (100%) |
-| Strict relocation-applied byte identity | **118/299 (39.46%)** |
-| Exact after recognized padding canonicalization | 158/299 (52.84%) |
+| Strict relocation-applied byte identity | **119/299 (39.80%)** |
+| Exact after recognized padding canonicalization | 160/299 (53.51%) |
 | Raw object bytes equal before relocations | 30/299 (10.03%) |
 | Functions with padding differences | 104 |
-| Functions where relocation-applied bytes differ | 141 |
-| Functions with unresolved relocation notes | **112** |
-| Unresolved relocation notes | **478** |
-| Verified section-offset interpolations | **67 across 31 functions** |
-| Function-length mismatches | 2 |
+| Functions where relocation-applied bytes differ | 139 |
+| Functions with unresolved relocation notes | **110** |
+| Unresolved relocation notes | **451** |
+| Verified section-offset interpolations | **82 across 33 functions** |
+| Exact consensus section-base applications | 6 |
+| New exact data-offset map entries | 9 |
+| Relocations applied | 2,928 |
+| Section-offset mappings | 363 |
 
-The two length mismatches remain:
-- `INIreaditem`: 1,141 original vs 1,149 object bytes (+8).
-- `DisplayMessage`: 362 original vs 366 object bytes (+4).
+The two function-length mismatches remain:
+- INIreaditem: 1,141 original vs 1,149 object bytes (+8).
+- DisplayMessage: 362 original vs 366 object bytes (+4).
 
 ## Measurable improvement
 
-Compared with the first fresh strict run [51718990093](https://github.com/boolforge/ags2_decomp/actions/runs/51718990093):
+Compared with the preceding strict run [51719736343](https://github.com/boolforge/ags2_decomp/actions/runs/51719736343):
 
-- Strict exact functions: **111 → 118** (+7).
-- Padding-canonicalized exact functions: **148 → 158** (+10).
-- Functions with unresolved relocation notes: **124 → 112** (-12).
-- Unresolved relocation notes: **542 → 478** (-64).
+- Strict exact functions: **118 → 119** (+1).
+- Padding-canonicalized exact functions: **158 → 160** (+2).
+- Relocations applied: **2,901 → 2,928** (+27).
+- Functions with unresolved relocation notes: **112 → 110** (-2).
+- Unresolved relocation notes: **478 → 451** (-27).
 
-The new resolver proposes a section-offset value only when two accepted anchors bracket the offset, have identical address deltas, and are no more than 0x40 apart. It then accepts the candidate only if the resulting four-byte relocation field exactly equals the original executable field. The latest artifact records 67 such verified interpolations across 31 functions.
+The newly strict-exact function is sc_invscreen. processallevents also became
+exact after recognized padding canonicalization. Raw-object equality remained
+30/299. The new data maps removed 27 unresolved notes, all from the
+.data-0x1a7b8 bucket.
+
+## COFF section and data alignment
+
+The resolver now reads synthesized COFF section-symbol values from the actual
+section headers rather than relying on ordinary storage-class-3 symbol rows.
+It also converts objdump's zero-based section rows to COFF's one-based section
+numbers. An independently inferred object-local section base is used only when
+the resulting four-byte relocation field exactly reproduces the original.
+
+For .data, the sweep builds unique exact-byte windows from the rebuilt object
+and original executable, excluding windows that overlap object-section
+relocations. The 2.06 pass found 65 unique windows across the relevant objects,
+covering 620 byte offsets and contributing nine new relocation-target offset
+entries. Thirty-six .data relocation target offsets had exact mapping evidence.
+The AC.O .data section remains piecewise; no unsupported global base is assumed.
+
+An attempted instruction-start mapping examined 144 .text relocation targets
+but accepted zero instruction-start maps. The .text bucket therefore remains
+100 unresolved notes and needs a better mapping for interior code labels or
+non-instruction-start targets.
+
+The exact-field check remains mandatory for every mapped relocation. A data
+window or instruction correspondence is an address candidate, not an
+automatic bit-match acceptance.
 
 ## Remaining relocation bottlenecks
 
 | Relocation target / section evidence | Remaining notes |
 |---|---:|
-| `.data-0x1a7b8` | 205 |
-| `.text` | 100 |
-| `.data-0x13f8` | 35 |
-| `_mousey` | 20 |
-| `_mousex` | 17 |
-| `_fonts` | 13 |
-| `.data-0x2ff8` | 9 |
+| .data-0x1a7b8 | 178 |
+| .text | 100 |
+| .data-0x13f8 | 35 |
+| _mousey | 20 |
+| _mousex | 17 |
+| _fonts | 13 |
+| .data-0x2ff8 | 9 |
 
-The next priority is to resolve the remaining `.text` and `.data-0x13f8` section-symbol relocations, then the still-unmapped `.data-0x1a7b8` offsets. The matcher must continue rejecting ambiguous or extrapolated addresses.
+The next priority is to resolve .text interior-label references and the
+remaining .data-0x13f8 offsets, then continue piecewise mapping of
+.data-0x1a7b8. INIreaditem and DisplayMessage remain length mismatches.
 
-The cache was cold in this run: 328 lookups, 0 hits, 328 misses, 328 writes. This is the baseline for the next incremental run.
+## Pinned DJGPP libc.a audit
 
-## Agent execution note
+- Archive: /opt/djgpp/lib/libc.a
+- SHA-256: e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860
+- Archive members: 665
+- Defined symbols: 1,869
+- External-report candidates: 348
+- Candidate member/symbol pairs verified: 348
+- Candidates with exact instruction evidence: 299
+- Exact instruction candidates also verified in the archive: 299
+- Engine export names checked: 265
+- Engine-export collisions after exact symbol normalization: 0
 
-The mismatch-only queue was built successfully. The local model setup, OpenAI API verification, decompiler evidence stage and closed-loop candidate-generation stage were skipped by this run; no source reconstruction patch was generated. The successful workflow conclusion therefore certifies the build and measured gate, not autonomous source changes.
+The audit removes only one leading i386 COFF decoration underscore and
+preserves case and additional underscores. This avoids conflating symbols such
+as _main and ___main. Archive attribution is provenance evidence, not proof
+that the final linked executable is byte-identical.
+
+## Cache and agent execution
+
+The cache was cold in this run: 328 lookups, 0 hits, 328 misses, 328 writes.
+The standalone ags-gate workflow did not run candidate generation or commit a
+source patch. Its success certifies the build and measured gate only.
 
 ## Interpretation
 
-The workflow conclusion `success` means the DOS build and normalized instruction gate passed. Strict bit matching remains partial at 118/299. Padding canonicalization is not byte identity, raw object equality is before relocation, and whole-executable identity is not established.
+The normalized instruction gate remains 299/299, but strict bit matching is
+partial at 119/299. Padding canonicalization is diagnostic only; raw object
+equality is measured before relocations. No whole-executable identity is
+established.
 
-Full machine-readable history and metrics: [bitmatch_206_20261225_summary.json](bitmatch_206_20261225_summary.json).
+Machine-readable metrics and full evidence: bitmatch_206_20261225_summary.json.
