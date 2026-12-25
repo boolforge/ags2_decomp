@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 95.939,
+      "elapsed_seconds": 58.48,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-24T18:08:05Z",
+  "generated_utc": "2026-12-24T18:45:23Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "Java Jo's Koffee Stand!.exe",

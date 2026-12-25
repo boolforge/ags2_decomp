@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 63.018,
+      "elapsed_seconds": 60.795,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-24T18:04:32Z",
+  "generated_utc": "2026-12-24T18:42:15Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "Firewall DEMO.exe",

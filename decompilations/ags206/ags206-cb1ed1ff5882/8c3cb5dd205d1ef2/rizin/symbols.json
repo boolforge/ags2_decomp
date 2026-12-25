@@ -4,7 +4,7 @@
     "-sj",
     "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/normalized/ags206/ac-dc3bfde4efcb.coff"
   ],
-  "elapsed_seconds": 0.045,
+  "elapsed_seconds": 0.034,
   "parsed_count": 1,
   "parsed_type": "dict",
   "returncode": 0,

@@ -4,7 +4,7 @@
     "-zj",
     "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/normalized/2.14.115/MODPLAY-6d4eb1e4aa92.coff"
   ],
-  "elapsed_seconds": 0.156,
+  "elapsed_seconds": 0.146,
   "parsed_count": 1,
   "parsed_type": "dict",
   "returncode": 0,

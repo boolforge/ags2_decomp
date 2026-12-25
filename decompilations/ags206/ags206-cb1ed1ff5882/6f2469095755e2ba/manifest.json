@@ -1,0 +1,175 @@
+{
+  "analysis_identity": "6f2469095755e2ba0db2ce048f2d0a9d789c76a2072baf49f6eb1ab16cd85fa9",
+  "analysis_input_path": "normalized/ags206/ac-cb1ed1ff5882-zword-pe32.exe",
+  "analysis_wrapper": {
+    "analysis_only": true,
+    "architecture": "i386",
+    "entry_va": 4344,
+    "executable": false,
+    "format": "pe",
+    "image_base": 0,
+    "kind": "analysis-only-pe32-wrapper",
+    "machine": 332,
+    "note": "Preserves already-linked section bytes and addresses; not a runnable Windows executable.",
+    "path": "normalized/ags206/ac-cb1ed1ff5882-zword-pe32.exe",
+    "relocations_applied": 0,
+    "schema": 1,
+    "sections": [
+      {
+        "name": ".text",
+        "raw_size": 728328,
+        "virtual_address": 4344,
+        "virtual_size": 728328
+      },
+      {
+        "name": ".data",
+        "raw_size": 212992,
+        "virtual_address": 732672,
+        "virtual_size": 212992
+      },
+      {
+        "name": ".bss",
+        "raw_size": 0,
+        "virtual_address": 945664,
+        "virtual_size": 202752
+      }
+    ],
+    "sha256": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
+    "status": "converted"
+  },
+  "engines": {
+    "zword": {
+      "command": [
+        "zword",
+        "sweep-export",
+        "work/decompiler-inputs/normalized/ags206/ac-cb1ed1ff5882-zword-pe32.exe",
+        "--output",
+        "work/zword-artifacts/ags206-cb1ed1ff5882/zword/sweep.tsv",
+        "--store",
+        "work/zword-store/72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
+        "--workers",
+        "2"
+      ],
+      "elapsed_seconds": 2.285,
+      "exported": 1279,
+      "input_immutable": true,
+      "returncode": 0,
+      "status": "partial",
+      "summary": {
+        "binary_id": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
+        "candidate_count": 1279,
+        "export_ms": 152,
+        "exported": 1279,
+        "prepare": {
+          "binary_id": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
+          "candidate_count": 1279,
+          "complete": 0,
+          "complete_under_assumptions": 0,
+          "complete_zero_assumptions": 0,
+          "decoded_bytes": 349343,
+          "decoded_instructions": 104058,
+          "discovery_limits": {
+            "max_candidates": 1048576,
+            "max_instructions": 134217728,
+            "max_scan_bytes": 536870912
+          },
+          "discovery_status": "partial",
+          "discovery_warnings": [
+            "control flow enters a previously decoded instruction",
+            "control flow has unresolved successors",
+            "direct call target is outside executable mappings or unrepresentable",
+            "indirect calls have unresolved targets",
+            "instruction overlaps a previously decoded instruction"
+          ],
+          "failed": 0,
+          "function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 8192
+          },
+          "large_pe_x64_function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 16384
+          },
+          "partial": 0,
+          "pending": 1279,
+          "scanned_bytes": 728271,
+          "status": "pending",
+          "sweep_id": "d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6",
+          "unexplored_bytes": 378985,
+          "unexplored_range_count": 3707,
+          "unsupported": 0
+        },
+        "prepare_ms": 44,
+        "prepared_pending": 1279,
+        "status": "partial",
+        "sweep": {
+          "abandoned_workers": 0,
+          "deadline_expired": 0,
+          "elapsed_ms": 2016,
+          "panicked": 0,
+          "progress": {
+            "binary_id": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
+            "candidate_count": 1279,
+            "complete": 632,
+            "decoded_bytes": 349343,
+            "decoded_instructions": 104058,
+            "discovery_limits": {
+              "max_candidates": 1048576,
+              "max_instructions": 134217728,
+              "max_scan_bytes": 536870912
+            },
+            "discovery_status": "partial",
+            "discovery_warnings": [
+              "control flow enters a previously decoded instruction",
+              "control flow has unresolved successors",
+              "direct call target is outside executable mappings or unrepresentable",
+              "indirect calls have unresolved targets",
+              "instruction overlaps a previously decoded instruction"
+            ],
+            "failed": 0,
+            "function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 8192
+            },
+            "large_pe_x64_function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 16384
+            },
+            "partial": 647,
+            "pending": 0,
+            "processed_this_call": 1279,
+            "scanned_bytes": 728271,
+            "status": "partial",
+            "sweep_id": "d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6",
+            "unexplored_bytes": 378985,
+            "unexplored_range_count": 3707,
+            "unsupported": 0
+          },
+          "published": 1279,
+          "retries_exhausted": 0,
+          "stop_reason": "finished",
+          "transient_retries": 0,
+          "workers": 2
+        },
+        "sweep_id": "d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6",
+        "sweep_ms": 2016
+      }
+    }
+  },
+  "function_seeds": {
+    "status": "no_exact_binary_match"
+  },
+  "ghidra_function_seeds": {
+    "status": "no_exact_binary_match"
+  },
+  "input_immutable": true,
+  "input_key": "ags206-cb1ed1ff5882",
+  "input_sha256": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
+  "input_sha256_after": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
+  "input_size": 942080,
+  "schema": 1,
+  "source_analysis_sha256": "cb1ed1ff5882732e23ca8a842eee4163e218766ec6230f4474936f17d4391d4e",
+  "source_path": "ags206/orig/ac.coff",
+  "source_sha256": "dc3bfde4efcb05cae3c46e229037de306b21688e1276f1153a851cdac3e0bb07",
+  "version": "ags206"
+}

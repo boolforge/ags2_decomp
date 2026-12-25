@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 63.771,
+      "elapsed_seconds": 54.437,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-24T18:11:32Z",
+  "generated_utc": "2026-12-24T18:49:21Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "Hermit-8495d97d3736.coff",

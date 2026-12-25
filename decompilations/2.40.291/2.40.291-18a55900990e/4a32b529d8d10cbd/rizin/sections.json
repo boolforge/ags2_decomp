@@ -4,7 +4,7 @@
     "-Sj",
     "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/recovered/2.40.291/Firewall DEMO.exe"
   ],
-  "elapsed_seconds": 0.141,
+  "elapsed_seconds": 0.143,
   "parsed_count": 1,
   "parsed_type": "dict",
   "returncode": 0,

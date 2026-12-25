@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 69.746,
+      "elapsed_seconds": 61.143,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-24T18:15:57Z",
+  "generated_utc": "2026-12-24T18:53:45Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "WTII-3f57a33c7830.coff",

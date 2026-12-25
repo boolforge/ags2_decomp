@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 59.913,
+      "elapsed_seconds": 86.246,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-24T18:13:14Z",
+  "generated_utc": "2026-12-24T18:50:51Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "pizzaq-1efdd12e4926.coff",

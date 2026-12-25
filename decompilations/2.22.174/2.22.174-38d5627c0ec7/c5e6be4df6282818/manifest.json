@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 66.846,
+      "elapsed_seconds": 48.199,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-24T18:10:43Z",
+  "generated_utc": "2026-12-24T18:48:40Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "COFFEEBREAK-dd4af55191f2.coff",

@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 79.885,
+      "elapsed_seconds": 70.119,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-24T18:13:38Z",
+  "generated_utc": "2026-12-24T18:51:06Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "MODPLAY-6d4eb1e4aa92.coff",

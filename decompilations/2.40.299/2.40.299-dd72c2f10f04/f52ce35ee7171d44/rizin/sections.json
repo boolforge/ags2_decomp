@@ -4,7 +4,7 @@
     "-Sj",
     "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/recovered/2.40.299/bert.exe"
   ],
-  "elapsed_seconds": 0.204,
+  "elapsed_seconds": 0.163,
   "parsed_count": 1,
   "parsed_type": "dict",
   "returncode": 0,

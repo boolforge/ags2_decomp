@@ -8,7 +8,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 67.278,
+      "elapsed_seconds": 58.559,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -93,7 +93,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-24T18:04:41Z",
+  "generated_utc": "2026-12-25T00:09:13Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "HMPP.exe",

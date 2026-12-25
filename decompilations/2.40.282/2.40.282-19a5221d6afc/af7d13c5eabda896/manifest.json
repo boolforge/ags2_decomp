@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 82.15,
+      "elapsed_seconds": 92.052,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-24T18:07:10Z",
+  "generated_utc": "2026-12-24T18:44:13Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "LJE.exe",

@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 85.035,
+      "elapsed_seconds": 67.594,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-24T18:12:44Z",
+  "generated_utc": "2026-12-24T18:50:39Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "daylight-ce6df91ac79b.coff",

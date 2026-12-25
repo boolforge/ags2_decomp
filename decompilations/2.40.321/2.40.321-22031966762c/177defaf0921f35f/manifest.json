@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 94.641,
+      "elapsed_seconds": 91.35,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-24T18:07:04Z",
+  "generated_utc": "2026-12-24T18:44:50Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "mags.exe",

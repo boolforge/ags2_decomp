@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 73.589,
+      "elapsed_seconds": 95.14,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-24T18:07:30Z",
+  "generated_utc": "2026-12-24T18:45:09Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "peninsula.exe",

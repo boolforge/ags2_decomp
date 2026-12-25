@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 99.073,
+      "elapsed_seconds": 91.938,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-24T18:10:24Z",
+  "generated_utc": "2026-12-24T18:47:47Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "superdisk.exe",

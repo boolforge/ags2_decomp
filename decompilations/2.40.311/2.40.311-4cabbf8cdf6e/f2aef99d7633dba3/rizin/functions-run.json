@@ -10,7 +10,7 @@
     "q",
     "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/recovered/2.40.311/peninsula.exe"
   ],
-  "elapsed_seconds": 6.645,
+  "elapsed_seconds": 8.633,
   "returncode": 0,
   "status": "ok",
   "stderr": "\u001b[2K\nWARNING: (../librz/core/analysis_tp.c:84):var_rename: code should not be reached\n",
