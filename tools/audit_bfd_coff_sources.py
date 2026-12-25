@@ -38,10 +38,10 @@ def index_sources(root):
         anchors = {}
         for needle in REQUIRED[basename]:
             match = re.search(re.escape(needle), text)
-            anchors[needle] = text.count("\\n", 0, match.start()) + 1 if match else None
+            anchors[needle] = text.count("\n", 0, match.start()) + 1 if match else None
         found[basename] = {"present": True, "path": str(path.relative_to(root)),
                            "size_bytes": path.stat().st_size, "sha256": digest(path),
-                           "line_count": text.count("\\n") + 1, "anchors": anchors}
+                           "line_count": text.count("\n") + 1, "anchors": anchors}
     return {"schema_version": 1, "source_release": "GNU Binutils 2.7 (bnu27s.zip)",
             "scope": "source indexing only; no semantic conclusion is inferred",
             "files": found,
@@ -55,7 +55,7 @@ def render(data):
         else:
             anchors = ", ".join(f"{k}: {v or 'not found'}" for k, v in row["anchors"].items())
             rows.append(f"| {name} | {row['path']} | {row['sha256']} | {anchors} |")
-    return "\\n".join(["# Binutils 2.7 BFD/COFF source index", "",
+    return "\n".join(["# Binutils 2.7 BFD/COFF source index", "",
         "> Generated from the SHA-256-pinned bnu27s.zip archive. This is an index, not a completed semantic audit.", "",
         "The review must compare i386 relocation howtos, in-place addend extraction, symbol/auxiliary-symbol handling, section indices, and final relocation arithmetic. Do not treat this index as proof that the resolver matches BFD.", "",
         "| Source | Archive path | SHA-256 | Required anchors (line) |", "|---|---|---|---|", *rows, "",
@@ -75,7 +75,7 @@ def main():
     if not archive or not archive.get("extracted_path"):
         raise SystemExit("manifest does not contain extracted Binutils 2.7 source")
     data = index_sources(archive["extracted_path"])
-    for target, payload in ((a.json, json.dumps(data, indent=2, sort_keys=True) + "\\n"),
+    for target, payload in ((a.json, json.dumps(data, indent=2, sort_keys=True) + "\n"),
                             (a.markdown, render(data))):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(payload, encoding="utf-8")
