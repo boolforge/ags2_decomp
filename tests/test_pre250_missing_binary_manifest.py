@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 import unittest
@@ -5,24 +6,27 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+ORIGINAL_VERIFIED = "original-located-and-hash-verified"
+EXACT_BITMATCH = "reconstructed-compiled-exact-bitmatch"
 
 
-class Pre250MissingBinaryManifestTests(unittest.TestCase):
+class Pre250BinaryRecoveryManifestTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         catalog = json.loads((ROOT / "research/build_numbers.json").read_text(encoding="utf-8"))
-        rows = catalog["binaries"]
-        present_hashes = {row["sha256"] for row in rows
-                          if row.get("group") in {"orig", "recovered"}}
+        manifest_builds = {
+            path.parent.name
+            for path in (ROOT / "recovered").glob("*/missing-binaries.json")
+        }
         cls.expected = defaultdict(list)
-        for row in rows:
-            if row.get("group") != "bin" or row.get("sha256") in present_hashes:
+        for row in catalog["binaries"]:
+            if row.get("group") != "bin" or row.get("build") not in manifest_builds:
                 continue
             match = re.match(r"^(\d+)\.(\d+)", row.get("build", ""))
             if match and int(match.group(1)) == 2 and int(match.group(2)) < 50:
                 cls.expected[row["build"]].append(row)
 
-    def test_every_missing_pre250_catalog_build_has_a_manifest_directory(self):
+    def test_every_recovered_pre250_catalog_build_has_a_manifest_directory(self):
         actual = {
             path.parent.name
             for path in (ROOT / "recovered").glob("*/missing-binaries.json")
@@ -31,13 +35,15 @@ class Pre250MissingBinaryManifestTests(unittest.TestCase):
         self.assertEqual(len(actual), 19)
         self.assertEqual(sum(map(len, self.expected.values())), 26)
 
-    def test_manifest_records_exact_catalog_hashes_and_container_lanes(self):
+    def test_manifests_and_committed_files_match_exact_catalog_hashes(self):
         for build, expected_rows in self.expected.items():
-            path = ROOT / "recovered" / build / "missing-binaries.json"
-            manifest = json.loads(path.read_text(encoding="utf-8"))
+            build_dir = ROOT / "recovered" / build
+            manifest = json.loads((build_dir / "missing-binaries.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["build_directory"], build)
-            self.assertEqual(manifest["status"], "missing-from-repository")
+            self.assertEqual(manifest["status"], ORIGINAL_VERIFIED)
+            self.assertNotEqual(manifest["status"], EXACT_BITMATCH)
             self.assertEqual(manifest["source_catalog"], "research/build_numbers.json")
+
             actual = {
                 (row["filename"], row["expected_sha256"], row["container"])
                 for row in manifest["expected_files"]
@@ -47,10 +53,30 @@ class Pre250MissingBinaryManifestTests(unittest.TestCase):
                 for row in expected_rows
             }
             self.assertEqual(actual, expected)
-            self.assertTrue(all(row["status"] == "missing-from-repository"
-                                for row in manifest["expected_files"]))
 
-    def test_pre250_manifest_counts_include_native_windows_pe(self):
+            for row in manifest["expected_files"]:
+                self.assertEqual(row["status"], ORIGINAL_VERIFIED)
+                self.assertEqual(row["actual_sha256"], row["expected_sha256"])
+                binary = build_dir / row["filename"]
+                self.assertTrue(binary.is_file(), f"missing committed original: {binary}")
+                actual_hash = hashlib.sha256(binary.read_bytes()).hexdigest()
+                self.assertEqual(actual_hash, row["expected_sha256"], str(binary))
+
+            provenance = json.loads((build_dir / "recovery-provenance.json").read_text(encoding="utf-8"))
+            self.assertEqual(provenance["build_directory"], build)
+            self.assertEqual(len(provenance["source"]["archive_sha256"]), 64)
+            if "files" in provenance:
+                provenance_files = provenance["files"]
+            else:
+                provenance_files = [{
+                    "filename": provenance["filename"],
+                    **provenance["extraction"],
+                }]
+            recorded = {(item["filename"], item["sha256"]) for item in provenance_files}
+            verified = {(row["filename"], row["expected_sha256"]) for row in manifest["expected_files"]}
+            self.assertEqual(recorded, verified)
+
+    def test_pre250_recovery_counts_include_native_windows_pe(self):
         rows = [row for group in self.expected.values() for row in group]
         self.assertEqual(sum(row["file"] == "ac.exe" for row in rows), 11)
         self.assertEqual(sum(row["file"] == "acdos.exe" for row in rows), 8)
