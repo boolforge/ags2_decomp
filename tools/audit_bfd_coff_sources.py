@@ -64,9 +64,25 @@ def render(data):
         "- Unknown relocation types remain explicit unresolved cases; they must not be silently normalized.",
         "- The source archive version is a reference toolchain, not proof that every AGS release used Binutils 2.7.", ""])
 
+def update_managed(path, block):
+    begin, end = "<!-- BEGIN AUTO BFD COFF -->", "<!-- END AUTO BFD COFF -->"
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    if begin in old and end in old:
+        before, tail = old.split(begin, 1)
+        _, after = tail.split(end, 1)
+        new = before + block + after
+    else:
+        new = old.rstrip() + ("\n\n" if old.strip() else "") + block + "\n"
+    if new == old:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(new, encoding="utf-8")
+    return True
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--manifest", type=Path, required=True)
+    p.add_argument("--repo-root", type=Path, default=Path.cwd())
     p.add_argument("--json", type=Path, default=Path("reports/bfd-coff-source-index.json"))
     p.add_argument("--markdown", type=Path, default=Path("docs/BFD_COFF_SOURCE_INDEX.md"))
     a = p.parse_args()
@@ -79,6 +95,13 @@ def main():
                             (a.markdown, render(data))):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(payload, encoding="utf-8")
+    root = a.repo_root.resolve()
+    summary = ("**Historical COFF source reference:** checksum-pinned GNU Binutils 2.7 BFD/COFF source index generated. "
+               "This indexes the source; it does not claim that relocation semantics have been fully reproduced. "
+               "[Open the source index](docs/BFD_COFF_SOURCE_INDEX.md).")
+    block = "<!-- BEGIN AUTO BFD COFF -->\n\n## BFD/COFF source reference\n\n" + summary + "\n\n<!-- END AUTO BFD COFF -->"
+    for path in (root / "README.md", root / "STATUS.md", root / "NOW.md"):
+        update_managed(path, block)
     print(json.dumps({"indexed": sum(v["present"] for v in data["files"].values()),
                       "required": len(data["files"]), "missing": data["missing_required_files"]}, sort_keys=True))
     return 1 if data["missing_required_files"] else 0
