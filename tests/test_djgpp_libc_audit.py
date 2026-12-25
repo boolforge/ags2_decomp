@@ -6,6 +6,7 @@ from tools.audit_djgpp_libc import (
     parse_object_nm,
     source_mentions,
 )
+from tools.audit_all_djgpp_libc import discover_versions
 
 
 class DjgppLibcAuditTests(unittest.TestCase):
@@ -56,6 +57,30 @@ class DjgppLibcAuditTests(unittest.TestCase):
 /tmp/ACDIALOG.O:00000010 D _dialog_state
 """
         self.assertEqual(parse_object_nm(output), {"_engine_fn", "_dialog_state"})
+
+
+    def test_discover_versions_finds_every_engine_tree_and_ignores_non_engine_dirs(self):
+        from pathlib import Path
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for tag in ("ags200", "ags206", "ags207", "ags272"):
+                (root / tag / "orig").mkdir(parents=True)
+            (root / "agsXYZ").mkdir()
+            (root / "research" / "ags999").mkdir(parents=True)
+            found = discover_versions(root)
+            self.assertEqual(found, ["200", "206", "207", "272"])
+
+    def test_discover_versions_includes_source_only_engine_trees(self):
+        from pathlib import Path
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "ags205" / "src").mkdir(parents=True)
+            (root / "ags206" / "deps").mkdir(parents=True)
+            self.assertEqual(discover_versions(root), ["205", "206"])
 
 
 if __name__ == "__main__":
