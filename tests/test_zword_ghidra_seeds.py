@@ -138,7 +138,7 @@ class ZwordGhidraSeedTests(unittest.TestCase):
                 ],
             }
             seed = matching_seed({
-                "sha256": "d" * 64, "source_sha256": "a" * 64,
+                "sha256": "d" * 64, "source_sha256": "b" * 64,
                 "zword_adapter": adapter,
             }, build_seed_index(root))
             self.assertIsNotNone(seed)
