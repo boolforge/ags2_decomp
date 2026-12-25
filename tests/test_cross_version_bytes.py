@@ -33,11 +33,11 @@ class CrossVersionByteTests(unittest.TestCase):
 
         data = bytearray(108)
         struct.pack_into("<HHIIIHH", data, 0, 0x014C, 2, 0, 0, 0, 0, 0)
-        data[20:28] = b".data\\0\\0\\0"
+        data[20:28] = b".data\0\0\0"
         struct.pack_into("<IIII", data, 28, 4, 0x1000, 4, 100)
         struct.pack_into("<I", data, 20 + 36, 0x00000040)
         second = 20 + 40
-        data[second:second + 8] = b"CODE\\0\\0\\0"
+        data[second:second + 8] = b"CODE\0\0\0"
         struct.pack_into("<IIII", data, second + 8, 4, 0x2000, 4, 104)
         struct.pack_into("<I", data, second + 36, 0x20000020)
         data[100:104] = b"DATA"
