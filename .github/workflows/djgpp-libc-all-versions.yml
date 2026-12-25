@@ -35,6 +35,8 @@ jobs:
             /tools/audit_djgpp_libc.py
             /tools/audit_all_djgpp_libc.py
             /tools/fetch_djgpp_sources.py
+            /tools/resolve_externals.py
+            /tools/symtransfer.py
             /ags*/
           sparse-checkout-cone-mode: false
       - name: Restore pinned DJGPP toolchain archive
