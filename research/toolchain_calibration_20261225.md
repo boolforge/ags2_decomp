@@ -93,8 +93,33 @@ These are verified cross-version reuse candidates, not proof that the current re
 - 2.06 artifact contains the complete `sweep_gate_206.json`, TSV report, cross-version fingerprint report, libc audit, COFF object dumps, relocation tables, symbol tables, section dumps, and toolchain manifest.
 - The repo CI run for the calibration commit [51821832757](https://github.com/boolforge/ags2_decomp/actions/runs/51821832757) completed successfully.
 
-## Follow-up experiment now on main
+## Controlled assembler-versus-linker experiment
 
-Commit `368a67aa40416f7aede6e0d3ea675df89bae7491` adds separate `2.8.1-as` and `2.8.1-ld` variants to the reusable engine gate and schedules four controlled jobs (2.05 and 2.06 with each component individually replaced). These jobs are pending/in the Actions queue at the time this report was written; no result is claimed yet.
+Actions run: [51822665975](https://github.com/boolforge/ags2_decomp/actions/runs/51822665975), all relevant jobs completed successfully.
 
-The strict gate remains unchanged: an exact result is credited only when the relocation-applied function bytes equal the original bytes. No padding repair, normalized instruction sequence, symbol-name overlap, or unverified relocation guess is counted.
+The 2.8.1 assembler and linker were tested independently, keeping the other component at the 2.7 baseline:
+
+| Version | Binutils 2.7 | 2.8.1 assembler only | 2.8.1 linker only | Normalized instructions |
+|---|---:|---:|---:|---:|
+| 2.05 | 121/331 strict; 171/331 after pad diagnostic | **172/331 strict** | 121/331 strict; 171/331 after pad diagnostic | 327/331 |
+| 2.06 | 124/299 strict; 167/299 after pad diagnostic | **167/299 strict** | 124/299 strict; 167/299 after pad diagnostic | 299/299 |
+
+This isolates the effect: **the 2.8.1 assembler (`as.exe`) accounts for the strict-byte increase; replacing only the linker (`ld.exe`) produces no measurable gain.** The 2.8.1 assembler emits the original two-byte alignment NOP `89 f6` (`mov esi,esi`), whereas the 2.7 assembler emits `8d 36` (`lea esi,[esi]`).
+
+The earlier +51 strict-function result on 2.05 must therefore be interpreted carefully: 50 of those 51 functions were already exact after the comparator's diagnostic-only padding canonicalization with Binutils 2.7. Only **one additional function** became exact beyond that padding diagnostic. On 2.06, all 43 functions gained in the strict count were already exact after padding canonicalization with Binutils 2.7; there was **no gain beyond padding canonicalization**. These are valid byte-level improvements, but they are not 43–51 newly reconstructed function bodies.
+
+The header-staging correction in `tools/ci_tree.py` now recreates the historical `inc/` headers and `-Iinc -Isrc` search order. The controlled 2.00 and 2.05 Binutils 2.7 jobs still report 313/315 and 327/331 normalized instruction matches respectively, so this correction did not explain the large strict-byte gap.
+
+## Remaining high-value work
+
+- The 2.00 report shows 313/315 normalized instruction matches (99.37%), but only 122/315 strict exact with Binutils 2.7. Of the 193 non-strict functions, 103 have unresolved relocation notes totalling 422 references. This is primarily a relocation/address reconstruction problem, not evidence that half the decompilation is wrong.
+- The 2.05 report shows 327/331 normalized instruction matches (98.79%), but only 121/331 strict exact with Binutils 2.7. It has 502 unresolved relocation notes across 112 functions; the dominant targets are `.data-0x19ac4` (206) and `.text` (104).
+- The next relocation experiment expands unique exact-byte anchors from 24/64-byte windows to 12/16/24/64-byte windows for both `.text` and `.data`. This remains conservative: each window must be unique and relocation-free, and the final four-byte relocation field must still reproduce the original exactly. The new matrix is queued in [run 51823164457](https://github.com/boolforge/ags2_decomp/actions/runs/51823164457).
+
+## GCC version and option provenance
+
+The current repository's DOS Makefiles specify warning and include flags but no `-O` optimization level. The CI compiler invocation therefore uses GCC's default optimization level. That is consistent with the checked-in Makefiles, but the reconstructed Makefiles are not proof of the original developer's exact build command.
+
+The historical README itself is uncertain: it records DJGPP 2.0.1 and says GCC 2.8.x(?) with 2.8.1 selected as the reconstruction choice. The official DJGPP installation guide identifies GCC 2.7.2.1 as the compiler package for the 2.01 development environment, and the archived package index also contains GCC 2.8.0 and 2.8.1. The official FAQ warns that GCC 2.7.2.1 and 2.8.1 differ in optimization defaults and that the best option combination is compiler-version-specific. This makes 2.7.2.1 and 2.8.0 real candidates to test, not versions already proven to have built AGS.
+
+A checksum-discovery job for the GCC 2.7.2.1 and 2.8.0 C/C++ packages has been added. It validates and fingerprints the archives before any downloaded compiler executable is run. Once those hashes are pinned, the next controlled matrix will test the compiler frontends and optimization flags separately.
