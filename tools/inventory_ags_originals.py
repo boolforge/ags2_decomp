@@ -44,8 +44,9 @@ def inspect_i386_coff(path):
             "sections": sections, "validation": "header_and_section_bounds_valid"}
 
 def build_inventory(root):
+    discovered = {p.name[3:] for p in root.iterdir() if p.is_dir() and p.name.startswith("ags") and len(p.name) == 6 and p.name[3:].isdigit()}
     versions = []
-    for version in EXPECTED_VERSIONS:
+    for version in sorted(set(EXPECTED_VERSIONS) | discovered, key=int):
         tag = "ags" + version
         orig = root / tag / "orig"
         image = orig / "ac.coff"
@@ -101,6 +102,21 @@ def render(data):
         "4. Generated/reconstructed binaries must never overwrite files in orig/.", ""
     ])
 
+def update_managed(path, block):
+    begin, end = "<!-- BEGIN AUTO BINARY CORPUS -->", "<!-- END AUTO BINARY CORPUS -->"
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    if begin in old and end in old:
+        before, tail = old.split(begin, 1)
+        _, after = tail.split(end, 1)
+        new = before + block + after
+    else:
+        new = old.rstrip() + ("\\n\\n" if old.strip() else "") + block + "\\n"
+    if new == old:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(new, encoding="utf-8")
+    return True
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--repo-root", type=Path, default=Path.cwd())
@@ -115,6 +131,16 @@ def main():
     mp.parent.mkdir(parents=True, exist_ok=True)
     jp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     mp.write_text(render(data), encoding="utf-8")
+    summary = (f"**Automated binary corpus inventory:** {data['ac_coff_present_count']}/{data['version_count']} AGS version trees contain ac.coff; "
+               f"{data['valid_i386_coff_count']} pass basic i386 COFF structural checks. Historical provenance is unverified. "
+               "[See the complete inventory](docs/AGS_BINARY_CORPUS.md) and [machine-readable hashes](reports/ags-binary-corpus.json).")
+    targets = [root / "README.md", root / "STATUS.md", root / "NOW.md"] + sorted(root.glob("ags*/README.md"))
+    for path in targets:
+        prefix = "../" if path.parent != root else ""
+        local = summary.replace("docs/AGS_BINARY_CORPUS.md", prefix + "docs/AGS_BINARY_CORPUS.md").replace(
+            "reports/ags-binary-corpus.json", prefix + "reports/ags-binary-corpus.json")
+        block = "<!-- BEGIN AUTO BINARY CORPUS -->\\n\\n## Automated binary corpus\\n\\n" + local + "\\n\\n<!-- END AUTO BINARY CORPUS -->"
+        update_managed(path, block)
     print(json.dumps({k: data[k] for k in ("version_count", "ac_coff_present_count", "valid_i386_coff_count")}, sort_keys=True))
 
 if __name__ == "__main__":
