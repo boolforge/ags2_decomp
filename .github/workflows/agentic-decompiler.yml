@@ -728,7 +728,7 @@ jobs:
       - name: Commit hash-verified outputs to main
         id: promote
         env:
-          TESTED_SHA: \${{ github.sha }}
+          TESTED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           git config user.name "ags-decomp-agent"
