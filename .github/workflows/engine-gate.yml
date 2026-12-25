@@ -56,7 +56,9 @@ jobs:
         run: |
           set -euo pipefail
           VERSION_TAG="${AGS_VERSION//./}"
-          git sparse-checkout add "/ags${VERSION_TAG}/" "/decompilations/ags${VERSION_TAG}/"
+          git sparse-checkout add "/ags${VERSION_TAG}/" "/decompilations/ags${VERSION_TAG}/" \
+            "/ags200/orig/" "/ags201/orig/" "/ags202/orig/" \
+            "/ags203/orig/" "/ags204/orig/" "/ags205/orig/"
           test -d "ags${VERSION_TAG}/src"
           test -f "ags${VERSION_TAG}/orig/ac.coff"
           test -f decompilations/index.json
@@ -64,6 +66,18 @@ jobs:
           du -sh .
           echo "Sparse checkout paths:"
           git sparse-checkout list
+
+      - name: Fingerprint exact function bytes shared with AGS 2.00–2.05
+        if: inputs.version == '2.06' || inputs.version == '2.07'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_TAG="${AGS_VERSION//./}"
+          mkdir -p work/cross-version
+          python3 tools/cross_version_bytes.py --repo-root . --target "$VERSION_TAG" \
+            --json "work/cross-version/ags${VERSION_TAG}.json" \
+            --markdown "work/cross-version/ags${VERSION_TAG}.md"
+          python3 -m unittest discover -s tests -p 'test_cross_version_bytes.py' -v
 
       - name: Restore pinned toolchain archives
         id: toolchain-archive-cache
@@ -211,7 +225,7 @@ jobs:
             work/relocation_manifest_*.json
             work/padding_manifest_*.json
             work/djgpp_libc_audit_*.json
-            work/coff-diagnostics/
+            work/coff-diagnostics/\n            work/cross-version/
           if-no-files-found: warn
           retention-days: 14
 
