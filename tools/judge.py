@@ -105,10 +105,10 @@ OBJ_FOR_SRC = {'.cpp': '.O'}
 
 def clear_caches():
     """Drop every cached disassembly/symbol table (call after a rebuild)."""
-    global _sections, _obj_sym_cache, _archives, _archive_syms
+    global _sections, _obj_sym_cache, _obj_section_sym_cache, _archives, _archive_syms
     _sections = None
     _obj_sym_cache = {}
-_obj_section_sym_cache = {}
+    _obj_section_sym_cache = {}
     _archives = None
     _archive_syms = None
 
@@ -431,6 +431,7 @@ def list_objects():
 
 
 _obj_sym_cache = {}
+_obj_section_sym_cache = {}
 
 
 def object_symbol_table(path):
