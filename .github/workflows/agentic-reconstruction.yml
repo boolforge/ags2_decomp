@@ -22,6 +22,7 @@ on:
       - "tools/sweep206.py"
       - "tools/sweep.py"
       - "tools/bitmatch_cache.py"
+      - "tools/audit_djgpp_libc.py"
       - "ags206/src/**"
       - "ags206/orig/**"
       - "tools/build_decompilation_catalog.py"
