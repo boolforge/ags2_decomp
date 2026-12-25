@@ -125,11 +125,16 @@ def compare_versions(records, target_tag):
             "common_unique_names": len(set(target["function_bodies"]) & set(source["function_bodies"])),
             "byte_identical_functions": len(equal), "names": sorted(equal)}
     names = sorted({pair["name"] for pair in pairs})
+    source_version_key = lambda value: tuple(int(part) for part in value.split("."))
+    latest_source = {}
+    for pair in sorted(pairs, key=lambda item: source_version_key(item["source_version"])):
+        latest_source[pair["name"]] = pair["source_version"]
     return {"target_version": target_version, "target_binary_sha256": target["binary_sha256"],
             "target_unique_function_bodies": len(target["function_bodies"]),
             "source_comparisons": by_source,
             "target_functions_with_any_historical_byte_identical_body": len(names),
-            "historically_identical_names": names, "exact_pairs": pairs,
+            "historically_identical_names": names,
+            "latest_identical_source_by_function": latest_source, "exact_pairs": pairs,
             "rules": ["Complete linked .text byte slices only.",
                       "Both byte length and SHA-256 must match.",
                       "No symbol-name, normalized-instruction, padding, or relocation normalization counts.",
@@ -189,6 +194,7 @@ def main():
     print(json.dumps({"target": report["target_version"], "exact_pairs": len(report["exact_pairs"]),
                       "target_functions_with_any_historical_byte_identical_body":
                       report["target_functions_with_any_historical_byte_identical_body"],
+                      "latest_identical_source_by_function": report["latest_identical_source_by_function"],
                       "per_source": {v: x["byte_identical_functions"]
                                      for v, x in report["source_comparisons"].items()}}, sort_keys=True))
 
