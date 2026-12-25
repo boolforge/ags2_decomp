@@ -58,13 +58,25 @@ def build_inventory(root):
             item.update(inspect_i386_coff(image))
         else:
             item.update({"provenance_status": "not_present_in_repository"})
-        files = []
+        version_root = root / tag
+        libc_archives = []
+        if version_root.is_dir():
+            for archive in sorted(p for p in version_root.rglob("libc.a") if p.is_file()):
+                libc_archives.append({"path": str(archive.relative_to(root)),
+                                      "size_bytes": archive.stat().st_size,
+                                      "sha256": sha256(archive)})
+        item["libc_archives"] = libc_archives
+        item["coff_images"] = []
         if orig.is_dir():
             for path in sorted(p for p in orig.rglob("*") if p.is_file()):
                 record = {"path": str(path.relative_to(root)), "size_bytes": path.stat().st_size,
                           "suffix": path.suffix.lower() or "(none)"}
                 if path.suffix.lower() in BINARY_SUFFIXES:
                     record["sha256"] = sha256(path)
+                if path.suffix.lower() == ".coff":
+                    item["coff_images"].append({"path": record["path"],
+                                                "size_bytes": record["size_bytes"],
+                                                "sha256": record.get("sha256")})
                 files.append(record)
         item["orig_files"] = files
         versions.append(item)
@@ -73,6 +85,8 @@ def build_inventory(root):
             "version_count": len(versions),
             "ac_coff_present_count": sum(v["ac_coff_present"] for v in versions),
             "valid_i386_coff_count": sum(bool(v.get("valid_i386_coff")) for v in versions),
+            "libc_archive_copy_count": sum(len(v["libc_archives"]) for v in versions),
+            "distinct_libc_archive_sha256": sorted({a["sha256"] for v in versions for a in v["libc_archives"]}),
             "versions": versions}
 
 def render(data):
@@ -84,17 +98,19 @@ def render(data):
             size = v.get("size_bytes", 0)
         else:
             status, digest, size = "missing", "—", "—"
-        rows.append(f"| {v['version']} | {status} | {size} | {digest} | {v['provenance_status']} |")
+        libc = len(v.get("libc_archives", []))
+        rows.append(f"| {v['version']} | {status} | {size} | {digest} | {libc} | {v['provenance_status']} |")
     return "\n".join([
         "# AGS binary corpus inventory", "",
         "> Automatically generated from the repository. This inventory does not assert that checked-in files are historical originals.", "",
         f"- Version directories inspected: **{data['version_count']}**.",
         f"- ac.coff files present: **{data['ac_coff_present_count']}/{data['version_count']}**.",
         f"- Structurally valid i386 COFF headers and section bounds: **{data['valid_i386_coff_count']}**.",
+        f"- Checked-in libc.a archive copies found inside AGS version trees: **{data['libc_archive_copy_count']}**; distinct SHA-256 values: **{len(data['distinct_libc_archive_sha256'])}**.",
         "- Historical source, release provenance and whether a file was generated are **unverified** unless independently documented.",
         "- Missing files are not synthesized. Reconstructed outputs must be stored separately and labelled as reconstructed.", "",
-        "| AGS | ac.coff status | Bytes | SHA-256 prefix | Provenance |",
-        "|---:|---|---:|---|---|", *rows, "",
+        "| AGS | ac.coff status | Bytes | SHA-256 prefix | libc.a copies | Provenance |",
+        "|---:|---|---:|---|---:|---|", *rows, "",
         "## Provenance rules", "",
         "1. valid_i386_coff means only that the COFF header and section bounds pass structural checks.",
         "2. A SHA-256 hash identifies the checked-in bytes; it does not identify their source.",
@@ -132,7 +148,7 @@ def main():
     jp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     mp.write_text(render(data), encoding="utf-8")
     summary = (f"**Automated binary corpus inventory:** {data['ac_coff_present_count']}/{data['version_count']} AGS version trees contain ac.coff; "
-               f"{data['valid_i386_coff_count']} pass basic i386 COFF structural checks. Historical provenance is unverified. "
+               f"{data['valid_i386_coff_count']} pass basic i386 COFF structural checks; {data['libc_archive_copy_count']} libc.a copies are checked in version trees. Historical provenance is unverified. "
                "[See the complete inventory](docs/AGS_BINARY_CORPUS.md) and [machine-readable hashes](reports/ags-binary-corpus.json).")
     targets = [root / "README.md", root / "STATUS.md", root / "NOW.md"] + sorted(root.glob("ags*/README.md"))
     for path in targets:
@@ -141,7 +157,7 @@ def main():
             "reports/ags-binary-corpus.json", prefix + "reports/ags-binary-corpus.json")
         block = "<!-- BEGIN AUTO BINARY CORPUS -->\n\n## Automated binary corpus\n\n" + local + "\n\n<!-- END AUTO BINARY CORPUS -->"
         update_managed(path, block)
-    print(json.dumps({k: data[k] for k in ("version_count", "ac_coff_present_count", "valid_i386_coff_count")}, sort_keys=True))
+    print(json.dumps({k: data[k] for k in ("version_count", "ac_coff_present_count", "valid_i386_coff_count", "libc_archive_copy_count")}, sort_keys=True))
 
 if __name__ == "__main__":
     main()
