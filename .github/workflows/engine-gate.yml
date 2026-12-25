@@ -310,6 +310,7 @@ jobs:
       - name: Run closed-loop agent with deterministic verifier feedback
         if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
         env:
+          AGS_FREE_PROVIDER_IDS: ${{ vars.AGS_FREE_PROVIDER_IDS }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY || secrets.MEGADAEMON_LLM_OPENAI }}
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
