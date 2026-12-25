@@ -25,11 +25,11 @@ import urllib.request
 # ---------------------------------------------------------------- providers
 # (id, kind, base_url, model, key_env, extra)
 PROVIDERS = [
+    # Start with the faster 1.5B model; the larger model is an oracle-gated fallback.
     ('ollama-local', 'openai', 'http://127.0.0.1:11434/v1',
-     'qwen2.5-coder:3b', None, None),
-    # Smaller independent fallback for hosted runners where the 3B model cannot load.
-    ('ollama-local-fallback', 'openai', 'http://127.0.0.1:11434/v1',
      'qwen2.5-coder:1.5b', None, None),
+    ('ollama-local-fallback', 'openai', 'http://127.0.0.1:11434/v1',
+     'qwen2.5-coder:3b', None, None),
     ('gemini', 'gemini',
      'https://generativelanguage.googleapis.com/v1beta/models',
      'gemini-3.5-flash-lite', 'MEGADAEMON_LLM_GEMINI', None),
@@ -240,9 +240,10 @@ def call_openai(base, model, key, prompt):
         url = base_clean
     else:
         url = base_clean + '/chat/completions'
+    is_local = base_clean.startswith(('http://127.0.0.1', 'http://localhost'))
     payload = {'model': model,
                'messages': [{'role': 'user', 'content': prompt}],
-               'temperature': 0.1, 'max_tokens': 4096}
+               'temperature': 0.1, 'max_tokens': 1024 if is_local else 4096}
     # TRAPS 57: cerebras/nvidia burn the whole budget on reasoning unless disabled.
     if 'cerebras.ai' in base_clean or 'integrate.api.nvidia.com' in base_clean:
         payload['reasoning_effort'] = 'none'
@@ -255,9 +256,15 @@ def call_openai(base, model, key, prompt):
         headers['Authorization'] = 'Bearer ' + key
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
                                  headers=headers)
-    # CPU-only hosted runners need longer for the local 3B coder model; 75s
-    # caused repeatable timeouts before it could return a candidate.
-    timeout = 120 if '127.0.0.1:11434' in url else 60
+    # CPU-only hosted runners need time for prompt prefill and code generation.
+    if is_local:
+        try:
+            timeout = int(os.environ.get('AGS_LOCAL_LLM_TIMEOUT', '300'))
+        except ValueError:
+            timeout = 300
+        timeout = max(60, min(timeout, 900))
+    else:
+        timeout = 60
     with urllib.request.urlopen(req, timeout=timeout) as r:
         body = json.loads(r.read().decode('utf-8', 'replace'))
     choices = body.get('choices') or []
