@@ -54,6 +54,7 @@ def validate(
     observed = Counter()
     identities = set()
     exact_functions = set()
+    exact_count = 0
     for index, row in enumerate(results):
         if not isinstance(row, dict):
             problems.append(f"results[{index}] must be a JSON object")
@@ -89,6 +90,7 @@ def validate(
             else:
                 identities.add(identity)
         if row.get("bitmatch_status") == "exact":
+            exact_count += 1
             if isinstance(name, str) and name:
                 exact_functions.add(name)
         if not isinstance(status, str) or status not in KNOWN_STATUSES:
@@ -119,15 +121,15 @@ def validate(
     matches = observed["match"]
     mismatches = observed["mismatch"]
     declared_exact = report.get("bitmatch_exact")
-    if declared_exact is not None and declared_exact != len(exact_functions):
+    if declared_exact is not None and declared_exact != exact_count:
         problems.append(
             f"bitmatch_exact={declared_exact}, but results contain "
-            f"{len(exact_functions)} strict exact functions"
+            f"{exact_count} strict exact rows"
         )
-    if min_bitmatch_exact is not None and len(exact_functions) < min_bitmatch_exact:
+    if min_bitmatch_exact is not None and exact_count < min_bitmatch_exact:
         problems.append(
             f"expected at least {min_bitmatch_exact} strict bitmatches, "
-            f"found {len(exact_functions)}"
+            f"found {exact_count}"
         )
     missing_exact = sorted((required_exact_functions or set()) - exact_functions)
     if missing_exact:
@@ -176,7 +178,7 @@ def validate(
         "errors": observed["error"],
         "engine_functions": engine_functions,
         "total": len(results),
-        "bitmatch_exact": len(exact_functions),
+        "bitmatch_exact": exact_count,
         "required_exact_missing": missing_exact,
     }
 
