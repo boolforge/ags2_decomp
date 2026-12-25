@@ -43,9 +43,14 @@ class ZwordGhidraSeedTests(unittest.TestCase):
             "status": status, "returncode": returncode,
             "stdout": json.dumps(function_rows),
         }
+        normalized_sections = []
+        for index, section in enumerate(section_rows):
+            item = dict(section)
+            item.setdefault("name", ".text" if index == 0 else f".section{index}")
+            normalized_sections.append(item)
         sections = {
             "status": "ok", "returncode": 0,
-            "stdout": json.dumps({"sections": section_rows}),
+            "stdout": json.dumps({"sections": normalized_sections}),
         }
         (base / "functions-run.json").write_text(json.dumps(functions), encoding="utf-8")
         (base / "sections.json").write_text(json.dumps(sections), encoding="utf-8")
