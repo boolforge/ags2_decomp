@@ -580,7 +580,14 @@ def compare_one(name, start, end, cand):
     res['relocation_record_count'] = relocation_record_count
     res['relocation_applied_count'] = relocation_applied_count
     res['padding_repair_count'] = padding_repair_count
-    res['bitmatch_basis'] = 'original instruction bytes after exact i386 COFF relocation application and same-length recognized-pad canonicalization'
+    res['bitmatch_basis'] = (
+        'original instruction bytes after exact i386 COFF relocation application; '
+        'strict exact excludes all padding canonicalization'
+    )
+    res['bitmatch_basis_with_padding'] = (
+        'diagnostic-only comparison after exact relocation application and '
+        'same-length recognized-pad canonicalization'
+    )
 
     # Keep both the raw object diff and the transformed linked-byte verdict.
     if not res['raw_bytes_equal']:
