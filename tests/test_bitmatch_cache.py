@@ -21,6 +21,21 @@ class ExactResultCacheTests(unittest.TestCase):
                 "lookups": 1, "hits": 1, "misses": 0, "writes": 1,
             })
 
+    def test_schema_one_exact_entries_remain_reusable(self):
+        with tempfile.TemporaryDirectory() as temp:
+            cache = ExactResultCache(temp, "matcher-a", "2.06")
+            key = cache.make_key({"target": "legacy-exact"})
+            path = cache._path(key)
+            path.parent.mkdir(parents=True)
+            result = {
+                "name": "getshort", "status": "match",
+                "bitmatch_status": "exact", "padding_repair_count": 0,
+            }
+            path.write_text(__import__("json").dumps({
+                "schema": 1, "key": key, "result": result,
+            }))
+            self.assertEqual(cache.load(key), result)
+
     def test_round_trip_conclusive_non_exact_and_mismatch_results(self):
         with tempfile.TemporaryDirectory() as temp:
             cache = ExactResultCache(temp, "matcher-a", "2.06")

@@ -338,7 +338,10 @@ def main(argv=None):
             ).hexdigest(),
             "agent_code_sha256": agent_code_sha256,
             "validator_code_sha256": validator_code_sha256,
-            "providers": [{"id": item[0], "model": item[3]} for item in live],
+            "providers": [
+                {"id": item[0], "model": item[3], "endpoint": item[2]}
+                for item in live
+            ],
             "toolchain": str(a.toolchain.resolve()),
             "dosbox": str(a.dosbox.resolve()),
             "toolchain_id": os.environ.get("AGS2_TOOLCHAIN_ID", ""),

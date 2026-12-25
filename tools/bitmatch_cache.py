@@ -14,7 +14,7 @@ from pathlib import Path
 
 
 class ExactResultCache:
-    SCHEMA = 2
+    SCHEMA = 1
 
     def __init__(self, root: Path | str, matcher_fingerprint: str, version: str):
         self.root = Path(root)
