@@ -2223,6 +2223,7 @@ def main():
                    'object_section_base_inference_summary': inference_summary,
                    'object_section_offset_inference': offset_summary,
                    'object_section_offset_inference_diagnostics': _object_section_offset_diagnostics,
+                    'object_section_data_alignment': _object_section_data_alignment_diagnostics,
                    'object_symbol_address_inference': symbol_summary,
                    'object_symbol_address_inference_diagnostics': _object_symbol_address_diagnostics,
                    'global_symbol_address_inference': global_symbol_summary,
