@@ -1,6 +1,9 @@
+import hashlib
+import tempfile
 import unittest
+from pathlib import Path
 
-from tools.sweep import section_offset_lookup
+from tools.sweep import _coff_cache_sha256, section_offset_lookup
 
 
 class SectionOffsetLookupTests(unittest.TestCase):
@@ -51,6 +54,59 @@ class SectionOffsetLookupTests(unittest.TestCase):
         )
         self.assertIsNone(mapped)
         self.assertIsNone(evidence)
+
+
+    def test_coff_timestamp_does_not_invalidate_content_cache(self):
+        def coff(timestamp, payload=b"same object content"):
+            header = bytearray(20)
+            header[0:2] = (0x014C).to_bytes(2, "little")
+            header[2:4] = (3).to_bytes(2, "little")
+            header[4:8] = timestamp.to_bytes(4, "little")
+            header[16:18] = (0).to_bytes(2, "little")
+            return bytes(header) + payload
+
+        with tempfile.TemporaryDirectory() as directory:
+            first = Path(directory) / "first.o"
+            second = Path(directory) / "second.o"
+            first.write_bytes(coff(100))
+            second.write_bytes(coff(200))
+            self.assertNotEqual(
+                hashlib.sha256(first.read_bytes()).hexdigest(),
+                hashlib.sha256(second.read_bytes()).hexdigest(),
+            )
+            self.assertEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
+
+    def test_coff_content_change_still_invalidates_cache(self):
+        def coff(payload):
+            header = bytearray(20)
+            header[0:2] = (0x014C).to_bytes(2, "little")
+            header[2:4] = (3).to_bytes(2, "little")
+            header[4:8] = (100).to_bytes(4, "little")
+            header[16:18] = (0).to_bytes(2, "little")
+            return bytes(header) + payload
+
+        with tempfile.TemporaryDirectory() as directory:
+            first = Path(directory) / "first.o"
+            second = Path(directory) / "second.o"
+            first.write_bytes(coff(b"object A"))
+            second.write_bytes(coff(b"object B"))
+            self.assertNotEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
+
+    def test_pe_image_timestamp_is_not_ignored(self):
+        def pe(timestamp):
+            header = bytearray(20)
+            header[0:2] = (0x014C).to_bytes(2, "little")
+            header[2:4] = (3).to_bytes(2, "little")
+            header[4:8] = timestamp.to_bytes(4, "little")
+            header[16:18] = (224).to_bytes(2, "little")
+            return bytes(header) + b"image"
+
+        with tempfile.TemporaryDirectory() as directory:
+            first = Path(directory) / "first.exe"
+            second = Path(directory) / "second.exe"
+            first.write_bytes(pe(100))
+            second.write_bytes(pe(200))
+            self.assertNotEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
 
 
 if __name__ == "__main__":
