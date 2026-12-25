@@ -72,8 +72,8 @@ def parse_archive_nm(output, known_members=None):
     known = set(known_members or ())
     current_member = None
     patterns = (
-        re.compile(r"^.*?\\(([^()]*)\\):\\s*(?:(?:[0-9a-fA-F]+\\s+)?([A-Za-z])\\s+(\\S+))?$"),
-        re.compile(r"^.*?\\[([^\\[\\]]+)\\]:\\s*(?:(?:[0-9a-fA-F]+\\s+)?([A-Za-z])\\s+(\\S+))?$"),
+        re.compile(r"^.*?\(([^()]*)\):\s*(?:(?:[0-9a-fA-F]+\s+)?([A-Za-z])\s+(\S+))?$"),
+        re.compile(r"^.*?\[([^\[\]]+)\]:\s*(?:(?:[0-9a-fA-F]+\s+)?([A-Za-z])\s+(\S+))?$"),
     )
     for raw_line in output.splitlines():
         line = raw_line.strip()
@@ -93,7 +93,7 @@ def parse_archive_nm(output, known_members=None):
         if parsed:
             continue
         colon = re.match(
-            r"^.*?:([^:]+):\\s*(?:([0-9a-fA-F]+)\\s+)?([A-Za-z])\\s+(\\S+)$",
+            r"^.*?:([^:]+):\s*(?:([0-9a-fA-F]+)\s+)?([A-Za-z])\s+(\S+)$",
             line,
         )
         if colon and (not known or colon.group(1) in known):
@@ -102,7 +102,7 @@ def parse_archive_nm(output, known_members=None):
             if kind.upper() != "U":
                 result.setdefault(member, set()).add(symbol)
             continue
-        plain = re.match(r"^(?:([0-9a-fA-F]+)\\s+)?([A-Za-z])\\s+(\\S+)$", line)
+        plain = re.match(r"^(?:([0-9a-fA-F]+)\s+)?([A-Za-z])\s+(\S+)$", line)
         if plain and current_member:
             _address, kind, symbol = plain.groups()
             if kind.upper() != "U":
