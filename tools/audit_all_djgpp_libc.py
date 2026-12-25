@@ -77,7 +77,7 @@ def main():
             try:
                 completed = subprocess.run(
                     command, cwd=str(repo), env=env, text=True,
-                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=900,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300,
                 )
                 if completed.returncode != 0 or not generated_report.is_file():
                     raise RuntimeError(
@@ -103,6 +103,11 @@ def main():
                 report_override=report_override,
             )
             result["external_report_origin"] = report_origin
+            result["coverage_status"] = (
+                "existing_report" if report_origin == "existing" else
+                "generated_libc_call_target_sweep" if report_origin == "generated_libc_call_target_sweep" else
+                "no_original_image_or_symbols"
+            )
             result["original_image_available"] = image.is_file()
             result["original_symbol_map_available"] = symbols.is_file()
             results.append(result)
@@ -115,6 +120,7 @@ def main():
     totals = {}
     count_fields = (
         "archive_member_count",
+        "archive_defined_member_count",
         "archive_defined_symbol_count",
         "external_report_target_count",
         "libc_candidate_count",
