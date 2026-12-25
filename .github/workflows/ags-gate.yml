@@ -75,11 +75,16 @@ jobs:
       agent_drafts: false
       promote_to_main: false
 
-  historical-205-binutils281-canary:
-    name: AGS 2.05 controlled Binutils 2.8.1 canary
+  historical-binutils281-matrix:
+    name: AGS ${{ matrix.version }} with patched DJGPP Binutils 2.8.1
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        version: ['2.00', '2.01', '2.02', '2.03', '2.04', '2.05', '2.06']
     uses: ./.github/workflows/engine-gate.yml
     with:
-      version: "2.05"
+      version: ${{ matrix.version }}
       binutils_variant: "2.8.1"
       agent_drafts: false
       promote_to_main: false

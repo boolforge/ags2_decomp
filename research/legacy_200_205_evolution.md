@@ -97,7 +97,19 @@ The 33 names that are padding-only mismatches in all six historical builds are: 
 
 The DJGPP archive index lists `bnu281b.zip` as 1,896,445 bytes (dated 1998-01-15): [historical mirror index](https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu/00_index.txt). The original DJGPP announcement says the 2.8.1 port includes important DJGPP-specific patches and warns that unpatched GAS can produce wrongly aligned code: [announcement and README excerpt](https://www.delorie.com/archives/browse.cgi?p=djgpp/1997/07/17/20:49:04).
 
-The earlier 2.05 toolchain experiment independently found this same NOP difference and reported that DJGPP Binutils 2.8.1 reproduced the original encoding while Binutils 2.7 did not. The historical matrix still uses the pinned Binutils 2.7 toolchain, so these padding-only matches remain excluded from strict counts. Next experiment: hold source, GCC, flags and original fixed; swap only the assembler to the verified DJGPP Binutils 2.8.1 build; then rerun the full 2.05 strict comparison. Only if the 2.05 result improves should the variant be rolled across 2.00–2.06.
+The controlled 2.05 A/B experiment has now confirmed the hypothesis. With the same 2.05 source, GCC 2.8.1, flags and original COFF image:
+- Binutils 2.7: 121/331 strict exact (36.56%).
+- Patched DJGPP Binutils 2.8.1: 172/331 strict exact (51.96%).
+- Gain: +51 exact functions, +15.40 percentage points.
+- Normalized instruction matches stayed 327/331 (98.79%) in both builds.
+- Padding-canonicalized count was 171 on 2.7 and 172 on 2.8.1; the 50-function padding-only gap was eliminated, and one additional function became exact.
+- The named positive control `vga256` is strict exact in the 2.8.1 run.
+
+The first 2.8.1 run was invalid because its new local COFF labels (C_LABEL/storage class 6) were being treated as function boundaries. Direct object diagnostics showed 8,168 C_LABEL entries in AC.O alongside 535 C_EXT symbols. The matcher now keeps local labels in the full symbol table for relocation classification but uses C_EXT symbols only for function lookup/boundaries. The 2.8.1 run then produced full function bodies and passed the strict positive-control gate.
+
+The archive is SHA-256 pinned as `e6906c081c5a57ef6286a0dffbe595ab100031cc3624c333730344119d7d5c24`; `as.exe` and `ld.exe` are independently MD5 checked. The A/B result is therefore reproducible, not a toolchain guess.
+
+Because 2.05 improved substantially, `.github/workflows/ags-gate.yml` now runs the same Binutils 2.8.1 variant across 2.00–2.06, while retaining the Binutils 2.7 baseline matrix. The 2.07 job remains on 2.7 pending a separate controlled check.
 
 ### Interpretation
 
