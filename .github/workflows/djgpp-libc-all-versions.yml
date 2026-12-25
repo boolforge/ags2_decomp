@@ -7,7 +7,10 @@ on:
       - 'tools/audit_all_djgpp_libc.py'
       - 'tools/fetch_djgpp_sources.py'
       - 'tools/render_djgpp_docs.py'
+      - 'tools/inventory_ags_originals.py'
       - 'tests/test_render_djgpp_docs.py'
+      - 'tests/test_inventory_ags_originals.py'
+      - 'tests/test_coff_relocation_patch.py'
       - 'tests/test_djgpp_libc_audit.py'
       - 'ags*/src/**'
       - 'ags*/deps/**'
@@ -38,7 +41,10 @@ jobs:
             /tools/audit_all_djgpp_libc.py
             /tools/fetch_djgpp_sources.py
             /tools/render_djgpp_docs.py
+            /tools/inventory_ags_originals.py
             /tests/test_render_djgpp_docs.py
+            /tests/test_inventory_ags_originals.py
+            /tests/test_coff_relocation_patch.py
             /README.md
             /STATUS.md
             /NOW.md
@@ -94,6 +100,12 @@ jobs:
             --djgpp-source-root "$GITHUB_WORKSPACE/work/djgpp-source-archives/djlsr201/src" \
             --output work/djgpp_libc_all_versions.json \
             --workers 2 --resolver-timeout 240
+      - name: Inventory original-directory artifacts and validate COFF structure
+        if: success()
+        run: |
+          set -euo pipefail
+          python3 tools/inventory_ags_originals.py --repo-root "$GITHUB_WORKSPACE"
+          python3 -m unittest tests.test_inventory_ags_originals tests.test_coff_relocation_patch -v
       - name: Render and test generated project documentation
         if: success()
         env:
@@ -128,7 +140,7 @@ jobs:
           set -euo pipefail
           git config user.name "ags-docs-agent"
           git config user.email "ags-docs-agent@users.noreply.github.com"
-          git add README.md STATUS.md NOW.md docs/DJGPP_TOOLCHAIN_AUDIT.md reports/djgpp-libc-all-versions.json
+          git add README.md STATUS.md NOW.md docs/DJGPP_TOOLCHAIN_AUDIT.md reports/djgpp-libc-all-versions.json docs/AGS_BINARY_CORPUS.md reports/ags-binary-corpus.json
           while IFS= read -r -d '' path; do git add -- "$path"; done < <(find ags* -path '*/README.md' -type f -print0 2>/dev/null || true)
           if git diff --cached --quiet; then echo "Generated documentation is already current."; exit 0; fi
           git commit -m "docs: refresh generated DJGPP provenance and project status"
@@ -136,7 +148,7 @@ jobs:
             echo "Documentation publication attempt $attempt/5"
             git fetch origin main
             if ! git merge-base --is-ancestor "$SOURCE_COMMIT" origin/main; then echo "::notice::Source commit is no longer on main; refusing stale documentation promotion."; exit 0; fi
-            if git diff --name-only "$SOURCE_COMMIT" origin/main | grep -E '^(ags[0-9]+/(orig|src|deps)/|tools/(audit_|resolve_externals|symtransfer))' >/dev/null; then echo "::notice::Corpus or audit code changed during this run; a newer audit must publish documentation."; exit 0; fi
+            if git diff --name-only "$SOURCE_COMMIT" origin/main | grep -E '^(ags[0-9]+/(orig|src|deps)/|tools/(audit_|inventory_ags_originals|resolve_externals|symtransfer))' >/dev/null; then echo "::notice::Corpus or audit code changed during this run; a newer audit must publish documentation."; exit 0; fi
             git rebase origin/main
             if git push origin HEAD:main; then echo "Published generated DJGPP report and documentation."; exit 0; fi
             sleep 2
