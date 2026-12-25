@@ -8,7 +8,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import struct
+import re
+import subprocess
 from collections import defaultdict
 from pathlib import Path
 
@@ -47,27 +48,38 @@ def extract_function_bytes(section_data, section_vma, section_size, symbols):
 
 
 def read_text_section(binary):
-    data = binary.read_bytes()
-    if len(data) < 20:
-        raise ValueError(f"{binary}: truncated COFF header")
-    machine, section_count, _timestamp, _symbol_ptr, _symbol_count, optional_size, _flags = struct.unpack_from(
-        "<HHIIIHH", data, 0)
-    if machine != 0x014C:
-        raise ValueError(f"{binary}: expected i386 COFF (0x014c), got 0x{machine:04x}")
-    table = 20 + optional_size
-    for index in range(section_count):
-        offset = table + index * 40
-        if offset + 40 > len(data):
-            raise ValueError(f"{binary}: truncated COFF section table")
-        header = data[offset:offset + 40]
-        name = header[:8].split(b"\\0", 1)[0].decode("ascii", errors="replace")
-        if name != ".text":
+    header = subprocess.run(["objdump", "-h", str(binary)], capture_output=True,
+                            text=True, check=True).stdout
+    match = re.search(r"^\\s*\\d+\\s+\\.text\\s+([0-9a-fA-F]+)\\s+([0-9a-fA-F]+)",
+                      header, re.MULTILINE)
+    if not match:
+        raise ValueError(f"{binary}: objdump did not expose a .text section")
+    size, vma = int(match.group(1), 16), int(match.group(2), 16)
+    dump = subprocess.run(["objdump", "-s", "-j", ".text", str(binary)],
+                          capture_output=True, text=True, check=True).stdout
+    base, data = None, bytearray()
+    for line in dump.splitlines():
+        if "  " not in line:
             continue
-        vma, size, raw_offset = struct.unpack_from("<III", header, 12)
-        if not size or raw_offset + size > len(data):
-            raise ValueError(f"{binary}: invalid .text raw range")
-        return vma, size, data[raw_offset:raw_offset + size]
-    raise ValueError(f"{binary}: .text section not found")
+        left = line.split("  ", 1)[0].strip().split()
+        if len(left) < 2 or not re.fullmatch(r"[0-9a-fA-F]+", left[0]):
+            continue
+        chunks = left[1:]
+        if not all(re.fullmatch(r"[0-9a-fA-F]{2,8}", chunk) and len(chunk) % 2 == 0
+                   for chunk in chunks):
+            continue
+        address = int(left[0], 16)
+        raw = b"".join(bytes.fromhex(chunk) for chunk in chunks)
+        if base is None:
+            base = address
+        if address != base + len(data):
+            raise ValueError(f"{binary}: non-contiguous .text dump at 0x{address:x}")
+        data.extend(raw)
+    if base != vma or len(data) != size:
+        raise ValueError(
+            f"{binary}: .text dump mismatch (base={base!r}, vma=0x{vma:x}, "
+            f"bytes={len(data)}, expected={size})")
+    return vma, size, bytes(data)
 
 
 def scan_version(root, tag):
