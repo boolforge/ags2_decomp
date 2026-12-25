@@ -537,7 +537,7 @@ def find_object_symbol(name):
 
 
 def text_symbol_offsets(objpath):
-    offs = sorted({off for (sec, off) in object_symbol_table(objpath).values() if sec == 1})
+    offs = sorted({off for (sec, off) in object_function_symbol_table(objpath).values() if sec == 1})
     return offs
 
 
