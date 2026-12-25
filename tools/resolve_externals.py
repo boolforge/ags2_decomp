@@ -342,7 +342,8 @@ def patch_object(data, secs, syms, params, code_syms, data_syms, stats):
             stats["relocs"] += 1
             # BFD's coff_slurp_reloc_table converts r_vaddr to a
             # section-relative address by subtracting asect->vma.
-            reloc_offset = va - section["vaddr"]
+            section_vma = section.get("vaddr", 0)
+            reloc_offset = va - section_vma
             foff = section["scnptr"] + reloc_offset
             if reloc_offset < 0 or reloc_offset + 4 > section["size"] or foff < 0 or foff + 4 > len(data):
                 stats["invalid_relocs"] = stats.get("invalid_relocs", 0) + 1
@@ -364,7 +365,7 @@ def patch_object(data, secs, syms, params, code_syms, data_syms, stats):
                 # negative section-relative relocation-place adjustment.
                 # BFD's coff_i386_rtype_to_howto adds sec->vma to the addend;
                 # account for that here, but do not subtract r_vaddr itself.
-                val = sentinel + addend - section["vaddr"]
+                val = sentinel + addend - section_vma
             else:
                 # i386 COFF R_DIR32 is an absolute S + A relocation.
                 val = sentinel + addend
