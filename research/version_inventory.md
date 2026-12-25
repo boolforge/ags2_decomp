@@ -58,8 +58,7 @@ names the release each build belongs to.
 
 Ten builds the Drive set lacked were recovered from AGS games archived on archive.org and committed
 under `recovered/` in this repo (provenance, hashes and method: `research/missing_builds.md` §8,
-`recovered/README.md`). The directory has grown since that first batch; it holds
-50 build directories today, all measured in `research/build_numbers.md`. Every build number below was read out of the binary itself
+`recovered/README.md`). The repository tree now contains 86 build directories and 125 executable files. This aggregate includes standalone distribution binaries and game-bundled engine executables; those categories are not interchangeable. Ten additional game-bundled samples were recovered from shared-Drive game archives on 2026-12-25 and are catalogued separately in `research/game_embedded_engine_recoveries.md`. Every build number below was read out of the binary itself
 (`ACI version X.YY.ZZZ` + `Compiled on ...`), not from a folder name.
 
 | version | builds held | still missing |
@@ -75,7 +74,7 @@ under `recovered/` in this repo (provenance, hashes and method: `research/missin
 | 2.10 | 2.10.087 base demo engine (recovered), 2.10.088 base DOS engine (ags-210) | - |
 | 2.11 | 2.11.089 base (ags-211), 2.11.090 SR-2 (recovered) | **2.11 SR-1** |
 | 2.12 | 2.12.097 (ags-212) | - |
-| 2.13 | none | **2.13 base + SR-1..SR-3: not recovered** by the documented 811-item archive.org sweep; official release history confirms they existed. Keep searching; do not mark nonexistent |
+| 2.13 | none | **2.13 base + SR-1..SR-3: not recovered** by the 811-item archive.org sweep or the additional shared-Drive 2000–2003 game archive scan; official release history confirms they existed. Keep searching; do not mark nonexistent |
 | 2.14 | 2.14.110 base (recovered), 2.14.115 SR-3 (recovered), 2.14.118 SR-4 candidate (recovered, DOS + Win32), 2.14.119 SR-5 (ags-214-sr5) | **2.14 SR-1, SR-2** |
 | 2.15 | 2.15.124 base (recovered), 2.15.130 SR-2 (recovered), 2.15.132 SR-3 (ags-215-sr3) | **2.15 SR-1** |
 | 2.20 | 2.20.154 (ags-22) | - |
@@ -85,13 +84,13 @@ under `recovered/` in this repo (provenance, hashes and method: `research/missin
 | 2.31 | 2.31.246 (ags-231) | - |
 | 2.4 | 2.40.311 base (recovered), 2.40.321 2.4a (recovered), 2.40.325 2.4b (ags-24b) | - |
 | 2.5 | 2.50.390 base (ags-25), 2.50.395 2.5b candidate (recovered) | **2.5a** |
-| 2.51 | 2.51.440 (ags-251a; the engine of the 2.51a package; the exe is UPX-packed, so the number is read from the unpacked image) | - |
+| 2.51 | 2.51.409 (game-bundled), 2.51.440 (ags-251a; UPX-packed standalone archive), 2.51.450 (game-bundled) | - |
 | 2.52 | 2.52.455 (ags-252; UPX-packed, read from the unpacked image) | - |
-| 2.53 | 2.53.466 (recovered; the Drive set had no 2.53 folder at all) | - |
+| 2.53 | 2.53.466 (recovered), 2.53.491 (game-bundled) | - |
 | 2.54 | 2.54.522 (ags-254; UPX-packed, read from the unpacked image) | - |
-| 2.55 | 2.55.560 (ags-255; UPX-packed, read from the unpacked image) | - |
-| 2.56d | 2.56.627 (ags-256d) | - |
-| 2.60 | 2.60.694 base (recovered) | **2.6 SP1** |
+| 2.55 | 2.55.547, 2.55.555, 2.55.560 (ags-255), 2.55.561 (game-bundled samples plus standalone package) | - |
+| 2.56 | 2.56.598 (game-bundled), 2.56.627 (ags-256d) | - |
+| 2.57 | 2.57.645 and 2.57.650 (game-bundled samples) | - |\n| 2.60 | 2.60.684 (game-bundled), 2.60.694 base (recovered) | **2.6 SP1** |
 | 2.61 | 2.61.747 (ags-261) | - |
 | 2.62 | 2.62.772 (ags-262; UPX-packed, read from the unpacked image) | - |
 | 2.7 | 2.70.864 (ags-27) | - |
@@ -100,9 +99,4 @@ under `recovered/` in this repo (provenance, hashes and method: `research/missin
 
 The missing list in full: **2.05 base, 2.05 SR-1, 2.06 base package, 2.07 SR-1, 2.11 SR-1, 2.14 SR-1, 2.14 SR-2, 2.15 SR-1, 2.5a, 2.6 SP1**, and **2.13 (base + SR-1..SR-3), not recovered by the documented sweep (official releases existed)**. The 2.06.053 Win32 demo executable is recovered, but the complete 2.06 base package is not.
 
-Counts: 50 recovered build directories holding 56 executables (2.14.118 and 2.30.216 in DOS and
-Win32 form), 128,756,026 bytes — none over 50 MB, nothing skipped. The authoritative per-binary
-measurement (build number, compile date, sha256) is `research/build_numbers.md`; the
-machine-readable data is `research/build_numbers.json`. Every build number in the table above was
-read out of the binary itself; the release label (base release or sub-release) is stated next to
-it.
+Counts at the 2026-12-25 update: **86 recovered build directories and 125 executable files**. This includes the ten game-bundled samples listed above, which are kept separate from the 45-row standalone binary catalog in `research/build_numbers.json` (44 of those catalogued files are present in `recovered/`; 2.20.154/acwin.exe remains missing). The largest game-bundled sample is 2.57.645/bts.exe at 60,246,329 bytes; GitHub accepted it with a warning because it exceeds 50 MB. Full hashes and provenance for the ten game-bundled samples are in `research/game_embedded_engine_recoveries.md`. Every build number in the table above was read from the executable's embedded ACI version marker; release labels are kept separate where the binary does not state the sub-release name.
