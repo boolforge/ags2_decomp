@@ -12,7 +12,7 @@ class BfdSourceIndexTests(unittest.TestCase):
                 (root / name).write_text("coff_i386_reloc CALC_ADDEND coff_slurp_reloc_table coff_link_add_symbols coff_swap_reloc_in R_DIR32 R_PCRLONG struct internal_reloc struct internal_syment")
             result = index_sources(root)
             self.assertEqual(result["missing_required_files"], [])
-            self.assertTrue(result["files"]["coff-i386.c"]["anchors"]["coff_i386_reloc"])
+            self.assertTrue(result["files"]["coffcode.h"]["anchors"]["CALC_ADDEND"])
 
 if __name__ == "__main__":
     unittest.main()
