@@ -73,6 +73,6 @@ only in 2.06. These are symbol-name/range correspondences, not byte-equivalence
 claims. See [the measured 2.05 → 2.06 differential](../research/ags205_206_symbol_delta.md)
 and [the machine-readable crosswalk](../research/ags205_206_symbol_delta.json).
 
-The existing four-added / fifteen-modified function note above uses a different
-historical comparison scope than the current symbol-export comparison. Reconcile
-that scope before treating those counts as a binary-level delta.
+The four-added / fifteen-modified note above describes the historical 2.04 → 2.05
+release delta. It is not a 2.05 → 2.06 comparison and should not be compared
+directly with the cross-version symbol-export counts.
