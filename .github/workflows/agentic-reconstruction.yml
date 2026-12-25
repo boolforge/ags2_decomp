@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/agentic-reconstruction.yml"
       - ".github/workflows/engine-gate.yml"
       - "tools/agent_loop.py"
       - "tools/agent_queue.py"
@@ -38,7 +37,7 @@ on:
 
 concurrency:
   group: ags2-reconstruction-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
