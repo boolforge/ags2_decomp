@@ -36,6 +36,9 @@ class _ClosingConnection(sqlite3.Connection):
             self.close()
 
 
+MAX_LEASE_SECONDS = 3600
+
+
 class TaskLedger:
     def __init__(self, database: str | Path, evidence_dir: str | Path):
         self.database = str(database)
@@ -84,8 +87,10 @@ class TaskLedger:
     def _validate_lease(worker: str, lease_seconds: int):
         if (not isinstance(worker, str) or not worker.strip()
                 or isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int)
-                or lease_seconds < 5):
-            raise ValueError("worker must be non-empty and lease_seconds must be an integer >= 5")
+                or not 5 <= lease_seconds <= MAX_LEASE_SECONDS):
+            raise ValueError(
+                f"worker must be non-empty and lease_seconds must be an integer in [5, {MAX_LEASE_SECONDS}]"
+            )
 
     def enqueue(self, spec: dict, max_attempts: int = 4) -> str:
         if (not isinstance(spec, dict) or isinstance(max_attempts, bool)
