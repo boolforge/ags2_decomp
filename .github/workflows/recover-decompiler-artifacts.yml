@@ -34,8 +34,8 @@ jobs:
       - name: Resolve source run id
         id: source
         env:
-          INPUT_RUN_ID: \${{ inputs.run_id }}
-          EVENT_NAME: \${{ github.event_name }}
+          INPUT_RUN_ID: ${{ inputs.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
@@ -54,8 +54,8 @@ jobs:
 
       - name: Download per-binary engine outputs
         env:
-          GH_TOKEN: \${{ github.token }}
-          RUN_ID: \${{ steps.source.outputs.run_id }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ steps.source.outputs.run_id }}
         run: |
           set -euo pipefail
           mkdir -p work/decompiler-artifacts
@@ -90,7 +90,7 @@ jobs:
       - name: Commit recovered outputs safely to main
         id: commit
         env:
-          TESTED_SHA: \${{ github.sha }}
+          TESTED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           git config user.name "ags-decomp-agent"
@@ -131,14 +131,14 @@ jobs:
       - name: Dispatch reconstruction from recovered decompiler evidence
         if: steps.commit.outputs.promoted == 'true'
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: gh workflow run agentic-reconstruction.yml --repo "$GITHUB_REPOSITORY" --ref main
 
       - name: Preserve recovery report and original function catalog
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: recovered-decompiler-corpus-\${{ steps.source.outputs.run_id }}
+          name: recovered-decompiler-corpus-${{ steps.source.outputs.run_id }}
           path: |
             work/promotion-report.json
             work/catalog/
