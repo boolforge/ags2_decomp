@@ -94,9 +94,10 @@ Notes:
   7,093,110 B, `d10fded96b67fb43`), `winsetup.exe`/`CWSDPMI.EXE` (installers, not engine).
 - `adventure-game.zip` also carries `Adventure.exe` = 2.22.181, a build already held in
   `ags222`; it is not a recovered gap.
-- AGS 2.13 (base and SR-1..SR-3) is **confirmed absent**: an executable-level sweep of 811
-  archive.org items (340 of 2000-2003 + 471 of 2004-2006) found no 2.13.x build and no
-  pre-2.54 sub-release build. Do not re-hunt it.
+- AGS 2.13 (base and SR-1..SR-3) remains **not recovered**. The 811-item
+  archive.org executable-level sweep and the additional shared-Drive 2000–2003
+  game-archive scan found no 2.13.x marker. This is not proof of absence:
+  keep searching independent collections and do not close these release gaps.
 
 These binaries are original AGS engine builds recovered from publicly archived games; they are
 committed here because the owner's decision is that this fork stays public with them.
