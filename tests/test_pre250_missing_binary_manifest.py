@@ -18,9 +18,15 @@ class Pre250BinaryRecoveryManifestTests(unittest.TestCase):
             path.parent.name
             for path in (ROOT / "recovered").glob("*/missing-binaries.json")
         }
+        present_hashes = {
+            row["sha256"] for row in catalog["binaries"]
+            if row.get("group") in {"orig", "recovered"}
+        }
         cls.expected = defaultdict(list)
         for row in catalog["binaries"]:
-            if row.get("group") != "bin" or row.get("build") not in manifest_builds:
+            if (row.get("group") != "bin"
+                    or row.get("sha256") in present_hashes
+                    or row.get("build") not in manifest_builds):
                 continue
             match = re.match(r"^(\d+)\.(\d+)", row.get("build", ""))
             if match and int(match.group(1)) == 2 and int(match.group(2)) < 50:
