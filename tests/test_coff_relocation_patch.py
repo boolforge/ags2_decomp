@@ -13,7 +13,7 @@ class CoffRelocationPatchTests(unittest.TestCase):
         symbols = [{"sec": symbol_section, "name": symbol_name}]
         stats = {"relocs": 0, "unknown_relocs": collections.defaultdict(int)}
         params = {"TGT": 0x1000, "GSENT": 0x80000000}
-        return bytes(data), [section], symbols, params, stats
+        return bytes(data), sections, symbols, params, stats
 
     def test_rel32_preserves_noncanonical_in_place_addend(self):
         data, sections, symbols, params, stats = self.make_object(0x14, -8)
@@ -30,6 +30,24 @@ class CoffRelocationPatchTests(unittest.TestCase):
         data, sections, symbols, params, stats = self.make_object(0x06, 0x1234, 2, "_global")
         patched = patch_object(data, sections, symbols, params, set(), {"_global"}, stats)
         self.assertEqual(struct.unpack_from("<I", patched, 44)[0], 0x80000000 + 0x1234)
+
+    def test_pc32_data_symbol_uses_global_sentinel(self):
+        data, sections, symbols, params, stats = self.make_object(0x14, -4, 0, "_global")
+        patched = patch_object(data, sections, symbols, params, set(), {"_global"}, stats)
+        self.assertEqual(struct.unpack_from("<I", patched, 44)[0], (0x80000000 - 4 - 4) & 0xffffffff)
+
+    def test_common_symbol_is_not_guessed(self):
+        data, sections, symbols, params, stats = self.make_object(0x06, 0x20, 0, "_common")
+        symbols[0]["value"] = 16
+        patched = patch_object(data, sections, symbols, params, set(), {"_common"}, stats)
+        self.assertEqual(struct.unpack_from("<I", patched, 44)[0], 0x20)
+        self.assertEqual(stats["unclassified_relocs"][0x06], 1)
+
+    def test_ambiguous_external_symbol_is_not_guessed(self):
+        data, sections, symbols, params, stats = self.make_object(0x06, 0x20, 0, "_ambiguous")
+        patched = patch_object(data, sections, symbols, params, {"_ambiguous"}, {"_ambiguous"}, stats)
+        self.assertEqual(struct.unpack_from("<I", patched, 44)[0], 0x20)
+        self.assertEqual(stats["unclassified_relocs"][0x06], 1)
 
     def test_unknown_relocation_is_not_modified(self):
         data, sections, symbols, params, stats = self.make_object(0x99, 0x12345678)
