@@ -189,12 +189,13 @@ Contents of section .data:
         self.assertIsNone(mapped)
         self.assertIsNone(evidence)
 
-    def test_extrapolation_is_not_allowed(self):
+    def test_bounded_extrapolation_uses_two_same_delta_anchors(self):
         mapped, evidence = section_offset_lookup(
             {".data": {0x10: 0x1010, 0x20: 0x1020}}, ".data", 0x08
         )
-        self.assertIsNone(mapped)
-        self.assertIsNone(evidence)
+        self.assertEqual(mapped, 0x1008)
+        self.assertEqual(evidence["method"], "before_extrapolation")
+        self.assertEqual(evidence["distance"], 0x8)
 
     def test_large_anchor_gap_is_not_interpolated(self):
         mapped, evidence = section_offset_lookup(
