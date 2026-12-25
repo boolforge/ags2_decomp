@@ -547,7 +547,7 @@ def infer_object_section_data_offset_map(object_path):
             if name == ".text"
         }
         symbol_map, symbol_diagnostics = infer_exact_symbol_text_offset_map(
-            J.object_symbol_table(object_path), text_section_indices,
+            J.object_function_symbol_table(object_path), text_section_indices,
             target_symbol_ranges, target_vma, len(target_data), len(object_data))
         symbol_conflicts_with_byte_map = 0
         for offset, address in symbol_map.items():
