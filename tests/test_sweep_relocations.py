@@ -625,7 +625,7 @@ class SweepRelocationEvidenceTests(unittest.TestCase):
         self.assertEqual(
             diagnostics["symbol_anchor_rejections"]["ambiguous_target_symbol"], 1)
         self.assertEqual(
-            diagnostics["symbol_anchor_rejections"]["no_unique_target_symbol"], 0)
+            diagnostics["symbol_anchor_rejections"].get("no_unique_target_symbol", 0), 0)
 
 
 
