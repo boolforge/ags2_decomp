@@ -60,7 +60,7 @@ def extract_code_section(coff_data, symbols):
         if offset + 40 > len(coff_data):
             raise ValueError("truncated COFF section table")
         header = coff_data[offset:offset + 40]
-        name = header[:8].split(b"\\0", 1)[0].decode("ascii", errors="replace")
+        name = header[:8].split(b"\0", 1)[0].decode("ascii", errors="replace")
         virtual_address, raw_size, raw_pointer = struct.unpack_from("<III", header, 12)
         characteristics = struct.unpack_from("<I", header, 36)[0]
         if not raw_size or raw_pointer + raw_size > len(coff_data):
