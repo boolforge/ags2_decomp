@@ -18,9 +18,8 @@
       "version": "214"
     },
     {
-      "archive": "ags_215_sr3.zip",
-      "archive_sha256": "673ec66f6b311b6c028423e0e04f73bf6a8f10d453f98441544e03151e531bbb",
-      "status": "archive_hash_unpinned_or_mismatch",
+      "error": "File is not a zip file",
+      "status": "archive_error",
       "version": "215"
     },
     {
@@ -41,9 +40,8 @@
       "version": "230"
     },
     {
-      "archive": "ags_231.zip",
-      "archive_sha256": "ea79cd653ab7c5e5f9e79befec0072b3a2de1b64e5912a3f13ac41d05ae0db2b",
-      "status": "archive_hash_unpinned_or_mismatch",
+      "error": "File is not a zip file",
+      "status": "archive_error",
       "version": "231"
     },
     {
@@ -81,9 +79,8 @@
       "version": "251"
     },
     {
-      "archive": "ags_252.zip",
-      "archive_sha256": "3182c37ef8a459656ac23b56f124903b4545455a36d70e8af67b4e990cd977b7",
-      "status": "archive_hash_unpinned_or_mismatch",
+      "error": "File is not a zip file",
+      "status": "archive_error",
       "version": "252"
     },
     {
@@ -121,9 +118,8 @@
       "version": "256"
     },
     {
-      "archive": "ags_261.zip",
-      "archive_sha256": "ced81098298cd1199e545af148d4dee17cd57db04d244dbc2d59780198e54134",
-      "status": "archive_hash_unpinned_or_mismatch",
+      "error": "File is not a zip file",
+      "status": "archive_error",
       "version": "261"
     },
     {
@@ -150,9 +146,8 @@
       "version": "255"
     },
     {
-      "archive": "ags_27.zip",
-      "archive_sha256": "feb4d4c60c76aeb97144cd0f94a3e55864046e354f1a0dddda931dcfd74dff51",
-      "status": "archive_hash_unpinned_or_mismatch",
+      "error": "File is not a zip file",
+      "status": "archive_error",
       "version": "270"
     },
     {
@@ -162,9 +157,8 @@
       "version": "271"
     },
     {
-      "archive": "ags_272.zip",
-      "archive_sha256": "307e26f9ed4bfbd60ef64e83f40f426025868286ce719618fe61485c4c8c8d96",
-      "status": "archive_hash_unpinned_or_mismatch",
+      "error": "File is not a zip file",
+      "status": "archive_error",
       "version": "272"
     }
   ],

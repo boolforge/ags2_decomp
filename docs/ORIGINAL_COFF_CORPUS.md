@@ -6,20 +6,20 @@ Missing DOS executables are never replaced with Windows PE files or synthetic CO
 | Release | Status | Bytes | COFF SHA-256 | Source ZIP |
 |---|---|---:|---|---|
 | 214 | recovered_from_original_release | 1139200 | dd25981109f92c111b4fd29fb9dbe92bb3fc410f276914f66010c2e51ff13a57 | ags_214_sr5.zip |
-| 215 | archive_hash_unpinned_or_mismatch | — | — | ags_215_sr3.zip |
+| 215 | archive_error | — | — | — |
 | 230 | recovered_from_original_release | 1533952 | c00edef5e387db4564533545aa63634cd65b4d384adb8390a761b28e4077b02c | ags_23.zip |
-| 231 | archive_hash_unpinned_or_mismatch | — | — | ags_231.zip |
+| 231 | archive_error | — | — | — |
 | 240b | recovered_from_original_release | 1847296 | 7e6f8bfe2887d47c95e183e48baaca1c5a3446e72583c79a8d1ca7e4137116ed | ags_24b.zip |
 | 251 | recovered_from_original_release | 2058240 | ba35668dba05a62869c25aa483a922f95b13e95357ab7beaddfef00203a39662 | ags_251a.zip |
-| 252 | archive_hash_unpinned_or_mismatch | — | — | ags_252.zip |
+| 252 | archive_error | — | — | — |
 | 254 | recovered_from_original_release | 2179584 | 8763df6d135edfcda31d54282fbeae976761f8460088ff463e7405fa46016e40 | ags_254.zip |
 | 256 | recovered_from_original_release | 1732608 | 5b579e4e480bbe9b6e7c006b6dca30b9930324f679bf8c110d7d31a540bc8bae | ags_256d.zip |
-| 261 | archive_hash_unpinned_or_mismatch | — | — | ags_261.zip |
+| 261 | archive_error | — | — | — |
 | 262 | recovered_from_original_release | 1715200 | e9a323099cd6190fafb575fe0344f40397d3e3c0f4d6860c6356945811a366a2 | ags_262.zip |
 | 255 | no_original_dos_engine | — | — | ags_255.zip |
-| 270 | archive_hash_unpinned_or_mismatch | — | — | ags_27.zip |
+| 270 | archive_error | — | — | — |
 | 271 | no_original_dos_engine | — | — | ags_271.zip |
-| 272 | archive_hash_unpinned_or_mismatch | — | — | ags_272.zip |
+| 272 | archive_error | — | — | — |
 
 ## Extraction and provenance
 
