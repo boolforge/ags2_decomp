@@ -293,56 +293,73 @@ def load_type_db(paths, quell):
     return code, data
 
 
-def patch_object(data, secs, syms, params, code_syms, data_syms, stats):
-    """Return patched bytes with every .text reloc field replaced by a sentinel.
+def classify_relocation_target(sym, secs, code_syms, data_syms):
+    """Classify a COFF relocation symbol without guessing unknown/common targets."""
+    if sym is None:
+        return None
+    section = int(sym.get("sec", 0))
+    if 1 <= section <= len(secs):
+        return "code" if secs[section - 1]["name"] == ".text" else "data"
+    if section == 0:
+        # In i386 COFF, a non-zero value on an undefined external denotes a
+        # common symbol's size. BFD has special CALC_ADDEND handling for these;
+        # until reproduced, leave it untouched rather than inventing a target.
+        if int(sym.get("value", 0)) != 0:
+            return None
+        name = sym.get("name", "")
+        is_code = name in code_syms
+        is_data = name in data_syms
+        if is_code != is_data:
+            return "code" if is_code else "data"
+    # Absolute/debug/special section numbers and unclassified externals are
+    # intentionally unsupported until their BFD semantics are modeled.
+    return None
 
-    Code relocation  -> TGT  (an address inside the image .text range  -> T)
-    Data relocation  -> GSENT (an address outside the image .text range -> G)
-    PC-relative call/jmp -> displacement to TGT.
+
+def patch_object(data, secs, syms, params, code_syms, data_syms, stats):
+    """Patch supported i386 COFF relocations for signature normalization only.
+
+    The in-place addend is preserved (BFD's partial_inplace behavior). Targets
+    are classified from the actual section or an unambiguous external-symbol
+    definition. Unknown, common, absolute, or ambiguous targets stay untouched.
+    This output is not a linker emulation and is never evidence of byte identity.
     """
     buf = bytearray(data)
-    text_idx = None
-    for i, s in enumerate(secs, 1):
-        if s["name"] == ".text":
-            text_idx = i
-            break
-    if text_idx is None:
+    if not any(section["name"] == ".text" for section in secs):
         return None
     tgt = params["TGT"]
     gsent = params["GSENT"]
-    for s in secs:
-        if s["name"] != ".text":
+    for section in secs:
+        if section["name"] != ".text":
             continue
-        for j in range(s["nreloc"]):
-            roff = s["relptr"] + j * 10
+        for j in range(section["nreloc"]):
+            roff = section["relptr"] + j * 10
             if roff + 10 > len(data):
+                stats["invalid_relocs"] = stats.get("invalid_relocs", 0) + 1
                 break
             va, idx, ty = struct.unpack_from("<IIH", data, roff)
             stats["relocs"] += 1
-            foff = s["scnptr"] + va
+            foff = section["scnptr"] + va
             if foff < 0 or foff + 4 > len(data):
                 stats["invalid_relocs"] = stats.get("invalid_relocs", 0) + 1
                 continue
-            # COFF i386 stores the relocation addend in the relocated field
-            # (partial_inplace in BFD). Preserve it when substituting a stable
-            # sentinel, otherwise REL32 sites with non-canonical addends and
-            # DIR32 references silently lose information.
-            addend = struct.unpack_from("<I", data, foff)[0]
-            if ty == RELOC_PC32:
-                # COFF: S + A - P, where P is the address of this field.
-                val = tgt + addend - va
-            elif ty == RELOC_DIR32:
-                sym = syms[idx] if idx < len(syms) else None
-                is_code = False
-                if sym is not None:
-                    if sym["sec"] == text_idx:
-                        is_code = True
-                    elif sym["sec"] == 0:
-                        is_code = (sym["name"] in code_syms) and (sym["name"] not in data_syms)
-                val = (tgt if is_code else gsent) + addend
-            else:
+            if ty not in (RELOC_PC32, RELOC_DIR32):
                 stats["unknown_relocs"][ty] += 1
                 continue
+            sym = syms[idx] if idx < len(syms) else None
+            target_kind = classify_relocation_target(sym, secs, code_syms, data_syms)
+            if target_kind is None:
+                unclassified = stats.setdefault("unclassified_relocs", collections.defaultdict(int))
+                unclassified[ty] += 1
+                continue
+            addend = struct.unpack_from("<I", data, foff)[0]
+            sentinel = tgt if target_kind == "code" else gsent
+            if ty == RELOC_PC32:
+                # i386 COFF R_PCRLONG: S + A - P; P is the relocation field VA.
+                val = sentinel + addend - va
+            else:
+                # i386 COFF R_DIR32: S + A.
+                val = sentinel + addend
             struct.pack_into("<I", buf, foff, val & 0xFFFFFFFF)
     return buf
 
