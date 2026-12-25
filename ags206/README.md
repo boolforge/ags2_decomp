@@ -28,10 +28,9 @@ is not an original Windows image in this directory.
   cannot be claimed for this directory.
 - `parasite_manifest.json`: recorded parasite-function ranges; these are not
   counted as verified engine-source matches by themselves.
-- `binary_matching.txt`: current authoritative summary of the measured DOS
-  instruction gate.
-- `binary_matching.2026-12-19.txt`: preserved historical report, superseded by
-  the later gate below.
+- `binary_matching.txt`: current authoritative summary of normalized and raw-byte
+  DOS matching evidence.
+- `binary_matching.2026-12-19.txt`: preserved historical report.
 
 ## Build
 
@@ -53,51 +52,87 @@ used to imply that this DOS-only reference has a corresponding original Win32
 binary. In particular, `make diff TOOLCHAIN=msvc` is expected to stop with a
 clear missing-reference error.
 
-## Verified reconstruction status
+## Reconstruction and matching status
 
+<aside>
+**Status correction (2026-12-25): 100% normalized instruction matching is NOT 100% bit matching.**
+</aside>
 
-The later deterministic report, generated **2026-12-20 02:02:20**, records:
+The prior deterministic report generated **2026-12-20 02:02:20** records:
 
 | Measure | Result |
 |---|---:|
-| Engine functions in the comparison set | **299** |
-| Engine functions instruction-matched | **299 / 299 (100%)** |
-| Engine functions mismatched | **0** |
-| Instructions in the compared engine functions | **27,784** |
-| Instructions matched | **27,784 / 27,784 (100%)** |
+| Engine functions in normalized comparison set | **299** |
+| Functions accepted by normalized instruction comparison | **299 / 299 (100%)** |
+| Instructions in normalized comparison | **27,784** |
+| Instructions accepted by normalized comparison | **27,784 / 27,784 (100%)** |
 | Additional symbols without a compiled object counterpart | **317** |
 
-Evidence:
-- `work/quality/after_206.json` — detailed per-function/per-instruction result.
-- `research/targets_gate_206.json` — version-scoped gate evidence.
+These figures describe the normalized instruction gate only. They do **not**
+establish exact function-byte identity, relocation-complete identity, complete
+source reconstruction, or whole-executable identity.
+
+### Raw-byte audit (2026-12-24)
+
+The raw-byte audit recorded in [`binary_matching.txt`](binary_matching.txt)
+and Actions run `51648322449` identifies concrete blockers:
+
+- **104/299 functions** have different padding encodings inside the extracted
+  function spans. A recurring example is original `mov esi,esi` (`89 f6`)
+  versus rebuilt `lea esi,[esi]` (`8d 36`). The normalized comparator strips
+  these differences before its acceptance comparison.
+- **2 functions** have different extracted code lengths:
+  - `INIreaditem`: 1,141 original bytes vs 1,149 rebuilt bytes (+8).
+  - `DisplayMessage`: 362 original bytes vs 366 rebuilt bytes (+4).
+- **16 functions** still use fallback/inferred relocation-section classification
+  instead of complete explicit symbol/section evidence:
+  `vga256`, `wsetscreen`, `wcopyscreen`, `write_screen`,
+  `prepare_text_script`, `post_script_cleanup`, `run_text_script`,
+  `my_fade_out`, `my_fade_in`, `save_room_data_segment`,
+  `process_event`, `run_event_block_inv`, `update_screen`,
+  `fli_callback`, `play_flc_file`, and `main`.
+
+**Exact function-byte matching: not yet demonstrated for the full 299-function
+set. Whole-executable bit identity: not demonstrated.** The original COFF is
+941,568 bytes; the earlier extracted aggregate comparison reported 100,860
+original bytes vs 100,872 rebuilt bytes. Do not promote the normalized 100%
+figure into an exact-byte percentage.
+
+### The 317 additional symbols
+
+The `317` count means symbols without a compiled object counterpart in the
+current inventory. It is **not** a count of 317 proven missing engine functions,
+and it is also **not** evidence that all 317 are harmless. The inventory includes
+different possible classes (engine data/types, runtime/library symbols and
+other symbols); each entry still needs evidence-backed classification.
+
+The version-scoped inventory is [`research/targets_gate_206.json`](../research/targets_gate_206.json).
+Its current entries are not yet a completed per-symbol disposition report.
+Classification and reconciliation are tracked in the repository
+[`BACKLOG.md`](../BACKLOG.md).
+
+### Evidence and provenance
+
+- `work/quality/after_206.json` — detailed normalized per-function/per-instruction result.
+- `research/targets_gate_206.json` — version-scoped gate and current uncompiled-symbol inventory.
+- `binary_matching.txt` — raw-byte audit and exactness blockers.
 - `orig/BUILD.md` — original binary identity and hash.
-
-The 317 `not_in_objects` entries are not 317 failed engine functions. They are
-symbols without a compiled object counterpart (including type/data symbols and
-statically linked runtime/library symbols); they are outside the 299-function
-engine comparison denominator. They remain inventory/reconstruction scope and
-must not be silently relabelled as matched.
-
-**Scope of the claim:** this is 100% instruction matching for the 299 measured
-engine functions under the repository's deterministic gate. It is **not** proof
-of whole-file byte identity, complete recovery of every data structure/global,
-all runtime/library code, or every 2.06 release variant. Do not describe 2.06 as
-whole-executable bit-identical until a separate full-image comparison proves it.
 
 ## Historical measurement
 
 The 2026-12-19 report recorded 281/297 functions and 16 mismatches. It is kept
-unchanged in `binary_matching.2026-12-19.txt` for auditability. It was superseded
-by the later 2026-12-20 report; it is not the current status.
+unchanged in `binary_matching.2026-12-19.txt` for auditability. Historical
+reports are not current status.
 
 ## Reproduction and change policy
 
 1. Preserve `orig/ac.coff` and verify its SHA-256 before every comparison.
 2. Build from this version's `src/` and dependency tree using the pinned DOS toolchain.
 3. Run the deterministic sweep and retain its JSON/TSV output.
-4. Any source change must pass the same function/instruction gate before it is
+4. Keep normalized instruction equivalence, exact function bytes, relocation
+   completeness and whole-image equality as separate measurements.
+5. Any source change must pass the same function/instruction gate before it is
    accepted as a reconstruction improvement.
-5. Keep historical reports; supersede them with dated, hash-bound evidence rather
-   than rewriting the past.
-6. Never promote a result from a different binary hash/build number into this
+6. Keep historical reports; supersede them with dated, hash-bound evidence.
+7. Never promote a result from a different binary hash/build number into this
    version's evidence.
