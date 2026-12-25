@@ -7,22 +7,22 @@
     "angr": {
       "attempts": [
         {
-          "elapsed_seconds": 600.093,
+          "elapsed_seconds": 600.102,
           "status": "timeout",
           "timeout_seconds": 600
         },
         {
-          "elapsed_seconds": 600.093,
+          "elapsed_seconds": 600.094,
           "status": "timeout",
           "timeout_seconds": 600
         },
         {
-          "elapsed_seconds": 599.103,
+          "elapsed_seconds": 599.097,
           "status": "timeout",
           "timeout_seconds": 599
         }
       ],
-      "checkpoint_functions": 3407,
+      "checkpoint_functions": 3342,
       "input_transform": {
         "analysis_sha256": "a88f291a3f0e6b05544adfbfb84b99e6d65822eaf1142dfdd2f6659ae99b73f1",
         "analysis_size": 1204224,
@@ -113,7 +113,7 @@
       "status": "timeout"
     },
     "ghidra": {
-      "elapsed_seconds": 58.158,
+      "elapsed_seconds": 71.578,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -191,7 +191,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-25T05:48:03Z",
+  "generated_utc": "2026-12-25T15:46:04Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "ac-6a51a8a245db.coff",

@@ -1,17 +1,17 @@
 {
   "attempts": [
     {
-      "elapsed_seconds": 600.079,
+      "elapsed_seconds": 600.078,
       "status": "timeout",
       "timeout_seconds": 600
     },
     {
-      "elapsed_seconds": 600.072,
+      "elapsed_seconds": 600.073,
       "status": "timeout",
       "timeout_seconds": 600
     },
     {
-      "elapsed_seconds": 599.076,
+      "elapsed_seconds": 599.07,
       "status": "timeout",
       "timeout_seconds": 599
     }

@@ -91950,7 +91950,7 @@ int __cdecl FUN_004a6190(int param_1,int param_2,uint param_3)
       local_20 = pbVar19;
       break;
     default:
-      goto switchD_004a62ac_caseD_2;
+      goto switchD_004a633c_caseD_1;
     case 3:
       uVar14 = 0x14;
       local_20 = pbVar19;
@@ -91994,7 +91994,7 @@ int __cdecl FUN_004a6190(int param_1,int param_2,uint param_3)
         uVar14 = 0x19;
         break;
       default:
-        goto switchD_004a62ac_caseD_2;
+        goto switchD_004a633c_caseD_1;
       case 3:
         uVar14 = 0x2c;
         break;
@@ -92792,7 +92792,7 @@ LAB_004a6f5a:
       uVar14 = ((int)*puVar10 >> 0x10) + *(int *)(param_1 + 800);
       if ((*(uint *)(param_1 + 0x318) <= uVar14) ||
          (0x1f < ((int)local_1c + (-0x130 - param_1)) / 0xc)) {
-switchD_004a62ac_caseD_2:
+switchD_004a633c_caseD_1:
         return 3;
       }
       local_1c[2] = (int)local_20;

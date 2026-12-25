@@ -7,28 +7,28 @@
     "angr": {
       "attempts": [
         {
-          "elapsed_seconds": 600.079,
+          "elapsed_seconds": 600.078,
           "status": "timeout",
           "timeout_seconds": 600
         },
         {
-          "elapsed_seconds": 600.072,
+          "elapsed_seconds": 600.073,
           "status": "timeout",
           "timeout_seconds": 600
         },
         {
-          "elapsed_seconds": 599.076,
+          "elapsed_seconds": 599.07,
           "status": "timeout",
           "timeout_seconds": 599
         }
       ],
-      "checkpoint_functions": 939,
+      "checkpoint_functions": 1768,
       "input_transform": null,
       "reason": "angr total analysis budget exhausted",
       "status": "timeout"
     },
     "ghidra": {
-      "elapsed_seconds": 92.895,
+      "elapsed_seconds": 60.376,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -106,7 +106,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-25T05:48:32Z",
+  "generated_utc": "2026-12-25T18:45:19Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "town.exe",

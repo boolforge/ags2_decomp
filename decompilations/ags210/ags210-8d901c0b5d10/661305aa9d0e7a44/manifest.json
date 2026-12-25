@@ -50,7 +50,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.389,
+      "elapsed_seconds": 0.472,
       "exported": 1728,
       "input_immutable": true,
       "returncode": 0,
@@ -58,7 +58,7 @@
       "summary": {
         "binary_id": "af1a9c11f03702b97f8b7d57aa8a8ab8c8b407ee0a62c5abdcfc03471f3eef2b",
         "candidate_count": 1728,
-        "export_ms": 246,
+        "export_ms": 307,
         "exported": 1728,
         "prepare": {
           "binary_id": "af1a9c11f03702b97f8b7d57aa8a8ab8c8b407ee0a62c5abdcfc03471f3eef2b",
@@ -98,7 +98,7 @@
           "unsupported": 0,
           "user_definitions": "968b8642608cc21af23bb99f56da6e65d93c05278a919dcd651881da04526132"
         },
-        "prepare_ms": 7,
+        "prepare_ms": 11,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -199,19 +199,9 @@
       ],
       "verified_section_manifest": "decompilations/ags210/ags210-8d901c0b5d10/2996bccb89581076/manifest.json"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/normalized/ags210/ac-8d901c0b5d10-zword-pe32.exe",
-      "--from",
-      "work/zword-artifacts/ags210-8d901c0b5d10/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/af1a9c11f03702b97f8b7d57aa8a8ab8c8b407ee0a62c5abdcfc03471f3eef2b"
-    ],
     "function_count": 1712,
     "ghidra_function_count": 1699,
     "input_sha256": "af1a9c11f03702b97f8b7d57aa8a8ab8c8b407ee0a62c5abdcfc03471f3eef2b",
-    "returncode": 0,
     "rizin_function_count": 1340,
     "rizin_only_function_count": 13,
     "rizin_sections": [
@@ -243,7 +233,7 @@
       "decompilations/ags210/ags210-8d901c0b5d10/756a66ab895c3254/manifest.json",
       "decompilations/ags210/ags210-8d901c0b5d10/cbe0781dca65d74e/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
@@ -290,19 +280,9 @@
       ],
       "verified_section_manifest": "decompilations/ags210/ags210-8d901c0b5d10/2996bccb89581076/manifest.json"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/normalized/ags210/ac-8d901c0b5d10-zword-pe32.exe",
-      "--from",
-      "work/zword-artifacts/ags210-8d901c0b5d10/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/af1a9c11f03702b97f8b7d57aa8a8ab8c8b407ee0a62c5abdcfc03471f3eef2b"
-    ],
     "function_count": 1712,
     "ghidra_function_count": 1699,
     "input_sha256": "af1a9c11f03702b97f8b7d57aa8a8ab8c8b407ee0a62c5abdcfc03471f3eef2b",
-    "returncode": 0,
     "rizin_function_count": 1340,
     "rizin_only_function_count": 13,
     "rizin_sections": [
@@ -334,7 +314,7 @@
       "decompilations/ags210/ags210-8d901c0b5d10/756a66ab895c3254/manifest.json",
       "decompilations/ags210/ags210-8d901c0b5d10/cbe0781dca65d74e/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "ags210-8d901c0b5d10",
@@ -390,19 +370,9 @@
       ],
       "verified_section_manifest": "decompilations/ags210/ags210-8d901c0b5d10/2996bccb89581076/manifest.json"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/normalized/ags210/ac-8d901c0b5d10-zword-pe32.exe",
-      "--from",
-      "work/zword-artifacts/ags210-8d901c0b5d10/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/af1a9c11f03702b97f8b7d57aa8a8ab8c8b407ee0a62c5abdcfc03471f3eef2b"
-    ],
     "function_count": 1712,
     "ghidra_function_count": 1699,
     "input_sha256": "af1a9c11f03702b97f8b7d57aa8a8ab8c8b407ee0a62c5abdcfc03471f3eef2b",
-    "returncode": 0,
     "rizin_function_count": 1340,
     "rizin_only_function_count": 13,
     "rizin_sections": [
@@ -434,7 +404,7 @@
       "decompilations/ags210/ags210-8d901c0b5d10/756a66ab895c3254/manifest.json",
       "decompilations/ags210/ags210-8d901c0b5d10/cbe0781dca65d74e/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "ags210"
 }

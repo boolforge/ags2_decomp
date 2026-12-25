@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.402,
+      "elapsed_seconds": 0.523,
       "exported": 2360,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3",
         "candidate_count": 2360,
-        "export_ms": 263,
+        "export_ms": 345,
         "exported": 2360,
         "prepare": {
           "binary_id": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "b1299205f5f8badd6c07236876946e43f5c527807c3e1e7631e361455063b211"
         },
-        "prepare_ms": 9,
+        "prepare_ms": 22,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -122,19 +122,9 @@
       "analysis_sha256": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.317/town.exe",
-      "--from",
-      "work/zword-artifacts/2.40.317-cedb5169aff9/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3"
-    ],
     "function_count": 2298,
     "ghidra_function_count": 2217,
     "input_sha256": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3",
-    "returncode": 0,
     "rizin_function_count": 1849,
     "rizin_only_function_count": 81,
     "rizin_sections": [
@@ -172,26 +162,16 @@
       "decompilations/2.40.317/2.40.317-cedb5169aff9/bdb9683b305ecc8d/manifest.json",
       "decompilations/2.40.317/2.40.317-cedb5169aff9/e63050906440d25e/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
       "analysis_sha256": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.317/town.exe",
-      "--from",
-      "work/zword-artifacts/2.40.317-cedb5169aff9/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3"
-    ],
     "function_count": 2298,
     "ghidra_function_count": 2217,
     "input_sha256": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3",
-    "returncode": 0,
     "rizin_function_count": 1849,
     "rizin_only_function_count": 81,
     "rizin_sections": [
@@ -229,7 +209,7 @@
       "decompilations/2.40.317/2.40.317-cedb5169aff9/bdb9683b305ecc8d/manifest.json",
       "decompilations/2.40.317/2.40.317-cedb5169aff9/e63050906440d25e/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "2.40.317-cedb5169aff9",
@@ -245,19 +225,9 @@
       "analysis_sha256": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.40.317/town.exe",
-      "--from",
-      "work/zword-artifacts/2.40.317-cedb5169aff9/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3"
-    ],
     "function_count": 2298,
     "ghidra_function_count": 2217,
     "input_sha256": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3",
-    "returncode": 0,
     "rizin_function_count": 1849,
     "rizin_only_function_count": 81,
     "rizin_sections": [
@@ -295,7 +265,7 @@
       "decompilations/2.40.317/2.40.317-cedb5169aff9/bdb9683b305ecc8d/manifest.json",
       "decompilations/2.40.317/2.40.317-cedb5169aff9/e63050906440d25e/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "2.40.317"
 }
