@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "tools/agent_loop.py"
+      - "tools/parasite_ci.py"
       - "tools/agent_queue.py"
       - "tools/candidate_oracle.py"
       - "tools/validate_agent_candidates.py"
