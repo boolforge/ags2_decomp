@@ -194,29 +194,70 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
         self.assertEqual(samples[0]["section"], ".data")
 
     def test_section_base_inference_aligns_unique_relocation_instruction_across_insertions(self):
-        target = [
-            {"addr": 0x5000, "bytes": "55", "norm": "push ebp",
-             "pad": False, "nbytes": 1},
-            {"addr": 0x5001, "bytes": "b820100000", "norm": "mov eax,G",
-             "pad": False, "nbytes": 5},
-            {"addr": 0x5006, "bytes": "c3", "norm": "ret",
-             "pad": False, "nbytes": 1},
+        target_ops = [
+            ("55", "push ebp"), ("b820100000", "mov eax,G"),
+            ("83c001", "add eax,1"), ("43", "inc ebx"),
+            ("49", "dec ecx"), ("31d2", "xor edx,edx"),
+            ("85c0", "test eax,eax"), ("7500", "jne loc_5011"),
+            ("5d", "pop ebp"), ("c3", "ret"),
         ]
-        obj = [
-            {"addr": 0x1000, "bytes": "55", "norm": "push ebp",
-             "pad": False, "nbytes": 1, "relocs": []},
-            {"addr": 0x1001, "bytes": "41", "norm": "inc ecx",
-             "pad": False, "nbytes": 1, "relocs": []},
-            {"addr": 0x1002, "bytes": "b820010000", "norm": "mov eax,G",
-             "pad": False, "nbytes": 5,
-             "relocs": [(0x1003, "DIR32", ".data-0x100")]},
-            {"addr": 0x1007, "bytes": "c3", "norm": "ret",
-             "pad": False, "nbytes": 1, "relocs": []},
+        object_ops = [
+            ("55", "push ebp"), ("41", "inc ecx"),
+            ("b820010000", "mov eax,G"), ("83c001", "add eax,1"),
+            ("43", "inc ebx"), ("49", "dec ecx"),
+            ("31d2", "xor edx,edx"), ("85c0", "test eax,eax"),
+            ("7500", "jne loc_5012"), ("5d", "pop ebp"), ("c3", "ret"),
         ]
+        def rows(base, ops, relocation_index=None):
+            result, address = [], base
+            for index, (encoded, norm) in enumerate(ops):
+                raw = bytes.fromhex(encoded)
+                relocs = ([(address + 1, "DIR32", ".data-0x100")]
+                          if index == relocation_index else [])
+                result.append({"addr": address, "bytes": encoded, "norm": norm,
+                               "pad": False, "nbytes": len(raw), "relocs": relocs})
+                address += len(raw)
+            return result
+        target = rows(0x5000, target_ops)
+        obj = rows(0x1000, object_ops, relocation_index=2)
         samples = section_base_samples(target, obj, 0x5000, 0x1000,
                                         "/tmp/AC.O", "inserted_block_fn")
         self.assertEqual(len(samples), 1)
         self.assertEqual(samples[0]["base"], 0x1000)
+
+    def test_section_base_alignment_rejects_low_coverage_matches(self):
+        target = [
+            {"addr": 0x5000, "bytes": "b820100000", "norm": "mov eax,G",
+             "pad": False, "nbytes": 5},
+            {"addr": 0x5005, "bytes": "c3", "norm": "ret",
+             "pad": False, "nbytes": 1},
+        ]
+        obj = [
+            {"addr": 0x1000, "bytes": "b820010000", "norm": "mov eax,G",
+             "pad": False, "nbytes": 5,
+             "relocs": [(0x1001, "DIR32", ".data-0x100")]},
+            {"addr": 0x1005, "bytes": "41", "norm": "inc ecx",
+             "pad": False, "nbytes": 1, "relocs": []},
+            {"addr": 0x1006, "bytes": "42", "norm": "inc edx",
+             "pad": False, "nbytes": 1, "relocs": []},
+            {"addr": 0x1007, "bytes": "43", "norm": "inc ebx",
+             "pad": False, "nbytes": 1, "relocs": []},
+            {"addr": 0x1008, "bytes": "44", "norm": "inc esp",
+             "pad": False, "nbytes": 1, "relocs": []},
+            {"addr": 0x1009, "bytes": "45", "norm": "inc ebp",
+             "pad": False, "nbytes": 1, "relocs": []},
+            {"addr": 0x100a, "bytes": "46", "norm": "inc esi",
+             "pad": False, "nbytes": 1, "relocs": []},
+            {"addr": 0x100b, "bytes": "47", "norm": "inc edi",
+             "pad": False, "nbytes": 1, "relocs": []},
+            {"addr": 0x100c, "bytes": "48", "norm": "dec eax",
+             "pad": False, "nbytes": 1, "relocs": []},
+            {"addr": 0x100d, "bytes": "c3", "norm": "ret",
+             "pad": False, "nbytes": 1, "relocs": []},
+        ]
+        samples = section_base_samples(target, obj, 0x5000, 0x1000,
+                                        "/tmp/AC.O", "low_coverage_fn")
+        self.assertEqual(samples, [])
 
     def test_section_base_alignment_rejects_repeated_ambiguous_instruction(self):
         target = [
