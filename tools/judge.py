@@ -68,6 +68,11 @@ DEFAULT_TOOLCHAIN = '/workspace/toolchain/djgpp'
 DEFAULT_DOSBOX = '/workspace/toolchain/dosbox/dosbox-staging-linux-x86_64-0.83.1-8888e/dosbox'
 DEFAULT_DOS_CONF = '/workspace/dosroot/dosbox.conf'
 
+LINK_REQUIRED_VERSIONS = {
+    'ags200', 'ags201', 'ags202', 'ags203',
+    'ags204', 'ags205', 'ags206', 'ags207',
+}
+
 
 def norm_version(v):
     """'2.06' / '206' / 'ags206' -> 'ags206' (the repo tree name)."""
@@ -306,11 +311,12 @@ def build_engine(force=False, verbose=False):
                 if name.lower().endswith('.c'):
                     libamp_sources.append(os.path.join(root, name))
     archive_mtime = os.path.getmtime(libamp_archive) if os.path.isfile(libamp_archive) else 0
-    needs_libamp = os.path.isdir(libamp_dir) and (
+    requires_link = VER in LINK_REQUIRED_VERSIONS
+    needs_libamp = requires_link and os.path.isdir(libamp_dir) and (
         not os.path.isfile(libamp_archive) or
         any(os.path.getmtime(path) > archive_mtime for path in libamp_sources)
     )
-    needs_link = not os.path.isfile(executable)
+    needs_link = requires_link and not os.path.isfile(executable)
     if not force and not stale and not missing and not needs_libamp and not needs_link:
         return False, ''
     note = repo_dirty_note()
@@ -323,7 +329,7 @@ def build_engine(force=False, verbose=False):
     # The libamp submake runs from its own directory (old DJGPP make has no
     # reliable -C support), then the engine make links a fresh ac.exe.
     # run2.exe captures stdout+stderr in the corresponding DOS log files.
-    if os.path.exists(executable):
+    if requires_link and os.path.exists(executable):
         os.remove(executable)
     has_run2 = os.path.exists(os.path.join(DOSWORK, 'run2.exe'))
     if has_run2:
@@ -333,7 +339,7 @@ def build_engine(force=False, verbose=False):
         libamp_build = 'make -f Makefile.dj CC=gcc AR=ar > d:\\libamp.log'
         build = 'make -k -f ..\\build.mk > d:\\jbuild.log'
     dos_lines = []
-    if os.path.isdir(libamp_dir):
+    if requires_link and os.path.isdir(libamp_dir):
         dos_lines.extend([
             'cd d:\\%s\\deps\\libamp' % VER,
             libamp_build,
@@ -352,12 +358,12 @@ def build_engine(force=False, verbose=False):
             logs.append('[engine build]\\n' + open(p, errors='replace').read())
             break
     log = '\\n'.join(logs)
-    if os.path.isdir(libamp_dir):
+    if requires_link and os.path.isdir(libamp_dir):
         if not os.path.isfile(libamp_archive):
             raise RuntimeError('libamp source build did not produce %s\\n%s' % (libamp_archive, log[-4000:]))
         if re.search(r'(?im)make\\.exe: \\*\\*\\*|\\berror\\b|undefined reference', logs[0] if logs else ''):
             raise RuntimeError('libamp source build failed\\n%s' % log[-4000:])
-    if not os.path.isfile(executable):
+    if requires_link and not os.path.isfile(executable):
         raise RuntimeError('DJGPP link did not produce %s\\n%s' % (executable, log[-4000:]))
     # object symbol tables are cached per path: a rebuilt .O must be re-read
     clear_caches()
