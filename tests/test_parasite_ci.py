@@ -22,7 +22,7 @@ class FakeResponse:
 
 class LocalModelBudgetTests(unittest.TestCase):
     def test_compact_disassembly_uses_relative_offsets_and_keeps_operands(self):
-        asm = "00019890: push ebp\\n00019891: mov ebp,esp\\n00019894: call 0x198a0"
+        asm = "00019890: push ebp\n00019891: mov ebp,esp\n00019894: call 0x198a0"
         compact = compact_disassembly(asm, 0x19890)
         self.assertIn("+0000: push ebp", compact)
         self.assertIn("+0001: mov ebp,esp", compact)
