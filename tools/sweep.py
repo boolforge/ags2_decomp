@@ -33,6 +33,7 @@ for _p in ('/workspace/tools', os.path.join(os.path.dirname(_HERE), 'tools'), _H
     if _p not in sys.path:
         sys.path.insert(0, _p)
 import judge as J  # noqa: E402
+import build_guard as BG  # noqa: E402
 try:
     from .bitmatch_cache import ExactResultCache
 except ImportError:
@@ -2287,6 +2288,11 @@ def main():
         print('[build] ran=%s log=%d bytes errors=%d' % (ran, len(log), len(errs)))
         for l in errs[:80]:
             print('[build] ' + l)
+        try:
+            BG.require_built_objects(J.list_objects(), log)
+        except RuntimeError as exc:
+            print('[build] FATAL: %s' % exc, file=sys.stderr)
+            raise SystemExit(2)
         J.clear_caches()
         _obj_cache.clear()
 
