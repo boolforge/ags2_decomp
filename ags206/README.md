@@ -147,6 +147,17 @@ map for prioritizing shared-code reconstruction, not proof of implementation
 identity. See [the measured differential](../research/ags205_206_symbol_delta.md)
 and [machine-readable crosswalk](../research/ags205_206_symbol_delta.json).
 
+### Strict matcher execution status
+
+The 2026-12-24 artifact predates the current strict-byte result schema: its
+`sweep_gate_206.json` contains normalized status and padding diagnostics but
+does not contain per-function `bitmatch_status` or raw-byte SHA-256 fields.
+The current `tools/sweep.py` emits `target_raw_sha256`,
+`object_raw_sha256`, relocation-applied hashes, strict/canonical bit-match
+verdicts and cache statistics. A fresh main-triggered run is in progress; its
+artifact must be inspected before publishing strict exact-byte totals. Until
+then, no exact-byte percentage is asserted here.
+
 ## Historical measurement
 
 The 2026-12-19 report recorded 281/297 functions and 16 mismatches. It is kept
