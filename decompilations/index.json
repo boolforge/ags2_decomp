@@ -1,5 +1,5 @@
 {
-  "result_count": 315,
+  "result_count": 317,
   "results": [
     {
       "engines": {
@@ -1047,6 +1047,18 @@
       "input_sha256": "64251fc5f3b4c230a05d5893ed03084a880ccdb7cffedea90ab5823d225ed42e",
       "key": "2.21.162-4497399d52b5",
       "path": "decompilations/2.21.162/2.21.162-4497399d52b5/c69563400c138a8e",
+      "source_path": "recovered/2.21.162/WTII.exe",
+      "status": "partial",
+      "version": "2.21.162"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "fe184015363a073cc955b9ccd8c7fd26b23b82a78232a3a833553715731cf776",
+      "input_sha256": "64251fc5f3b4c230a05d5893ed03084a880ccdb7cffedea90ab5823d225ed42e",
+      "key": "2.21.162-4497399d52b5",
+      "path": "decompilations/2.21.162/2.21.162-4497399d52b5/fe184015363a073c",
       "source_path": "recovered/2.21.162/WTII.exe",
       "status": "partial",
       "version": "2.21.162"
@@ -3553,6 +3565,18 @@
       "input_sha256": "cb1ed1ff5882732e23ca8a842eee4163e218766ec6230f4474936f17d4391d4e",
       "key": "ags206-cb1ed1ff5882",
       "path": "decompilations/ags206/ags206-cb1ed1ff5882/8c3cb5dd205d1ef2",
+      "source_path": "ags206/orig/ac.coff",
+      "status": "partial",
+      "version": "ags206"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "9bdad7cb547ba4916af67d5bb7f2f3d5132aaedd559d33d921345fbc0fcc70d1",
+      "input_sha256": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
+      "key": "ags206-cb1ed1ff5882",
+      "path": "decompilations/ags206/ags206-cb1ed1ff5882/9bdad7cb547ba491",
       "source_path": "ags206/orig/ac.coff",
       "status": "partial",
       "version": "ags206"
