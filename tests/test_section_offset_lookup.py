@@ -11,10 +11,21 @@ from tools.sweep import (
     section_offset_lookup,
     section_symbol_value,
     resolve_section_relocation,
+    coff_section_vmas,
 )
 
 
 class SectionOffsetLookupTests(unittest.TestCase):
+    def test_objdump_section_rows_are_shifted_to_coff_one_based_indices(self):
+        sections = [
+            {"idx": 0, "name": ".text", "vma": 0x10F8},
+            {"idx": 1, "name": ".data", "vma": 0xB3240},
+        ]
+        self.assertEqual(
+            coff_section_vmas(sections),
+            {1: 0x10F8, 2: 0xB3240},
+        )
+
     def test_object_section_values_come_from_coff_section_headers(self):
         output = """\
 Sections:
