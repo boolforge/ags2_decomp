@@ -32,7 +32,7 @@ class DJGPPBfdRelocationTests(unittest.TestCase):
             {"TGT": 0x10000, "GSENT": 0x20000},
             {"_callee"}, set(), stats,
         )
-        actual = struct.unpack_from("<I", result, 60 + relocation_address)[0]
+        actual = struct.unpack_from("<I", result, 60 + relocation_address - section_vma)[0]
         expected = (0x10000 + addend - section_vma) & 0xFFFFFFFF
         self.assertEqual(actual, expected)
         displacement = struct.unpack_from("<i", result, 60 + relocation_address - section_vma)[0]
@@ -42,7 +42,7 @@ class DJGPPBfdRelocationTests(unittest.TestCase):
     def test_dir32_keeps_absolute_in_place_addend(self):
         addend = 0x1234
         data = self.make_text_object(addend, 0x18, resolver.RELOC_DIR32)
-        sections = [dict(name=".text", size=8, scnptr=60, relptr=68, nreloc=1)]
+        sections = [dict(name=".text", vaddr=0, size=64, scnptr=60, relptr=68, nreloc=1)]
         symbols = [dict(name="_datum", value=0, sec=0, type=0, scl=2, naux=0)]
         stats = {"relocs": 0, "patched_relocs": 0, "invalid_relocs": 0,
                  "unknown_relocs": collections.Counter()}
@@ -51,7 +51,7 @@ class DJGPPBfdRelocationTests(unittest.TestCase):
             {"TGT": 0x10000, "GSENT": 0x20000},
             set(), {"_datum"}, stats,
         )
-        actual = struct.unpack_from("<I", result, 60)[0]
+        actual = struct.unpack_from("<I", result, 60 + 0x18)[0]
         self.assertEqual(actual, 0x21234)
 
 
