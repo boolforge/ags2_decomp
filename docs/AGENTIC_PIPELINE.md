@@ -178,6 +178,29 @@ A cancelled, failed, skipped, fork-originated, or non-PR workflow run is never
 merge evidence. A successful PR run is still insufficient unless the tested
 SHA exactly equals the open PR head and the aggregate required job succeeded.
 
+## Durable bounded task cycles
+
+`tools/task_ledger.py` already provides idempotent SQLite task identities,
+fenced worker leases, heartbeats, durable checkpoints, bounded exponential
+retry, dead-letter transitions, a hash-chained lifecycle journal, and a
+content-addressed evidence store. The evidence read API verifies the indexed
+path, byte count and SHA-256 after reopening the database.
+
+`tools/agent_task_runtime.py` adds a small orchestration primitive over that
+ledger. It claims the exact task ID (never an unrelated FIFO item), stores each
+cycle checkpoint in the evidence store, and permits at most three improvement
+cycles per claim. Completed task IDs are idempotent; interrupted/retried tasks
+resume from the last verified checkpoint. The callback is a bounded unit of
+work and must finish within its lease (5 seconds to 1 hour). Provider routing,
+resource budgets and the independent compiler/instruction oracle remain owned
+by the existing agent harness; this runtime cannot mark a candidate accepted.
+
+This primitive is intentionally not wired into `agent_loop.py` yet. That
+integration must be a separate change with explicit persistent storage across
+runner replacement, a lease heartbeat strategy for long provider/oracle calls,
+and tests proving that the existing acceptance path remains unchanged. A
+SQLite file on an ephemeral Actions runner alone is not cross-run durability.
+
 ## Current implementation boundary
 
 The repository contains version acquisition/unpacking, symbol transfer, COFF
