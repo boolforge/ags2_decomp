@@ -33,6 +33,11 @@ def source_definition_counts(source_root: Path, names):
     return counts
 
 
+def _safe_int(row, key, default=0):
+    value = row.get(key, default)
+    return value if isinstance(value, int) and not isinstance(value, bool) else default
+
+
 def _valid_function_row(row):
     name, start, end = row.get("name"), row.get("start"), row.get("end")
     return (
@@ -92,6 +97,7 @@ def build_relocation_queue(report: dict, limit: int = 0):
     queue = []
     for row in report["results"]:
         if (not isinstance(row, dict) or row.get("status") != "match"
+                or row.get("bitmatch_status") != "not_exact"
                 or row.get("bitmatch_status_with_padding") == "exact"
                 or not _valid_function_row(row)):
             continue
@@ -99,10 +105,11 @@ def build_relocation_queue(report: dict, limit: int = 0):
             "name": row["name"], "start": row["start"], "end": row["end"],
             "object": row.get("object"),
             "object_symbol": row.get("object_symbol"),
-            "target_insns": row.get("target_insns", 0),
-            "relocation_record_count": row.get("relocation_record_count", 0),
-            "relocation_applied_count": row.get("relocation_applied_count", 0),
-            "unresolved_relocation_notes": row.get("unresolved_relocation_notes", []),
+            "target_insns": _safe_int(row, "target_insns"),
+            "relocation_record_count": _safe_int(row, "relocation_record_count"),
+            "relocation_applied_count": _safe_int(row, "relocation_applied_count"),
+            "unresolved_relocation_notes": (row.get("unresolved_relocation_notes", [])
+                                            if isinstance(row.get("unresolved_relocation_notes", []), list) else []),
             "bitmatch_reasons": row.get("bitmatch_reasons_with_padding",
                                          row.get("bitmatch_reasons", [])),
             "target_raw_sha256": row.get("target_raw_sha256"),
