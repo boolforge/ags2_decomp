@@ -74,11 +74,21 @@ LINK_REQUIRED_VERSIONS = {
 }
 
 DEPENDENCY_BUILDS = {
-    'allegro': ('liballeg.a', 'CC=gcc AR=ar CROSS= DJDIR=c:/djgpp'),
-    'libamp': ('libamp.a', 'CC=gcc AR=ar'),
-    'jgmod': ('libjgmod.a', 'CC=gcc AR=ar CROSS= OBJ_DIR=obj SRC_DIR=src LIB_DIR=lib'),
-    'seer': ('libseer.a', 'CC=gcc CROSS= OBJ_DIR=obj SRC_DIR=src LIB_DIR=lib'),
+    'allegro': 'liballeg.a',
+    'libamp': 'libamp.a',
+    'jgmod': 'libjgmod.a',
+    'seer': 'libseer.a',
 }
+
+
+def _dependency_make_args(dependency, version):
+    """Use each version's checked-in wrapper Makefile and its historical defaults."""
+    args = ['CC=gcc']
+    if dependency == 'allegro':
+        args.extend(['CXX=g++', 'DJDIR=c:/djgpp'])
+    if dependency in ('jgmod', 'seer') and version in ('ags203', 'ags204', 'ags205'):
+        args.append('TOOLCHAIN=djgpp')
+    return ' '.join(args)
 
 
 def _find_dependency_archive(dependency_dir, archive_name):
@@ -338,7 +348,7 @@ def build_engine(force=False, verbose=False):
     requires_link = VER in LINK_REQUIRED_VERSIONS
     dependencies_to_build = []
     if requires_link:
-        for dependency, (archive_name, _) in DEPENDENCY_BUILDS.items():
+        for dependency, archive_name in DEPENDENCY_BUILDS.items():
             dependency_dir = os.path.join(deps_root, dependency)
             if not os.path.isdir(dependency_dir):
                 raise RuntimeError('required %s dependency source tree is missing' % dependency)
@@ -367,12 +377,12 @@ def build_engine(force=False, verbose=False):
         build = 'make -k -f ..\\build.mk > d:\\jbuild.log'
     dos_lines = []
     for dependency in dependencies_to_build:
-        _, variables = DEPENDENCY_BUILDS[dependency]
+        variables = _dependency_make_args(dependency, VER)
         dos_lines.extend([
             'cd d:\\%s\\deps\\%s' % (VER, dependency),
-            'run2 d:\\%s.log make -f Makefile.dj %s' % (dependency, variables)
+            'run2 d:\\%s.log make %s' % (dependency, variables)
                 if has_run2 else
-            'make -f Makefile.dj %s > d:\\%s.log' % (variables, dependency),
+            'make %s > d:\\%s.log' % (variables, dependency),
         ])
     dos_lines.extend(['cd d:\\%s\\src' % VER, build])
     t = _run_dosbox(dos_lines, timeout=1800.0)
@@ -385,7 +395,7 @@ def build_engine(force=False, verbose=False):
         logs.append('[%s build]\\n%s' % (dependency, content))
         if re.search(r'(?im)make\\.exe: \\*\\*\\*|\\berror\\b|undefined reference', content):
             raise RuntimeError('%s dependency build failed\\n%s' % (dependency, content[-4000:]))
-        archive_name, _ = DEPENDENCY_BUILDS[dependency]
+        archive_name = DEPENDENCY_BUILDS[dependency]
         archive_path = _find_dependency_archive(os.path.join(deps_root, dependency), archive_name)
         if not archive_path:
             raise RuntimeError('%s build did not produce %s\\n%s' % (dependency, archive_name, content[-4000:]))
