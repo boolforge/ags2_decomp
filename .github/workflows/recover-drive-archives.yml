@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: recover-drive-archives-main
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   recover:
@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -45,6 +45,5 @@ jobs:
             exit 0
           fi
           git commit -m "recovery: restore hash-verified AGS 2.14–2.40 originals"
-          git fetch origin main
-          git rebase origin/main
+          git push origin HEAD:main
           git push origin HEAD:main
