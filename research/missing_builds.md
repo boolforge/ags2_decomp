@@ -1,5 +1,7 @@
 # Missing AGS builds — free-pass hunt (2026-12-19)
 
+**Update 2026-12-25:** the archive.org hunt recorded below remains a record of that search only. A later exact-hash intake from the user-shared AGS Archives torrent recovered all 26 previously missing catalogued binary variants across 19 builds (26/26 SHA-256 matches). Those recovered bytes and their provenance are listed in `research/pre250_missing_binary_manifest.md`; this does not change the separate finding that the AGS 2.13 release family was not found.
+
 Everything below was done in this sandbox under /workspace, without DOSBox and without any paid API.
 Downloads are in /workspace/dl/missing2/; working data in /workspace/scratch/hunt/.
 
