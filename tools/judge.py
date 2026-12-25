@@ -4,9 +4,9 @@
 Given a function name (internal name as in orig/ac_symbols.txt, or a script
 export name, or a mangled name) and optionally an address range, the judge:
 
-  1. makes sure the 2.06 engine is compiled with the real toolchain
-     (DJGPP GCC 2.8.1 + binutils 2.7 inside DOSBox, tree /workspace/doswork/ags206)
-     rebuilding only when a source is newer than the object (or --rebuild);
+  1. makes sure the selected engine is compiled with the configured DJGPP
+     toolchain inside DOSBox; for AGS 2.00-2.07 it also builds libamp from
+     source and requires a freshly linked ac.exe (or --rebuild);
   2. extracts the function's instructions from the original linked COFF image
      (/workspace/ags2_decomp/ags206/orig/ac.coff) and from the built object
      (/workspace/doswork/ags206/src/*.O);
