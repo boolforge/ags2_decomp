@@ -140,15 +140,36 @@ def build_seed_index(repo_root: Path) -> dict[str, list[dict]]:
             } - {None}
             for digest in digests:
                 index.setdefault(digest, []).append({
-                    "identity": identity, "starts": starts,
+                    "identity": identity,
+                    "ghidra_starts": [ghidra[address] for address in sorted(ghidra)],
+                    "rizin_starts": [rizin[address] for address in sorted(rizin)],
+                    "starts": starts,
                 })
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             continue
     return index
 
 
+def _merge_start_rows(rows_by_address):
+    """Merge address evidence; omit names that disagree rather than guessing."""
+    merged = []
+    for address in sorted(rows_by_address):
+        names = {name for name in rows_by_address[address] if isinstance(name, str) and name}
+        item = {"address": f"0x{address:x}"}
+        if len(names) == 1:
+            item["name"] = next(iter(names))
+        merged.append(item)
+    return merged
+
+
 def matching_seed(row: dict, index: dict[str, list[dict]]) -> dict | None:
-    """Return seeds only for the exact bytes Zword will analyze."""
+    """Union independently verified seeds only for the exact bytes Zword analyzes.
+
+    Multiple manifests for identical input/source hashes can legitimately contain
+    different verified starts (for example, later Rizin discovery). Union their
+    addresses. Different source identities for the same analyzed hash still fail
+    closed; names that disagree at one address are omitted, never guessed.
+    """
     adapter = row.get("zword_adapter") or {}
     # A COFF compatibility wrapper is a distinct, immutable analysis input.
     # Its own digest must win; falling back to the source COFF digest can select
@@ -162,21 +183,69 @@ def matching_seed(row: dict, index: dict[str, list[dict]]) -> dict | None:
     matches = list(index.get(analysis_digest, []))
     if not matches:
         return None
-    # Duplicate manifests for the same exact bytes are common after reruns.
-    # Collapse them only when their input/source identity and seed set agree.
-    identities = {(m["identity"].get("input_sha256"),
-                   m["identity"].get("source_sha256")) for m in matches}
+    identities = {
+        (match["identity"].get("input_sha256"),
+         match["identity"].get("source_sha256"))
+        for match in matches
+    }
     if len(identities) != 1:
         return None
-    signatures = {hashlib.sha256(json.dumps(m["starts"], sort_keys=True,
-        separators=(",", ":")).encode()).hexdigest() for m in matches}
-    if len(signatures) != 1:
+
+    ghidra_names, rizin_names = {}, {}
+    for match in matches:
+        ghidra_rows = match.get("ghidra_starts")
+        rizin_rows = match.get("rizin_starts")
+        # Backward compatibility for in-memory callers constructing the old
+        # seed shape: treat legacy starts as Ghidra evidence, not Rizin.
+        if ghidra_rows is None and rizin_rows is None:
+            ghidra_rows = match.get("starts", [])
+            rizin_rows = []
+        for rows, target in ((ghidra_rows or [], ghidra_names),
+                             (rizin_rows or [], rizin_names)):
+            for item in rows:
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    address = int(item.get("address", ""), 16)
+                except (TypeError, ValueError):
+                    continue
+                if not 0 <= address <= 0xFFFFFFFF:
+                    continue
+                target.setdefault(address, set())
+                name = item.get("name")
+                if isinstance(name, str) and name.strip():
+                    target[address].add(name.strip())
+
+    if not ghidra_names and not rizin_names:
         return None
-    chosen = sorted(matches, key=lambda m: m["identity"]["manifest"])[0]
-    chosen["identity"]["source_manifests"] = sorted({
-        m["identity"]["manifest"] for m in matches
+    ghidra_starts = _merge_start_rows(ghidra_names)
+    rizin_starts = _merge_start_rows(rizin_names)
+    starts = []
+    for address in sorted(set(ghidra_names) | set(rizin_names)):
+        item = {"address": f"0x{address:x}"}
+        preferred = ghidra_names.get(address) or rizin_names.get(address) or set()
+        if len(preferred) == 1:
+            item["name"] = next(iter(preferred))
+        starts.append(item)
+
+    chosen = sorted(matches, key=lambda match: match["identity"]["manifest"])[0]
+    identity = dict(chosen["identity"])
+    identity.update({
+        "source_manifests": sorted({
+            match["identity"]["manifest"] for match in matches
+        }),
+        "ghidra_function_count": len(ghidra_names),
+        "rizin_function_count": len(rizin_names),
+        "rizin_only_function_count": len(set(rizin_names) - set(ghidra_names)),
+        "combined_function_count": len(starts),
+        "manifest_count": len(matches),
     })
-    return chosen
+    return {
+        "identity": identity,
+        "starts": starts,
+        "ghidra_starts": ghidra_starts,
+        "rizin_starts": rizin_starts,
+    }
 
 
 def write_seed_file(seed: dict, path: Path) -> str:
