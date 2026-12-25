@@ -184,9 +184,9 @@ jobs:
           python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
             --min-engine-functions 1
           python3 -m unittest discover -s tests -p 'test_check_gate_report.py' -v
-          if [[ "$VERSION_TAG" == "200" ]]; then
-            # Positive control established by the first historical 2.00 run:
-            # vga256 has exact relocation-applied bytes, not a normalized-only match.
+          if [[ "$VERSION_TAG" =~ ^20[0-5]$ ]]; then
+            # vga256 is a strict relocation-applied positive control in every
+            # original DOS build from 2.00 through 2.05.
             python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
               --min-bitmatch-exact 1 --require-exact-functions vga256
           fi
@@ -196,7 +196,7 @@ jobs:
               --expected-matches 299 --require-zero-mismatches
           fi
           if [[ "${{ inputs.binutils_variant }}" == "2.8.1" ]]; then
-            # 2.05 vga256 is a measured strict exact positive control under Binutils 2.7.
+            # 2.05 vga256 is a measured strict exact positive control under Binutils 2.8.1.
             python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
               --min-bitmatch-exact 1 --require-exact-functions vga256
           fi
