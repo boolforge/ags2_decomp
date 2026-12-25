@@ -198,7 +198,7 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
             ("55", "push ebp"), ("b820100000", "mov eax,G"),
             ("83c001", "add eax,1"), ("43", "inc ebx"),
             ("49", "dec ecx"), ("31d2", "xor edx,edx"),
-            ("85c0", "test eax,eax"), ("7500", "jne loc_5011"),
+            ("85c0", "test eax,eax"), ("7500", "jne L"),
             ("5d", "pop ebp"), ("c3", "ret"),
         ]
         object_ops = [
@@ -206,7 +206,7 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
             ("b820010000", "mov eax,G"), ("83c001", "add eax,1"),
             ("43", "inc ebx"), ("49", "dec ecx"),
             ("31d2", "xor edx,edx"), ("85c0", "test eax,eax"),
-            ("7500", "jne loc_5012"), ("5d", "pop ebp"), ("c3", "ret"),
+            ("7500", "jne L"), ("5d", "pop ebp"), ("c3", "ret"),
         ]
         def rows(base, ops, relocation_index=None):
             result, address = [], base
