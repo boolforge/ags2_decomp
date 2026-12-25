@@ -226,8 +226,7 @@ identity is claimed.
 The same Binutils 2.8.1 improvement reproduced across original builds 2.00
 through 2.05, adding 43–51 strict exact functions per version. The six
 historical versions also passed a mandatory strict `vga256` positive control
-under both toolchain variants. See the [complete seven-version A/B report]
-(../research/bitmatch_toolchain_ab_20261225.md) and
+under both toolchain variants. See the [complete seven-version A/B report](../research/bitmatch_toolchain_ab_20261225.md) and
 [GitHub Actions evidence](https://github.com/boolforge/ags2_decomp/actions/runs/51820306102).
 The 2.06 Binutils 2.8.1 artifact is
 [available here](https://github.com/boolforge/ags2_decomp/actions/runs/51820306102/artifacts/17860884793).
