@@ -299,6 +299,44 @@ def resolve_target_symbol_candidates(relocation_symbol, symbol_addresses, target
     return candidates
 
 
+def section_symbol_value(relocation_symbol, section_symbols):
+    """Resolve the actual COFF section-symbol Value behind an objdump relocation.
+
+    GNU objdump commonly renders a section-symbol relocation as
+    '.data-0x1a7b8'. The suffix is the negated COFF section-symbol Value.
+    Prefer the symbol-table value, verify any rendered suffix against it, and
+    use the suffix only as a documented fallback when no section symbol exists.
+    """
+    match = re.fullmatch(r'(\\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?',
+                         relocation_symbol.strip())
+    if not match:
+        return None, 'not a section-symbol relocation'
+    name, suffix = match.groups()
+    values = [
+        int(value) for (_, symbol_name), value in (section_symbols or {}).items()
+        if symbol_name == name
+    ]
+    if len(values) > 1:
+        return None, 'ambiguous COFF section symbols for %s' % name
+    rendered_adjustment = None
+    if suffix:
+        rendered_adjustment = (
+            int(suffix[1:], 16) if suffix.startswith('+')
+            else -int(suffix[1:], 16)
+        )
+    if values:
+        value = values[0]
+        if rendered_adjustment is not None and rendered_adjustment != -value:
+            return None, (
+                'objdump addend %s disagrees with COFF section-symbol Value 0x%x'
+                % (suffix, value)
+            )
+        return value, None
+    if rendered_adjustment is not None:
+        return -rendered_adjustment, 'objdump-suffix-fallback'
+    return 0, 'zero-valued section-symbol fallback'
+
+
 def section_offset_lookup(section_offset_maps, section_name, object_offset, max_gap=0x40):
     """Resolve an exact section offset or a bracketed, consensus-anchored linear offset.
 
@@ -344,7 +382,8 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                                    symbol_addresses, callsite_addresses=None,
                                    coff_candidates=None, section_bases=None,
                                    section_offset_maps=None, inferred_symbol_addresses=None,
-                                   section_offset_interpolations=None):
+                                   section_offset_interpolations=None,
+                                   section_symbols=None):
     """Apply exact COFF relocations and canonicalize same-length recognized pad encodings.
 
     For i386 DISP32/REL32, the object field contains the section-relative addend.
@@ -397,10 +436,13 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                 r'(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?',
                 relocation_symbol.strip())
             if kind in ('DIR32', 'R_386_32') and section_match:
-                suffix = section_match.group(2) or ''
-                symbol_addend = (int(suffix[1:], 16) if suffix.startswith('+') else
-                                 -int(suffix[1:], 16) if suffix.startswith('-') else 0)
-                object_offset = (addend_unsigned + symbol_addend) & 0xffffffff
+                section_value, section_error = section_symbol_value(
+                    relocation_symbol, section_symbols)
+                if section_error and section_error.startswith('ambiguous'):
+                    unresolved.append('%s at %s: %s' % (
+                        relocation_symbol, hex(relocation_address), section_error))
+                    continue
+                object_offset = (addend_unsigned - int(section_value or 0)) & 0xffffffff
                 mapped_address, interpolation = section_offset_lookup(
                     section_offset_maps, section_match.group(1), object_offset)
                 if mapped_address is not None:
@@ -426,13 +468,16 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                              object_offset, int(mapped_address)))
                     continue
             if kind in ('DISP32', 'REL32', 'R_386_PC32') and section_match:
-                suffix = section_match.group(2) or ''
-                symbol_addend = (int(suffix[1:], 16) if suffix.startswith('+') else
-                                 -int(suffix[1:], 16) if suffix.startswith('-') else 0)
+                section_value, section_error = section_symbol_value(
+                    relocation_symbol, section_symbols)
+                if section_error and section_error.startswith('ambiguous'):
+                    unresolved.append('%s at %s: %s' % (
+                        relocation_symbol, hex(relocation_address), section_error))
+                    continue
                 object_addend = int.from_bytes(
                     object_bytes[field_offset:field_offset + width], 'little', signed=True)
                 object_offset = (
-                    int(relocation_address) + object_addend + symbol_addend
+                    int(relocation_address) + object_addend - int(section_value or 0)
                 ) & 0xffffffff
                 mapped_address, interpolation = section_offset_lookup(
                     section_offset_maps, section_match.group(1), object_offset)
@@ -526,6 +571,7 @@ def relocation_alignment_signature(item):
 
 def section_base_samples(target_items, object_items, target_start, object_start,
                           object_path, function_name, function_id=None):
+    section_symbols = J.object_section_symbol_table(object_path)
     """Infer object-local section bases from aligned instruction relocations."""
     target_body = J.strip_pads(J.trim_pads(target_items)[1])
     object_body = J.strip_pads(J.trim_pads(object_items)[1])
@@ -588,22 +634,24 @@ def section_base_samples(target_items, object_items, target_start, object_start,
                 'object_instruction_address': int(obj['addr']),
             }
             if match:
-                suffix = match.group(2) or ''
-                symbol_addend = (int(suffix[1:], 16) if suffix.startswith('+') else
-                                 -int(suffix[1:], 16) if suffix.startswith('-') else 0)
+                section_value, section_error = section_symbol_value(
+                    relocation_symbol, section_symbols)
+                if section_error and section_error.startswith('ambiguous'):
+                    continue
+                section_value = int(section_value or 0)
                 if kind in ('DIR32', 'R_386_32'):
                     object_addend = int.from_bytes(object_field, 'little', signed=False)
                     target_value = int.from_bytes(target_field, 'little', signed=False)
-                    base = target_value - object_addend - symbol_addend
-                    object_offset = (object_addend + symbol_addend) & 0xffffffff
+                    base = target_value - object_addend + section_value
+                    object_offset = (object_addend - section_value) & 0xffffffff
                     target_address = target_value
                 elif kind in ('DISP32', 'REL32', 'R_386_PC32'):
                     object_addend = int.from_bytes(object_field, 'little', signed=True)
                     target_value = int.from_bytes(target_field, 'little', signed=True)
                     instruction_delta = target['addr'] - obj['addr']
-                    base = target_value - object_addend + instruction_delta - symbol_addend
+                    base = target_value - object_addend + instruction_delta + section_value
                     object_offset = (
-                        int(relocation_address) + object_addend + symbol_addend
+                        int(relocation_address) + object_addend - section_value
                     ) & 0xffffffff
                     target_address = (
                         int(target['addr']) + field_offset + target_value
@@ -1301,7 +1349,7 @@ def compare_one(name, start, end, cand):
     linked_object_raw, relocation_applied_count, padding_repair_count, relocation_apply_errors, semantic_equal, padding_complete = apply_linked_instruction_bytes(
         tgt, obj, start, off, symbol_addresses, callsite_addresses, coff_candidates,
         section_bases, section_offset_maps, object_symbol_addresses,
-        section_offset_interpolations)
+        section_offset_interpolations, J.object_section_symbol_table(objpath))
     res['target_raw_sha256'] = hashlib.sha256(target_raw).hexdigest()
     res['object_raw_sha256'] = hashlib.sha256(object_raw).hexdigest()
     res['raw_bytes_equal'] = target_raw == object_raw
