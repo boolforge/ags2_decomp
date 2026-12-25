@@ -367,22 +367,14 @@ def section_base_samples(target_items, object_items, target_start, object_start,
     object_body = J.strip_pads(J.trim_pads(object_items)[1])
     target_norms = [item.get('norm') for _, item in target_body]
     object_norms = [item.get('norm') for _, item in object_body]
-    # Align stable instruction islands instead of requiring whole-function
-    # identity. Unique normalized instructions are safe anchors even when
-    # unrelated compiler/code-layout differences insert or remove instructions.
-    target_counts, object_counts = {}, {}
-    for norm in target_norms:
-        target_counts[norm] = target_counts.get(norm, 0) + 1
-    for norm in object_norms:
-        object_counts[norm] = object_counts.get(norm, 0) + 1
+    # Align instruction sequences, retaining repeated mnemonics as low-confidence
+    # relocation samples. The later consensus is per-function, so one repeated
+    # instruction or one long function cannot dominate an object-wide base.
     matcher = SequenceMatcher(None, target_norms, object_norms, autojunk=False)
     aligned = []
     for block in matcher.get_matching_blocks():
         for delta in range(block.size):
             ti, oi = block.a + delta, block.b + delta
-            norm = target_norms[ti]
-            if target_counts.get(norm) != 1 or object_counts.get(norm) != 1:
-                continue
             aligned.append((target_body[ti][1], object_body[oi][1]))
     samples = []
     section_rx = re.compile(r'^(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?$')
@@ -425,28 +417,48 @@ def section_base_samples(target_items, object_items, target_start, object_start,
 
 
 def infer_section_base_consensus(samples, min_samples=3, min_functions=2, min_fraction=0.90):
-    """Accept a base only when independent matched functions agree."""
+    """Accept a base only when independent functions vote for the same value."""
     grouped = {}
     for sample in samples:
         grouped.setdefault((sample['object_path'], sample['section']), []).append(sample)
     inferred, evidence = {}, {}
     for (object_path, section), rows in grouped.items():
-        counts = {}
+        by_function = {}
         for row in rows:
-            counts[row['base']] = counts.get(row['base'], 0) + 1
-        ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
-        if not ranked:
+            by_function.setdefault(row['function'], []).append(row['base'])
+        function_votes = {}
+        eligible_functions = 0
+        for function, bases in by_function.items():
+            counts = {}
+            for base in bases:
+                counts[base] = counts.get(base, 0) + 1
+            ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+            if not ranked or (len(ranked) > 1 and ranked[0][1] == ranked[1][1]):
+                continue
+            eligible_functions += 1
+            function_votes.setdefault(ranked[0][0], []).append(function)
+        ranked_votes = sorted(
+            function_votes.items(),
+            key=lambda item: (-len(item[1]), item[0]),
+        )
+        if not ranked_votes:
             continue
-        base, count = ranked[0]
-        functions = sorted({row['function'] for row in rows if row['base'] == base})
-        agreement = count / len(rows)
-        if (count < min_samples or len(functions) < min_functions or agreement < min_fraction or
-                (len(ranked) > 1 and ranked[1][1] == count)):
+        base, winning_functions = ranked_votes[0]
+        agreement = len(winning_functions) / eligible_functions if eligible_functions else 0
+        winning_samples = [
+            row for row in rows
+            if row['function'] in set(winning_functions) and row['base'] == base
+        ]
+        if (len(winning_samples) < min_samples or len(winning_functions) < min_functions
+                or agreement < min_fraction
+                or (len(ranked_votes) > 1 and len(ranked_votes[1][1]) == len(winning_functions))):
             continue
         inferred.setdefault(object_path, {})[section] = base
         evidence.setdefault(object_path, {})[section] = {
-            'base': base, 'sample_count': count, 'candidate_count': len(rows),
-            'function_count': len(functions), 'functions': functions[:20],
+            'base': base,
+            'sample_count': len(winning_samples),
+            'function_count': len(winning_functions),
+            'eligible_function_count': eligible_functions,
             'agreement': round(agreement, 6),
         }
     return inferred, evidence
