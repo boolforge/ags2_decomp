@@ -103,14 +103,17 @@ def stage_makefile_headers(version_tree, build_tree):
 
 
 
-def prepare_libamp_build_dirs(deps_dir):
-    """Create the output directories required by deps/libamp/Makefile.dj."""
-    libamp_dir = os.path.join(deps_dir, "libamp")
-    if not os.path.isdir(libamp_dir):
-        return False
-    os.makedirs(os.path.join(libamp_dir, "obj"), exist_ok=True)
-    os.makedirs(os.path.join(libamp_dir, "lib"), exist_ok=True)
-    return True
+def prepare_dependency_build_dirs(deps_dir):
+    """Create the output directories required by the historical dependency makefiles."""
+    prepared = False
+    for dependency in ("allegro", "libamp", "jgmod", "seer"):
+        dependency_dir = os.path.join(deps_dir, dependency)
+        if not os.path.isdir(dependency_dir):
+            continue
+        os.makedirs(os.path.join(dependency_dir, "obj"), exist_ok=True)
+        os.makedirs(os.path.join(dependency_dir, "lib"), exist_ok=True)
+        prepared = True
+    return prepared
 
 
 def build_makefile_text(version, objects):
@@ -125,7 +128,7 @@ def build_makefile_text(version, objects):
         'OBJS = ' + ' '.join(objects),
         'all: ac.exe',
         'ac.exe: $(OBJS)',
-        TABS + '$(CC) -o d:/ac.exe $(OBJS) $(LIBS) d:/libstdcx.a -lm',
+        TABS + '$(CXX) -o d:/ac.exe $(OBJS) $(LIBS)',
         '%.o: %.cpp',
         TABS + '$(CXX) -c $(INC) -o $@ $<',
         '',
@@ -151,8 +154,8 @@ def main():
     if os.path.isdir(deps) and not os.path.isdir(dst):
         shutil.copytree(deps, dst)
         print('[tree] the deps tree is copied')
-    if os.path.isdir(dst) and prepare_libamp_build_dirs(dst):
-        print('[tree] prepared libamp obj/ and lib/ output directories')
+    if os.path.isdir(dst) and prepare_dependency_build_dirs(dst):
+        print('[tree] prepared dependency obj/ and lib/ output directories')
 
     srcdir = os.path.join(repo, ver, 'src')
     objs = []
