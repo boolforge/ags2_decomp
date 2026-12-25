@@ -141,6 +141,47 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
         self.assertTrue(unresolved)
 
 
+
+    def test_section_offset_mapping_requires_two_independent_functions(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'section': '.data', 'object_offset': 0x20,
+             'target_address': 0xb2020, 'function': 'f1'},
+            {'object_path': '/tmp/AC.O', 'section': '.data', 'object_offset': 0x20,
+             'target_address': 0xb2020, 'function': 'f2'},
+        ]
+        inferred, evidence, diagnostics = sweep.infer_section_offset_consensus(samples)
+        self.assertEqual(inferred['/tmp/AC.O']['.data'][0x20], 0xb2020)
+        self.assertEqual(evidence['/tmp/AC.O']['.data']['0x20']['function_count'], 2)
+        self.assertTrue(diagnostics['/tmp/AC.O']['.data']['0x20']['accepted'])
+
+    def test_section_offset_mapping_rejects_conflicting_target_addresses(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'section': '.data', 'object_offset': 0x20,
+             'target_address': 0xb2020, 'function': 'f1'},
+            {'object_path': '/tmp/AC.O', 'section': '.data', 'object_offset': 0x20,
+             'target_address': 0xb3020, 'function': 'f2'},
+        ]
+        inferred, evidence, diagnostics = sweep.infer_section_offset_consensus(samples)
+        self.assertEqual(inferred, {})
+        self.assertEqual(evidence, {})
+        self.assertIn('conflicting_target_addresses',
+                      diagnostics['/tmp/AC.O']['.data']['0x20']['rejection_reasons'])
+
+    def test_dir32_uses_independent_section_offset_mapping_before_global_base(self):
+        target = [{'addr': 100, 'bytes': 'b8cc240c00', 'text': 'mov eax,0xc24cc',
+                   'norm': 'mov eax,G', 'pad': False, 'nbytes': 5}]
+        obj = [{'addr': 20, 'bytes': 'b8449a0200', 'text': 'mov eax,0x29a44',
+                'norm': 'mov eax,G', 'pad': False, 'nbytes': 5,
+                'relocs': [(21, 'dir32', '.data-0x1a7b8')]}]
+        linked, applied, pads, unresolved, semantic, padding_ok = apply_linked_instruction_bytes(
+            target, obj, 100, 20, {}, None, None, {'.data': 0xb2e00},
+            {'.data': {0xf28c: 0xc24cc}})
+        self.assertEqual(linked, bytes.fromhex('b8cc240c00'))
+        self.assertEqual(applied, 1)
+        self.assertEqual(unresolved, [])
+        self.assertTrue(semantic)
+        self.assertTrue(padding_ok)
+
 class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
     def test_rejected_base_consensus_is_preserved_for_diagnosis(self):
         samples = [

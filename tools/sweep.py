@@ -44,6 +44,9 @@ _obj_cache = {}
 _object_section_bases_by_path = {}
 _object_section_base_evidence = {}
 _object_section_base_diagnostics = {}
+_object_section_offset_maps = {}
+_object_section_offset_evidence = {}
+_object_section_offset_diagnostics = {}
 _bitmatch_cache = None
 _file_sha_cache = {}
 
@@ -76,7 +79,7 @@ def _matcher_fingerprint():
 
 
 def _resolver_context_sha(symbol_addresses, callsite_addresses, coff_candidates,
-                          section_bases):
+                          section_bases, section_offset_maps=None):
     payload = {
         "symbols": sorted((str(name), int(address))
                           for name, address in symbol_addresses.items()),
@@ -86,6 +89,11 @@ def _resolver_context_sha(symbol_addresses, callsite_addresses, coff_candidates,
                        for name, values in coff_candidates.items()),
         "sections": sorted((str(name), int(address))
                            for name, address in section_bases.items()),
+        "section_offsets": sorted(
+            (str(section), int(offset), int(address))
+            for section, offsets in (section_offset_maps or {}).items()
+            for offset, address in offsets.items()
+        ),
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
@@ -257,7 +265,8 @@ def resolve_target_symbol_candidates(relocation_symbol, symbol_addresses, target
 
 def apply_linked_instruction_bytes(target_items, object_items, target_start, object_start,
                                    symbol_addresses, callsite_addresses=None,
-                                   coff_candidates=None, section_bases=None):
+                                   coff_candidates=None, section_bases=None,
+                                   section_offset_maps=None):
     """Apply exact COFF relocations and canonicalize same-length recognized pad encodings.
 
     For i386 DISP32/REL32, the object field contains the section-relative addend.
@@ -302,6 +311,32 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                 unresolved.append('%s at %s: relocation field is outside instruction' %
                                   (relocation_symbol, hex(relocation_address)))
                 continue
+            kind = relocation_type.upper()
+            addend_unsigned = int.from_bytes(object_bytes[field_offset:field_offset + width],
+                                             'little', signed=False)
+            target_field = target_bytes[field_offset:field_offset + width]
+            section_match = re.fullmatch(
+                r'(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?',
+                relocation_symbol.strip())
+            if kind in ('DIR32', 'R_386_32') and section_match:
+                suffix = section_match.group(2) or ''
+                symbol_addend = (int(suffix[1:], 16) if suffix.startswith('+') else
+                                 -int(suffix[1:], 16) if suffix.startswith('-') else 0)
+                object_offset = (addend_unsigned + symbol_addend) & 0xffffffff
+                mapped_address = (section_offset_maps or {}).get(
+                    section_match.group(1), {}).get(object_offset)
+                if mapped_address is not None:
+                    expected = (int(mapped_address) & 0xffffffff).to_bytes(width, 'little')
+                    if expected == target_field:
+                        object_bytes[field_offset:field_offset + width] = expected
+                        applied += 1
+                    else:
+                        unresolved.append(
+                            '%s at %s: independently inferred section offset 0x%x maps to '
+                            '0x%x, which does not reproduce original bytes' %
+                            (relocation_symbol, hex(relocation_address), object_offset,
+                             int(mapped_address)))
+                    continue
             candidate_addresses = resolve_target_symbol_candidates(
                 relocation_symbol, symbol_addresses, target.get('addr'),
                 callsite_addresses, coff_candidates, section_bases)
@@ -309,10 +344,6 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                 unresolved.append('%s at %s: no exact original symbol/section address' %
                                   (relocation_symbol, hex(relocation_address)))
                 continue
-            kind = relocation_type.upper()
-            addend_unsigned = int.from_bytes(object_bytes[field_offset:field_offset + width],
-                                             'little', signed=False)
-            target_field = target_bytes[field_offset:field_offset + width]
             matching_expected = set()
             for symbol_address in candidate_addresses:
                 if kind in ('DISP32', 'REL32', 'R_386_PC32'):
@@ -438,12 +469,19 @@ def section_base_samples(target_items, object_items, target_start, object_start,
                 base = target_value - object_addend + instruction_delta - symbol_addend
             else:
                 continue
-            samples.append({
+            sample = {
                 'object_path': os.path.realpath(object_path),
                 'section': match.group(1), 'base': base & 0xffffffff,
                 'function': function_name, 'relocation_symbol': relocation_symbol,
                 'relocation_type': kind,
-            })
+            }
+            if kind in ('DIR32', 'R_386_32'):
+                sample['object_offset'] = (
+                    int.from_bytes(object_field, 'little', signed=False)
+                    + symbol_addend) & 0xffffffff
+                sample['target_address'] = int.from_bytes(
+                    target_field, 'little', signed=False)
+            samples.append(sample)
     return samples
 
 
@@ -530,8 +568,79 @@ def infer_section_base_consensus(samples, min_samples=3, min_functions=2, min_fr
     return inferred, evidence
 
 
+def infer_section_offset_consensus(samples, min_functions=2):
+    """Infer exact object-section-offset -> image-address mappings.
+
+    A single object section can have non-uniform layout deltas in the linked
+    image. Accept an offset only when independent functions resolve it to the
+    same absolute image address; conflicts fail closed.
+    """
+    grouped = {}
+    for sample in samples:
+        if sample.get('object_offset') is None or sample.get('target_address') is None:
+            continue
+        key = (sample['object_path'], sample['section'], int(sample['object_offset']))
+        grouped.setdefault(key, []).append(sample)
+    inferred, evidence, diagnostics = {}, {}, {}
+    for (object_path, section, object_offset), rows in grouped.items():
+        by_function = {}
+        for row in rows:
+            by_function.setdefault(row['function'], []).append(int(row['target_address']))
+        votes = {}
+        eligible_functions = 0
+        for function, addresses in by_function.items():
+            counts = {}
+            for address in addresses:
+                counts[address] = counts.get(address, 0) + 1
+            ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+            if not ranked or (len(ranked) > 1 and ranked[0][1] == ranked[1][1]):
+                continue
+            eligible_functions += 1
+            votes.setdefault(ranked[0][0], []).append(function)
+        ranked_votes = sorted(votes.items(), key=lambda item: (-len(item[1]), item[0]))
+        target_address = ranked_votes[0][0] if ranked_votes else None
+        winning_functions = ranked_votes[0][1] if ranked_votes else []
+        agreement = len(winning_functions) / eligible_functions if eligible_functions else 0
+        tied = (len(ranked_votes) > 1
+                and len(ranked_votes[1][1]) == len(winning_functions))
+        reasons = []
+        if len(winning_functions) < min_functions:
+            reasons.append('insufficient_independent_functions')
+        if agreement < 1.0:
+            reasons.append('conflicting_target_addresses')
+        if tied:
+            reasons.append('tied_target_votes')
+        path_diag = diagnostics.setdefault(object_path, {}).setdefault(section, {})
+        path_diag[hex(object_offset)] = {
+            'sample_count': len(rows),
+            'function_count': len(by_function),
+            'eligible_function_count': eligible_functions,
+            'target_address': target_address,
+            'winning_function_count': len(winning_functions),
+            'agreement': round(agreement, 6),
+            'candidate_votes': [
+                {'target_address': address, 'function_count': len(functions)}
+                for address, functions in ranked_votes[:6]
+            ],
+            'accepted': not reasons,
+            'rejection_reasons': reasons,
+        }
+        if reasons:
+            continue
+        inferred.setdefault(object_path, {}).setdefault(section, {})[object_offset] = target_address
+        evidence.setdefault(object_path, {}).setdefault(section, {})[hex(object_offset)] = {
+            'target_address': target_address,
+            'sample_count': len(rows),
+            'function_count': len(winning_functions),
+            'agreement': round(agreement, 6),
+        }
+    return inferred, evidence, diagnostics
+
+
 def infer_object_section_bases(symbols):
-    """Infer per-object section bases from cross-function instruction matches."""
+    """Infer per-object section bases and exact section-offset mappings."""
+    global _object_section_offset_maps, _object_section_offset_evidence
+    global _object_section_offset_diagnostics
     samples = []
     for name, start, end in symbols:
         _, measured_end = orig_from(start, end - start)
@@ -552,6 +661,8 @@ def infer_object_section_bases(symbols):
             # functions; do not discard evidence because another block differs.
             samples.extend(section_base_samples(
                 target_items, object_items, start, object_start, object_path, name))
+    (_object_section_offset_maps, _object_section_offset_evidence,
+     _object_section_offset_diagnostics) = infer_section_offset_consensus(samples)
     return infer_section_base_consensus(samples)
 
 
@@ -561,6 +672,11 @@ def section_bases_for_object(object_path, fallback_bases=None):
     inferred = _object_section_bases_by_path.get(os.path.realpath(object_path), {})
     merged.update(inferred)
     return merged
+
+
+def section_offsets_for_object(object_path):
+    """Return exact, cross-function-verified section offset mappings."""
+    return _object_section_offset_maps.get(os.path.realpath(object_path), {})
 
 def classify_bitmatch(reasons, padding_repair_count):
     """Separate strict relocation equality from no-op padding canonicalization."""
@@ -590,6 +706,7 @@ def compare_one(name, start, end, cand):
     target_raw = b''.join(bytes.fromhex(i['bytes']) for i in tgt if i.get('bytes'))
     symbol_addresses, callsite_addresses, coff_candidates, fallback_bases = load_target_symbol_addresses()
     section_bases = section_bases_for_object(objpath, fallback_bases)
+    section_offset_maps = section_offsets_for_object(objpath)
     cache_key = None
     if _bitmatch_cache is not None:
         cache_identity = {
@@ -597,7 +714,8 @@ def compare_one(name, start, end, cand):
             'target_function_sha256': hashlib.sha256(target_raw).hexdigest(),
             'object_file_sha256': _file_sha256(objpath),
             'resolver_context_sha256': _resolver_context_sha(
-                symbol_addresses, callsite_addresses, coff_candidates, section_bases),
+                symbol_addresses, callsite_addresses, coff_candidates, section_bases,
+                section_offset_maps),
             'symbol_file_sha256': {
                 'resolved': _file_sha256(RESOLVED),
                 'symbols': _file_sha256(getattr(J, 'SYMBOLS', None)),
@@ -636,7 +754,8 @@ def compare_one(name, start, end, cand):
     relocation_insns = [i for i in obj if i.get('relocs')]
     relocation_record_count = sum(len(i.get('relocs', [])) for i in relocation_insns)
     linked_object_raw, relocation_applied_count, padding_repair_count, relocation_apply_errors, semantic_equal, padding_complete = apply_linked_instruction_bytes(
-        tgt, obj, start, off, symbol_addresses, callsite_addresses, coff_candidates, section_bases)
+        tgt, obj, start, off, symbol_addresses, callsite_addresses, coff_candidates,
+        section_bases, section_offset_maps)
     res['target_raw_sha256'] = hashlib.sha256(target_raw).hexdigest()
     res['object_raw_sha256'] = hashlib.sha256(object_raw).hexdigest()
     res['raw_bytes_equal'] = target_raw == object_raw
@@ -930,8 +1049,13 @@ def main():
     if args.only:
         syms = [s for s in syms if s[0] == args.only]
     global _object_section_bases_by_path, _object_section_base_evidence
+    global _object_section_offset_maps, _object_section_offset_evidence
+    global _object_section_offset_diagnostics
     _object_section_bases_by_path = {}
     _object_section_base_evidence = {}
+    _object_section_offset_maps = {}
+    _object_section_offset_evidence = {}
+    _object_section_offset_diagnostics = {}
     if not args.only:
         _object_section_bases_by_path, _object_section_base_evidence = infer_object_section_bases(syms)
     t0 = time.time()
@@ -1005,6 +1129,23 @@ def main():
         inference_summary['objects'], inference_summary['sections'],
         inference_summary['samples'], inference_summary['functions'],
         inference_summary['rejected_sections']))
+    offset_mappings = sum(
+        len(offsets) for sections in _object_section_offset_maps.values()
+        for offsets in sections.values())
+    offset_diagnostics = [
+        item for sections in _object_section_offset_diagnostics.values()
+        for offsets in sections.values() for item in offsets.values()
+    ]
+    offset_summary = {
+        'mappings': offset_mappings,
+        'accepted': sum(bool(item.get('accepted')) for item in offset_diagnostics),
+        'rejected': sum(not item.get('accepted') for item in offset_diagnostics),
+        'diagnostics': len(offset_diagnostics),
+        'evidence': _object_section_offset_evidence,
+    }
+    print('[section-offset-inference] mappings=%d accepted=%d rejected=%d' % (
+        offset_summary['mappings'], offset_summary['accepted'],
+        offset_summary['rejected']))
     bitmatch_cache_summary = _bitmatch_cache.summary() if _bitmatch_cache is not None else None
     if bitmatch_cache_summary is not None:
         print('[bitmatch-cache] lookups=%d hits=%d misses=%d writes=%d' % (
@@ -1022,6 +1163,8 @@ def main():
                    'object_section_base_inference': _object_section_base_evidence,
                    'object_section_base_inference_diagnostics': _object_section_base_diagnostics,
                    'object_section_base_inference_summary': inference_summary,
+                   'object_section_offset_inference': offset_summary,
+                   'object_section_offset_inference_diagnostics': _object_section_offset_diagnostics,
                    'bitmatch_cache': bitmatch_cache_summary,
                    'insn_total': insn_t, 'insn_matched': insn_m,
                    'results': results}, open(args.json, 'w'), indent=1)
