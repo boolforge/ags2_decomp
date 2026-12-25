@@ -527,7 +527,7 @@ def compare_one(name, start, end, cand):
             },
             'name': name, 'start': int(start), 'end': int(end),
             'object_symbol': sym, 'object_offset': int(off),
-            'object_basename': os.path.basename(objpath),
+            'object_section': sec, 'object_basename': os.path.basename(objpath),
         }
         cache_key = _bitmatch_cache.make_key(cache_identity)
         cached = _bitmatch_cache.load(cache_key)
