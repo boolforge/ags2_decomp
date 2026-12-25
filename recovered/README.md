@@ -16,8 +16,8 @@ string plainly. The editor/game exe of the same build unpack to byte-identical i
 
 ## Builds held here
 
-Correction, 2026-12-25: the current Git tree contains **76 build directories
-and 115 executable files** under `recovered/`. The earlier 56-executable count
+Correction, 2026-12-25: the current Git tree contains **86 build directories
+and 125 executable files** under `recovered/`. The earlier 56-executable count
 was a previous snapshot and is no longer the repository total. The authoritative
 per-binary measurement — build number, compile date, SHA-256 and release — is
 `research/build_numbers.md` (data: `research/build_numbers.json`). The table
@@ -40,8 +40,28 @@ below documents the first archive.org recovery batch, not the current aggregate.
 | `recovered/2.53.466/MAGS.exe` | 2.53.466 | Dec 17 2002 at 21:03:18 | 6489870 | `3feef96b6a204d35bd29630aa95d8a53ec11cdae2731de9d8b859c32cd7b9735` | a-xmas-eve-tale.zip → MAGS.exe (raw PE, no wrapper) |
 
 The table above records the first archive.org batch only. Do not use its 12-file
-subtotal as the current repository total; see the measured 76-directory / 115-executable
+subtotal as the current repository total; see the measured 86-directory / 125-executable
 inventory above and `research/build_numbers.md` for the live per-binary catalog.
+
+## Additional game-embedded original builds recovered (2026-12-25)
+
+A scan of the shared `games/2003` archive folder enumerated 130 entries and
+found nine previously unrepresented builds with embedded ACI version markers:
+2.51.409, 2.53.491, 2.55.547, 2.55.555, 2.55.561, 2.56.598, 2.57.645,
+2.57.650 and 2.60.684. A separate 2002 game archive scan found 2.51.450.
+All ten are now committed as actual executable files under `recovered/<build>/`,
+with per-build `meta.json` and `recovery-provenance.json`. Their source
+archives are pinned by Drive ID and SHA-256 in
+`tools/recover_game_embedded_builds.py`. Each executable's MZ signature,
+embedded ACI build marker, size and SHA-256 are checked before commit.
+After commit, the nine 2003 binaries were downloaded again from GitHub
+`main` and independently verified: **9/9 exact SHA-256 matches**.
+
+These are game-bundled Win32 PE executables containing the AGS engine, not clean
+standalone distributions. They are preserved as authentic build samples and
+must not be treated as standalone release packages or exact-bitmatch results.
+The largest sample, 2.57.645, is 60,246,329 bytes; GitHub accepted it but warned
+that it exceeds its recommended 50 MB file-size threshold.
 
 ## Recovery state model
 
@@ -114,4 +134,4 @@ The resulting files are committed under their exact build directories, with `mis
 
 Platform coverage is source-limited, not inferred: the supplied archives contain only `acwin.exe` for 2.55.560, 2.70.864, 2.71.894 and 2.72.920; no DOS executable was present in those four packages. The 2.14 and 2.15 source packages are SR-5 and SR-3 respectively, not their earlier service releases.
 
-The current tree contains **76 build directories and 115 executable files** under `recovered/`. Recovery state means original bytes are present and hash-verified; it does not imply source reconstruction or exact bit matching.
+The current tree contains **86 build directories and 125 executable files** under `recovered/`. Recovery state means original bytes are present and hash-verified; it does not imply source reconstruction or exact bit matching.
