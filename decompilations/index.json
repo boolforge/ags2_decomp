@@ -1,5 +1,5 @@
 {
-  "result_count": 317,
+  "result_count": 321,
   "results": [
     {
       "engines": {
@@ -1125,6 +1125,20 @@
       "input_sha256": "7289b19122e365b2584960cfa06f3e875d2c39915dc6f7428c334d93882193ae",
       "key": "2.21.167-7289b19122e3",
       "path": "decompilations/2.21.167/2.21.167-7289b19122e3/946a560a26f7d91f",
+      "source_path": "recovered/2.21.167/HMPP.exe",
+      "status": "partial",
+      "version": "2.21.167"
+    },
+    {
+      "engines": {
+        "angr": "timeout",
+        "ghidra": "partial",
+        "rizin": "partial"
+      },
+      "identity": "97c79386fb5b00dab5fb77d7a63b08f806f682ef6df09727ebd3f0bc43620295",
+      "input_sha256": "7289b19122e365b2584960cfa06f3e875d2c39915dc6f7428c334d93882193ae",
+      "key": "2.21.167-7289b19122e3",
+      "path": "decompilations/2.21.167/2.21.167-7289b19122e3/97c79386fb5b00da",
       "source_path": "recovered/2.21.167/HMPP.exe",
       "status": "partial",
       "version": "2.21.167"
@@ -2413,6 +2427,20 @@
     },
     {
       "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "734cde679ad12d59ad95962045c452096d7533531789d508059316934996ee51",
+      "input_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
+      "key": "2.40.317-c8867650b581",
+      "path": "decompilations/2.40.317/2.40.317-c8867650b581/734cde679ad12d59",
+      "source_path": "recovered/2.40.317/Java Jo's Koffee Stand!.exe",
+      "status": "partial",
+      "version": "2.40.317"
+    },
+    {
+      "engines": {
         "angr": "not_applicable",
         "ghidra": "ok",
         "rizin": "partial"
@@ -3597,6 +3625,20 @@
     },
     {
       "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "00caa5dfb5ebb3168065eaac845437bb641c4c34c8ca2433a16fc3d3eef5fc0a",
+      "input_sha256": "7480971410a6d28894dbbecf32b46be279dd65ce70e953d9d9c7568a318517f5",
+      "key": "ags207-7480971410a6",
+      "path": "decompilations/ags207/ags207-7480971410a6/00caa5dfb5ebb316",
+      "source_path": "ags207/orig/ac.coff",
+      "status": "partial",
+      "version": "ags207"
+    },
+    {
+      "engines": {
         "angr": "not_applicable",
         "ghidra": "ok",
         "rizin": "partial"
@@ -3657,6 +3699,18 @@
       "input_sha256": "c15511a4cafd7035b8185e97853986602ec08d9f7140815b9b4c2177993f52df",
       "key": "ags207-7480971410a6",
       "path": "decompilations/ags207/ags207-7480971410a6/9b29fc7d70029952",
+      "source_path": "ags207/orig/ac.coff",
+      "status": "partial",
+      "version": "ags207"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "fe9254693fcfc29661ac5ceb0084aa97a336ec11b87b114f3a112b3fe9f61694",
+      "input_sha256": "c15511a4cafd7035b8185e97853986602ec08d9f7140815b9b4c2177993f52df",
+      "key": "ags207-7480971410a6",
+      "path": "decompilations/ags207/ags207-7480971410a6/fe9254693fcfc296",
       "source_path": "ags207/orig/ac.coff",
       "status": "partial",
       "version": "ags207"
