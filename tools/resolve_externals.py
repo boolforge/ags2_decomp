@@ -340,8 +340,11 @@ def patch_object(data, secs, syms, params, code_syms, data_syms, stats):
                 break
             va, idx, ty = struct.unpack_from("<IIH", data, roff)
             stats["relocs"] += 1
-            foff = section["scnptr"] + va
-            if foff < 0 or foff + 4 > len(data):
+            # BFD's coff_slurp_reloc_table converts r_vaddr to a
+            # section-relative address by subtracting asect->vma.
+            reloc_offset = va - section["vaddr"]
+            foff = section["scnptr"] + reloc_offset
+            if reloc_offset < 0 or reloc_offset + 4 > section["size"] or foff < 0 or foff + 4 > len(data):
                 stats["invalid_relocs"] = stats.get("invalid_relocs", 0) + 1
                 continue
             if ty not in (RELOC_PC32, RELOC_DIR32):
@@ -357,12 +360,11 @@ def patch_object(data, secs, syms, params, code_syms, data_syms, stats):
             sentinel = tgt if target_kind == "code" else gsent
             if ty == RELOC_PC32:
                 # DJGPP BFD 2.7's i386 R_PCRLONG howto has pcrel_offset=false
-                # (coff-i38.c). The in-place COFF addend already carries the
-                # negative relocation-place adjustment; subtracting r_vaddr
-                # again double-applies P and corrupts the normalized target.
-                # Preserve the encoded addend exactly as BFD's partial-inplace
-                # path does. The instruction's PC bias is already in that field.
-                val = sentinel + addend
+                # (coff-i38.c). The in-place addend already carries the
+                # negative section-relative relocation-place adjustment.
+                # BFD's coff_i386_rtype_to_howto adds sec->vma to the addend;
+                # account for that here, but do not subtract r_vaddr itself.
+                val = sentinel + addend - section["vaddr"]
             else:
                 # i386 COFF R_DIR32 is an absolute S + A relocation.
                 val = sentinel + addend
