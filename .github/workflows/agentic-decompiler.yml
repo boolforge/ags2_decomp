@@ -97,7 +97,32 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - id: scope
+        name: Detect Zword-only implementation pushes
+        if: github.event_name == 'push'
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          if [[ -z "$BEFORE_SHA" || "$BEFORE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+            echo "zword_only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" > work/changed-paths.txt
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          from pathlib import Path
+          changed = [line.strip() for line in Path("work/changed-paths.txt").read_text().splitlines() if line.strip()]
+          allowed = {
+              "tools/zword_ghidra_seeds.py", "tools/run_zword_sweep.py",
+              "tests/test_zword_ghidra_seeds.py",
+          }
+          zword_only = bool(changed) and all(path in allowed for path in changed)
+          print("zword_only=" + str(zword_only).lower())
+          PY
       - name: Install UPX only when a staged MZ input is UPX-packed
+        if: steps.scope.outputs.zword_only != 'true'
         run: |
           set -euo pipefail
           if command -v upx >/dev/null 2>&1 || command -v upx-ucl >/dev/null 2>&1; then
@@ -130,6 +155,7 @@ jobs:
             echo "No UPX-packed MZ input; skipping package installation."
           fi
       - name: Stage every or selected engine/game binary without coercing native formats
+        if: steps.scope.outputs.zword_only != 'true'
         env:
           REQUESTED_PATHS: ${{ inputs.input_paths || github.event.inputs.input_paths || '[]' }}
         run: |
@@ -142,6 +168,7 @@ jobs:
             python3 tools/prepare_decompiler_inputs.py --output work/decompiler-inputs --upx "$UPX_BIN"
           fi
       - name: Restore historical per-binary timing estimates
+        if: steps.scope.outputs.zword_only != 'true'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/decompiler-timings.json
@@ -157,7 +184,13 @@ jobs:
           AGS2_RUN_ANGR: ${{ inputs.run_angr || github.event.inputs.run_angr == 'true' || github.event.schedule == '7 0 * * *' || github.event.schedule == '7 8 * * *' || github.event.schedule == '31 14 * * *' || github.event.schedule == '31 22 * * *' }}
           EVENT_NAME: ${{ github.event_name }}
           SCHEDULE_CRON: ${{ github.event.schedule || '' }}
+          ZWORD_ONLY_PUSH: ${{ steps.scope.outputs.zword_only || 'false' }}
         run: |
+          if [[ "$ZWORD_ONLY_PUSH" == "true" ]]; then
+            echo "inputs=[]" >> "$GITHUB_OUTPUT"
+            echo "Zword-only push: skipping Ghidra/Rizin matrix and retaining the Zword refresh."
+            exit 0
+          fi
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os, sys
           from pathlib import Path
@@ -184,7 +217,7 @@ jobs:
           print("inputs="+json.dumps(matrix,separators=(",",":")))
           PY
       - name: Preserve timing history for the update job
-        if: always()
+        if: always() && steps.scope.outputs.zword_only != 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ags-decompiler-timing-history-${{ github.run_id }}
@@ -193,6 +226,7 @@ jobs:
           retention-days: 30
           compression-level: 1
   warm-toolchains:
+    if: needs.prepare.outputs.inputs != '[]'
     needs: prepare
     runs-on: ubuntu-latest
     steps:
@@ -627,7 +661,7 @@ jobs:
           compression-level: 1
 
   update-timing-history:
-    if: always() && needs.prepare.result == 'success'
+    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.inputs != '[]'
     needs: [prepare, analyze]
     runs-on: ubuntu-latest
     steps:
@@ -663,11 +697,16 @@ jobs:
         env:
           PREPARE: ${{ needs.prepare.result }}
           ANALYZE: ${{ needs.analyze.result }}
+          ANALYZE_REQUIRED: ${{ needs.prepare.outputs.inputs != '[]' }}
           ZWORD: ${{ needs.zword-analyze.result }}
         run: |
           set -euo pipefail
           test "$PREPARE" = success
-          test "$ANALYZE" = success
+          if [[ "$ANALYZE_REQUIRED" == "true" ]]; then
+            test "$ANALYZE" = success
+          else
+            test "$ANALYZE" = skipped
+          fi
           test "$ZWORD" = success
 
   promote-verified-results:
