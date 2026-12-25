@@ -8,8 +8,9 @@ Last reconciled: 2026-12-25. This backlog is evidence-driven. Do not close an it
 - [ ] Update all status surfaces so 299/299 and 27,784/27,784 are explicitly labelled **normalized instruction matching**, never bit matching.
 - [ ] Resolve the 104 padding-encoding differences recorded by the 2026-12-24 raw-byte audit. Compare original/rebuilt byte spans and identify whether each difference is compiler output, alignment, extraction boundary, or real code. The current report does not yet publish a complete per-function strict-byte verdict table.
 - [ ] Investigate `INIreaditem` (+8 bytes) and `DisplayMessage` (+4 bytes), including function boundaries, compiler flags, object extraction and padding placement.
-- [ ] Eliminate the 16 relocation fallback cases by resolving every relocation from explicit COFF symbol, section and relocation records. No inferred section may qualify as exact.
-- [ ] Recompute per-function exactness from hash-bound raw byte streams. A function is exact only when byte spans, lengths, padding and relocation interpretation satisfy the exact policy.
+- [ ] Resolve the current strict-run blocker: 124/299 functions have unresolved relocation notes (542 notes total). Largest buckets: `.data-0x1a7b8` (259), `.text` (100), `.data-0x13f8` (35), `_mousey` (20), `.data-0x2ff8` (19), `_mousex` (17), `_fonts` (13). Resolve each from explicit COFF symbol, section and relocation records; no inferred section may qualify as exact. The earlier 16-function fallback count was a coarser diagnostic and is superseded for strict matching.
+- [x] Recompute per-function exactness from hash-bound raw byte streams. Fresh run `51718990093`: 111/299 strict exact (37.12%); 148/299 exact after recognized padding canonicalization (49.50%); 30/299 raw object-byte equal before relocations (10.03%). See `research/bitmatch_206_20261225_summary.json`.
+- [ ] Raise strict exactness from 111/299 by resolving the 542 relocation notes and correcting the 2 function-length mismatches (`INIreaditem` +8; `DisplayMessage` +4). Keep padding-canonicalized results separate from exact bytes.
 - [ ] Prove whole-image identity only after a deterministic relocation-complete link and byte-for-byte comparison against the same original build.
 
 ### 317 additional symbols without compiled object counterparts
@@ -46,6 +47,7 @@ Last reconciled: 2026-12-25. This backlog is evidence-driven. Do not close an it
 - [ ] Generate each `agsXXX/README.md` and per-version matching summary from that schema and the actual latest artifacts.
 - [ ] Include original binary provenance/hash, supported platform/build variant, build instructions, evidence links, exact meaning of every percentage and remaining blockers.
 - [ ] Add CI drift checks: generated docs must be current; stale, contradictory, missing or hand-edited generated sections fail.
+- [x] Add a main push trigger for the 2.06 gate on source, toolchain matcher and relevant workflow changes; exclude README-only changes to avoid expensive redundant sweeps.
 - [ ] Preserve dated historical reports and never rewrite old measurements as current results.
 - [ ] Roll the generator/schema out across every version, including explicit `not measured`, `unsupported` and `missing evidence` states.
 
