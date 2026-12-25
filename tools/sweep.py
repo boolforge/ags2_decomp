@@ -72,6 +72,28 @@ def _file_sha256(path):
     return _file_sha_cache[cache_key]
 
 
+def _coff_cache_sha256(path):
+    """Hash COFF object content while excluding only its non-semantic timestamp.
+
+    i386 COFF object headers store TimeDateStamp in bytes 4..7. The timestamp
+    does not affect section bytes, symbols, or relocations and changes between
+    otherwise identical rebuilds. Every other byte remains part of the digest.
+    Non-COFF and PE-image inputs retain their ordinary full-file SHA-256.
+    """
+    if not path or not os.path.isfile(path):
+        return None
+    with open(path, 'rb') as stream:
+        data = stream.read()
+    is_i386_coff_object = (
+        len(data) >= 20
+        and int.from_bytes(data[0:2], 'little') == 0x014c
+        and int.from_bytes(data[16:18], 'little') == 0
+    )
+    if is_i386_coff_object:
+        data = data[:4] + b'\\0\\0\\0\\0' + data[8:]
+    return hashlib.sha256(data).hexdigest()
+
+
 def _matcher_fingerprint():
     digest = hashlib.sha256()
     for path in (__file__, getattr(J, "__file__", None),
@@ -1234,7 +1256,7 @@ def compare_one(name, start, end, cand):
         cache_identity = {
             'target_image_sha256': _file_sha256(getattr(J, 'ORIG', None)),
             'target_function_sha256': hashlib.sha256(target_raw).hexdigest(),
-            'object_file_sha256': _file_sha256(objpath),
+            'object_file_content_sha256': _coff_cache_sha256(objpath),
             'resolver_context_sha256': _resolver_context_sha(
                 symbol_addresses, callsite_addresses, coff_candidates, section_bases,
                 section_offset_maps, object_symbol_addresses),
