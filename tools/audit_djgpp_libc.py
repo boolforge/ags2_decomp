@@ -183,10 +183,39 @@ def audit(version, repo_root, toolchain, doswork, output, archive=None):
                 for symbol in object_symbols
             ),
         })
+    export_path = repo / tag / "orig" / "ac_symbols.txt"
+    export_names = []
+    if export_path.is_file():
+        for line in export_path.read_text(encoding="latin-1", errors="ignore").splitlines():
+            fields = line.strip().split(";")
+            if len(fields) >= 3 and fields[0].strip():
+                export_names.append(fields[0].strip())
+    archive_symbol_index = {}
+    for member, symbols in member_symbols.items():
+        for symbol in symbols:
+            archive_symbol_index.setdefault(normalized_symbol(symbol), []).append(
+                {"member": member, "symbol": symbol})
+    export_overlaps = []
+    for name in export_names:
+        matches = archive_symbol_index.get(normalized_symbol(name), [])
+        if not matches:
+            continue
+        object_definitions = [
+            symbol for symbol in object_symbols
+            if normalized_symbol(symbol) == normalized_symbol(name)
+        ]
+        names_to_scan.add(name)
+        export_overlaps.append({
+            "export_name": name,
+            "archive_definitions": matches,
+            "engine_object_definitions": sorted(object_definitions),
+        })
     mentions = source_mentions(source_roots, names_to_scan)
     for item in candidates:
         item["source_mentions"] = mentions.get(item["raw_symbol"], []) or mentions.get(
             item["resolved_name"], [])
+    for item in export_overlaps:
+        item["source_mentions"] = mentions.get(item["export_name"], [])
     exact = [item for item in candidates if item["exact_instruction_candidate"]]
     validated = [item for item in candidates if item["validated_member_and_symbol"]]
     result = {
@@ -196,6 +225,7 @@ def audit(version, repo_root, toolchain, doswork, output, archive=None):
         "libc_archive_sha256": sha256(archive_path),
         "archive_member_count": len(members),
         "archive_defined_member_count": len(member_symbols),
+        "archive_defined_symbol_count": len(archive_symbol_index),
         "engine_object_count": len(object_paths),
         "engine_object_defined_symbol_count": len(object_symbols),
         "external_report": str(report_path) if report_path.is_file() else None,
@@ -207,6 +237,9 @@ def audit(version, repo_root, toolchain, doswork, output, archive=None):
             item["exact_instruction_candidate"] and item["validated_member_and_symbol"]
             for item in candidates
         ),
+        "engine_export_names": len(export_names),
+        "engine_exports_also_defined_in_libc_count": len(export_overlaps),
+        "engine_exports_also_defined_in_libc": export_overlaps,
         "candidates": candidates,
         "notes": [
             "Source mentions are search hits, not proof of an implementation.",
