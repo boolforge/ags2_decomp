@@ -1,5 +1,5 @@
 {
-  "result_count": 383,
+  "result_count": 395,
   "results": [
     {
       "engines": {
@@ -877,6 +877,18 @@
       "engines": {
         "zword": "partial"
       },
+      "identity": "90d1c915fbd8f2f5635f52cef969512f80c675cf76de5753a903f8b76689f6f1",
+      "input_sha256": "9a34bdb46273140c24de7fd497cbf6f9d76a8750a601647f11c8793990d38c73",
+      "key": "2.14.119-9a34bdb46273",
+      "path": "decompilations/2.14.119/2.14.119-9a34bdb46273/90d1c915fbd8f2f5",
+      "source_path": "recovered/2.14.119/acwin.exe",
+      "status": "partial",
+      "version": "2.14.119"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
       "identity": "12d939424cc5d3e1545eeebeef257e547c0a3b2044e7bd636dc3c83c76a54f29",
       "input_sha256": "e627c46f85fda06991be17de5ade58d4a45544bf96b6db9486e838ca9af50320",
       "key": "2.15.124-ce0fc766714a",
@@ -1056,6 +1068,30 @@
       "source_path": "recovered/2.15.130/daylight.exe",
       "status": "partial",
       "version": "2.15.130"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "8b7e9a172bf5793c2065189ab95cefc8ed7e4fe88a6bf789dda71d4462c2d4a4",
+      "input_sha256": "222b9c535e2e04b0dfe7cdef044d326cb77c2fff53a2a150496d419445e0f0a7",
+      "key": "2.15.132-48673ff73b14",
+      "path": "decompilations/2.15.132/2.15.132-48673ff73b14/8b7e9a172bf5793c",
+      "source_path": "recovered/2.15.132/acdos.exe",
+      "status": "partial",
+      "version": "2.15.132"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "d50037d44fb4b37bd5aa756ed187d8e24d83a090c6d8db959bc2c4109b81d414",
+      "input_sha256": "e4329ff2be04072b0e39b1bc6ff60d53986a1f182ed627e5f6d58a9dcbbd0992",
+      "key": "2.15.132-e4329ff2be04",
+      "path": "decompilations/2.15.132/2.15.132-e4329ff2be04/d50037d44fb4b37b",
+      "source_path": "recovered/2.15.132/acwin.exe",
+      "status": "partial",
+      "version": "2.15.132"
     },
     {
       "engines": {
@@ -1357,6 +1393,18 @@
     },
     {
       "engines": {
+        "zword": "partial"
+      },
+      "identity": "e27229e5baff7b00d92bf1eca47c9fc7998deabd3a8cc6521357a8aa31d9528e",
+      "input_sha256": "d2f295d9e7122186b9373b5acef075cd0eb1f1ef3da09e60b404c802b3b682a5",
+      "key": "2.21.168-d2f295d9e712",
+      "path": "decompilations/2.21.168/2.21.168-d2f295d9e712/e27229e5baff7b00",
+      "source_path": "recovered/2.21.168/acwin.exe",
+      "status": "partial",
+      "version": "2.21.168"
+    },
+    {
+      "engines": {
         "angr": "timeout",
         "ghidra": "ok",
         "rizin": "partial"
@@ -1631,6 +1679,18 @@
       "engines": {
         "zword": "partial"
       },
+      "identity": "0296ad242cecf1a77e9c1da2819247b112bfda99af4260a89afc2e179fcbf278",
+      "input_sha256": "d42f872fa77b05508ff676127defa3e71f6e67c66a668a2ffff232308fa0a63a",
+      "key": "2.22.181-d42f872fa77b",
+      "path": "decompilations/2.22.181/2.22.181-d42f872fa77b/0296ad242cecf1a7",
+      "source_path": "recovered/2.22.181/acwin.exe",
+      "status": "partial",
+      "version": "2.22.181"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
       "identity": "2bb11eec7bdf190620328fffd64f56240e827761d4cbfe147e21399c60b0c4f8",
       "input_sha256": "26fe3cf1313d4ce33f8300c4cddb8ead33dee357e493d5fd34e20d1516041bd9",
       "key": "2.30.216-26fe3cf1313d",
@@ -1808,6 +1868,18 @@
       "source_path": "recovered/2.30.216/acdos.exe",
       "status": "partial",
       "version": "2.30.216"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "aea7c67fde2b8e5aebe09e705497c0a8a02d990a183191c094cc6130fe94d5dd",
+      "input_sha256": "46005b9d745aeb4ad17a3484d1cfc6a1f60ae0b9ecf7a1961b7d06269b83c1af",
+      "key": "2.30.221-46005b9d745a",
+      "path": "decompilations/2.30.221/2.30.221-46005b9d745a/aea7c67fde2b8e5a",
+      "source_path": "recovered/2.30.221/acwin.exe",
+      "status": "partial",
+      "version": "2.30.221"
     },
     {
       "engines": {
@@ -2019,6 +2091,18 @@
       "engines": {
         "zword": "partial"
       },
+      "identity": "b9233e8660984d78c5d1fb2dd831405b83df465a72bba7411ef0a5f58ce02d7b",
+      "input_sha256": "7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5",
+      "key": "2.30.226-7919935788a0",
+      "path": "decompilations/2.30.226/2.30.226-7919935788a0/b9233e8660984d78",
+      "source_path": "recovered/2.30.226/7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5.exe",
+      "status": "partial",
+      "version": "2.30.226"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
       "identity": "bbc5d3cb3e2e5c54051acd17f771820317036d6a8a49f9fdda9ee12e4f305fad",
       "input_sha256": "7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5",
       "key": "2.30.226-7919935788a0",
@@ -2130,6 +2214,30 @@
       "source_path": "recovered/2.30.226/RODEQUEST1.exe",
       "status": "partial",
       "version": "2.30.226"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "726b2322ae0963f0096c3041313f74251bf46e116f26f30be868599341cf79d6",
+      "input_sha256": "9cf388a3f9803cfc2a6dd5a27c48975fc3be1cf3ca395da5e8d3232e000e8bd1",
+      "key": "2.31.246-7f777f985419",
+      "path": "decompilations/2.31.246/2.31.246-7f777f985419/726b2322ae0963f0",
+      "source_path": "recovered/2.31.246/acdos.exe",
+      "status": "partial",
+      "version": "2.31.246"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "450354b09f946c5699d7e0b2c3320dab0db5900c6d74cac002afd3132ff9f19e",
+      "input_sha256": "b8ddc91face7148d5fc56e793df6e1fc084c2ddd465a27f8fc30c3576f37ebd7",
+      "key": "2.31.246-b8ddc91face7",
+      "path": "decompilations/2.31.246/2.31.246-b8ddc91face7/450354b09f946c56",
+      "source_path": "recovered/2.31.246/acwin.exe",
+      "status": "partial",
+      "version": "2.31.246"
     },
     {
       "engines": {
@@ -3278,6 +3386,30 @@
       "source_path": "recovered/2.40.321/mags.exe",
       "status": "partial",
       "version": "2.40.321"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "bb9e698a4a029e5c25e7ef59e50e9f4253a11b070ebf23f6b8ea5a8bfe2e32a1",
+      "input_sha256": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+      "key": "2.40.325-1fb452d2fe4b",
+      "path": "decompilations/2.40.325/2.40.325-1fb452d2fe4b/bb9e698a4a029e5c",
+      "source_path": "recovered/2.40.325/acwin.exe",
+      "status": "partial",
+      "version": "2.40.325"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "a479b754edba27c090b3c59faab0426701fb4731397d1c3f24230d7e6fb2e589",
+      "input_sha256": "3cb32e7cf0c945d39a8b4460e2233d5ea55ceeaed530755a07e0f391a91552ae",
+      "key": "2.40.325-acf18bc21956",
+      "path": "decompilations/2.40.325/2.40.325-acf18bc21956/a479b754edba27c0",
+      "source_path": "recovered/2.40.325/acdos.exe",
+      "status": "partial",
+      "version": "2.40.325"
     },
     {
       "engines": {
@@ -4967,6 +5099,18 @@
       "input_sha256": "691e34edfceb7cb64091a896fa4795745f6f534bbbdeb72d1a60079269d97831",
       "key": "ags230-691e34edfceb",
       "path": "decompilations/ags230/ags230-691e34edfceb/868c53a03d39d8d8",
+      "source_path": "ags230/orig/ac.coff",
+      "status": "partial",
+      "version": "ags230"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "f8f7305ca73a85d4712d16ff9d74b7432e7a14dce9ccae26f9a042535dcf98c1",
+      "input_sha256": "848aba8319640cdd2308304adbbaf4b4c1019a19e40d5e8ac889ee95fe49f4c0",
+      "key": "ags230-691e34edfceb",
+      "path": "decompilations/ags230/ags230-691e34edfceb/f8f7305ca73a85d4",
       "source_path": "ags230/orig/ac.coff",
       "status": "partial",
       "version": "ags230"
