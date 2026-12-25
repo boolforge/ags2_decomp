@@ -120,6 +120,8 @@ jobs:
             /tools/
             /tests/
             /research/
+            /scripts/
+            /ags*/
             /recovered/*/missing-binaries.json
           sparse-checkout-cone-mode: false
       - name: Run pipeline guard tests
