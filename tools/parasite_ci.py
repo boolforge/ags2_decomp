@@ -257,7 +257,7 @@ def call_openai(base, model, key, prompt):
                                  headers=headers)
     # CPU-only hosted runners need longer for the local 3B coder model; 75s
     # caused repeatable timeouts before it could return a candidate.
-    timeout = 240 if '127.0.0.1:11434' in url else 60
+    timeout = 120 if '127.0.0.1:11434' in url else 60
     with urllib.request.urlopen(req, timeout=timeout) as r:
         body = json.loads(r.read().decode('utf-8', 'replace'))
     choices = body.get('choices') or []

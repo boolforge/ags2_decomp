@@ -9,7 +9,6 @@ on:
       - "tools/candidate_oracle.py"
       - "tools/validate_agent_candidates.py"
       - "tools/validate_source_patch.py"
-      - "tools/parasite_ci.py"
       - "tools/decompilation_evidence.py"
       - "tools/coff_address_map.py"
       - "tools/judge.py"
