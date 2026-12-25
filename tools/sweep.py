@@ -746,6 +746,7 @@ def infer_symbol_address_consensus(samples, min_functions=2, min_independent_sit
             function_id = row.get('function_id') or row['function']
             by_function.setdefault(function_id, []).append(row)
         votes, site_counts = {}, {}
+        raw_site_counts = {}
         eligible_functions = 0
         ambiguous_functions = 0
         for function, observations in by_function.items():
@@ -773,6 +774,7 @@ def infer_symbol_address_consensus(samples, min_functions=2, min_independent_sit
                 and isinstance(row.get('target_instruction_address'), int)
                 and not isinstance(row.get('target_instruction_address'), bool)
             }
+            raw_site_counts[function] = len(distinct_sites)
             site_counts[function] = (
                 len(distinct_sites)
                 if len(relocation_fields) >= min_independent_sites
@@ -816,6 +818,8 @@ def infer_symbol_address_consensus(samples, min_functions=2, min_independent_sit
             'target_address': target_address,
             'winning_function_count': len(winning_functions),
             'independent_site_count': winning_site_count,
+            'raw_distinct_site_count': sum(raw_site_counts.get(function, 0)
+                                           for function in by_function),
             'acceptance_mode': acceptance_mode,
             'agreement': round(agreement, 6),
             'candidate_votes': [
@@ -824,6 +828,8 @@ def infer_symbol_address_consensus(samples, min_functions=2, min_independent_sit
                     'function_count': len(functions),
                     'independent_site_count': sum(site_counts.get(function, 0)
                                                   for function in functions),
+                    'raw_distinct_site_count': sum(raw_site_counts.get(function, 0)
+                                                   for function in functions),
                 }
                 for address, functions in ranked_votes[:6]
             ],
