@@ -957,6 +957,10 @@ def main():
         item for sections in _object_section_base_evidence.values()
         for item in sections.values()
     ]
+    diagnostic_sections = [
+        item for sections in _object_section_base_diagnostics.values()
+        for item in sections.values()
+    ]
     inference_summary = {
         'method': 'SequenceMatcher unique normalized instruction anchors; relocation bytes must agree across independent functions',
         'acceptance': {'minimum_samples': 3, 'minimum_functions': 2, 'minimum_consensus': 0.90},
@@ -964,10 +968,13 @@ def main():
         'sections': len(inference_sections),
         'samples': sum(item.get('sample_count', 0) for item in inference_sections),
         'functions': sum(item.get('function_count', 0) for item in inference_sections),
+        'diagnostic_sections': len(diagnostic_sections),
+        'rejected_sections': sum(not item.get('accepted', False) for item in diagnostic_sections),
     }
-    print('[section-base-inference] objects=%d sections=%d samples=%d functions=%d' % (
+    print('[section-base-inference] objects=%d sections=%d samples=%d functions=%d rejected=%d' % (
         inference_summary['objects'], inference_summary['sections'],
-        inference_summary['samples'], inference_summary['functions']))
+        inference_summary['samples'], inference_summary['functions'],
+        inference_summary['rejected_sections']))
     bitmatch_cache_summary = _bitmatch_cache.summary() if _bitmatch_cache is not None else None
     if bitmatch_cache_summary is not None:
         print('[bitmatch-cache] lookups=%d hits=%d misses=%d writes=%d' % (
