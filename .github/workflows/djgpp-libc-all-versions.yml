@@ -9,6 +9,8 @@ on:
       - 'tools/render_djgpp_docs.py'
       - 'tools/inventory_ags_originals.py'
       - 'tools/audit_bfd_coff_sources.py'
+      - 'tools/resolve_externals.py'
+      - 'tools/symtransfer.py'
       - 'tests/test_render_djgpp_docs.py'
       - 'tests/test_inventory_ags_originals.py'
       - 'tests/test_coff_relocation_patch.py'
