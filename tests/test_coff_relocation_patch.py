@@ -1,0 +1,41 @@
+import collections
+import struct
+import unittest
+
+from tools.resolve_externals import patch_object
+
+class CoffRelocationPatchTests(unittest.TestCase):
+    def make_object(self, relocation_type, addend, symbol_section=1, symbol_name="_fn"):
+        data = bytearray(128)
+        struct.pack_into("<I", data, 44, addend & 0xffffffff)  # .text raw + VA(4)
+        struct.pack_into("<IIH", data, 80, 4, 0, relocation_type)
+        section = {"name": ".text", "nreloc": 1, "relptr": 80, "scnptr": 40}
+        symbols = [{"sec": symbol_section, "name": symbol_name}]
+        stats = {"relocs": 0, "unknown_relocs": collections.defaultdict(int)}
+        params = {"TGT": 0x1000, "GSENT": 0x80000000}
+        return bytes(data), [section], symbols, params, stats
+
+    def test_rel32_preserves_noncanonical_in_place_addend(self):
+        data, sections, symbols, params, stats = self.make_object(0x14, -8)
+        patched = patch_object(data, sections, symbols, params, {"_fn"}, set(), stats)
+        self.assertEqual(struct.unpack_from("<I", patched, 44)[0], 0x1000 - 8 - 4)
+        self.assertEqual(stats["relocs"], 1)
+
+    def test_dir32_preserves_addend_for_code_symbol(self):
+        data, sections, symbols, params, stats = self.make_object(0x06, 0x1234, 1)
+        patched = patch_object(data, sections, symbols, params, {"_fn"}, set(), stats)
+        self.assertEqual(struct.unpack_from("<I", patched, 44)[0], 0x1000 + 0x1234)
+
+    def test_dir32_preserves_addend_for_data_symbol(self):
+        data, sections, symbols, params, stats = self.make_object(0x06, 0x1234, 2, "_global")
+        patched = patch_object(data, sections, symbols, params, set(), {"_global"}, stats)
+        self.assertEqual(struct.unpack_from("<I", patched, 44)[0], 0x80000000 + 0x1234)
+
+    def test_unknown_relocation_is_not_modified(self):
+        data, sections, symbols, params, stats = self.make_object(0x99, 0x12345678)
+        patched = patch_object(data, sections, symbols, params, {"_fn"}, set(), stats)
+        self.assertEqual(struct.unpack_from("<I", patched, 44)[0], 0x12345678)
+        self.assertEqual(stats["unknown_relocs"][0x99], 1)
+
+if __name__ == "__main__":
+    unittest.main()
