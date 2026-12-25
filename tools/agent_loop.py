@@ -182,20 +182,31 @@ def render_symbol_address_context(evidence: str, address_map: dict[int, str]) ->
 def extract_candidate_definition(raw: str, symbol: str):
     """Keep only the one requested definition, even if a model adds wrapper text.
 
-    The compiler/oracle still decides correctness. This merely removes headers,
-    prose and unrelated helper definitions that the isolated candidate contract
-    cannot stage, and also recovers a definition when a provider omits its fence.
+    Search fenced C/C++ blocks first, then the whole response. This removes
+    headers, prose and unrelated helper definitions that the isolated candidate
+    contract cannot stage, and recovers a definition when a provider omits its
+    fence. The compiler/oracle still decides correctness.
     """
-    code = providers.extract_code(raw) or raw
-    try:
-        spans = guard.find_definitions(code, symbol)
-    except (TypeError, ValueError):
-        return None
-    if len(spans) != 1:
-        return None
-    start, end = spans[0]
-    candidate = code[start:end].strip()
-    return candidate or None
+    blocks = []
+    extracted = providers.extract_code(raw)
+    if extracted:
+        blocks.append(extracted)
+    blocks.extend(re.findall(
+        r"```(?:[A-Za-z0-9_+.-]+)?[ \t]*\n(.*?)```", raw, re.S
+    ))
+    blocks.append(raw)
+    for code in blocks:
+        try:
+            spans = guard.find_definitions(code, symbol)
+        except (TypeError, ValueError):
+            continue
+        if len(spans) != 1:
+            continue
+        start, end = spans[0]
+        candidate = code[start:end].strip()
+        if candidate:
+            return candidate
+    return None
 
 
 def make_prompt(evidence: str, feedback: list[str], source_context: str = ""):
