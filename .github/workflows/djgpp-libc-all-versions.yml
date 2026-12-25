@@ -94,7 +94,11 @@ jobs:
           python3 tools/fetch_djgpp_sources.py \
             --output-dir work/djgpp-source-archives \
             --manifest work/djgpp-source-manifest.json
-      - name: Index pinned Binutils 2.7 BFD and COFF implementation\n        run: |\n          set -euo pipefail\n          python3 tools/audit_bfd_coff_sources.py --manifest work/djgpp-source-manifest.json\n          python3 -m unittest discover -s tests -p 'test_bfd_coff_sources.py' -v\n      - name: Audit all checked-in AGS versions against libc.a and DJGPP source
+      - name: Index pinned Binutils 2.7 BFD and COFF implementation
+        run: |
+          set -euo pipefail
+          python3 tools/audit_bfd_coff_sources.py --manifest work/djgpp-source-manifest.json
+          python3 -m unittest discover -s tests -p 'test_bfd_coff_sources.py' -v\n      - name: Audit all checked-in AGS versions against libc.a and DJGPP source
         timeout-minutes: 50
         run: |
           set -euo pipefail
@@ -111,7 +115,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/inventory_ags_originals.py --repo-root "$GITHUB_WORKSPACE"
-          python3 -m unittest discover -s tests -p 'test_inventory_ags_originals.py' -v\n          python3 -m unittest discover -s tests -p 'test_coff_relocation_patch.py' -v
+          python3 -m unittest discover -s tests -p 'test_inventory_ags_originals.py' -v
+          python3 -m unittest discover -s tests -p 'test_coff_relocation_patch.py' -v
       - name: Render and test generated project documentation
         if: success()
         env:
@@ -133,6 +138,10 @@ jobs:
             work/djgpp-source-manifest.json
             reports/djgpp-libc-all-versions.json
             docs/DJGPP_TOOLCHAIN_AUDIT.md
+            reports/ags-binary-corpus.json
+            docs/AGS_BINARY_CORPUS.md
+            reports/bfd-coff-source-index.json
+            docs/BFD_COFF_SOURCE_INDEX.md
             README.md
             STATUS.md
             NOW.md
