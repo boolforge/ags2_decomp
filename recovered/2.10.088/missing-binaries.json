@@ -2,10 +2,10 @@
   "schema": 1,
   "build_directory": "2.10.088",
   "engine_version_directory": "ags210",
-  "status": "missing-from-repository",
+  "status": "original-located-and-hash-verified",
   "source_catalog": "research/build_numbers.json",
   "catalog_group": "bin",
-  "note": "Expected binary hashes are known, but the corresponding bytes are not present in the repository. Do not synthesize or substitute a different build.",
+  "note": "All expected original binaries were extracted from ags_210.zip and matched their catalogued SHA-256 values exactly. See recovery-provenance.json.",
   "expected_files": [
     {
       "filename": "ac.exe",
@@ -13,7 +13,8 @@
       "expected_sha256": "41fe9890c4a21eccbf19e471ac31e8e6ac1bda1b250447deff9c89559275bf0d",
       "historical_workspace_path": "/workspace/bin/ags-210/ac.exe",
       "analysis_lane": "dos-mz-djp-unpack-to-coff",
-      "status": "missing-from-repository"
+      "status": "original-located-and-hash-verified",
+      "actual_sha256": "41fe9890c4a21eccbf19e471ac31e8e6ac1bda1b250447deff9c89559275bf0d"
     }
   ]
 }
