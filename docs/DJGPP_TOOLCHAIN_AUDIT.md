@@ -7,7 +7,7 @@
 - Report failures: **0**; resolver failures: **0**.
 - libc candidate targets: **2807**; exact-instruction signature candidates: **2127**.
 - Archive member + symbol verified records: **2807**.
-- Distinct libc.a hashes: **1** (e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860).
+- Distinct libc.a hashes: **0** (not recorded).
 
 ## Per-version coverage
 

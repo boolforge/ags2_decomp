@@ -1,40 +1,9 @@
 {
   "audited_version_count": 30,
   "failed_version_count": 0,
-  "libc_archive_sha256_by_version": {
-    "200": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "201": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "202": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "203": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "204": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "205": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "206": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "207": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "210": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "211": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "212": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "214": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "215": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "220": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "221": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "222": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "230": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "231": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "240": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "250": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "251": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "252": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "254": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "255": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "256": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "261": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "262": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "270": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "271": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
-    "272": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860"
-  },
+  "libc_archive_sha256_by_version": {},
   "notes": [
-    "All versions are checked against the same checksum-pinned DJGPP libc.a.",
+    "All versions are checked against the same checksum-pinned external reference libc.a; this is not a per-version original-library fingerprint.",
     "Missing per-version external reports yield zero candidates, not an inferred absence of libc use.",
     "Archive attribution is provenance evidence, not proof of final linked-image byte identity.",
     "Source mentions are search hits, not proof of an implementation.",
@@ -68,7 +37,7 @@
       "zip_member_count": 683
     }
   ],
-  "source_commit": "ab71905f9181ede2e4e63e5743bfec3baee0a4c2",
+  "source_commit": "47f6cf80cc31bb8034c066b2feda9238f161eae3",
   "totals": {
     "archive_defined_member_count": 665,
     "archive_defined_symbol_count": 1869,
@@ -564,5 +533,5 @@
       "version": "272"
     }
   ],
-  "workflow_run_id": "51738980858"
+  "workflow_run_id": "51739879488"
 }
