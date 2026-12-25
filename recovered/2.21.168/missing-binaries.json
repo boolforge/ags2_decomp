@@ -2,10 +2,10 @@
   "schema": 1,
   "build_directory": "2.21.168",
   "engine_version_directory": "ags221",
-  "status": "missing-from-repository",
+  "status": "original-located-and-hash-verified",
   "source_catalog": "research/build_numbers.json",
   "catalog_group": "bin",
-  "note": "Expected binary hashes are known, but the corresponding bytes are not present in the repository. Do not synthesize or substitute a different build.",
+  "note": "All expected original binaries were extracted from ags_221.zip and matched their catalogued SHA-256 values exactly. See recovery-provenance.json.",
   "expected_files": [
     {
       "filename": "acdos.exe",
@@ -13,7 +13,8 @@
       "expected_sha256": "c5e4115feef2220767e11f8c3997729c0574160a3a78acfcce3da4336d9a4766",
       "historical_workspace_path": "/workspace/bin/ags-221/acdos.exe",
       "analysis_lane": "dos-mz-djp-unpack-to-coff",
-      "status": "missing-from-repository"
+      "status": "original-located-and-hash-verified",
+      "actual_sha256": "c5e4115feef2220767e11f8c3997729c0574160a3a78acfcce3da4336d9a4766"
     },
     {
       "filename": "acwin.exe",
@@ -21,7 +22,8 @@
       "expected_sha256": "d2f295d9e7122186b9373b5acef075cd0eb1f1ef3da09e60b404c802b3b682a5",
       "historical_workspace_path": "/workspace/bin/ags-221/acwin.exe",
       "analysis_lane": "native-pe",
-      "status": "missing-from-repository"
+      "status": "original-located-and-hash-verified",
+      "actual_sha256": "d2f295d9e7122186b9373b5acef075cd0eb1f1ef3da09e60b404c802b3b682a5"
     }
   ]
 }
