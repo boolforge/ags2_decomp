@@ -223,3 +223,11 @@ reports are not current status.
 6. Keep historical reports; supersede them with dated, hash-bound evidence.
 7. Never promote a result from a different binary hash/build number into this
    version's evidence.
+
+<!-- BEGIN AUTO DJGPP AUDIT -->
+
+## Automated DJGPP provenance
+
+**Latest automated DJGPP audit:** 15/30 version directories had original images; 0 report failures and 0 resolver failures. This is archive/source attribution, not bit-identity proof. See [the generated audit](../docs/DJGPP_TOOLCHAIN_AUDIT.md) and [machine-readable summary](../reports/djgpp-libc-all-versions.json).
+
+<!-- END AUTO DJGPP AUDIT -->

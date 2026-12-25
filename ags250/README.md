@@ -58,3 +58,11 @@ different MP3 decoder than the `deps/` tree carries; `Makefile.dj` is still the 
 - Full report — evidence, what is only transcribed and not re-derived, the unresolved items,
   and the claims in `work/ags250/DELTA.md` that measurement contradicts:
   `docs/source_delta_250.md`.
+
+<!-- BEGIN AUTO DJGPP AUDIT -->
+
+## Automated DJGPP provenance
+
+**Latest automated DJGPP audit:** 15/30 version directories had original images; 0 report failures and 0 resolver failures. This is archive/source attribution, not bit-identity proof. See [the generated audit](../docs/DJGPP_TOOLCHAIN_AUDIT.md) and [machine-readable summary](../reports/djgpp-libc-all-versions.json).
+
+<!-- END AUTO DJGPP AUDIT -->

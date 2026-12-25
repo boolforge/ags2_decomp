@@ -99,3 +99,11 @@ minstalled
 ## Links
 
 https://github.com/dishather/richprint
+
+<!-- BEGIN AUTO DJGPP AUDIT -->
+
+## Automated DJGPP provenance
+
+**Latest automated DJGPP audit:** 15/30 version directories had original images; 0 report failures and 0 resolver failures. This is archive/source attribution, not bit-identity proof. See [the generated audit](../docs/DJGPP_TOOLCHAIN_AUDIT.md) and [machine-readable summary](../reports/djgpp-libc-all-versions.json).
+
+<!-- END AUTO DJGPP AUDIT -->

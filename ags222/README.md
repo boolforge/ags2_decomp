@@ -68,3 +68,11 @@ documented by the delta corpus, so no approximate implementation was written.
 
 Nothing was added to `src/` after the sweep: every mismatch is in the target list and the
 padding differences are reported by `tools/sweep.py`, never hidden.
+
+<!-- BEGIN AUTO DJGPP AUDIT -->
+
+## Automated DJGPP provenance
+
+**Latest automated DJGPP audit:** 15/30 version directories had original images; 0 report failures and 0 resolver failures. This is archive/source attribution, not bit-identity proof. See [the generated audit](../docs/DJGPP_TOOLCHAIN_AUDIT.md) and [machine-readable summary](../reports/djgpp-libc-all-versions.json).
+
+<!-- END AUTO DJGPP AUDIT -->

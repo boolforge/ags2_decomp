@@ -158,3 +158,11 @@ function definition in `ac.cpp`; the 161 registrations are unique.
 - `work/ags220/DELTA.md` 4.2 says "the option array keeps its size and position";
   in the modelled header `options[20]` is at +0x1E as measured, the rest of the
   head is filler.
+
+<!-- BEGIN AUTO DJGPP AUDIT -->
+
+## Automated DJGPP provenance
+
+**Latest automated DJGPP audit:** 15/30 version directories had original images; 0 report failures and 0 resolver failures. This is archive/source attribution, not bit-identity proof. See [the generated audit](../docs/DJGPP_TOOLCHAIN_AUDIT.md) and [machine-readable summary](../reports/djgpp-libc-all-versions.json).
+
+<!-- END AUTO DJGPP AUDIT -->

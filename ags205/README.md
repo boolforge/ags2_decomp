@@ -77,3 +77,11 @@ and [the machine-readable crosswalk](../research/ags205_206_symbol_delta.json).
 The four-added / fifteen-modified note above describes the historical 2.04 → 2.05
 release delta. It is not a 2.05 → 2.06 comparison and should not be compared
 directly with the cross-version symbol-export counts.
+
+<!-- BEGIN AUTO DJGPP AUDIT -->
+
+## Automated DJGPP provenance
+
+**Latest automated DJGPP audit:** 15/30 version directories had original images; 0 report failures and 0 resolver failures. This is archive/source attribution, not bit-identity proof. See [the generated audit](../docs/DJGPP_TOOLCHAIN_AUDIT.md) and [machine-readable summary](../reports/djgpp-libc-all-versions.json).
+
+<!-- END AUTO DJGPP AUDIT -->

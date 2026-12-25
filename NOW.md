@@ -610,3 +610,11 @@ SR-1 (and 2.06.053, a DIFFERENT binary, in recovered/), 2.07.073 SR-4,
   The stale one is cancelled (it had produced no artefact) and the new one
   has its 16 jobs. RULE: a dispatch that is not the current configuration is
   cancelled before the next one, and the state of the group is checked.
+
+<!-- BEGIN AUTO DJGPP AUDIT -->
+
+## Automated DJGPP provenance
+
+**Latest automated DJGPP audit:** 15/30 version directories had original images; 0 report failures and 0 resolver failures. This is archive/source attribution, not bit-identity proof. See [the generated audit](docs/DJGPP_TOOLCHAIN_AUDIT.md) and [machine-readable summary](reports/djgpp-libc-all-versions.json).
+
+<!-- END AUTO DJGPP AUDIT -->
