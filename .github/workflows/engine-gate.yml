@@ -207,9 +207,12 @@ jobs:
           relocation_count="$(jq 'length' "work/relocation_manifest_${VERSION_TAG}.json")"
           padding_count="$(jq 'length' "work/padding_manifest_${VERSION_TAG}.json")"
           {
-            printf 'count=%s\n' "$agent_count"
-            printf 'relocation_count=%s\n' "$relocation_count"
-            printf 'padding_count=%s\n' "$padding_count"
+            printf 'count=%s
+' "$agent_count"
+            printf 'relocation_count=%s
+' "$relocation_count"
+            printf 'padding_count=%s
+' "$padding_count"
           } >> "$GITHUB_OUTPUT"
           python3 -m unittest discover -s tests -p 'test_agent_queue.py' -v
 
@@ -225,7 +228,8 @@ jobs:
             work/relocation_manifest_*.json
             work/padding_manifest_*.json
             work/djgpp_libc_audit_*.json
-            work/coff-diagnostics/\n            work/cross-version/
+            work/coff-diagnostics/
+            work/cross-version/
           if-no-files-found: warn
           retention-days: 14
 
