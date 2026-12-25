@@ -74,7 +74,14 @@ def main():
         "engine_exports_also_defined_in_libc_count",
     )
     for field in count_fields:
-        totals[field] = sum(int(item.get(field) or 0) for item in results)
+        values = [int(item.get(field) or 0) for item in results]
+        # The same pinned archive is examined for every version; do not
+        # multiply its inventory size by the number of AGS trees.
+        if field in {"archive_member_count", "archive_defined_member_count",
+                     "archive_defined_symbol_count"}:
+            totals[field] = max(values, default=0)
+        else:
+            totals[field] = sum(values)
 
     report = {
         "schema_version": 1,
