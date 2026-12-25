@@ -202,6 +202,14 @@ _target_section_bases = None
 _target_symbol_address_cache = None
 
 
+def coff_section_vmas(image_sections):
+    """Map COFF's 1-based section numbers to objdump -h's 0-based rows."""
+    return {
+        int(section['idx']) + 1: int(section['vma'])
+        for section in image_sections
+    }
+
+
 def load_target_symbol_addresses():
     """Load exact symbol, original COFF, section-base and call-site relocation evidence."""
     global _target_symbol_address_cache, _target_symbol_callsite_address_cache, _target_coff_symbol_candidates, _target_section_bases
@@ -228,7 +236,7 @@ def load_target_symbol_addresses():
                 mapping.setdefault(parts[0].strip(), address)
     try:
         section_bases = {section['name']: section['vma'] for section in J.image_sections()}
-        section_indices = {section['idx']: section['vma'] for section in J.image_sections()}
+        section_indices = coff_section_vmas(J.image_sections())
         for name, (section_index, offset) in J.object_symbol_table(J.ORIG).items():
             if section_index not in section_indices:
                 continue
