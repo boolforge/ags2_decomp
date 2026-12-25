@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "build_directory": "2.70.864",
+  "engine_version_directory": "ags207",
+  "status": "missing",
+  "source_catalog": "research/build_numbers.json",
+  "catalog_group": "bin",
+  "note": "Original executable candidates are pinned to the AGS Archives engines distribution. Recovery is accepted only after exact SHA-256 verification; see recovery-provenance.json.",
+  "expected_files": [
+    {
+      "filename": "acwin.exe",
+      "container": "upx (unpacked with upx 5.3.1)",
+      "expected_sha256": "3b3ae7ae9a85601c0c3cd0ac0588fbf0f7e20e5919739cbc483ca9b1b7ebd5dd",
+      "historical_workspace_path": "/workspace/bin/ags-27/acwin.exe",
+      "analysis_lane": "upx-packed-original",
+      "status": "missing"
+    }
+  ]
+}
