@@ -795,6 +795,8 @@ def write_targets(path, sw, version_name, all_targets=False, syms=None, note=Non
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--json', default=None)
+    ap.add_argument('--bitmatch-cache', default=None,
+                    help='persistent cache of strict exact results; identity-bound to all binary inputs')
     ap.add_argument('--tsv', default=None)
     ap.add_argument('--only', default=None)
     ap.add_argument('--quiet', action='store_true')
@@ -818,7 +820,7 @@ def main():
     J.configure(repo_root=args.repo_root, version=args.version, doswork=args.doswork,
                 toolchain=args.toolchain, objects=args.objects,
                 dosbox=args.dosbox, dos_conf=args.dos_conf)
-    global RESOLVED, TVMA, TEND
+    global RESOLVED, TVMA, TEND, _bitmatch_cache
     if args.symbols:
         RESOLVED = args.symbols
     else:
@@ -826,6 +828,8 @@ def main():
         _res = os.path.join(J.REPO, J.VER, 'orig', 'ac_symbols_resolved.txt')
         RESOLVED = _res if os.path.exists(_res) else os.path.join(J.REPO, J.VER, 'orig', 'ac_symbols.txt')
     TVMA, TEND = J.target_text_bounds()
+    if args.bitmatch_cache:
+        _bitmatch_cache = ExactResultCache(args.bitmatch_cache, _matcher_fingerprint(), J.VER)
 
     if args.build or args.rebuild:
         ran, log = J.build_engine(force=args.rebuild, verbose=True)
@@ -909,6 +913,11 @@ def main():
     print('[section-base-inference] objects=%d sections=%d samples=%d functions=%d' % (
         inference_summary['objects'], inference_summary['sections'],
         inference_summary['samples'], inference_summary['functions']))
+    bitmatch_cache_summary = _bitmatch_cache.summary() if _bitmatch_cache is not None else None
+    if bitmatch_cache_summary is not None:
+        print('[bitmatch-cache] lookups=%d hits=%d misses=%d writes=%d' % (
+            bitmatch_cache_summary['lookups'], bitmatch_cache_summary['hits'],
+            bitmatch_cache_summary['misses'], bitmatch_cache_summary['writes']))
     if args.json:
         json.dump({'generated': time.strftime('%Y-%m-%d %H:%M:%S'),
                    'total': total, 'counts': dict(cnt),
@@ -920,6 +929,7 @@ def main():
                    'bitmatch_checked': bitmatch_checked,
                    'object_section_base_inference': _object_section_base_evidence,
                    'object_section_base_inference_summary': inference_summary,
+                   'bitmatch_cache': bitmatch_cache_summary,
                    'insn_total': insn_t, 'insn_matched': insn_m,
                    'results': results}, open(args.json, 'w'), indent=1)
     if args.tsv:
