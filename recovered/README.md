@@ -16,13 +16,12 @@ string plainly. The editor/game exe of the same build unpack to byte-identical i
 
 ## Builds held here
 
-Correction, 2026-12-20: this directory has grown since the first recovery batch
-described below. It now holds **50 build directories with 56 executables**
-(128,756,026 bytes), not the 12 files of the first batch. The authoritative
-per-binary measurement — build number, compile date, sha256 and the release each
-build belongs to — is `research/build_numbers.md` (data:
-`research/build_numbers.json`), and it lists every file of this directory.
-The table below is the first recovery batch, with the provenance of each file.
+Correction, 2026-12-25: the current Git tree contains **71 build directories
+and 97 executable files** under `recovered/`. The earlier 56-executable count
+was a previous snapshot and is no longer the repository total. The authoritative
+per-binary measurement — build number, compile date, SHA-256 and release — is
+`research/build_numbers.md` (data: `research/build_numbers.json`). The table
+below documents the first archive.org recovery batch, not the current aggregate.
 
 
 | file | build | compiled | bytes | sha256 | source |
@@ -40,9 +39,27 @@ The table below is the first recovery batch, with the provenance of each file.
 | `recovered/2.50.395/isn.exe` | 2.50.395 | Sep 22 2002 at 13:17:51 | 7932669 | `8ad7e209f36c622122a2c033d9a076d67d5e7746c4b2ca45f37c789db551b270` | isn-kill.zip → ISN.exe (raw PE, no wrapper) |
 | `recovered/2.53.466/MAGS.exe` | 2.53.466 | Dec 17 2002 at 21:03:18 | 6489870 | `3feef96b6a204d35bd29630aa95d8a53ec11cdae2731de9d8b859c32cd7b9735` | a-xmas-eve-tale.zip → MAGS.exe (raw PE, no wrapper) |
 
-Total 27,030,633 bytes (12 files, 11 distinct builds) for this first batch. The directory as a
-whole now holds 56 executables in 50 build directories, 128,756,026 bytes; nothing in it is over
-50 MB, so nothing was skipped. The full measurement is `research/build_numbers.md`.
+The table above records the first archive.org batch only. Do not use its 12-file
+subtotal as the current repository total; see the measured 71-directory / 97-executable
+inventory above and `research/build_numbers.md` for the live per-binary catalog.
+
+## Recovery state model
+
+Keep these four states distinct in manifests, reports and CI:
+
+1. `original-located-and-hash-verified`: original bytes found in a sourced
+   distribution and matched against the catalog SHA-256.
+2. `candidate-recovered-pending-identification`: bytes preserved with
+   provenance, but their exact build identity is not yet established.
+3. `analyzed-functions-extracted`: executable analysis and function extraction
+   completed; this is not source reconstruction or bit matching.
+4. `reconstructed-compiled-exact-bitmatch`: reconstructed code compiled and
+   the resulting executable matches the original byte-for-byte. Padding-
+   normalized or instruction-only comparisons do not qualify.
+
+Only state 4 counts toward exact bit matching. State 1 is corpus recovery, not
+decompilation progress. State 2 is a quarantined candidate, not an original
+recovery. State 3 is analysis progress, not a reconstruction result.
 
 Notes:
 - 2.14.118 is a candidate for **2.14 SR-4**: the compile date (2001-02-08) sits one day after the
@@ -65,6 +82,23 @@ These binaries are original AGS engine builds recovered from publicly archived g
 committed here because the owner's decision is that this fork stays public with them.
 
 
-## Expected but not yet recovered binary variants
+## Exact-hash binary recovery from the AGS Archives torrent
 
-The repository also tracks 26 exact-hash binary *variants* across 19 build IDs that were measured in the prior `/workspace/bin` collection but are not present in this Git tree. Some of those build IDs already exist in other source or executable forms. Their manifests are under the corresponding `recovered/<build>/missing-binaries.json` paths. This is separate from the 56 game-shipped executables already recovered above; manifest-only directories do not count as recovered binaries. See `research/pre250_missing_binary_manifest.md` for the exact hashes, file variants and recovery sources. Release-level gaps (including the confirmed-absent 2.13 family) are tracked separately under `research/missing_versions/`.
+The 26 exact-hash binary variants previously missing across 19 build IDs have
+now been restored from the user-shared public Google Drive folder
+`AGS Archives/engines`. **All 26/26 are present in `main` and independently
+re-hashed from the committed GitHub raw files; all match the catalog SHA-256.**
+Each of the 19 build directories has a `recovery-provenance.json` recording
+the source archive, Drive file ID, archive SHA-256, archive member, file size
+and executable SHA-256. The corresponding `missing-binaries.json` files are
+retained as audit manifests, but their state is now
+`original-located-and-hash-verified`; they do not represent outstanding
+missing binaries.
+
+The repeatable, fail-closed intake is `tools/recover_drive_archives.py`,
+triggered by `.github/workflows/recover-drive-archives.yml`. It pins every
+source archive by SHA-256, then accepts an executable only when its own
+catalogued SHA-256 matches exactly. No filename-only or neighbouring-build
+substitution is allowed. The 26 recovered variants are separate from the
+release-level discovery gaps tracked under `research/missing_versions/`;
+those release manifests must be reconciled independently.
