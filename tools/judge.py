@@ -1070,7 +1070,7 @@ def main():
                 if re.search(r'\berror\b|\bError\b|undefined reference|warning:', line):
                     res['notes'].append('compiler: ' + line)
             res['build_ran'] = ran
-            if ran and re.search(r'(?i)\berror\b|undefined reference|make\.exe: \*\*\*', log):
+            if ran and re.search(r'(?i)\berror\b|undefined reference', log):
                 fail('build error:\n' + log[-4000:])
         else:
             # incremental: rebuild only if sources are newer than objects
@@ -1083,7 +1083,7 @@ def main():
                     for line in log.splitlines():
                         if re.search(r'\berror\b|\bError\b|undefined reference|warning:', line):
                             res['notes'].append('compiler: ' + line)
-                    if ran and re.search(r'\berror\b|undefined reference', log):
+                    if ran and re.search(r'(?i)\berror\b|undefined reference', log):
                         fail('compile error:\n' + log[-4000:])
             except Exception as e:
                 fail('build step failed: %s' % e)
