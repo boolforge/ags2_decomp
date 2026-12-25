@@ -50,7 +50,7 @@ class ExactResultCache:
                 return None
             self.stats["hits"] += 1
             return dict(result)
-        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        except (OSError, ValueError, TypeError, UnicodeError, json.JSONDecodeError):
             self.stats["misses"] += 1
             return None
 
