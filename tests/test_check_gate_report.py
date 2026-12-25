@@ -42,5 +42,23 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
         self.assertTrue(any("results contain 1 strict exact" in item for item in problems))
 
 
+    def test_duplicate_exact_symbol_names_are_counted_as_separate_rows(self):
+        report = self.report()
+        report["results"].append({
+            "name": "vga256", "start": 50, "end": 60, "status": "match",
+            "bitmatch_status": "exact",
+        })
+        report["total"] = 3
+        report["engine_functions"] = 3
+        report["functions_matched"] = 3
+        report["counts"]["match"] = 3
+        report["bitmatch_exact"] = 2
+        problems, summary = validate(
+            report, None, False, min_engine_functions=1, min_bitmatch_exact=2)
+        self.assertEqual(problems, [])
+        self.assertEqual(summary["bitmatch_exact"], 2)
+
+
+
 if __name__ == "__main__":
     unittest.main()
