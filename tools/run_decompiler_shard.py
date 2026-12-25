@@ -324,17 +324,20 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                 required = (manifest or {}).get("required_engines", ["ghidra", "rizin", "angr"])
                 optional = set((manifest or {}).get("optional_engines", []))
                 core_required = [name for name in required if name not in optional]
-                valid = (rc == 0 and immutable and bool(core_required)
-                         and all(engine_status.get(name) == "ok" for name in core_required)
+                core_statuses = [engine_status.get(name) for name in core_required]
+                valid = (rc in {0, 2} and immutable and bool(core_required)
+                         and all(status in {"ok", "partial"} for status in core_statuses)
                          and all(value in {"ok", "not_applicable", "partial", "timeout",
                                            "failed", "unavailable", "deferred"}
                                  for name, value in engine_status.items()
                                  if name in optional or (name not in required and value is not None)))
                 optional_complete = all(engine_status.get(name) == "ok" for name in optional)
-                cache_complete = valid and optional_complete
+                cache_complete = (valid and optional_complete
+                                  and all(status == "ok" for status in core_statuses))
                 attempt_reports.append({
                     "attempt": attempt, "returncode": rc,
-                    "valid_core": valid, "optional_complete": optional_complete,
+                    "valid_core": valid, "fully_complete": cache_complete,
+                    "optional_complete": optional_complete,
                     "engine_status": engine_status,
                 })
                 last_error = (completed.stderr or "")[-3000:]
@@ -386,7 +389,8 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
             })
         else:
             results.append({
-                "key": key, "status": "ok" if valid else "failed",
+                "key": key,
+                "status": "ok" if cache_complete else "partial" if valid else "failed",
                 "cached": False, "cache_complete": cache_complete,
                 "attempts": attempt_reports,
                 "returncode": completed.returncode,
@@ -409,13 +413,15 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
             child.unlink()
     summary = {
         "schema": 1, "input_count": len(rows),
-        "passed": sum(row["status"] == "ok" for row in results),
-        "failed": sum(row["status"] != "ok" for row in results),
+        "passed": sum(row["status"] in {"ok", "partial"} for row in results),
+        "complete": sum(row["status"] == "ok" for row in results),
+        "partial": sum(row["status"] == "partial" for row in results),
+        "failed": sum(row["status"] not in {"ok", "partial"} for row in results),
         "results": results,
     }
     (output_root / "shard-summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(json.dumps({k: summary[k] for k in ("input_count", "passed", "failed")}, sort_keys=True))
+    print(json.dumps({k: summary[k] for k in ("input_count", "passed", "complete", "partial", "failed")}, sort_keys=True))
     return 0 if summary["failed"] == 0 and summary["passed"] == summary["input_count"] else 1
 
 

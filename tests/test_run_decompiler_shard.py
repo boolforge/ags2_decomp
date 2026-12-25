@@ -173,7 +173,7 @@ class ShardPartitionTests(unittest.TestCase):
                                       root / "ghidra", 60, runner=fake_runner)
             self.assertEqual(result, 0)
 
-    def test_missing_manifest_or_partial_engine_fails_shard(self):
+    def test_partial_core_engine_is_recorded_without_failing_the_shard(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "tools").mkdir()
@@ -188,17 +188,52 @@ class ShardPartitionTests(unittest.TestCase):
                 out.mkdir(parents=True)
                 (out / "manifest.json").write_text(json.dumps({
                     "input_immutable": True,
-                    "engines": {"ghidra": {"status": "ok"},
-                                "rizin": {"status": "partial"},
-                                "angr": {"status": "ok"}},
+                    "required_engines": ["ghidra", "rizin"],
+                    "engines": {"ghidra": {"status": "partial"},
+                                "rizin": {"status": "ok"},
+                                "angr": {"status": "not_applicable"}},
                 }))
-                return SimpleNamespace(returncode=2, stdout="", stderr="partial")
+                return SimpleNamespace(returncode=2, stdout="partial but exported", stderr="")
+
+            result = target.run_shard(rows, root, inputs, root / "outputs",
+                                      root / "ghidra", 60, runner=fake_runner)
+            self.assertEqual(result, 0)
+            summary = json.loads((root / "outputs/shard-summary.json").read_text())
+            self.assertEqual(summary["passed"], 1)
+            self.assertEqual(summary["complete"], 0)
+            self.assertEqual(summary["partial"], 1)
+            self.assertEqual(summary["failed"], 0)
+            self.assertEqual(summary["results"][0]["status"], "partial")
+            self.assertFalse(summary["results"][0]["cache_complete"])
+
+    def test_failed_core_engine_still_fails_the_shard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "tools/agentic_decompile.py").write_text("# fixture")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            (inputs / "one.exe").write_bytes(b"MZ")
+            rows = [{"key": "one", "path": "one.exe", "version": "2.06"}]
+
+            def fake_runner(argv, **kwargs):
+                out = Path(argv[argv.index("--out") + 1])
+                out.mkdir(parents=True)
+                (out / "manifest.json").write_text(json.dumps({
+                    "input_immutable": True,
+                    "required_engines": ["ghidra", "rizin"],
+                    "engines": {"ghidra": {"status": "failed"},
+                                "rizin": {"status": "ok"},
+                                "angr": {"status": "not_applicable"}},
+                }))
+                return SimpleNamespace(returncode=2, stdout="", stderr="Ghidra failed")
 
             result = target.run_shard(rows, root, inputs, root / "outputs",
                                       root / "ghidra", 60, runner=fake_runner)
             self.assertEqual(result, 1)
             summary = json.loads((root / "outputs/shard-summary.json").read_text())
             self.assertEqual(summary["failed"], 1)
+            self.assertEqual(summary["results"][0]["status"], "failed")
 
     def test_expected_size_is_verified_before_runner(self):
         with tempfile.TemporaryDirectory() as tmp:
