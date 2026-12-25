@@ -28,8 +28,15 @@ jobs:
       AGS_TOOLCHAIN: /opt/djgpp
       AGS_DOSWORK: /tmp/doswork
     steps:
-      - name: Checkout the complete version inventory
+      - name: Checkout only AGS version trees and audit tools
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: |
+            /tools/audit_djgpp_libc.py
+            /tools/audit_all_djgpp_libc.py
+            /tools/fetch_djgpp_sources.py
+            /ags*/
+          sparse-checkout-cone-mode: false
       - name: Restore pinned DJGPP toolchain archive
         id: djgpp-cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
