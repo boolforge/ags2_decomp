@@ -841,9 +841,9 @@ def section_base_samples(target_items, object_items, target_start, object_start,
     section_rx = re.compile(r'^(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?$')
     text_vmas = [int(value) for (_, name), value in section_symbols.items()
                  if name == '.text']
-    text_vma = text_vmas[0] if len(text_vmas) == 1 else 0
+    text_vma = text_vmas[0] if len(text_vmas) == 1 else None
     object_key = os.path.realpath(object_path)
-    if matched == len(target_shapes) == len(object_shapes):
+    if matched == len(target_shapes) == len(object_shapes) and text_vma is not None:
         for target_instruction, object_instruction in aligned:
             object_offset = int(object_instruction['addr']) - text_vma
             if object_offset >= 0:
