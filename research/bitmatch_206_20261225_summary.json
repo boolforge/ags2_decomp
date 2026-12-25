@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "generated": "2026-12-25 03:44:16",
+  "repository": "boolforge/ags2_decomp",
+  "workflow": {
+    "name": "ags-gate",
+    "run_id": 51718990093,
+    "run_number": 5,
+    "head_sha": "f979d68f8bdffa68758715733dcf821312abf762",
+    "conclusion": "success",
+    "artifact": "ags-gate-2.06-51718990093",
+    "artifact_sha256": "a504d0744cbd84b666a356a818fdb2b713878b6cea4b2388a47c2890262b2c2a"
+  },
+  "original": {
+    "build": "2.06.054 SR-1 DOS/DJGPP",
+    "sha256": "dc3bfde4efcb05cae3c46e229037de306b21688e1276f1153a851cdac3e0bb07"
+  },
+  "metrics": {
+    "symbols_total": 616,
+    "engine_functions_checked": 299,
+    "normalized_functions_matched": 299,
+    "normalized_instructions_matched": 27784,
+    "normalized_instructions_total": 27784,
+    "strict_bitmatch_exact": 111,
+    "strict_bitmatch_checked": 299,
+    "strict_bitmatch_percent": 37.12,
+    "exact_after_padding_canonicalization": 148,
+    "canonical_checked": 299,
+    "canonical_percent": 49.5,
+    "raw_object_byte_exact_before_relocations": 30,
+    "raw_object_byte_checked": 299,
+    "raw_byte_percent": 10.03,
+    "strict_not_exact": 188,
+    "canonical_not_exact": 151,
+    "padding_different_functions": 104,
+    "relocation_applied_bytes_differ_functions": 151,
+    "functions_with_unresolved_relocations": 124,
+    "unresolved_relocation_notes": 542,
+    "function_length_mismatches": 2,
+    "normalized_instruction_sequence_mismatches": 2,
+    "unresolved_relocation_note_top_symbols": {
+      ".data-0x1a7b8": 259,
+      ".text": 100,
+      ".data-0x13f8": 35,
+      "_mousey": 20,
+      ".data-0x2ff8": 19,
+      "_mousex": 17,
+      "_fonts": 13,
+      "_scErrorNo": 4,
+      "_unload_amp": 4,
+      "_scErrorMsg": 3
+    },
+    "bitmatch_cache": {
+      "lookups": 328,
+      "hits": 0,
+      "misses": 328,
+      "writes": 328
+    },
+    "section_base_inference": {
+      "objects": 5,
+      "sections": 5,
+      "samples": 296,
+      "functions": 41,
+      "diagnostic_sections": 16,
+      "rejected_sections": 11
+    },
+    "section_offset_inference": {
+      "mappings": 354,
+      "accepted": 354,
+      "rejected": 73,
+      "diagnostics": 427
+    }
+  },
+  "interpretation": "Workflow success means the DOS build and normalized instruction gate passed. It does not mean strict bit matching passed. Strict byte/relocation evidence currently establishes 111/299 exact functions. Padding-canonicalized equivalence is a separate 148/299 measure. The 124-function/542-note unresolved-relocation workload is the major next blocker.",
+  "caveats": [
+    "Raw object-byte exactness is measured before applying relocations; do not compare it directly with final linked-image identity.",
+    "Padding canonicalization is not byte identity.",
+    "No whole-executable byte-for-byte identity is established.",
+    "The 317 additional symbols are a separate inventory, not part of the 299 engine-function strict matcher denominator."
+  ]
+}
