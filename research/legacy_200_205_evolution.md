@@ -57,7 +57,7 @@ The existing 2.05 toolchain experiment found four functions with normalized inst
 
 ## Measured compile + strict bitmatch baseline (run 51817705607)
 
-All six historical jobs (2.00–2.05), plus 2.06 and 2.07, completed successfully in one run using the same pinned DJGPP 2.8.1 toolchain and relocation-aware matcher. Each version was compiled and compared with its own original COFF image.
+All six historical jobs (2.00–2.05), plus 2.06 and 2.07, completed successfully in one run using the same pinned DJGPP 2.01 / GCC 2.8.1 / Binutils 2.7 toolchain and relocation-aware matcher. Each version was compiled and compared with its own original COFF image.
 
 | Version | Engine functions | Normalized instruction matches | Strict relocation-applied exact | Strict rate | Exact after padding canonicalization |
 |---|---:|---:|---:|---:|---:|
@@ -92,6 +92,10 @@ Across 2.00–2.05, 43–50 functions per version become exact only after the di
 - compiled object: `8d 36` — `lea esi,[esi]`
 
 This is not a vague "similar instruction" observation: the padding diagnostics identify the exact two-byte region, report `encoding_differs=true`, and show that the surrounding padding-gap layout is the same. Examples include `wfreesprites`, `cpackbitl`, `decrypt_text` and `cd_getstatus`. It is therefore a cross-version toolchain fingerprint and the highest-leverage next controlled experiment.
+
+The 33 names that are padding-only mismatches in all six historical builds are: `CSCIGetVersion`, `_delete`, `cd_getlasttrack`, `cd_getstatus`, `clibfilesize`, `cpackbitl`, `csavecompressed`, `csetlib`, `decrypt_text`, `domouse`, `fgetstring`, `find_next_enabled_cursor`, `getshort`, `insert`, `is_valid_character`, `ismouseinbox`, `isposinbox`, `load_main_block`, `load_script_configuration`, `loadgamedialog`, `lzwcompress`, `mfreemem`, `mgetbuttonmask`, `mloadwcursor`, `processallevents`, `savegamedialog`, `wfreesprites`, `wgettextwidth`, `wloadblock`, `wloadpalette`, `wloadsprites`, `wouttextxy`, `wsavesprites`.
+
+The DJGPP archive index lists `bnu281b.zip` as 1,896,445 bytes (dated 1998-01-15): [historical mirror index](https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu/00_index.txt). The original DJGPP announcement says the 2.8.1 port includes important DJGPP-specific patches and warns that unpatched GAS can produce wrongly aligned code: [announcement and README excerpt](https://www.delorie.com/archives/browse.cgi?p=djgpp/1997/07/17/20:49:04).
 
 The earlier 2.05 toolchain experiment independently found this same NOP difference and reported that DJGPP Binutils 2.8.1 reproduced the original encoding while Binutils 2.7 did not. The historical matrix still uses the pinned Binutils 2.7 toolchain, so these padding-only matches remain excluded from strict counts. Next experiment: hold source, GCC, flags and original fixed; swap only the assembler to the verified DJGPP Binutils 2.8.1 build; then rerun the full 2.05 strict comparison. Only if the 2.05 result improves should the variant be rolled across 2.00–2.06.
 
