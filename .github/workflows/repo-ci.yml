@@ -11,7 +11,8 @@ permissions:
   contents: read
 concurrency:
   group: repo-ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # New pushes supersede stale CI runs; manual dispatches remain independently observable.
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   detect:
     name: detect applicable gates
