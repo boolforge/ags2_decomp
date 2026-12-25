@@ -165,6 +165,8 @@ def run_one(row, input_root, output_root, store_root, zword, workers, timeout, s
                 "seed_sha256": seed_digest,
                 "source_manifest": seed["identity"]["manifest"],
                 "source_manifests": seed["identity"].get("source_manifests", [seed["identity"]["manifest"]]),
+                "address_map": seed["identity"].get("address_map"),
+                "rizin_sections": seed["identity"].get("rizin_sections", []),
                 "ghidra_function_count": seed["identity"].get("ghidra_function_count", 0),
                 "rizin_function_count": seed["identity"].get("rizin_function_count", 0),
                 "rizin_only_function_count": seed["identity"].get("rizin_only_function_count", 0),
