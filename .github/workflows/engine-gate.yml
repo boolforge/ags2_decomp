@@ -274,8 +274,8 @@ jobs:
               ;;
           esac
           runtime_root="$AGS_TOOLCHAIN/gnu/libgxx-$libgxx_version"
-          stdcxx="$(find "$runtime_root" "$AGS_TOOLCHAIN" -type f -iname libstdcxx.a -print -quit 2>/dev/null || true)"
-          gpp="$(find "$runtime_root" "$AGS_TOOLCHAIN" -type f -iname libgpp.a -print -quit 2>/dev/null || true)"
+          stdcxx="$(find "$runtime_root" "$AGS_TOOLCHAIN/lib/gcc-lib/djgpp/$gcc_version" -type f -iname libstdcxx.a -print -quit 2>/dev/null || true)"
+          gpp="$(find "$runtime_root" "$AGS_TOOLCHAIN/lib/gcc-lib/djgpp/$gcc_version" -type f -iname libgpp.a -print -quit 2>/dev/null || true)"
           if [[ -z "$stdcxx" || -z "$gpp" ]]; then
             echo "::error::Missing version-matched libstdcxx.a or libgpp.a for $libgxx_version"
             find "$AGS_TOOLCHAIN" -type f \( -iname 'libstdcxx.a' -o -iname 'libgpp.a' \) -print
