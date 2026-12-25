@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "build_directory": "2.51.450",
+  "source": {
+    "kind": "user-shared-google-drive-game-archive",
+    "name": "Search for Sanity Demo.zip",
+    "drive_file_id": "1NWGLzKEknS5qrfTPccz-8iK76OGP2u7j",
+    "archive_path": "recovery_sources/ags-2.51.450/source.zip",
+    "archive_sha256": "73e4a40e8ae994d7d661149af50ac8d1ab412de24f2efd33f5043420c8a4ca2f",
+    "member": "sfs.exe"
+  },
+  "files": [
+    {
+      "filename": "sfs.exe",
+      "size": 9097147,
+      "sha256": "b8165539f307b5e3b07f6b112390ff7ffbada9933a6cf1d4f67aa472c4e24796",
+      "embedded_version": "2.51.450",
+      "verification": [
+        "source archive SHA-256",
+        "extracted executable SHA-256",
+        "MZ executable signature",
+        "embedded ACI version marker"
+      ]
+    }
+  ]
+}
