@@ -5,6 +5,7 @@ on:
     paths:
       - 'tools/audit_djgpp_libc.py'
       - 'tools/audit_all_djgpp_libc.py'
+      - 'tools/fetch_djgpp_sources.py'
       - 'tests/test_djgpp_libc_audit.py'
       - 'ags*/src/**'
       - 'ags*/deps/**'
@@ -55,7 +56,14 @@ jobs:
         with:
           path: ~/.cache/ags-djgpp
           key: ags-djgpp281-libc-3f4e3fca-\${{ runner.os }}-\${{ runner.arch }}
-      - name: Audit all checked-in AGS versions against the same libc.a
+      - name: Fetch and verify original DJGPP, GCC and Binutils source archives
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          python3 tools/fetch_djgpp_sources.py \
+            --output-dir work/djgpp-source-archives \
+            --manifest work/djgpp-source-manifest.json
+      - name: Audit all checked-in AGS versions against libc.a and DJGPP source
         run: |
           set -euo pipefail
           mkdir -p work
@@ -63,6 +71,7 @@ jobs:
             --repo-root "$GITHUB_WORKSPACE" \
             --toolchain "$AGS_TOOLCHAIN" \
             --doswork "$AGS_DOSWORK" \
+            --djgpp-source-root "$GITHUB_WORKSPACE/work/djgpp-source-archives/djlsr201/src" \
             --output work/djgpp_libc_all_versions.json
       - name: Upload complete per-version audit
         if: always()
@@ -72,5 +81,7 @@ jobs:
           path: |
             work/djgpp_libc_all_versions.json
             work/djgpp_libc_all_versions_versions/
+            work/djgpp-source-archives/
+            work/djgpp-source-manifest.json
           if-no-files-found: warn
           retention-days: 30
