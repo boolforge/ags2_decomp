@@ -1,5 +1,5 @@
 {
-  "result_count": 381,
+  "result_count": 382,
   "results": [
     {
       "engines": {
@@ -1998,6 +1998,20 @@
       "key": "2.30.226-5882843bb13f",
       "path": "decompilations/2.30.226/2.30.226-5882843bb13f/ce2002bc9df9e94e",
       "source_path": "recovered/2.30.226/5882843bb13f959bc293c04898ba4da136e2994bb6a118dc49f247d644eb18fb.exe",
+      "status": "partial",
+      "version": "2.30.226"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "03fb57ca481b9db0e055dec4c7cc48e24528110734e8e1645cf6b8517853a8fa",
+      "input_sha256": "7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5",
+      "key": "2.30.226-7919935788a0",
+      "path": "decompilations/2.30.226/2.30.226-7919935788a0/03fb57ca481b9db0",
+      "source_path": "recovered/2.30.226/7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5.exe",
       "status": "partial",
       "version": "2.30.226"
     },
