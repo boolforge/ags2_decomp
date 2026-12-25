@@ -26,6 +26,15 @@ jobs:
           sparse-checkout: |
             /recovery_sources/ags-2.51.450/
             /recovered/2.51.450/
+            /recovered/2.51.409/
+            /recovered/2.53.491/
+            /recovered/2.55.547/
+            /recovered/2.55.555/
+            /recovered/2.55.561/
+            /recovered/2.56.598/
+            /recovered/2.57.645/
+            /recovered/2.57.650/
+            /recovered/2.60.684/
             /tools/recover_game_embedded_builds.py
           sparse-checkout-cone-mode: false
 
@@ -37,10 +46,10 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add recovered/2.51.450/
+          git add recovered/2.51.450/ recovered/2.51.409/ recovered/2.53.491/ recovered/2.55.547/ recovered/2.55.555/ recovered/2.55.561/ recovered/2.56.598/ recovered/2.57.645/ recovered/2.57.650/ recovered/2.60.684/
           if git diff --cached --quiet; then
             echo "No recovery changes."
             exit 0
           fi
-          git commit -m "recovery: extract game-embedded originals 2.51.450"
+          git commit -m "recovery: extract game-embedded originals batch"
           git push origin HEAD:main
