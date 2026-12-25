@@ -1,5 +1,5 @@
 {
-  "result_count": 382,
+  "result_count": 383,
   "results": [
     {
       "engines": {
@@ -4953,6 +4953,20 @@
       "input_sha256": "848aba8319640cdd2308304adbbaf4b4c1019a19e40d5e8ac889ee95fe49f4c0",
       "key": "ags230-691e34edfceb",
       "path": "decompilations/ags230/ags230-691e34edfceb/3207ee3bf38452cf",
+      "source_path": "ags230/orig/ac.coff",
+      "status": "partial",
+      "version": "ags230"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "868c53a03d39d8d87b3288e9e4e996a7425ed4049699890d203c6e10d1a1a903",
+      "input_sha256": "691e34edfceb7cb64091a896fa4795745f6f534bbbdeb72d1a60079269d97831",
+      "key": "ags230-691e34edfceb",
+      "path": "decompilations/ags230/ags230-691e34edfceb/868c53a03d39d8d8",
       "source_path": "ags230/orig/ac.coff",
       "status": "partial",
       "version": "ags230"

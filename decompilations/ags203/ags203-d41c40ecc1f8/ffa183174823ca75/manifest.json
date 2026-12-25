@@ -50,7 +50,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.387,
+      "elapsed_seconds": 0.297,
       "exported": 1596,
       "input_immutable": true,
       "returncode": 0,
@@ -58,7 +58,7 @@
       "summary": {
         "binary_id": "2d30f79589a4baa5699491e1cdb33b31dd2f113e6b36efd3e8faa4b6faf2e41c",
         "candidate_count": 1596,
-        "export_ms": 243,
+        "export_ms": 170,
         "exported": 1596,
         "prepare": {
           "binary_id": "2d30f79589a4baa5699491e1cdb33b31dd2f113e6b36efd3e8faa4b6faf2e41c",
@@ -99,7 +99,7 @@
           "unsupported": 0,
           "user_definitions": "17d16ed8826b2dcd3d3c0cc9470580327c3d02f22a8c895fcb196fb3690955e8"
         },
-        "prepare_ms": 9,
+        "prepare_ms": 6,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
