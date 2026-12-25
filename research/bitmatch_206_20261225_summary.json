@@ -187,5 +187,27 @@
     "engine_export_collisions": 0,
     "engine_object_count": 10,
     "engine_object_defined_symbols": 712
+  },
+  "cache_reuse_validation": {
+    "run_id": 51727037411,
+    "conclusion": "success",
+    "hits": 111,
+    "misses": 217,
+    "writes": 217,
+    "lookups": 328,
+    "hit_rate_percent": 33.84,
+    "objects_with_raw_hash_changes": [
+      "AC.O",
+      "ACDIALOG.O"
+    ],
+    "identical_semantic_diagnostics": [
+      "section headers",
+      "symbol tables",
+      "relocation tables",
+      ".data section bytes"
+    ],
+    "follow_up_commit": "6df29cae36b0259497783e385cc0f490e6b8ce51",
+    "test_commit": "f502077c17e4fdef083d8ee2ff9442a5008e5f2b",
+    "follow_up": "Replace timestamp-only COFF hashing with a semantic fingerprint of objdump -f/-h/-t/-r/-s; verification of the new cache namespace is pending."
   }
 }
