@@ -12,7 +12,7 @@ def wremap_palette_loop_start(version):
     )
     marker = source.index("color_mapped_table[256]")
     match = re.search(
-        r"for\\s*\\(\\s*jj\\s*=\\s*(\\d+)\\s*;\\s*jj\\s*<\\s*256",
+        r"for\s*\(\s*jj\s*=\s*(\d+)\s*;\s*jj\s*<\s*256",
         source[marker:],
     )
     if not match:
