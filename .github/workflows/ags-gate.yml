@@ -146,6 +146,8 @@ jobs:
       max-parallel: 4
       matrix:
         include:
+          - compiler_variant: current
+            binutils_variant: "2.8.1-as"
           - compiler_variant: gcc-2.7.2.1
             binutils_variant: "2.8.1-as"
           - compiler_variant: gcc-2.8.0
