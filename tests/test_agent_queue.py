@@ -1,13 +1,14 @@
 import tempfile
 import unittest
 from pathlib import Path
-from tools.agent_queue import build_queue
+from tools.agent_queue import build_queue, build_relocation_queue, build_padding_queue
 
 class AgentQueueTests(unittest.TestCase):
     def setUp(self):
         self.report = {"results": [
             {"name": "matched", "start": 1, "end": 5, "status": "match", "bitmatch_status": "exact", "target_insns": 4},
-            {"name": "byte_diff", "start": 2, "end": 6, "status": "match", "bitmatch_status": "not_exact", "target_insns": 3},
+            {"name": "byte_diff", "start": 2, "end": 6, "status": "match", "bitmatch_status": "not_exact", "bitmatch_status_with_padding": "not_exact", "target_insns": 3, "unresolved_relocation_notes": ["unresolved"]},
+            {"name": "pad_only", "start": 6, "end": 9, "status": "match", "bitmatch_status": "not_exact", "bitmatch_status_with_padding": "exact", "padding_repair_count": 1, "target_insns": 3},
             {"name": "missing", "start": 5, "end": 5, "status": "not_in_objects", "target_insns": 0},
             {"name": "bad", "start": 8, "end": 7, "status": "mismatch", "target_insns": 3},
             {"name": "small", "start": 10, "end": 20, "status": "mismatch", "target_insns": 2},
@@ -17,9 +18,17 @@ class AgentQueueTests(unittest.TestCase):
             {"name": "error", "start": 90, "end": 99, "status": "error", "target_insns": 4},
         ]}
     def test_only_valid_mismatches_enter_queue(self):
-        self.assertEqual([x["name"] for x in build_queue(self.report)], ["small", "byte_diff", "large"])
+        self.assertEqual([x["name"] for x in build_queue(self.report)], ["small", "large"])
     def test_queue_is_deterministic_and_limited(self):
         self.assertEqual([x["name"] for x in build_queue(self.report, limit=1)], ["small"])
+    def test_relocation_only_rows_are_preserved_outside_the_llm_queue(self):
+        self.assertEqual([x["name"] for x in build_relocation_queue(self.report)], ["byte_diff"])
+        self.assertNotIn("byte_diff", [x["name"] for x in build_queue(self.report)])
+
+    def test_padding_only_rows_have_their_own_deterministic_queue(self):
+        self.assertEqual([x["name"] for x in build_padding_queue(self.report)], ["pad_only"])
+        self.assertNotIn("pad_only", [x["name"] for x in build_queue(self.report)])
+
     def test_longer_verified_prefix_breaks_equal_size_ties(self):
         report = {"results": [
             {"name": "early", "start": 1, "end": 10, "status": "mismatch", "target_insns": 9, "first_diff_index": 1},
@@ -27,7 +36,7 @@ class AgentQueueTests(unittest.TestCase):
         ]}
         self.assertEqual([x["name"] for x in build_queue(report)], ["late", "early"])
     def test_offset_rotates_unique_symbols_before_limiting(self):
-        self.assertEqual([x["name"] for x in build_queue(self.report, limit=1, offset=1)], ["byte_diff"])
+        self.assertEqual([x["name"] for x in build_queue(self.report, limit=1, offset=1)], ["large"])
     def test_duplicate_symbol_ranges_use_one_task_slot(self):
         report = {"results": [
             {"name": "alias", "start": 1, "end": 5, "status": "mismatch", "target_insns": 2},
