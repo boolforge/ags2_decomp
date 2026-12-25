@@ -895,6 +895,54 @@ class SectionOffsetInterpolationTests(unittest.TestCase):
         self.assertIsNone(address)
         self.assertEqual(error, "no section candidate reproduces the original field")
 
+    def test_before_extrapolation_requires_two_same_delta_anchors_and_exact_field(self):
+        mapping = {
+            ".data": {
+                0x10: 0x1010,
+                0x20: 0x1020,
+            }
+        }
+        field = (0x1004).to_bytes(4, "little")
+        address, evidence, method, error = sweep.resolve_section_relocation(
+            mapping, ".data", 0x4, field
+        )
+        self.assertEqual(address, 0x1004)
+        self.assertEqual(method, "before_extrapolation")
+        self.assertEqual(evidence["distance"], 0xC)
+        self.assertIsNone(error)
+
+        wrong_field = (0x1008).to_bytes(4, "little")
+        address, evidence, method, error = sweep.resolve_section_relocation(
+            mapping, ".data", 0x4, wrong_field
+        )
+        self.assertIsNone(address)
+        self.assertEqual(error, "no section candidate reproduces the original field")
+
+        conflicting = {".data": {0x10: 0x1010, 0x20: 0x2020}}
+        address, evidence = sweep.section_offset_lookup(conflicting, ".data", 0x4)
+        self.assertIsNone(address)
+        self.assertIsNone(evidence)
+
+    def test_after_extrapolation_is_bounded_and_field_checked(self):
+        mapping = {
+            ".data": {
+                0x100: 0x1100,
+                0x120: 0x1120,
+            }
+        }
+        field = (0x1300).to_bytes(4, "little")
+        address, evidence, method, error = sweep.resolve_section_relocation(
+            mapping, ".data", 0x300, field
+        )
+        self.assertEqual(address, 0x1300)
+        self.assertEqual(method, "after_extrapolation")
+        self.assertEqual(evidence["distance"], 0x1E0)
+        self.assertIsNone(error)
+
+        too_far, evidence = sweep.section_offset_lookup(mapping, ".data", 0x600)
+        self.assertIsNone(too_far)
+        self.assertIsNone(evidence)
+
     def test_interpolation_still_rejects_gaps_over_the_limit(self):
         mapping = {
             ".data": {
