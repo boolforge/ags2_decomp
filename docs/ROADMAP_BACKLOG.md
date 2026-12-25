@@ -371,3 +371,98 @@ No branches were manually deleted, no PR was merged, and no acceptance gate was 
 - Earlier cleanup run `51244529317` failed closed because `agent/agentic-decompiler-foundation` no longer existed. It stopped before deleting candidates. This is correct fail-closed behavior.
 - The consolidation-specific cleanup job was skipped because PR #42 was closed unmerged. It did not trigger a cleanup based on the PR #42 close event.
 
+
+
+## Exact PR #42 shard artifact correction — 2026-12-25
+
+This correction is based on a fresh download of the still-unexpired artifact
+`ags-decompiler-shard-0-51221724935` (artifact ID `17616324731`), not on the
+workflow summary.
+
+For input `2.41.350-e837ec5af8f0/exile.exe`:
+
+- Original SHA-256:
+  `e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08`.
+  The post-analysis hash is identical; `input_immutable=true`.
+- Ghidra: `ok`, 2,266 functions, 202,855 instructions, 78,410 xrefs.
+- Rizin: `ok`, 1,886 discovered functions and 1,886 non-empty valid
+  function disassemblies.
+- angr: `unsupported_or_failed`, zero functions. The exact traceback is
+  `AttributeError: module 'bitstring' has no attribute 'ConstBitStream'`
+  while importing pyvex.
+- Crucially, `angr/runner.json` records argv beginning with
+  `/home/runner/work/_temp/angr-venv/bin/python3`. Thus this specific #42
+  failure is **not** evidence that the child used the system interpreter.
+  The interpreter was the intended virtualenv; its installed dependency set
+  was incompatible.
+- The manifest marks all three engines required for this input, explaining
+  why successful Ghidra and Rizin evidence did not make the shard pass.
+
+This one-input artifact proves the above facts for this input only. It must not
+be generalized to every #42 shard without inspecting their own per-input
+manifests. The run-level job table independently shows all 16 analysis jobs
+failed; the seven DOSBox jobs and preparation/focused jobs passed. The internal
+decompiler final gate failed because analysis did not pass.
+
+**Diagnostic correction:** earlier notes that attributed all these historical
+failures to interpreter selection were too broad. There were multiple failure
+classes across different heads. For #42 shard 0, the artifact directly proves
+dependency/API incompatibility inside the correct venv. Keep the older #37/#38
+interpreter-selection finding scoped to those runs unless their artifacts prove
+the same cause.
+
+The current main contains the compatibility pins and explicit import preflight
+(`angr==9.2.147`, `bitstring==4.2.3`, `pycparser==2.22`), plus the
+core-only engine selector and content-bound per-binary/checkpoint cache.
+However, no current full-corpus run on main SHA
+`fcd4a4a5834f86723a48fba32a0d3d4b38850c84` was returned by the exact-SHA
+push/schedule lookup during this audit. These fixes are therefore not
+certified by a fresh full matrix in this run.
+
+**Cleanup workflow clarification:** the current `safe-branch-cleanup.yml`
+has a `cleanup_after_consolidation` job gated on PR #42 being merged, but #42
+is closed unmerged, so that job is ineligible. Its `workflow_dispatch` path
+also has `cleanup` explicitly gated to manual dispatch. The candidate-manifest
+push path is a separate workflow trigger. No cleanup run or deletion is
+claimed here. `tools/branch_cleanup.py` rechecks branch SHA, protection,
+open-PR references and proof ancestry immediately before deletion, but the
+GitHub ref-delete endpoint has no atomic expected-SHA precondition; the
+script documents this remaining GET/DELETE race and fails closed on detected
+changes.
+
+**Next execution:** run a fresh current-main full decompiler workflow after
+confirming the current warm-toolchain preflight in its logs; inspect every
+shard's per-input manifest and cache receipt; compare engine statuses and
+input hashes; then measure elapsed time and verified cache reuse. Do not retry
+the old PR runs or claim their partial engine outputs as accepted results.
+
+
+### PR #51 shard-5 corroboration
+
+A second unexpired artifact was downloaded from run `51221965972`:
+`ags-decompiler-shard-5-51221965972` (artifact ID `17618640579`).
+It contains three per-input manifests:
+
+- `2.07.069` COFF, SHA-256
+  `d84ee1d0da9683c414dca771336e9bb261bd8c7c5c2c6053ff1245ccb27b2274`:
+  Ghidra `ok`, Rizin `ok` (1,328 functions), angr failed at import.
+- `2.22.171` ACWIN.EXE, SHA-256
+  `a640fb8775f12807dd57d17859d105e3c7f4e7b5763c5ce2bdd9cdb2230feed0`:
+  Ghidra `failed`, Rizin `ok` (1,544 functions), angr failed at import.
+- `2.40.291` Firewall DEMO.exe, SHA-256
+  `18a55900990e604e846ad7559540f560ff020c9efcc112bd880c17f265ca29e1`:
+  Ghidra `ok`, Rizin `ok` (1,832 functions), angr failed at import.
+
+All three manifests preserve their original input hashes. Each angr runner records the
+virtualenv Python path `/home/runner/work/_temp/angr-venv/bin/python3`; each
+traceback ends in the same `bitstring.ConstBitStream` AttributeError while
+importing pyvex. This corroborates the dependency incompatibility on this
+sampled #51 shard and disproves an interpreter-path diagnosis for these three
+inputs. It does not establish that every cancelled or uninspected shard failed
+for the same reason.
+
+The cache logs for the inspected #51 jobs report misses for the v1 JDK and
+decompiler-toolchain keys, followed by downloads. This run therefore provides
+no warm-cache hit measurement for those shards. Its final decompiler gate
+failed, and several matrix shards were cancelled; it cannot be used as proof
+that the later cache design improved throughput.
