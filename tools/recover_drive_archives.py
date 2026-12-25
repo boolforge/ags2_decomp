@@ -29,6 +29,17 @@ SOURCES = {
     "2.10.088": {"archive": "ags_210.zip", "drive_id": "1SUZuTUPBsbYATpyNGR3-Vfci-m3KFCv4", "sha256": "4fbcf9db15b9674d5ad3167357579badad2e9e0b24fc4d9f459cec845e0a68f4"},
     "2.11.089": {"archive": "ags_211.zip", "drive_id": "1QCWvmspP0dLd7EKA4wjebRcRWeEgNyQr", "sha256": "a15e175f97ea83b3f163ae21a521ac7df0655eb3efff77fbed1cd339215b6925"},
     "2.12.097": {"archive": "ags_212.zip", "drive_id": "1SK5khMv2cL9BYempRwlp9TXvSX05KsZi", "sha256": "1366b87f0eeca7113c928d5cb0e43883bdb5caf442e61d34abd7d519e926c5c0"},
+    "2.50.390": {"archive": "ags_25.zip", "drive_id": "1klVia1EjOXh4VIhFcI9EFjHxCzQ1C_aJ", "sha256": "42da9c56d9620cade52cd7711928e07b5189436ebbee396eebc2bed075fabce7"},
+    "2.51.440": {"archive": "ags_251a.zip", "drive_id": "1SIgg9N_aikCIN_-kfisL8RxKwizueqZW", "sha256": "2755fe5b00e1c74d3262932a834b87b6a5bc0d4917de0dad273e726429aca927"},
+    "2.52.455": {"archive": "ags_252.zip", "drive_id": "1Qq3dGaiiPQ21I_ka5O20yjLVFah-vn0t", "sha256": "95954a8fbb06b9e43596410cf521845a34ba545ce3b5e3f5afa42cd1fcd297be"},
+    "2.54.522": {"archive": "ags_254.zip", "drive_id": "1RA-fhqJmNCcs-0tCL4kBx-6NztDUltK6", "sha256": "38f308af311f2632066d578c102cf200d8a0fbcac46ca0abb4db0e02540d3b6d"},
+    "2.55.560": {"archive": "ags_255.zip", "drive_id": "1k1gZG4lbyF5GdhnRw4eCdG0G0eGW5OEO", "sha256": "74fce3987695fe519041d67711a2d492891ab4c45ff14f9ce1ba4d738c40c05e"},
+    "2.56.627": {"archive": "ags_256d.zip", "drive_id": "1SlWzTD2QI8kIuXmxdflKtIJf726GjJtN", "sha256": "8d4b7ee9e6ab23f7c34ec7f5d883f0fe65209afdaea95fe602722ba3e0532fbb"},
+    "2.61.747": {"archive": "ags_261.zip", "drive_id": "1klAK2uej2J1UXrB0kdvgPq1iJNwcIuuj", "sha256": "10bd1b4b0b2968f77063eb63466e53773c69baa71c2f1b2cf288bd5c0ea232f4"},
+    "2.62.772": {"archive": "ags_262.zip", "drive_id": "1Q1qE4b4FUzYCJ2dY9AD4m6jAJkUmg21j", "sha256": "2ff4651b8263886f0245dbcabfbe884257d7f8f4b697ae5e12407cc3923ca249"},
+    "2.70.864": {"archive": "ags_27.zip", "drive_id": "1Q_LY8gWmOthXIZhvfQQ0qF3JQcdHWJnI", "sha256": "44bee6e881a0a3806a4222410299e85cc802477e0ecc117f2dd5df2f66638341"},
+    "2.71.894": {"archive": "ags_271.zip", "drive_id": "1RygtYEMso1YWcNpt4GBpJLieoNnVwIYr", "sha256": "4b52e541f7ebfce534d455f742b6291132ce78246c988f59d9115c51e9b1ef7b"},
+    "2.72.920": {"archive": "ags_272.zip", "drive_id": "1S7czhNIQ0wr0IMv6Lsym4TiI6C1YVQHv", "sha256": "e73a7dbddeb54eb9950e09e235c5575c6a884b1a3594131c241842957a0d412e"},
 }
 
 
