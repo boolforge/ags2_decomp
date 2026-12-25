@@ -26,7 +26,7 @@ class ExactResultCacheTests(unittest.TestCase):
             cache = ExactResultCache(temp, "matcher-a", "2.06")
             key = cache.make_key({"target": "a"})
             padded = {
-                "bitmatch_status": "not_exact",
+                "bitmatch_status": "exact",
                 "bitmatch_status_with_padding": "exact",
                 "padding_repair_count": 1,
             }
