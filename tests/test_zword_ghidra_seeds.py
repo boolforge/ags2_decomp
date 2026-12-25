@@ -109,6 +109,75 @@ class ZwordGhidraSeedTests(unittest.TestCase):
             self.assertEqual(seed["identity"]["input_sha256"], "a" * 64)
             self.assertEqual(seed["starts"][0]["address"], "0x1000")
 
+    def test_analysis_only_wrapper_reuses_source_seeds_when_sections_are_identical(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_export(root, "coff-source", "a" * 64, [
+                ("00001000", "entry", True),
+                ("00001080", "worker", True),
+            ])
+            self.make_rizin_export(root, "coff-source", [
+                {"offset": 0x1010, "size": 8, "type": "fcn", "name": "rizin_only"},
+            ], [
+                {"name": ".text", "vaddr": 0x1000, "vsize": 0x100,
+                 "perm": "-r-x", "flags": ["CNT_CODE"]},
+                {"name": ".data", "vaddr": 0x2000, "vsize": 0x80,
+                 "perm": "-rw-", "flags": ["CNT_INIT_DATA"]},
+            ])
+            manifest_path = root / "decompilations" / "coff-source" / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["engines"]["rizin"] = {"status": "partial", "function_count": 1}
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            adapter = {
+                "path": "normalized/wrapper.exe", "sha256": "c" * 64,
+                "kind": "analysis-only-pe32-wrapper", "status": "converted",
+                "analysis_only": True, "executable": False, "relocations_applied": 0,
+                "sections": [
+                    {"name": ".text", "virtual_address": 0x1000, "virtual_size": 0x100},
+                    {"name": ".data", "virtual_address": 0x2000, "virtual_size": 0x80},
+                ],
+            }
+            seed = matching_seed({
+                "sha256": "d" * 64, "source_sha256": "a" * 64,
+                "zword_adapter": adapter,
+            }, build_seed_index(root))
+            self.assertIsNotNone(seed)
+            self.assertEqual(seed["identity"]["address_map"]["kind"],
+                             "source-section-layout-identity")
+            self.assertEqual(seed["identity"]["ghidra_function_count"], 2)
+            self.assertEqual(seed["identity"]["rizin_function_count"], 1)
+            self.assertEqual([item["address"] for item in seed["starts"]],
+                             ["0x1000", "0x1010", "0x1080"])
+
+    def test_analysis_only_wrapper_rejects_source_hash_when_section_layout_differs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_export(root, "coff-source", "a" * 64, [
+                ("00001000", "entry", True),
+            ])
+            self.make_rizin_export(root, "coff-source", [
+                {"offset": 0x1010, "size": 8, "type": "fcn", "name": "rizin_only"},
+            ], [
+                {"name": ".text", "vaddr": 0x1000, "vsize": 0x100,
+                 "perm": "-r-x", "flags": ["CNT_CODE"]},
+            ])
+            manifest_path = root / "decompilations" / "coff-source" / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["engines"]["rizin"] = {"status": "partial", "function_count": 1}
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            adapter = {
+                "path": "normalized/wrapper.exe", "sha256": "c" * 64,
+                "kind": "analysis-only-pe32-wrapper", "status": "converted",
+                "analysis_only": True, "executable": False, "relocations_applied": 0,
+                "sections": [
+                    {"name": ".text", "virtual_address": 0x1001, "virtual_size": 0x100},
+                ],
+            }
+            self.assertIsNone(matching_seed({
+                "sha256": "d" * 64, "source_sha256": "a" * 64,
+                "zword_adapter": adapter,
+            }, build_seed_index(root)))
+
     def test_wrapper_never_falls_back_to_unmatched_source_hash(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
