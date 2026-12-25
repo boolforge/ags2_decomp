@@ -87,7 +87,7 @@ def _dependency_make_args(dependency, version):
     args = ['CC=gcc']
     if dependency == 'allegro':
         args.extend(['CXX=g++', 'DJDIR=c:/djgpp'])
-    if dependency in ('jgmod', 'seer') and version in ('ags203', 'ags204', 'ags205'):
+    if dependency in ('jgmod', 'seer') and version in ('ags203', 'ags204', 'ags205', 'ags206', 'ags207'):
         args.append('TOOLCHAIN=djgpp')
     return ' '.join(args)
 
