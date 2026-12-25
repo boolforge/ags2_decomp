@@ -11,7 +11,10 @@ import re
 import sys
 from pathlib import Path
 
-from audit_djgpp_libc import audit
+try:
+    from .audit_djgpp_libc import audit
+except ImportError:  # direct script execution from tools/
+    from audit_djgpp_libc import audit
 
 
 def discover_versions(repo_root):
