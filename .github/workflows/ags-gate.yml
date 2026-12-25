@@ -80,6 +80,20 @@ jobs:
             test -f "$binary"
             strings -a "$binary" | grep -i -E 'General MIDI|Software wavetable|wavetable synth|MIDI card|music card' | head -30 || true
           done
+      - name: Disassemble original setupmain MIDI-menu calls
+        shell: bash
+        run: |
+          set -euo pipefail
+          for version in 2.00 2.01 2.02 2.03 2.04 2.05; do
+            tag="ags${version//./}"
+            binary="$tag/orig/ac.coff"
+            symbols="$tag/orig/ac_symbols.txt"
+            read -r start end < <(awk -F';' '$1 == "setupmain" { print $2, $3 }' "$symbols")
+            echo "=== original $version setupmain [$start,$end] ==="
+            objdump -t "$binary" | grep -i -E 'midi|dotextmenu|setupmain' | head -40 || true
+            objdump -d -Mintel --start-address="$start" --stop-address="$end" "$binary" \
+              | grep -B10 -A10 -E 'push[[:space:]]+0x(8|9)([[:space:]]|$)|call.*dotextmenu' || true
+          done
       - name: Download, validate and fingerprint historical compiler archives
         shell: bash
         run: |
