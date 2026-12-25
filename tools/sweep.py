@@ -375,7 +375,40 @@ def section_offset_lookup(section_offset_maps, section_name, object_offset, max_
         'upper_address': upper[0] + upper[1],
         'delta': lower[1],
         'gap': gap,
+        'method': 'bracketed_interpolation',
     }
+
+
+def resolve_section_relocation(section_offset_maps, section_name, object_offset,
+                                target_field, place=None,
+                                consensus_section_bases=None):
+    """Select a section address only when it reproduces the original 32-bit field."""
+    candidates = []
+    mapped, evidence = section_offset_lookup(
+        section_offset_maps, section_name, object_offset)
+    if mapped is not None:
+        candidates.append((int(mapped), evidence, "section_offset_map"))
+    base = (consensus_section_bases or {}).get(section_name)
+    if base is not None:
+        candidates.append((
+            (int(base) + int(object_offset)) & 0xffffffff,
+            {"method": "consensus_section_base", "base": int(base)},
+            "consensus_section_base",
+        ))
+    matches = []
+    for address, evidence, method in candidates:
+        value = address if place is None else address - int(place)
+        if (value & 0xffffffff).to_bytes(4, "little") == target_field:
+            matches.append((address, evidence, method))
+    unique = {}
+    for address, evidence, method in matches:
+        unique.setdefault(address, (evidence, method))
+    if len(unique) == 1:
+        address, (evidence, method) = next(iter(unique.items()))
+        return address, evidence, method, None
+    if len(unique) > 1:
+        return None, None, None, "multiple section candidates reproduce the original field"
+    return None, None, None, "no section candidate reproduces the original field"
 
 
 def apply_linked_instruction_bytes(target_items, object_items, target_start, object_start,
@@ -383,7 +416,9 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                                    coff_candidates=None, section_bases=None,
                                    section_offset_maps=None, inferred_symbol_addresses=None,
                                    section_offset_interpolations=None,
-                                   section_symbols=None):
+                                   section_symbols=None,
+                                   consensus_section_bases=None,
+                                   section_base_applications=None):
     """Apply exact COFF relocations and canonicalize same-length recognized pad encodings.
 
     For i386 DISP32/REL32, the object field contains the section-relative addend.
@@ -443,30 +478,36 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                         relocation_symbol, hex(relocation_address), section_error))
                     continue
                 object_offset = (addend_unsigned - int(section_value or 0)) & 0xffffffff
-                mapped_address, interpolation = section_offset_lookup(
-                    section_offset_maps, section_match.group(1), object_offset)
+                mapped_address, evidence, method, resolution_error = resolve_section_relocation(
+                    section_offset_maps, section_match.group(1), object_offset,
+                    target_field, consensus_section_bases=consensus_section_bases)
                 if mapped_address is not None:
-                    expected = (int(mapped_address) & 0xffffffff).to_bytes(width, 'little')
-                    if expected == target_field:
-                        object_bytes[field_offset:field_offset + width] = expected
-                        applied += 1
-                        if interpolation is not None and section_offset_interpolations is not None:
-                            section_offset_interpolations.append({
-                                'section': section_match.group(1),
-                                'object_offset': object_offset,
-                                'target_address': int(mapped_address),
-                                'relocation_address': int(relocation_address),
-                                'relocation_symbol': relocation_symbol,
-                                'anchors': interpolation,
-                            })
-                    else:
-                        source = 'interpolated' if interpolation is not None else 'independently inferred'
-                        unresolved.append(
-                            '%s at %s: %s section offset 0x%x maps to 0x%x, '
-                            'which does not reproduce original bytes' %
-                            (relocation_symbol, hex(relocation_address), source,
-                             object_offset, int(mapped_address)))
-                    continue
+                    object_bytes[field_offset:field_offset + width] = (
+                        int(mapped_address) & 0xffffffff).to_bytes(width, 'little')
+                    applied += 1
+                    if method == 'bracketed_interpolation' and section_offset_interpolations is not None:
+                        section_offset_interpolations.append({
+                            'section': section_match.group(1),
+                            'object_offset': object_offset,
+                            'target_address': int(mapped_address),
+                            'relocation_address': int(relocation_address),
+                            'relocation_symbol': relocation_symbol,
+                            'anchors': evidence,
+                        })
+                    elif method == 'consensus_section_base' and section_base_applications is not None:
+                        section_base_applications.append({
+                            'section': section_match.group(1),
+                            'object_offset': object_offset,
+                            'target_address': int(mapped_address),
+                            'relocation_address': int(relocation_address),
+                            'relocation_symbol': relocation_symbol,
+                            'evidence': evidence,
+                        })
+                else:
+                    unresolved.append('%s at %s: %s for section offset 0x%x' % (
+                        relocation_symbol, hex(relocation_address),
+                        resolution_error, object_offset))
+                continue
             if kind in ('DISP32', 'REL32', 'R_386_PC32') and section_match:
                 section_value, section_error = section_symbol_value(
                     relocation_symbol, section_symbols)
@@ -479,32 +520,38 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                 object_offset = (
                     int(relocation_address) + object_addend - int(section_value or 0)
                 ) & 0xffffffff
-                mapped_address, interpolation = section_offset_lookup(
-                    section_offset_maps, section_match.group(1), object_offset)
+                place = (int(target['addr']) + field_offset) & 0xffffffff
+                mapped_address, evidence, method, resolution_error = resolve_section_relocation(
+                    section_offset_maps, section_match.group(1), object_offset,
+                    target_field, place=place,
+                    consensus_section_bases=consensus_section_bases)
                 if mapped_address is not None:
-                    place = (int(target['addr']) + field_offset) & 0xffffffff
                     expected_value = (int(mapped_address) - place) & 0xffffffff
-                    expected = expected_value.to_bytes(width, 'little')
-                    if expected == target_field:
-                        object_bytes[field_offset:field_offset + width] = expected
-                        applied += 1
-                        if interpolation is not None and section_offset_interpolations is not None:
-                            section_offset_interpolations.append({
-                                'section': section_match.group(1),
-                                'object_offset': object_offset,
-                                'target_address': int(mapped_address),
-                                'relocation_address': int(relocation_address),
-                                'relocation_symbol': relocation_symbol,
-                                'anchors': interpolation,
-                            })
-                    else:
-                        source = 'interpolated' if interpolation is not None else 'independently inferred'
-                        unresolved.append(
-                            '%s at %s: %s PC-relative section offset 0x%x maps to 0x%x, '
-                            'which does not reproduce original bytes' %
-                            (relocation_symbol, hex(relocation_address), source,
-                             object_offset, int(mapped_address)))
-                    continue
+                    object_bytes[field_offset:field_offset + width] = expected_value.to_bytes(width, 'little')
+                    applied += 1
+                    if method == 'bracketed_interpolation' and section_offset_interpolations is not None:
+                        section_offset_interpolations.append({
+                            'section': section_match.group(1),
+                            'object_offset': object_offset,
+                            'target_address': int(mapped_address),
+                            'relocation_address': int(relocation_address),
+                            'relocation_symbol': relocation_symbol,
+                            'anchors': evidence,
+                        })
+                    elif method == 'consensus_section_base' and section_base_applications is not None:
+                        section_base_applications.append({
+                            'section': section_match.group(1),
+                            'object_offset': object_offset,
+                            'target_address': int(mapped_address),
+                            'relocation_address': int(relocation_address),
+                            'relocation_symbol': relocation_symbol,
+                            'evidence': evidence,
+                        })
+                else:
+                    unresolved.append('%s at %s: %s for section offset 0x%x' % (
+                        relocation_symbol, hex(relocation_address),
+                        resolution_error, object_offset))
+                continue
             candidate_addresses = resolve_target_symbol_candidates(
                 relocation_symbol, symbol_addresses, target.get('addr'),
                 callsite_addresses, coff_candidates, section_bases,
@@ -1346,10 +1393,14 @@ def compare_one(name, start, end, cand):
     relocation_insns = [i for i in obj if i.get('relocs')]
     relocation_record_count = sum(len(i.get('relocs', [])) for i in relocation_insns)
     section_offset_interpolations = []
+    section_base_applications = []
+    consensus_section_bases = _object_section_bases_by_path.get(
+        os.path.realpath(objpath), {})
     linked_object_raw, relocation_applied_count, padding_repair_count, relocation_apply_errors, semantic_equal, padding_complete = apply_linked_instruction_bytes(
         tgt, obj, start, off, symbol_addresses, callsite_addresses, coff_candidates,
         section_bases, section_offset_maps, object_symbol_addresses,
-        section_offset_interpolations, J.object_section_symbol_table(objpath))
+        section_offset_interpolations, J.object_section_symbol_table(objpath),
+        consensus_section_bases, section_base_applications)
     res['target_raw_sha256'] = hashlib.sha256(target_raw).hexdigest()
     res['object_raw_sha256'] = hashlib.sha256(object_raw).hexdigest()
     res['raw_bytes_equal'] = target_raw == object_raw
@@ -1359,6 +1410,8 @@ def compare_one(name, start, end, cand):
     res['relocation_record_count'] = relocation_record_count
     res['relocation_applied_count'] = relocation_applied_count
     res['padding_repair_count'] = padding_repair_count
+    res['section_base_application_count'] = len(section_base_applications)
+    res['section_base_applications'] = section_base_applications
     res['bitmatch_basis'] = (
         'original instruction bytes after exact i386 COFF relocation application; '
         'strict exact excludes all padding canonicalization'
