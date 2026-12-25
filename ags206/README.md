@@ -92,11 +92,12 @@ and Actions run `51648322449` identifies concrete blockers:
   `process_event`, `run_event_block_inv`, `update_screen`,
   `fli_callback`, `play_flc_file`, and `main`.
 
-**Exact function-byte matching: not yet demonstrated for the full 299-function
-set. Whole-executable bit identity: not demonstrated.** The original COFF is
+**Exact function-byte matching is partial, not complete.** The fresh 2026-12-25
+strict run measured 111/299 exact functions (37.12%); see the dedicated result
+below. Whole-executable bit identity is not demonstrated. The original COFF is
 941,568 bytes; the earlier extracted aggregate comparison reported 100,860
-original bytes vs 100,872 rebuilt bytes. Do not promote the normalized 100%
-figure into an exact-byte percentage.
+original bytes vs 100,872 rebuilt bytes. Do not promote normalized 100% into
+an exact-byte percentage.
 
 ### The 317 additional symbols — provenance audit
 
@@ -147,16 +148,46 @@ map for prioritizing shared-code reconstruction, not proof of implementation
 identity. See [the measured differential](../research/ags205_206_symbol_delta.md)
 and [machine-readable crosswalk](../research/ags205_206_symbol_delta.json).
 
-### Strict matcher execution status
+### Fresh strict bit-match result (2026-12-25)
 
-The 2026-12-24 artifact predates the current strict-byte result schema: its
-`sweep_gate_206.json` contains normalized status and padding diagnostics but
-does not contain per-function `bitmatch_status` or raw-byte SHA-256 fields.
-The current `tools/sweep.py` emits `target_raw_sha256`,
-`object_raw_sha256`, relocation-applied hashes, strict/canonical bit-match
-verdicts and cache statistics. A fresh main-triggered run is in progress; its
-artifact must be inspected before publishing strict exact-byte totals. Until
-then, no exact-byte percentage is asserted here.
+<badge>Build and normalized gate succeeded</badge>
+
+The main-triggered run [51718990093](https://github.com/boolforge/ags2_decomp/actions/runs/51718990093)
+used the current strict matcher and completed successfully. Its artifact is
+`ags-gate-2.06-51718990093` (SHA-256
+`a504d0744cbd84b666a356a818fdb2b713878b6cea4b2388a47c2890262b2c2a`).
+
+| Measure | Result |
+|---|---:|
+| Normalized function matching | 299/299 (100%) |
+| Normalized instructions | 27,784/27,784 (100%) |
+| Strict relocation-applied byte identity | **111/299 (37.12%)** |
+| Exact after recognized padding canonicalization | 148/299 (49.50%) |
+| Raw object bytes equal before relocations | 30/299 (10.03%) |
+| Functions with padding differences | 104 |
+| Functions where relocation-applied bytes differ | 151 |
+| Functions with unresolved relocation notes | **124** |
+| Unresolved relocation notes | **542** |
+| Function-length mismatches | 2 |
+
+The length mismatches remain `INIreaditem` (+8 bytes) and `DisplayMessage`
+(+4 bytes). Padding canonicalization is not byte identity. Raw object-byte
+equality is measured before relocations and is not final linked-image identity.
+
+The main bottleneck is relocation resolution. The largest unresolved buckets
+are `.data-0x1a7b8` (259 notes), `.text` (100), `.data-0x13f8` (35),
+`_mousey` (20), `.data-0x2ff8` (19), `_mousex` (17), and `_fonts` (13).
+Section-offset inference accepted 354 mappings and rejected 73 of 427
+diagnostics. These inferred mappings must be validated against exact COFF
+section/symbol/relocation records; no guessed relocation can count as exact.
+
+The bit-match cache was cold: 328 lookups, 0 hits, 328 misses, 328 writes.
+The workflow's `success` means the DOS build and normalized instruction gate
+passed; it does **not** mean strict bit matching passed.
+
+Full measured summary:
+[`research/bitmatch_206_20261225_summary.md`](../research/bitmatch_206_20261225_summary.md)
+and [machine-readable JSON](../research/bitmatch_206_20261225_summary.json).
 
 ## Historical measurement
 
