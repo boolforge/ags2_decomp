@@ -61,21 +61,56 @@ def archive_members(archive):
             if line.strip()]
 
 
-def parse_archive_nm(output):
-    """Map archive member -> defined symbol names from GNU nm -A output."""
+def parse_archive_nm(output, known_members=None):
+    """Map archive member -> defined symbol names from GNU nm -A output.
+
+    GNU binutils uses both libc.a(member.o):... and libc.a:member.o:...
+    renderings for archive members. Some versions also emit a member header
+    followed by unqualified symbol rows, so retain that state as a fallback.
+    """
     result = {}
+    known = set(known_members or ())
+    current_member = None
     patterns = (
-        re.compile(r"^.*?\(([^()]*)\):\s*(?:[0-9a-fA-F]+\s+)?([A-Za-z])\s+(\S+)$"),
-        re.compile(r"^.*?\[([^\[\]]+)\]:\s*(?:[0-9a-fA-F]+\s+)?([A-Za-z])\s+(\S+)$"),
+        re.compile(r"^.*?\\(([^()]*)\\):\\s*(?:(?:[0-9a-fA-F]+\\s+)?([A-Za-z])\\s+(\\S+))?$"),
+        re.compile(r"^.*?\\[([^\\[\\]]+)\\]:\\s*(?:(?:[0-9a-fA-F]+\\s+)?([A-Za-z])\\s+(\\S+))?$"),
     )
-    for line in output.splitlines():
-        match = next((rx.match(line.strip()) for rx in patterns if rx.match(line.strip())), None)
-        if not match:
+    for raw_line in output.splitlines():
+        line = raw_line.strip()
+        if not line:
             continue
-        member, kind, symbol = match.groups()
-        if kind.upper() in {"U"}:
+        parsed = False
+        for rx in patterns:
+            match = rx.match(line)
+            if not match:
+                continue
+            current_member = match.group(1)
+            kind, symbol = match.group(2), match.group(3)
+            if kind and symbol and kind.upper() != "U":
+                result.setdefault(current_member, set()).add(symbol)
+            parsed = True
+            break
+        if parsed:
             continue
-        result.setdefault(member, set()).add(symbol)
+        colon = re.match(
+            r"^.*?:([^:]+):\\s*(?:([0-9a-fA-F]+)\\s+)?([A-Za-z])\\s+(\\S+)$",
+            line,
+        )
+        if colon and (not known or colon.group(1) in known):
+            member, _address, kind, symbol = colon.groups()
+            current_member = member
+            if kind.upper() != "U":
+                result.setdefault(member, set()).add(symbol)
+            continue
+        plain = re.match(r"^(?:([0-9a-fA-F]+)\\s+)?([A-Za-z])\\s+(\\S+)$", line)
+        if plain and current_member:
+            _address, kind, symbol = plain.groups()
+            if kind.upper() != "U":
+                result.setdefault(current_member, set()).add(symbol)
+            continue
+        header = re.match(r"^([^:]+):$", line)
+        if header and (not known or header.group(1) in known):
+            current_member = header.group(1)
     return result
 
 
@@ -129,7 +164,9 @@ def audit(version, repo_root, toolchain, doswork, output, archive=None):
     nm = shutil.which("nm")
     if not nm:
         raise RuntimeError("host GNU nm is required to inspect DJGPP libc.a")
-    member_symbols = parse_archive_nm(run([nm, "-A", "--defined-only", str(archive_path)]))
+    member_symbols = parse_archive_nm(
+        run([nm, "-A", "--defined-only", str(archive_path)]), members
+    )
     object_root = Path(doswork) / tag / "src"
     object_paths = sorted(p for p in object_root.glob("*")
                           if p.is_file() and p.suffix.lower() in {".o", ".obj"})
