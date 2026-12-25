@@ -606,6 +606,29 @@ class SweepRelocationEvidenceTests(unittest.TestCase):
         self.assertEqual(item["relocs"], [])
 
 
+    def test_unique_object_function_symbols_anchor_text_relocations(self):
+        object_symbols = {
+            "_first": (1, 0x10),
+            "second": (1, 0x30),
+            "_ambiguous": (1, 0x40),
+            "_data_only": (2, 0x50),
+        }
+        target_ranges = {
+            "first": [(0x1010, 0x101f)],
+            "second": [(0x1030, 0x103f)],
+            "ambiguous": [(0x1040, 0x104f), (0x1050, 0x105f)],
+        }
+        mapping, diagnostics = sweep.infer_exact_symbol_text_offset_map(
+            object_symbols, {1}, target_ranges, 0x1000, 0x100, 0x80)
+        self.assertEqual(mapping, {0x10: 0x1010, 0x30: 0x1030})
+        self.assertEqual(diagnostics["symbol_anchor_count"], 2)
+        self.assertEqual(
+            diagnostics["symbol_anchor_rejections"]["ambiguous_target_symbol"], 1)
+        self.assertEqual(
+            diagnostics["symbol_anchor_rejections"]["no_unique_target_symbol"], 0)
+
+
+
 if __name__ == "__main__":
     unittest.main()
 
