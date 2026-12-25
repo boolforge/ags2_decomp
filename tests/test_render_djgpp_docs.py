@@ -13,7 +13,7 @@ class RenderDjgppDocsTests(unittest.TestCase):
         text=MODULE.render(audit,{"archives":[]})
         self.assertIn("Original COFF images available for **1/2**",text)
         self.assertIn("not byte identity",text)
-        self.assertIn("does not establish each version's original DJGPP release",text)
+        self.assertIn("does not identify or prove the original libc.a linked into that version",text)
     def test_managed_section_is_idempotent(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"README.md"; block=f"{MODULE.BEGIN}\n\n## Auto\n\ntext\n\n{MODULE.END}"
