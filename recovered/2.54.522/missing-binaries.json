@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "build_directory": "2.54.522",
+  "engine_version_directory": "ags254",
+  "status": "missing",
+  "source_catalog": "research/build_numbers.json",
+  "catalog_group": "bin",
+  "note": "Original executable candidates are pinned to the AGS Archives engines distribution. Recovery is accepted only after exact SHA-256 verification; see recovery-provenance.json.",
+  "expected_files": [
+    {
+      "filename": "acdos.exe",
+      "container": "upx (unpacked with upx 5.3.1)",
+      "expected_sha256": "7f0e523b82575e978511c4a8c924bd3a6587aea9c204fba22a2e3c12a4ec5265",
+      "historical_workspace_path": "/workspace/bin/ags-254/acdos.exe",
+      "analysis_lane": "upx-packed-original",
+      "status": "missing"
+    },
+    {
+      "filename": "acwin.exe",
+      "container": "upx (unpacked with upx 5.3.1)",
+      "expected_sha256": "566a539440d70eb7a49d0182e201ab49111d172faf8c8a8047ac28098dda9ce0",
+      "historical_workspace_path": "/workspace/bin/ags-254/acwin.exe",
+      "analysis_lane": "upx-packed-original",
+      "status": "missing"
+    }
+  ]
+}
