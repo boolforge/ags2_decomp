@@ -36,12 +36,13 @@ How a call site is resolved
     immediates below 0x1000 kept verbatim).  NOP-equivalent padding spellings
     are canonicalised and removed, and the function's trailing padding is
     dropped at the last `ret`.
-3.  Candidate objects are patched: every COFF relocation in .text is replaced
-    by a sentinel address (a relocation whose target is code -> TGT inside the
-    image's .text range; a relocation whose target is data -> GSENT outside the
-    image's .text range) and the patched copy is disassembled.  Both sides are
-    then normalised with the SAME symtransfer.normalise() call and the same
-    text_vma/text_size, so `call T` / `mov ds:G` tokens are directly comparable.
+3.  Candidate objects are patched for signature normalization only: supported
+    i386 R_DIR32/R_PCRLONG relocations with an unambiguous code/data target are
+    mapped to sentinels. In-place addends are preserved. Unknown relocation
+    types, common symbols, absolute symbols and ambiguous externals are left
+    untouched and counted. This is not a BFD linker implementation. Both sides
+    are then normalised with the SAME symtransfer.normalise() call and the same
+    text_vma/text_size, so supported `call T` / `mov ds:G` operands compare.
     The candidate's function body is its symbol range truncated at the last
     `ret`; the engine's window starts at the call target (no end is known).
 4.  A target is matched when a candidate's whole normalised body equals the
@@ -743,8 +744,10 @@ def main():
             continue
         for label, body in iter_objects(path):
             add_candidate_object(CAND_DB, label, body, params, code_syms, data_syms, stats, log)
-    log("candidates: %d functions, %d instructions, %d relocs patched"
-        % (stats["candidate_functions"], stats["candidate_insns"], stats["relocs"]))
+    log("candidates: %d functions, %d instructions; relocations %d seen / %d patched / %d unclassified / %d unknown / %d invalid"
+        % (stats["candidate_functions"], stats["candidate_insns"], stats["relocs"],
+           stats["patched_relocs"], sum(stats["unclassified_relocs"].values()),
+           sum(stats["unknown_relocs"].values()), stats["invalid_relocs"]))
     if stats["unknown_relocs"]:
         log("WARNING: unpatched reloc types: %s"
             % {hex(k): v for k, v in stats["unknown_relocs"].items()})
