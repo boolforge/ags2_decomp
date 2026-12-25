@@ -660,4 +660,3 @@ class InferredExternalSymbolAddressTests(unittest.TestCase):
         self.assertEqual(unresolved, [])
         self.assertTrue(semantic)
         self.assertTrue(padding_ok)
-
