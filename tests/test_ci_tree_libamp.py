@@ -11,21 +11,24 @@ SPEC.loader.exec_module(ci_tree)
 
 
 class CiTreeLibampBuildTests(unittest.TestCase):
-    def test_build_makefile_builds_libamp_before_executable(self):
+    def test_build_makefile_uses_historical_cpp_linker(self):
         makefile = ci_tree.build_makefile_text("ags205", ["AC.O", "ACSETUP.O"])
         self.assertIn("all: ac.exe", makefile)
         self.assertIn("ac.exe: $(OBJS)", makefile)
+        self.assertIn("$(CXX) -o d:/ac.exe $(OBJS) $(LIBS)", makefile)
+        self.assertNotIn("libstdcx.a", makefile)
         self.assertNotIn("$(MAKE) -C ../deps/libamp", makefile)
         self.assertIn("-L../deps/libamp/lib -lamp", makefile)
 
-    def test_prepare_libamp_build_directories(self):
+    def test_prepare_all_dependency_build_directories(self):
         with tempfile.TemporaryDirectory() as tmp:
             deps = pathlib.Path(tmp) / "deps"
-            libamp = deps / "libamp"
-            libamp.mkdir(parents=True)
-            self.assertTrue(ci_tree.prepare_libamp_build_dirs(str(deps)))
-            self.assertTrue((libamp / "obj").is_dir())
-            self.assertTrue((libamp / "lib").is_dir())
+            for name in ("allegro", "libamp", "jgmod", "seer"):
+                (deps / name).mkdir(parents=True)
+            self.assertTrue(ci_tree.prepare_dependency_build_dirs(str(deps)))
+            for name in ("allegro", "libamp", "jgmod", "seer"):
+                self.assertTrue((deps / name / "obj").is_dir())
+                self.assertTrue((deps / name / "lib").is_dir())
 
 
 if __name__ == "__main__":
