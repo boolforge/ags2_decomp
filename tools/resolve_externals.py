@@ -345,7 +345,8 @@ def patch_object(data, secs, syms, params, code_syms, data_syms, stats):
             section_vma = section.get("vaddr", 0)
             reloc_offset = va - section_vma
             foff = section["scnptr"] + reloc_offset
-            if reloc_offset < 0 or reloc_offset + 4 > section["size"] or foff < 0 or foff + 4 > len(data):
+            section_size = section.get("size", max(0, len(data) - section["scnptr"]))
+            if reloc_offset < 0 or reloc_offset + 4 > section_size or foff < 0 or foff + 4 > len(data):
                 stats["invalid_relocs"] = stats.get("invalid_relocs", 0) + 1
                 continue
             if ty not in (RELOC_PC32, RELOC_DIR32):
