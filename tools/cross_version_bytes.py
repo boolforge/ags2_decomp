@@ -8,8 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import subprocess
-import tempfile
+import struct
 from collections import defaultdict
 from pathlib import Path
 
@@ -48,25 +47,27 @@ def extract_function_bytes(section_data, section_vma, section_size, symbols):
 
 
 def read_text_section(binary):
-    result = subprocess.run(["objdump", "-h", str(binary)], capture_output=True,
-                            text=True, check=True)
-    section = None
-    for line in result.stdout.splitlines():
-        fields = line.split()
-        if len(fields) >= 6 and fields[0].isdigit() and fields[1] == ".text":
-            section = (int(fields[2], 16), int(fields[3], 16))
-            break
-    if section is None:
-        raise ValueError(f"{binary}: .text section header not found")
-    size, vma = section
-    with tempfile.NamedTemporaryFile(prefix="ags-text-", suffix=".bin") as output:
-        subprocess.run(["objcopy", "--dump-section", f".text={output.name}", str(binary)],
-                       capture_output=True, text=True, check=True)
-        output.seek(0)
-        data = output.read()
-    if len(data) != size:
-        raise ValueError(f"{binary}: dumped .text size {len(data)} != header size {size}")
-    return vma, size, data
+    data = binary.read_bytes()
+    if len(data) < 20:
+        raise ValueError(f"{binary}: truncated COFF header")
+    machine, section_count, _timestamp, _symbol_ptr, _symbol_count, optional_size, _flags = struct.unpack_from(
+        "<HHIIIHH", data, 0)
+    if machine != 0x014C:
+        raise ValueError(f"{binary}: expected i386 COFF (0x014c), got 0x{machine:04x}")
+    table = 20 + optional_size
+    for index in range(section_count):
+        offset = table + index * 40
+        if offset + 40 > len(data):
+            raise ValueError(f"{binary}: truncated COFF section table")
+        header = data[offset:offset + 40]
+        name = header[:8].split(b"\\0", 1)[0].decode("ascii", errors="replace")
+        if name != ".text":
+            continue
+        vma, size, raw_offset = struct.unpack_from("<III", header, 12)
+        if not size or raw_offset + size > len(data):
+            raise ValueError(f"{binary}: invalid .text raw range")
+        return vma, size, data[raw_offset:raw_offset + size]
+    raise ValueError(f"{binary}: .text section not found")
 
 
 def scan_version(root, tag):
