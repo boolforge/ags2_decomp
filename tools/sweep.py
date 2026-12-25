@@ -414,7 +414,7 @@ def section_base_samples(target_items, object_items, target_start, object_start,
         object_masked = bytearray(object_bytes)
         for field_offset in field_offsets:
             target_masked[field_offset:field_offset + 4] = b'\0' * 4
-            object_masked[field_offset:field_offset + 4] = b'\\0' * 4
+            object_masked[field_offset:field_offset + 4] = b'\0' * 4
         if target_masked != object_masked:
             continue
         for (relocation_address, relocation_type, relocation_symbol), field_offset in zip(relocs, field_offsets):
