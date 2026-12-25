@@ -764,7 +764,7 @@ def section_offset_lookup(section_offset_maps, section_name, object_offset, max_
                 'upper_offset': first[0],
                 'upper_address': first[0] + first[1],
                 'next_offset': second[0],
-                'next_address': second[1] + second[1],
+                'next_address': second[0] + second[1],
                 'delta': first[1],
                 'gap': gap,
                 'distance': distance,
