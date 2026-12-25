@@ -40,10 +40,11 @@ Last reconciled: 2026-12-25. This backlog is evidence-driven. Do not close an it
 
 ## P1 — Reliable, fast, incremental matching
 
-- [x] Normalize i386 COFF object cache identity by zeroing only the non-semantic COFF TimeDateStamp field while hashing every other byte; non-COFF/PE inputs retain full-file hashing.
-- [ ] Verify the timestamp-normalized object fingerprint produces cache hits on the next repeated build. Two consecutive 2.06 builds had different raw AC.O/ACDIALOG.O hashes but identical objdump section, symbol and relocation listings; prior cache stats were 0 hits.
-- [ ] Cache keys include original binary SHA-256, every object content SHA-256, compiler/toolchain fingerprint, matcher version and resolver-context hash.
-- [ ] Add explicit cache invalidation tests; no stale match may survive any input or resolver change.
+- [x] Fingerprint i386 COFF objects from canonical objdump views of file format, section headers, symbols, relocations and all section bytes; fall back to timestamp-normalized raw hashing if objdump fails. Non-COFF/PE inputs retain full-file hashing.
+- [x] Verify the timestamp-normalized fallback on repeated 2.06 builds: 111/328 cache hits (33.8%). The remaining misses occurred even though AC.O/ACDIALOG.O section, symbol, relocation and .data dumps were identical, so the semantic objdump fingerprint is now implemented to ignore unused COFF metadata.
+- [ ] Verify the semantic fingerprint on the next repeated build; the first run with the new fingerprint must populate the new cache namespace before hit rate can be measured.
+- [x] Cache keys include original binary SHA-256, every object semantic SHA-256, compiler/toolchain fingerprint, matcher version and resolver-context hash.
+- [x] Add explicit cache invalidation tests for timestamp changes, unused metadata, section-content changes, non-COFF inputs, PE timestamps and objdump fallback; no stale match may survive any semantic input or resolver change.
 - [ ] Parallelize independent functions and versions with bounded concurrency, per-task timeouts, cancellation and failure isolation.
 - [ ] Persist partial results atomically; resume interrupted sweeps without rerunning verified work.
 - [ ] Report queue time, compile time, disassembly time, compare time, cache hits/misses, failures and throughput.
