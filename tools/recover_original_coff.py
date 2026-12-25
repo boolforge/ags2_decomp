@@ -23,21 +23,21 @@ TORRENT_SHA256 = "6c18d7d4681b159674c0791f8ddb580ff319550e522f0a169e9a0800af348b
 # torrent file index, release ZIP name, destination tag, ZIP SHA256
 RELEASES = [
     (2031, "ags_214_sr5.zip", "214", "3491b26b94ec3d0d4fa297727f86139342b9dae89fcae3c3c583735e49aea2f2"),
-    (2032, "ags_215_sr3.zip", "215", "39040d93e26c4c84da828c266204e778ffa64de09344bc493ec311cb207b7ff8"),
+    (2032, "ags_215_sr3.zip", "215", "673ec66f6b311b6c028423e0e04f73bf6a8f10d453f98441544e03151e531bbb"),
     (2036, "ags_23.zip", "230", "f2ee732d184d6fe60f43135f117f286bd9889b77f23bb60d7d54eea7a7b0a7a3"),
-    (2037, "ags_231.zip", "231", "f243bbc329ffa4039562c6ffe1c5e4bebff58c992478a5e97fbe7dbbe309e9a2"),
+    (2037, "ags_231.zip", "231", "ea79cd653ab7c5e5f9e79befec0072b3a2de1b64e5912a3f13ac41d05ae0db2b"),
     (2038, "ags_24b.zip", "240b", "1a8569e3c60db0cf4ab173a5990cb4c51e272e5e715fd38ad5c7fe6cb6b8eab7"),
     (2040, "ags_251a.zip", "251", "2755fe5b00e1c74d3262932a834b87b6a5bc0d4917de0dad273e726429aca927"),
-    (2041, "ags_252.zip", "252", "95954a8fbb06b9e43596410cf521845a34ba545ce3b5e3f5afa42cd1fcd297be"),
+    (2041, "ags_252.zip", "252", "3182c37ef8a459656ac23b56f124903b4545455a36d70e8af67b4e990cd977b7"),
     (2042, "ags_254.zip", "254", "38f308af311f2632066d578c102cf200d8a0fbcac46ca0abb4db0e02540d3b6d"),
     (2044, "ags_256d.zip", "256", "8d4b7ee9e6ab23f7c34ec7f5d883f0fe65209afdaea95fe602722ba3e0532fbb"),
-    (2045, "ags_261.zip", "261", "10bd1b4b0b2968f77063eb63466e53773c69baa71c2f1b2cf288bd5c0ea232f4"),
+    (2045, "ags_261.zip", "261", "ced81098298cd1199e545af148d4dee17cd57db04d244dbc2d59780198e54134"),
     (2046, "ags_262.zip", "262", "2ff4651b8263886f0245dbcabfbe884257d7f8f4b697ae5e12407cc3923ca249"),
     # These releases are checked for presence but are not presumed to contain DOS COFF.
     (2043, "ags_255.zip", "255", "74fce3987695fe519041d67711a2d492891ab4c45ff14f9ce1ba4d738c40c05e"), # size-only historical listing; never accepted as a pinned source
-    (2047, "ags_27.zip", "270", "44bee6e881a0a3806a4222410299e85cc802477e0ecc117f2dd5df2f66638341"),
+    (2047, "ags_27.zip", "270", "feb4d4c60c76aeb97144cd0f94a3e55864046e354f1a0dddda931dcfd74dff51"),
     (2048, "ags_271.zip", "271", "4b52e541f7ebfce534d455f742b6291132ce78246c988f59d9115c51e9b1ef7b"),
-    (2049, "ags_272.zip", "272", "e73a7dbddeb54eb9950e09e235c5575c6a884b1a3594131c241842957a0d412e"),
+    (2049, "ags_272.zip", "272", "307e26f9ed4bfbd60ef64e83f40f426025868286ce719618fe61485c4c8c8d96"),
 ]
 NO_DOS_EXPECTED = {"255", "270", "271", "272"}
 
