@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "/home/runner/work/_temp/rizin/bin/rz-bin",
+    "-Sj",
+    "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/recovered/2.40.317/town.exe"
+  ],
+  "elapsed_seconds": 0.199,
+  "parsed_count": 1,
+  "parsed_type": "dict",
+  "returncode": 0,
+  "status": "ok",
+  "stderr": "",
+  "stdout": "{\"sections\":[{\"name\":\".text\",\"size\":704512,\"vsize\":704512,\"perm\":\"-r-x\",\"flags\":[\"CNT_CODE\"],\"paddr\":4096,\"vaddr\":4198400},{\"name\":\".rdata\",\"size\":28672,\"vsize\":28672,\"perm\":\"-r--\",\"flags\":[\"CNT_INITIALIZED_DATA\"],\"paddr\":708608,\"vaddr\":4902912},{\"name\":\".data\",\"size\":102400,\"vsize\":696320,\"perm\":\"-rw-\",\"flags\":[\"CNT_INITIALIZED_DATA\"],\"paddr\":737280,\"vaddr\":4931584},{\"name\":\".rsrc\",\"size\":4096,\"vsize\":4096,\"perm\":\"-r--\",\"flags\":[\"CNT_INITIALIZED_DATA\"],\"paddr\":839680,\"vaddr\":5627904}]}\n"
+}

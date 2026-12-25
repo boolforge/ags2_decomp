@@ -1,5 +1,5 @@
 {
-  "result_count": 321,
+  "result_count": 327,
   "results": [
     {
       "engines": {
@@ -49,6 +49,20 @@
       "input_sha256": "4ffcb1356c49459926b5869be14cd963f96c407f408e6da411ac0ef070d29562",
       "key": "2.06.053-4ffcb1356c49",
       "path": "decompilations/2.06.053/2.06.053-4ffcb1356c49/64844264db391bb8",
+      "source_path": "recovered/2.06.053/ACWIN.EXE",
+      "status": "partial",
+      "version": "2.06.053"
+    },
+    {
+      "engines": {
+        "angr": "partial",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "6e3da5ede6b3b0ad33337541d3b438c599656f122ac5fdef799cff50a854d9ab",
+      "input_sha256": "4ffcb1356c49459926b5869be14cd963f96c407f408e6da411ac0ef070d29562",
+      "key": "2.06.053-4ffcb1356c49",
+      "path": "decompilations/2.06.053/2.06.053-4ffcb1356c49/6e3da5ede6b3b0ad",
       "source_path": "recovered/2.06.053/ACWIN.EXE",
       "status": "partial",
       "version": "2.06.053"
@@ -1157,12 +1171,38 @@
     },
     {
       "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "7e85ae7b62adfefcee2bd4677d07d118094f0e7f404a68c7eac4be505cbf1485",
+      "input_sha256": "5494c0a62d3bd4987ddad4d070c08ce35a44d8777749e4feb5aa59a5353ab9a3",
+      "key": "2.22.171-5494c0a62d3b",
+      "path": "decompilations/2.22.171/2.22.171-5494c0a62d3b/7e85ae7b62adfefc",
+      "source_path": "recovered/2.22.171/Hermit.exe",
+      "status": "partial",
+      "version": "2.22.171"
+    },
+    {
+      "engines": {
         "zword": "partial"
       },
       "identity": "8aa1f265ec87647008ecbb2229f9a738b4ee08f94c60e041e1c5f890ddb18921",
       "input_sha256": "9324d8f823b5c02ffb997a9782f8153c5302195799452230f5bb6f12124ee72c",
       "key": "2.22.171-5494c0a62d3b",
       "path": "decompilations/2.22.171/2.22.171-5494c0a62d3b/8aa1f265ec876470",
+      "source_path": "recovered/2.22.171/Hermit.exe",
+      "status": "partial",
+      "version": "2.22.171"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "9586a00ce4dcd4ccd90d652021f9d7971277bed80dc562772677ae662cef113d",
+      "input_sha256": "9324d8f823b5c02ffb997a9782f8153c5302195799452230f5bb6f12124ee72c",
+      "key": "2.22.171-5494c0a62d3b",
+      "path": "decompilations/2.22.171/2.22.171-5494c0a62d3b/9586a00ce4dcd4cc",
       "source_path": "recovered/2.22.171/Hermit.exe",
       "status": "partial",
       "version": "2.22.171"
@@ -2569,6 +2609,20 @@
     },
     {
       "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "e63050906440d25e5a797fa4991832623bdd702f1444a1880639e9c61545f182",
+      "input_sha256": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3",
+      "key": "2.40.317-cedb5169aff9",
+      "path": "decompilations/2.40.317/2.40.317-cedb5169aff9/e63050906440d25e",
+      "source_path": "recovered/2.40.317/town.exe",
+      "status": "partial",
+      "version": "2.40.317"
+    },
+    {
+      "engines": {
         "angr": "not_applicable",
         "ghidra": "ok",
         "rizin": "partial"
@@ -3731,6 +3785,18 @@
     },
     {
       "engines": {
+        "zword": "partial"
+      },
+      "identity": "661305aa9d0e7a44683f5646bab71d6f72eb5c56019c4f29f50d3d556af0e8e1",
+      "input_sha256": "af1a9c11f03702b97f8b7d57aa8a8ab8c8b407ee0a62c5abdcfc03471f3eef2b",
+      "key": "ags210-8d901c0b5d10",
+      "path": "decompilations/ags210/ags210-8d901c0b5d10/661305aa9d0e7a44",
+      "source_path": "ags210/orig/ac.coff",
+      "status": "partial",
+      "version": "ags210"
+    },
+    {
+      "engines": {
         "angr": "not_applicable",
         "ghidra": "ok",
         "rizin": "partial"
@@ -3739,6 +3805,20 @@
       "input_sha256": "8d901c0b5d1000610eae6948d9ffcc4cd18e6e803d0551b486efd13eb9593cba",
       "key": "ags210-8d901c0b5d10",
       "path": "decompilations/ags210/ags210-8d901c0b5d10/74ed9c88dbc5d39c",
+      "source_path": "ags210/orig/ac.coff",
+      "status": "partial",
+      "version": "ags210"
+    },
+    {
+      "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "756a66ab895c325449bff842bdf23f1035cb4c7f2f0cc0672e8927b85f2da995",
+      "input_sha256": "8d901c0b5d1000610eae6948d9ffcc4cd18e6e803d0551b486efd13eb9593cba",
+      "key": "ags210-8d901c0b5d10",
+      "path": "decompilations/ags210/ags210-8d901c0b5d10/756a66ab895c3254",
       "source_path": "ags210/orig/ac.coff",
       "status": "partial",
       "version": "ags210"
