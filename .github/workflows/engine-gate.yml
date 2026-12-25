@@ -23,7 +23,7 @@ on:
         type: boolean
 jobs:
   gate:
-    name: ${{ inputs.version }} instruction gate
+    name: ${{ inputs.version }} normalized gate + strict bitmatch measurement
     concurrency:
       group: engine-gate-${{ inputs.version }}-${{ github.ref }}
       cancel-in-progress: false
