@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from tools import judge as J
+from tools import sweep as S
 from tools.sweep import (
     _coff_cache_sha256,
     section_offset_lookup,
@@ -240,7 +241,7 @@ Contents of section .data:
             )
             mocked_outputs = [SimpleNamespace(stdout=value)
                               for value in semantic_outputs + semantic_outputs]
-            with patch.object(J, "run", side_effect=mocked_outputs) as mocked:
+            with patch.object(S.J, "run", side_effect=mocked_outputs) as mocked:
                 self.assertEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
                 self.assertEqual(mocked.call_count, 10)
 
@@ -287,7 +288,7 @@ Contents of section .data:
             second = Path(directory) / "second.o"
             first.write_bytes(coff(100))
             second.write_bytes(coff(200))
-            with patch.object(J, "run", side_effect=RuntimeError("objdump unavailable")):
+            with patch.object(S.J, "run", side_effect=RuntimeError("objdump unavailable")):
                 self.assertEqual(_coff_cache_sha256(first), _coff_cache_sha256(second))
 
     def test_non_coff_input_uses_full_file_hash(self):
