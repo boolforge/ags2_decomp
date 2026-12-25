@@ -10,7 +10,10 @@ import time
 from pathlib import Path
 from typing import Any
 
-from tools.task_transition_journal import TaskTransitionJournal
+try:
+    from .task_transition_journal import TaskTransitionJournal
+except ImportError:  # direct script execution from tools/
+    from task_transition_journal import TaskTransitionJournal
 
 
 def canonical(value: Any) -> bytes:
