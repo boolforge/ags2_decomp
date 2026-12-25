@@ -1793,6 +1793,10 @@ def main():
     bitmatch_exact_with_padding = sum(
         1 for r in results if r.get('bitmatch_status_with_padding') == 'exact')
     bitmatch_raw_exact = sum(1 for r in results if r.get('raw_bytes_equal') is True)
+    section_base_application_count = sum(
+        r.get('section_base_application_count', 0) for r in results)
+    section_base_application_functions = sum(
+        1 for r in results if r.get('section_base_application_count', 0))
     print('')
     print('=== SWEEP RESULT (%d symbols, %.1fs) ===' % (total, elapsed))
     for k in sorted(cnt):
@@ -1805,6 +1809,8 @@ def main():
           (bitmatch_raw_exact, bitmatch_checked))
     print('  exact after recognized-pad canonicalization: %d/%d' %
           (bitmatch_exact_with_padding, bitmatch_checked))
+    print('  exact relocations resolved by consensus section bases: %d across %d functions' %
+          (section_base_application_count, section_base_application_functions))
     if insn_t:
         print('  instructions in matched functions: %d/%d = %.2f%%'
               % (insn_m, insn_t, 100.0 * insn_m / insn_t))
@@ -1888,6 +1894,8 @@ def main():
                    'bitmatch_exact_with_padding_canonicalization': bitmatch_exact_with_padding,
                    'bitmatch_raw_exact': bitmatch_raw_exact,
                    'bitmatch_checked': bitmatch_checked,
+                    'section_base_application_count': section_base_application_count,
+                    'section_base_application_functions': section_base_application_functions,
                    'object_section_base_inference': _object_section_base_evidence,
                    'object_section_base_inference_diagnostics': _object_section_base_diagnostics,
                    'object_section_base_inference_summary': inference_summary,
