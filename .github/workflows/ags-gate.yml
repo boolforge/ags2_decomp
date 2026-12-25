@@ -85,9 +85,19 @@ jobs:
             unzip -tqq "$archive"
             stat -c 'bytes=%s' "$archive"
             sha256sum "$archive"
-            echo "Archive members (first 40):"
-            unzip -Z1 "$archive" | head -40 || true
+            echo "Compiler-related members:"
+            unzip -Z1 "$archive" | grep -Ei 'cc1plus|cc1\.exe|g\+\+\.exe|gxx\.exe|libstdcxx|libgpp|specs|lang/cxx' | head -80 || true
           done
+          echo "=== current pinned toolchain compiler identity ==="
+          curl --retry 2 --connect-timeout 15 -fSsL \
+            "https://github.com/boolforge/ags2_decomp/releases/download/toolchain-djgpp281/djgpp281-toolchain.tar.gz" \
+            -o /tmp/djgpp-gcc-probe/djgpp281-toolchain.tar.gz
+          echo "3f4e3fca62fa8c1bbb76f6df475e0e44a0a67a7c67143ce410be8c5a8549edf5  /tmp/djgpp-gcc-probe/djgpp281-toolchain.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/djgpp-gcc-probe/current
+          tar -xzf /tmp/djgpp-gcc-probe/djgpp281-toolchain.tar.gz -C /tmp/djgpp-gcc-probe/current
+          find /tmp/djgpp-gcc-probe/current/djgpp -type f \
+            \( -iname 'gcc.exe' -o -iname 'cc1.exe' -o -iname 'g++.exe' -o -iname 'gxx.exe' -o -iname 'cc1plus.exe' \) \
+            -print -exec sha256sum {} \; -exec sh -c 'strings -a "$1" | grep -Ei "GCC version|GNU C\+\+|2\.7\.2\.1|2\.8\.0|2\.8\.1" | head -8 || true' _ {} \;
 
   historical-build-matrix:
     name: Historical AGS ${{ matrix.version }} compile + original comparison
