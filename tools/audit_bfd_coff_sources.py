@@ -49,7 +49,7 @@ def index_sources(root):
             text = path.read_text(encoding="latin-1", errors="replace")
             found[basename] = {"present": True, "path": str(path.relative_to(root)),
                                "size_bytes": path.stat().st_size, "sha256": digest(path),
-                               "line_count": text.count("\\n") + 1}
+                               "line_count": text.count("\n") + 1}
         else:
             found[basename] = {"present": False, "optional": True}
     return {"schema_version": 1, "source_release": "GNU Binutils 2.7 (bnu27s.zip)",
@@ -64,7 +64,7 @@ def render(data):
         if not row["present"]:
             rows.append(f"| {name} | MISSING | — | — |")
         else:
-            anchors = ", ".join(f"{k}: {v or 'not found'}" for k, v in row["anchors"].items())
+            anchors = ", ".join(f"{k}: {v or 'not found'}" for k, v in row.get("anchors", {}).items())
             rows.append(f"| {name} | {row['path']} | {row['sha256']} | {anchors} |")
     return "\n".join(["# Binutils 2.7 BFD/COFF source index", "",
         "> Generated from the SHA-256-pinned bnu27s.zip archive. This is an index, not a completed semantic audit. The 2.7 package may require a DJGPP patch layer; optional backend/patch files are inventoried separately.", "",
