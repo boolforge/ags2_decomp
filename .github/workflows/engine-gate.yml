@@ -102,9 +102,14 @@ jobs:
             --padding-output "work/padding_manifest_${VERSION_TAG}.json" \
             --limit "${{ inputs.agent_limit }}" \
             --offset "$GITHUB_RUN_NUMBER"
-          echo "count=$(jq 'length' "work/agent_manifest_${VERSION_TAG}.json")" >> "$GITHUB_OUTPUT"
-          echo "relocation_count=$(jq 'length' "work/relocation_manifest_${VERSION_TAG}.json")" >> "$GITHUB_OUTPUT"
-          echo "padding_count=$(jq 'length' "work/padding_manifest_${VERSION_TAG}.json")" >> "$GITHUB_OUTPUT"
+          agent_count="$(jq 'length' "work/agent_manifest_${VERSION_TAG}.json")"
+          relocation_count="$(jq 'length' "work/relocation_manifest_${VERSION_TAG}.json")"
+          padding_count="$(jq 'length' "work/padding_manifest_${VERSION_TAG}.json")"
+          {
+            printf 'count=%s\n' "$agent_count"
+            printf 'relocation_count=%s\n' "$relocation_count"
+            printf 'padding_count=%s\n' "$padding_count"
+          } >> "$GITHUB_OUTPUT"
           python3 -m unittest discover -s tests -p 'test_agent_queue.py' -v
 
       - name: Publish immediate bit-match evidence
