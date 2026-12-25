@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.472,
+      "elapsed_seconds": 0.387,
       "exported": 1841,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "7289b19122e365b2584960cfa06f3e875d2c39915dc6f7428c334d93882193ae",
         "candidate_count": 1841,
-        "export_ms": 244,
+        "export_ms": 204,
         "exported": 1841,
         "prepare": {
           "binary_id": "7289b19122e365b2584960cfa06f3e875d2c39915dc6f7428c334d93882193ae",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "1421fb63fc292af2ef5d5e21aa4770ebe2c80929f72c169a8ce0d149daeb92f6"
         },
-        "prepare_ms": 8,
+        "prepare_ms": 7,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -169,7 +169,8 @@
     "source_manifests": [
       "decompilations/2.21.167/2.21.167-7289b19122e3/4a4678d7926a8318/manifest.json",
       "decompilations/2.21.167/2.21.167-7289b19122e3/526465bd8ac4e41c/manifest.json",
-      "decompilations/2.21.167/2.21.167-7289b19122e3/946a560a26f7d91f/manifest.json"
+      "decompilations/2.21.167/2.21.167-7289b19122e3/946a560a26f7d91f/manifest.json",
+      "decompilations/2.21.167/2.21.167-7289b19122e3/97c79386fb5b00da/manifest.json"
     ],
     "status": "applied"
   },
@@ -225,7 +226,8 @@
     "source_manifests": [
       "decompilations/2.21.167/2.21.167-7289b19122e3/4a4678d7926a8318/manifest.json",
       "decompilations/2.21.167/2.21.167-7289b19122e3/526465bd8ac4e41c/manifest.json",
-      "decompilations/2.21.167/2.21.167-7289b19122e3/946a560a26f7d91f/manifest.json"
+      "decompilations/2.21.167/2.21.167-7289b19122e3/946a560a26f7d91f/manifest.json",
+      "decompilations/2.21.167/2.21.167-7289b19122e3/97c79386fb5b00da/manifest.json"
     ],
     "status": "applied"
   },
@@ -290,7 +292,8 @@
     "source_manifests": [
       "decompilations/2.21.167/2.21.167-7289b19122e3/4a4678d7926a8318/manifest.json",
       "decompilations/2.21.167/2.21.167-7289b19122e3/526465bd8ac4e41c/manifest.json",
-      "decompilations/2.21.167/2.21.167-7289b19122e3/946a560a26f7d91f/manifest.json"
+      "decompilations/2.21.167/2.21.167-7289b19122e3/946a560a26f7d91f/manifest.json",
+      "decompilations/2.21.167/2.21.167-7289b19122e3/97c79386fb5b00da/manifest.json"
     ],
     "status": "applied"
   },

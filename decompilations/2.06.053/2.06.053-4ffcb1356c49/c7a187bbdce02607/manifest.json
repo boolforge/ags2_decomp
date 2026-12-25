@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 23.736,
+      "elapsed_seconds": 23.883,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-25T00:43:27Z",
+  "generated_utc": "2026-12-25T13:09:52Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "ACWIN.EXE",

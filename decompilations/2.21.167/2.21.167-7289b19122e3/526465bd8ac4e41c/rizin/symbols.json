@@ -4,7 +4,7 @@
     "-sj",
     "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/recovered/2.21.167/HMPP.exe"
   ],
-  "elapsed_seconds": 0.248,
+  "elapsed_seconds": 0.2,
   "parsed_count": 1,
   "parsed_type": "dict",
   "returncode": 0,

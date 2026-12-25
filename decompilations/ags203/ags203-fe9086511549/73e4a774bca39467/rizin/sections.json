@@ -4,7 +4,7 @@
     "-Sj",
     "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/ags203/orig/acwin.exe"
   ],
-  "elapsed_seconds": 0.195,
+  "elapsed_seconds": 0.171,
   "parsed_count": 1,
   "parsed_type": "dict",
   "returncode": 0,

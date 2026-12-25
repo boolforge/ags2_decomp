@@ -1,6 +1,6 @@
 {
   "analysis_identity": "9c0d8fcd7166ae487b68ffceacf6ffa4a603df958ca7c49d750133c888494e24",
-  "analysis_lane": "native-coff",
+  "analysis_lane": "dos-mz-normalized-coff",
   "binary_format": "coff",
   "cache_identity": "9c0d8fcd7166ae487b68ffceacf6ffa4a603df958ca7c49d750133c888494e24",
   "engines": {
@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 45.513,
+      "elapsed_seconds": 38.464,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -41,16 +41,16 @@
       "individual_fallback_invocations": 0,
       "metadata_ok": true,
       "promotion_validation": {
-        "compressed_size_bytes": 5952394,
+        "compressed_size_bytes": 5970619,
         "format": "jsonl.gz",
         "function_count": 1265,
         "invalid_files": [],
         "record_count": 1265,
         "schema": 1,
-        "sha256": "40ea0d4af3d211a23b37d730716d8f3dfdf3baaf9c394ba6af42e7a791c23e04",
+        "sha256": "214f498633a0619825f0ea5ad03466d09440ebc2453c004fe2415fc14c84dfaf",
         "source_file_count": 1265,
         "status": "partial",
-        "uncompressed_size_bytes": 85033858
+        "uncompressed_size_bytes": 85090783
       },
       "status": "partial",
       "steps": [
@@ -87,16 +87,16 @@
       ]
     }
   },
-  "generated_utc": "2026-12-25T00:36:45Z",
+  "generated_utc": "2026-12-25T13:06:42Z",
   "ghidra_input": {
     "byte_identical": true,
-    "original_name": "Hermit-8495d97d3736.coff",
+    "original_name": "9e6edbae11f94135695c43229a44ce45bbf65144b650a3a4bc9fe6309c4197df.coff",
     "sha256": "5494c0a62d3bd4987ddad4d070c08ce35a44d8777749e4feb5aa59a5353ab9a3",
     "source_sha256": "5494c0a62d3bd4987ddad4d070c08ce35a44d8777749e4feb5aa59a5353ab9a3",
     "staged_name": "input-5494c0a62d3bd498.coff",
     "status": "ok"
   },
-  "input": "Hermit-8495d97d3736.coff",
+  "input": "9e6edbae11f94135695c43229a44ce45bbf65144b650a3a4bc9fe6309c4197df.coff",
   "input_immutable": true,
   "input_key": "2.22.171-5494c0a62d3b",
   "input_sha256": "5494c0a62d3bd4987ddad4d070c08ce35a44d8777749e4feb5aa59a5353ab9a3",
@@ -108,8 +108,8 @@
     "rizin"
   ],
   "schema": 1,
-  "source_path": "recovered/2.22.171/Hermit.exe",
-  "source_sha256": "8495d97d37361383c53624520da722613eb762757333adec2a8cf0638628c54e",
+  "source_path": "recovered/2.22.171/9e6edbae11f94135695c43229a44ce45bbf65144b650a3a4bc9fe6309c4197df.exe",
+  "source_sha256": "9e6edbae11f94135695c43229a44ce45bbf65144b650a3a4bc9fe6309c4197df",
   "tools": {
     "java": {
       "path": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64/bin/java",

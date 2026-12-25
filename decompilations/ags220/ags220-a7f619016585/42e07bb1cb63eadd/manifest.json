@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.351,
+      "elapsed_seconds": 0.356,
       "exported": 1847,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
         "candidate_count": 1847,
-        "export_ms": 246,
+        "export_ms": 216,
         "exported": 1847,
         "prepare": {
           "binary_id": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "2cf39d34c445b30190042fbab1c959d2da67d7ad3e76efacacafdf68ff212f5b"
         },
-        "prepare_ms": 12,
+        "prepare_ms": 8,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -118,34 +118,116 @@
     }
   },
   "function_seeds": {
+    "address_map": {
+      "analysis_sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
+      "kind": "exact-analysis-input-hash"
+    },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags220/orig/acwin.exe",
+      "--from",
+      "work/zword-artifacts/ags220-a7f619016585/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d"
+    ],
     "function_count": 1514,
     "ghidra_function_count": 0,
     "input_sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
+    "returncode": 0,
     "rizin_function_count": 1514,
     "rizin_only_function_count": 1514,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4198400,
+        "virtual_size": 544768
+      },
+      {
+        "executable": false,
+        "name": ".rdata",
+        "virtual_address": 4743168,
+        "virtual_size": 12288
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 4755456,
+        "virtual_size": 589824
+      },
+      {
+        "executable": false,
+        "name": ".rsrc",
+        "virtual_address": 5345280,
+        "virtual_size": 4096
+      }
+    ],
     "schema": 2,
     "seed_sha256": "2a1dd91d34302c6418760847ba03ea341b4a94a7ffd32423a421244174c0d115",
-    "source_manifest": "decompilations/ags220/ags220-a7f619016585/cf14817ea1f91b15/manifest.json",
+    "source_manifest": "decompilations/ags220/ags220-a7f619016585/23b1c1c4359906b2/manifest.json",
     "source_manifests": [
+      "decompilations/ags220/ags220-a7f619016585/23b1c1c4359906b2/manifest.json",
       "decompilations/ags220/ags220-a7f619016585/cf14817ea1f91b15/manifest.json",
       "decompilations/ags220/ags220-a7f619016585/f709e087f770cd95/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "ghidra_function_seeds": {
+    "address_map": {
+      "analysis_sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
+      "kind": "exact-analysis-input-hash"
+    },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags220/orig/acwin.exe",
+      "--from",
+      "work/zword-artifacts/ags220-a7f619016585/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d"
+    ],
     "function_count": 1514,
     "ghidra_function_count": 0,
     "input_sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
+    "returncode": 0,
     "rizin_function_count": 1514,
     "rizin_only_function_count": 1514,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4198400,
+        "virtual_size": 544768
+      },
+      {
+        "executable": false,
+        "name": ".rdata",
+        "virtual_address": 4743168,
+        "virtual_size": 12288
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 4755456,
+        "virtual_size": 589824
+      },
+      {
+        "executable": false,
+        "name": ".rsrc",
+        "virtual_address": 5345280,
+        "virtual_size": 4096
+      }
+    ],
     "schema": 2,
     "seed_sha256": "2a1dd91d34302c6418760847ba03ea341b4a94a7ffd32423a421244174c0d115",
-    "source_manifest": "decompilations/ags220/ags220-a7f619016585/cf14817ea1f91b15/manifest.json",
+    "source_manifest": "decompilations/ags220/ags220-a7f619016585/23b1c1c4359906b2/manifest.json",
     "source_manifests": [
+      "decompilations/ags220/ags220-a7f619016585/23b1c1c4359906b2/manifest.json",
       "decompilations/ags220/ags220-a7f619016585/cf14817ea1f91b15/manifest.json",
       "decompilations/ags220/ags220-a7f619016585/f709e087f770cd95/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "input_immutable": true,
   "input_key": "ags220-a7f619016585",
@@ -157,19 +239,60 @@
   "source_path": "ags220/orig/acwin.exe",
   "source_sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
   "verified_function_seeds": {
+    "address_map": {
+      "analysis_sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
+      "kind": "exact-analysis-input-hash"
+    },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags220/orig/acwin.exe",
+      "--from",
+      "work/zword-artifacts/ags220-a7f619016585/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d"
+    ],
     "function_count": 1514,
     "ghidra_function_count": 0,
     "input_sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
+    "returncode": 0,
     "rizin_function_count": 1514,
     "rizin_only_function_count": 1514,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4198400,
+        "virtual_size": 544768
+      },
+      {
+        "executable": false,
+        "name": ".rdata",
+        "virtual_address": 4743168,
+        "virtual_size": 12288
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 4755456,
+        "virtual_size": 589824
+      },
+      {
+        "executable": false,
+        "name": ".rsrc",
+        "virtual_address": 5345280,
+        "virtual_size": 4096
+      }
+    ],
     "schema": 2,
     "seed_sha256": "2a1dd91d34302c6418760847ba03ea341b4a94a7ffd32423a421244174c0d115",
-    "source_manifest": "decompilations/ags220/ags220-a7f619016585/cf14817ea1f91b15/manifest.json",
+    "source_manifest": "decompilations/ags220/ags220-a7f619016585/23b1c1c4359906b2/manifest.json",
     "source_manifests": [
+      "decompilations/ags220/ags220-a7f619016585/23b1c1c4359906b2/manifest.json",
       "decompilations/ags220/ags220-a7f619016585/cf14817ea1f91b15/manifest.json",
       "decompilations/ags220/ags220-a7f619016585/f709e087f770cd95/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "version": "ags220"
 }

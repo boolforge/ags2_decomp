@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "/home/runner/work/_temp/rizin/bin/rz-bin",
+    "-Rj",
+    "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/normalized/2.40.261/1e38ca185db05afcc9b4ca8cd9411f245d8b36b4088b200499d1b9da70e98f50.coff"
+  ],
+  "elapsed_seconds": 0.029,
+  "parsed_count": 1,
+  "parsed_type": "dict",
+  "returncode": 0,
+  "status": "ok",
+  "stderr": "",
+  "stdout": "{\"relocs\":[]}\n"
+}

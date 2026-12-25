@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.278,
+      "elapsed_seconds": 0.151,
       "exported": 490,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "4ffcb1356c49459926b5869be14cd963f96c407f408e6da411ac0ef070d29562",
         "candidate_count": 490,
-        "export_ms": 129,
+        "export_ms": 66,
         "exported": 490,
         "prepare": {
           "binary_id": "4ffcb1356c49459926b5869be14cd963f96c407f408e6da411ac0ef070d29562",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "66efb58e076f5409fda111d60ec57cc67b1919b9c0209f8e12827c6fef6148de"
         },
-        "prepare_ms": 17,
+        "prepare_ms": 3,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -169,6 +169,7 @@
     "source_manifests": [
       "decompilations/2.06.053/2.06.053-4ffcb1356c49/3bb9bb400a0a7193/manifest.json",
       "decompilations/2.06.053/2.06.053-4ffcb1356c49/64844264db391bb8/manifest.json",
+      "decompilations/2.06.053/2.06.053-4ffcb1356c49/6e3da5ede6b3b0ad/manifest.json",
       "decompilations/2.06.053/2.06.053-4ffcb1356c49/c7a187bbdce02607/manifest.json"
     ],
     "status": "applied"
@@ -225,6 +226,7 @@
     "source_manifests": [
       "decompilations/2.06.053/2.06.053-4ffcb1356c49/3bb9bb400a0a7193/manifest.json",
       "decompilations/2.06.053/2.06.053-4ffcb1356c49/64844264db391bb8/manifest.json",
+      "decompilations/2.06.053/2.06.053-4ffcb1356c49/6e3da5ede6b3b0ad/manifest.json",
       "decompilations/2.06.053/2.06.053-4ffcb1356c49/c7a187bbdce02607/manifest.json"
     ],
     "status": "applied"
@@ -290,6 +292,7 @@
     "source_manifests": [
       "decompilations/2.06.053/2.06.053-4ffcb1356c49/3bb9bb400a0a7193/manifest.json",
       "decompilations/2.06.053/2.06.053-4ffcb1356c49/64844264db391bb8/manifest.json",
+      "decompilations/2.06.053/2.06.053-4ffcb1356c49/6e3da5ede6b3b0ad/manifest.json",
       "decompilations/2.06.053/2.06.053-4ffcb1356c49/c7a187bbdce02607/manifest.json"
     ],
     "status": "applied"

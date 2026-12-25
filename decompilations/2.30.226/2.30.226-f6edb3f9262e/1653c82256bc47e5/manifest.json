@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 55.208,
+      "elapsed_seconds": 78.717,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-25T00:36:05Z",
+  "generated_utc": "2026-12-25T13:05:47Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "RODEQUEST1.exe",

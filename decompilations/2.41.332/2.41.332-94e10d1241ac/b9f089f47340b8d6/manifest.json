@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.513,
+      "elapsed_seconds": 0.392,
       "exported": 2369,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "94e10d1241acbfd3b83c717534e8a4eae23690cbad502d74992fa5b030e9d442",
         "candidate_count": 2369,
-        "export_ms": 292,
+        "export_ms": 274,
         "exported": 2369,
         "prepare": {
           "binary_id": "94e10d1241acbfd3b83c717534e8a4eae23690cbad502d74992fa5b030e9d442",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "7e4584836fd8d24e249518b93d711293d790c47f92852e2d83bc0c3fdd9e87c8"
         },
-        "prepare_ms": 9,
+        "prepare_ms": 17,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -122,19 +122,9 @@
       "analysis_sha256": "94e10d1241acbfd3b83c717534e8a4eae23690cbad502d74992fa5b030e9d442",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.41.332/PD.exe",
-      "--from",
-      "work/zword-artifacts/2.41.332-94e10d1241ac/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/94e10d1241acbfd3b83c717534e8a4eae23690cbad502d74992fa5b030e9d442"
-    ],
     "function_count": 2307,
     "ghidra_function_count": 2228,
     "input_sha256": "94e10d1241acbfd3b83c717534e8a4eae23690cbad502d74992fa5b030e9d442",
-    "returncode": 0,
     "rizin_function_count": 1855,
     "rizin_only_function_count": 79,
     "rizin_sections": [
@@ -171,26 +161,16 @@
       "decompilations/2.41.332/2.41.332-94e10d1241ac/b4d22c36075d3393/manifest.json",
       "decompilations/2.41.332/2.41.332-94e10d1241ac/b6dbc4b6b67e72a9/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "ghidra_function_seeds": {
     "address_map": {
       "analysis_sha256": "94e10d1241acbfd3b83c717534e8a4eae23690cbad502d74992fa5b030e9d442",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.41.332/PD.exe",
-      "--from",
-      "work/zword-artifacts/2.41.332-94e10d1241ac/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/94e10d1241acbfd3b83c717534e8a4eae23690cbad502d74992fa5b030e9d442"
-    ],
     "function_count": 2307,
     "ghidra_function_count": 2228,
     "input_sha256": "94e10d1241acbfd3b83c717534e8a4eae23690cbad502d74992fa5b030e9d442",
-    "returncode": 0,
     "rizin_function_count": 1855,
     "rizin_only_function_count": 79,
     "rizin_sections": [
@@ -227,7 +207,7 @@
       "decompilations/2.41.332/2.41.332-94e10d1241ac/b4d22c36075d3393/manifest.json",
       "decompilations/2.41.332/2.41.332-94e10d1241ac/b6dbc4b6b67e72a9/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "input_immutable": true,
   "input_key": "2.41.332-94e10d1241ac",
@@ -243,19 +223,9 @@
       "analysis_sha256": "94e10d1241acbfd3b83c717534e8a4eae23690cbad502d74992fa5b030e9d442",
       "kind": "exact-analysis-input-hash"
     },
-    "command": [
-      "zword",
-      "define-function",
-      "work/decompiler-inputs/raw/recovered/2.41.332/PD.exe",
-      "--from",
-      "work/zword-artifacts/2.41.332-94e10d1241ac/zword/ghidra-function-seeds.json",
-      "--store",
-      "work/zword-store/94e10d1241acbfd3b83c717534e8a4eae23690cbad502d74992fa5b030e9d442"
-    ],
     "function_count": 2307,
     "ghidra_function_count": 2228,
     "input_sha256": "94e10d1241acbfd3b83c717534e8a4eae23690cbad502d74992fa5b030e9d442",
-    "returncode": 0,
     "rizin_function_count": 1855,
     "rizin_only_function_count": 79,
     "rizin_sections": [
@@ -292,7 +262,7 @@
       "decompilations/2.41.332/2.41.332-94e10d1241ac/b4d22c36075d3393/manifest.json",
       "decompilations/2.41.332/2.41.332-94e10d1241ac/b6dbc4b6b67e72a9/manifest.json"
     ],
-    "status": "applied"
+    "status": "cached"
   },
   "version": "2.41.332"
 }

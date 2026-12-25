@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 61.644,
+      "elapsed_seconds": 65.42,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-25T00:49:04Z",
+  "generated_utc": "2026-12-25T13:01:41Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "ac-dee02ef12a7e.coff",

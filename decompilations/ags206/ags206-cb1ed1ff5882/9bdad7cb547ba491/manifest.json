@@ -50,7 +50,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 1.739,
+      "elapsed_seconds": 0.374,
       "exported": 1614,
       "input_immutable": true,
       "returncode": 0,
@@ -58,14 +58,14 @@
       "summary": {
         "binary_id": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
         "candidate_count": 1614,
-        "export_ms": 266,
+        "export_ms": 231,
         "exported": 1614,
         "prepare": {
           "binary_id": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
           "candidate_count": 1614,
-          "complete": 0,
-          "complete_under_assumptions": 0,
-          "complete_zero_assumptions": 0,
+          "complete": 764,
+          "complete_under_assumptions": 717,
+          "complete_zero_assumptions": 47,
           "decoded_bytes": 529717,
           "decoded_instructions": 156065,
           "discovery_limits": {
@@ -90,23 +90,23 @@
             "max_blocks": 2048,
             "max_instructions": 16384
           },
-          "partial": 0,
-          "pending": 1614,
+          "partial": 850,
+          "pending": 0,
           "scanned_bytes": 199115,
-          "status": "pending",
+          "status": "partial",
           "sweep_id": "8ae940ec3d3ede0ece0a8ee2db803a4f3c082a6dd986515b6853541de5e15e56",
           "unexplored_bytes": 198611,
           "unexplored_range_count": 4832,
           "unsupported": 0,
           "user_definitions": "825def580750570f299d2267daa2c3cce32bf52657bf6c1f3cd4c21d36ac73af"
         },
-        "prepare_ms": 56,
-        "prepared_pending": 1614,
+        "prepare_ms": 7,
+        "prepared_pending": 0,
         "status": "partial",
         "sweep": {
           "abandoned_workers": 0,
           "deadline_expired": 0,
-          "elapsed_ms": 1178,
+          "elapsed_ms": 0,
           "panicked": 0,
           "progress": {
             "binary_id": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
@@ -138,7 +138,7 @@
             },
             "partial": 850,
             "pending": 0,
-            "processed_this_call": 1614,
+            "processed_this_call": 0,
             "scanned_bytes": 199115,
             "status": "partial",
             "sweep_id": "8ae940ec3d3ede0ece0a8ee2db803a4f3c082a6dd986515b6853541de5e15e56",
@@ -147,14 +147,14 @@
             "unsupported": 0,
             "user_definitions": "825def580750570f299d2267daa2c3cce32bf52657bf6c1f3cd4c21d36ac73af"
           },
-          "published": 1614,
+          "published": 0,
           "retries_exhausted": 0,
           "stop_reason": "finished",
           "transient_retries": 0,
           "workers": 2
         },
         "sweep_id": "8ae940ec3d3ede0ece0a8ee2db803a4f3c082a6dd986515b6853541de5e15e56",
-        "sweep_ms": 1179
+        "sweep_ms": 0
       }
     }
   },
@@ -243,7 +243,8 @@
     "source_manifest": "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
     "source_manifests": [
       "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
-      "decompilations/ags206/ags206-cb1ed1ff5882/8c3cb5dd205d1ef2/manifest.json"
+      "decompilations/ags206/ags206-cb1ed1ff5882/8c3cb5dd205d1ef2/manifest.json",
+      "decompilations/ags206/ags206-cb1ed1ff5882/e4c3ddf0232ae0bf/manifest.json"
     ],
     "status": "applied"
   },
@@ -332,7 +333,8 @@
     "source_manifest": "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
     "source_manifests": [
       "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
-      "decompilations/ags206/ags206-cb1ed1ff5882/8c3cb5dd205d1ef2/manifest.json"
+      "decompilations/ags206/ags206-cb1ed1ff5882/8c3cb5dd205d1ef2/manifest.json",
+      "decompilations/ags206/ags206-cb1ed1ff5882/e4c3ddf0232ae0bf/manifest.json"
     ],
     "status": "applied"
   },
@@ -430,7 +432,8 @@
     "source_manifest": "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
     "source_manifests": [
       "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
-      "decompilations/ags206/ags206-cb1ed1ff5882/8c3cb5dd205d1ef2/manifest.json"
+      "decompilations/ags206/ags206-cb1ed1ff5882/8c3cb5dd205d1ef2/manifest.json",
+      "decompilations/ags206/ags206-cb1ed1ff5882/e4c3ddf0232ae0bf/manifest.json"
     ],
     "status": "applied"
   },

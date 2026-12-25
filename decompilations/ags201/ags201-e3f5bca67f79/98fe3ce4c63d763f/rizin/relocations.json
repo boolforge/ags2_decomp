@@ -4,7 +4,7 @@
     "-Rj",
     "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/normalized/ags201/ac-c2cd7e7060b5.coff"
   ],
-  "elapsed_seconds": 0.034,
+  "elapsed_seconds": 0.044,
   "parsed_count": 1,
   "parsed_type": "dict",
   "returncode": 0,

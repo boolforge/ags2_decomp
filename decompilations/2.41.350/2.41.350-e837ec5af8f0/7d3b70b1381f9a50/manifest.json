@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 83.52,
+      "elapsed_seconds": 67.346,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-25T00:28:46Z",
+  "generated_utc": "2026-12-25T12:53:20Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "exile.exe",

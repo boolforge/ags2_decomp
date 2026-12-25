@@ -9,7 +9,7 @@
       "status": "not_applicable"
     },
     "ghidra": {
-      "elapsed_seconds": 66.186,
+      "elapsed_seconds": 91.732,
       "export_validation": {
         "fallback_function_count": 0,
         "fallback_functions": [],
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "generated_utc": "2026-12-25T00:32:48Z",
+  "generated_utc": "2026-12-25T12:57:17Z",
   "ghidra_input": {
     "byte_identical": true,
     "original_name": "bert.exe",
