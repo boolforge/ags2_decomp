@@ -73,6 +73,39 @@ LINK_REQUIRED_VERSIONS = {
     'ags204', 'ags205', 'ags206', 'ags207',
 }
 
+DEPENDENCY_BUILDS = {
+    'allegro': ('liballeg.a', 'CC=gcc AR=ar CROSS= DJDIR=c:/djgpp'),
+    'libamp': ('libamp.a', 'CC=gcc AR=ar'),
+    'jgmod': ('libjgmod.a', 'CC=gcc AR=ar CROSS= OBJ_DIR=obj SRC_DIR=src LIB_DIR=lib'),
+    'seer': ('libseer.a', 'CC=gcc CROSS= OBJ_DIR=obj SRC_DIR=src LIB_DIR=lib'),
+}
+
+
+def _find_dependency_archive(dependency_dir, archive_name):
+    lib_dir = os.path.join(dependency_dir, 'lib')
+    if not os.path.isdir(lib_dir):
+        return None
+    for name in os.listdir(lib_dir):
+        if name.lower() == archive_name.lower():
+            return os.path.join(lib_dir, name)
+    return None
+
+
+def _dependency_sources_newer(dependency_dir, archive_path):
+    if not archive_path or not os.path.isfile(archive_path):
+        return True
+    archive_mtime = os.path.getmtime(archive_path)
+    for root, dirs, files in os.walk(dependency_dir):
+        dirs[:] = [name for name in dirs if name.lower() not in ('obj', 'lib')]
+        for name in files:
+            if name.lower() == 'makefile.dj' or name.lower().endswith(
+                ('.c', '.h', '.s', '.asm', '.inc')
+            ):
+                path = os.path.join(root, name)
+                if os.path.getmtime(path) > archive_mtime:
+                    return True
+    return False
+
 
 def norm_version(v):
     """'2.06' / '206' / 'ags206' -> 'ags206' (the repo tree name)."""
@@ -300,24 +333,20 @@ def build_engine(force=False, verbose=False):
             if f.lower().endswith('.o'):
                 os.remove(os.path.join(BUILD_SRC, f))
     stale, missing = _build_state()
-    libamp_dir = os.path.join(BUILD_TREE, 'deps', 'libamp')
-    libamp_archive = os.path.join(libamp_dir, 'lib', 'libamp.a')
+    deps_root = os.path.join(BUILD_TREE, 'deps')
     executable = os.path.join(DOSWORK, 'ac.exe')
-    libamp_sources = []
-    libamp_src_dir = os.path.join(libamp_dir, 'src')
-    if os.path.isdir(libamp_src_dir):
-        for root, _, files in os.walk(libamp_src_dir):
-            for name in files:
-                if name.lower().endswith('.c'):
-                    libamp_sources.append(os.path.join(root, name))
-    archive_mtime = os.path.getmtime(libamp_archive) if os.path.isfile(libamp_archive) else 0
     requires_link = VER in LINK_REQUIRED_VERSIONS
-    needs_libamp = requires_link and os.path.isdir(libamp_dir) and (
-        not os.path.isfile(libamp_archive) or
-        any(os.path.getmtime(path) > archive_mtime for path in libamp_sources)
-    )
+    dependencies_to_build = []
+    if requires_link:
+        for dependency, (archive_name, _) in DEPENDENCY_BUILDS.items():
+            dependency_dir = os.path.join(deps_root, dependency)
+            if not os.path.isdir(dependency_dir):
+                continue
+            archive_path = _find_dependency_archive(dependency_dir, archive_name)
+            if _dependency_sources_newer(dependency_dir, archive_path):
+                dependencies_to_build.append(dependency)
     needs_link = requires_link and not os.path.isfile(executable)
-    if not force and not stale and not missing and not needs_libamp and not needs_link:
+    if not force and not stale and not missing and not dependencies_to_build and not needs_link:
         return False, ''
     note = repo_dirty_note()
     if note:
@@ -339,30 +368,35 @@ def build_engine(force=False, verbose=False):
         libamp_build = 'make -f Makefile.dj CC=gcc AR=ar > d:\\libamp.log'
         build = 'make -k -f ..\\build.mk > d:\\jbuild.log'
     dos_lines = []
-    if requires_link and os.path.isdir(libamp_dir):
+    for dependency in dependencies_to_build:
+        _, variables = DEPENDENCY_BUILDS[dependency]
         dos_lines.extend([
-            'cd d:\\%s\\deps\\libamp' % VER,
-            libamp_build,
+            'cd d:\\%s\\deps\\%s' % (VER, dependency),
+            'run2 d:\\%s.log make -f Makefile.dj %s' % (dependency, variables)
+                if has_run2 else
+            'make -f Makefile.dj %s > d:\\%s.log' % (variables, dependency),
         ])
     dos_lines.extend(['cd d:\\%s\\src' % VER, build])
-    t = _run_dosbox(dos_lines, timeout=900.0)
+    t = _run_dosbox(dos_lines, timeout=1800.0)
     logs = []
-    for cand in ('LIBAMP.LOG', 'libamp.log'):
-        p = os.path.join(DOSWORK, cand)
-        if os.path.exists(p):
-            logs.append('[libamp build]\\n' + open(p, errors='replace').read())
-            break
+    for dependency in dependencies_to_build:
+        p = os.path.join(DOSWORK, dependency.upper() + '.LOG')
+        if not os.path.exists(p):
+            p = os.path.join(DOSWORK, dependency + '.log')
+        content = open(p, errors='replace').read() if os.path.exists(p) else ''
+        logs.append('[%s build]\\n%s' % (dependency, content))
+        if re.search(r'(?im)make\\.exe: \\*\\*\\*|\\berror\\b|undefined reference', content):
+            raise RuntimeError('%s dependency build failed\\n%s' % (dependency, content[-4000:]))
+        archive_name, _ = DEPENDENCY_BUILDS[dependency]
+        archive_path = _find_dependency_archive(os.path.join(deps_root, dependency), archive_name)
+        if not archive_path:
+            raise RuntimeError('%s build did not produce %s\\n%s' % (dependency, archive_name, content[-4000:]))
     for cand in ('JBUILD.LOG', 'jbuild.log'):
         p = os.path.join(DOSWORK, cand)
         if os.path.exists(p):
             logs.append('[engine build]\\n' + open(p, errors='replace').read())
             break
     log = '\\n'.join(logs)
-    if requires_link and os.path.isdir(libamp_dir):
-        if not os.path.isfile(libamp_archive):
-            raise RuntimeError('libamp source build did not produce %s\\n%s' % (libamp_archive, log[-4000:]))
-        if re.search(r'(?im)make\\.exe: \\*\\*\\*|\\berror\\b|undefined reference', logs[0] if logs else ''):
-            raise RuntimeError('libamp source build failed\\n%s' % log[-4000:])
     if requires_link and not os.path.isfile(executable):
         raise RuntimeError('DJGPP link did not produce %s\\n%s' % (executable, log[-4000:]))
     # object symbol tables are cached per path: a rebuilt .O must be re-read
