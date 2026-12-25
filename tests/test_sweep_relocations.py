@@ -225,6 +225,14 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
         self.assertEqual(len(samples), 1)
         self.assertEqual(samples[0]["base"], 0x1000)
 
+    def test_relocation_alignment_signature_masks_numeric_addresses_and_annotations(self):
+        target = {"text": "imul edx,DWORD PTR ds:0xb2eac"}
+        obj = {"text": "imul edx,DWORD PTR ds:0x1a7c8"}
+        branch = {"text": "call 0x1234 <.text>"}
+        self.assertEqual(relocation_alignment_signature(target),
+                         relocation_alignment_signature(obj))
+        self.assertEqual(relocation_alignment_signature(branch), "call #")
+
     def test_relocation_alignment_masks_out_of_section_absolute_addresses(self):
         target = [{
             "addr": 0x5000, "bytes": "0faf15ac2e0b00",

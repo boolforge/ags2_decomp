@@ -364,9 +364,9 @@ def extract_object(objpath, off, end):
 def relocation_alignment_signature(item):
     """Instruction shape for relocation discovery, not for bit-match verdicts."""
     text = item.get('text') or item.get('norm') or ''
-    text = re.sub(r'\\s*<[^>]*>', '', text.lower())
+    text = re.sub(r'\s*<[^>]*>', '', text.lower())
     text = re.sub(r'(?<![a-z0-9_])(?:0x[0-9a-f]+|[0-9]+)(?![a-z0-9_])', '#', text)
-    return re.sub(r'\\s+', ' ', text).strip()
+    return re.sub(r'\s+', ' ', text).strip()
 
 
 def section_base_samples(target_items, object_items, target_start, object_start,
@@ -381,7 +381,7 @@ def section_base_samples(target_items, object_items, target_start, object_start,
     matcher = SequenceMatcher(None, target_shapes, object_shapes, autojunk=False)
     blocks = matcher.get_matching_blocks()
     matched = sum(block.size for block in blocks)
-    coverage = matched / max(len(target_norms), len(object_norms), 1)
+    coverage = matched / max(len(target_shapes), len(object_shapes), 1)
     if coverage < 0.90:
         return []
     aligned = []
@@ -413,7 +413,7 @@ def section_base_samples(target_items, object_items, target_start, object_start,
         target_masked = bytearray(target_bytes)
         object_masked = bytearray(object_bytes)
         for field_offset in field_offsets:
-            target_masked[field_offset:field_offset + 4] = b'\\0' * 4
+            target_masked[field_offset:field_offset + 4] = b'\0' * 4
             object_masked[field_offset:field_offset + 4] = b'\\0' * 4
         if target_masked != object_masked:
             continue
