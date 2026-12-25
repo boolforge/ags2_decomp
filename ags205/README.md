@@ -67,10 +67,11 @@ https://github.com/dishather/richprint
 ## Cross-version evidence
 
 The original symbol export has been compared with the recovered AGS 2.06.054
-DOS build. The current name-level crosswalk records 258 common unique names,
-16 identical address ranges, 242 changed ranges, 81 names only in 2.05 and one
-only in 2.06. These are symbol-name/range correspondences, not byte-equivalence
-claims. See [the measured 2.05 → 2.06 differential](../research/ags205_206_symbol_delta.md)
+DOS build. The current crosswalk records 258 common unique names, with three
+duplicate-name groups kept ambiguous. Of the 255 one-to-one common names, 16
+have identical ranges and 239 have changed ranges; 81 names occur only in 2.05
+and one only in 2.06. These are symbol-name/range correspondences, not
+byte-equivalence claims. See [the measured 2.05 → 2.06 differential](../research/ags205_206_symbol_delta.md)
 and [the machine-readable crosswalk](../research/ags205_206_symbol_delta.json).
 
 The four-added / fifteen-modified note above describes the historical 2.04 → 2.05
