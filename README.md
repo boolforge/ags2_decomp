@@ -142,3 +142,7 @@ boundary.
 **Automated binary corpus inventory:** 15/30 AGS version trees contain ac.coff; 1 pass basic i386 COFF structural checks; 0 libc.a copies are checked in version trees. Historical provenance is unverified. [See the complete inventory](docs/AGS_BINARY_CORPUS.md) and [machine-readable hashes](reports/ags-binary-corpus.json).
 
 <!-- END AUTO BINARY CORPUS -->
+
+<!-- BEGIN AUTO ORIGINAL COFF CORPUS -->
+See the generated original COFF corpus inventory at docs/ORIGINAL_COFF_CORPUS.md and machine-readable provenance at reports/original-coff-recovery.json. Only checksum-verified release payloads are counted as recovered originals.
+<!-- END AUTO ORIGINAL COFF CORPUS -->
