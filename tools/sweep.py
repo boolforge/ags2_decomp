@@ -753,6 +753,41 @@ def section_offset_lookup(section_offset_maps, section_name, object_offset, max_
 
     lower = next((item for item in reversed(anchors) if item[0] < object_offset), None)
     upper = next((item for item in anchors if item[0] > object_offset), None)
+    if lower is None and len(anchors) >= 2:
+        first, second = anchors[0], anchors[1]
+        gap = second[0] - first[0]
+        distance = first[0] - object_offset
+        if (0 <= distance <= max_gap and 0 < gap <= max_gap
+                and first[1] == second[1]):
+            return int(object_offset + first[1]), {
+                'lower_offset': None,
+                'upper_offset': first[0],
+                'upper_address': first[0] + first[1],
+                'next_offset': second[0],
+                'next_address': second[1] + second[1],
+                'delta': first[1],
+                'gap': gap,
+                'distance': distance,
+                'method': 'before_extrapolation',
+            }
+        return None, None
+    if upper is None and len(anchors) >= 2:
+        previous, last = anchors[-2], anchors[-1]
+        gap = last[0] - previous[0]
+        distance = object_offset - last[0]
+        if (0 <= distance <= max_gap and 0 < gap <= max_gap
+                and previous[1] == last[1]):
+            return int(object_offset + last[1]), {
+                'lower_offset': previous[0],
+                'lower_address': previous[0] + previous[1],
+                'upper_offset': last[0],
+                'upper_address': last[0] + last[1],
+                'delta': last[1],
+                'gap': gap,
+                'distance': distance,
+                'method': 'after_extrapolation',
+            }
+        return None, None
     if lower is None or upper is None:
         return None, None
     gap = upper[0] - lower[0]
