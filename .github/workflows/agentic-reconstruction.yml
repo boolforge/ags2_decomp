@@ -54,10 +54,15 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        version: ["2.06", "2.07"]
+        include:
+          - version: "2.06"
+            binutils_variant: "2.8.1"
+          - version: "2.07"
+            binutils_variant: "2.7"
     uses: ./.github/workflows/engine-gate.yml
     with:
       version: ${{ matrix.version }}
+      binutils_variant: ${{ matrix.binutils_variant }}
       agent_drafts: true
       agent_limit: ${{ fromJSON(inputs.max_tasks || '8') }}
       promote_to_main: true
@@ -69,6 +74,7 @@ jobs:
     uses: ./.github/workflows/engine-gate.yml
     with:
       version: "2.05"
+      binutils_variant: "2.8.1"
       agent_drafts: false
       promote_to_main: false
     secrets: inherit

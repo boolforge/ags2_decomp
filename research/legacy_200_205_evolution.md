@@ -117,4 +117,4 @@ Because 2.05 improved substantially, `.github/workflows/ags-gate.yml` now runs t
 - Strict byte identity does not collapse between 2.05 and 2.06: 2.05 is 121/331 (36.56%) and 2.06 is 124/299 (41.47%). The denominator changes, so compare function identities and exact bytes, not percentages alone.
 - 2.07 is 124/332 (37.35%) strict and 313/332 (94.28%) normalized function matches. Its lower normalized rate is a separate issue from strict byte matching.
 - Padding canonicalization is diagnostic only and never counted as strict success.
-- The immediate route to a substantial, honest increase is the isolated Binutils 2.8.1 assembler experiment. It targets a mismatch pattern reproduced across all six historical versions rather than changing source until a metric moves.
+- The controlled Binutils 2.8.1 experiment is now documented in [bitmatch_toolchain_ab_20261225.md](bitmatch_toolchain_ab_20261225.md): it adds 43–51 strict exact matches per version across 2.00–2.06. The agentic 2.06 path now uses that validated variant; 2.07 remains on its separate Binutils 2.7 path pending an appropriate positive control.

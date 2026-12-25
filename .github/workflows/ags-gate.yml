@@ -100,13 +100,19 @@ jobs:
       promote_to_main: false
 
   gate-206:
-    name: 2.06 normalized gate + strict bitmatch measurement
+    name: 2.06 normalized gate + strict bitmatch measurement (Binutils 2.7 reference)
     uses: ./.github/workflows/engine-gate.yml
     with:
       version: '2.06'
+      binutils_variant: "2.7"
+      agent_drafts: false
+      promote_to_main: false
 
   gate-207:
-    name: 2.07 normalized gate + strict bitmatch measurement
+    name: 2.07 normalized gate + strict bitmatch measurement (Binutils 2.7)
     uses: ./.github/workflows/engine-gate.yml
     with:
       version: '2.07'
+      binutils_variant: "2.7"
+      agent_drafts: false
+      promote_to_main: false

@@ -184,7 +184,7 @@ jobs:
           python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
             --min-engine-functions 1
           python3 -m unittest discover -s tests -p 'test_check_gate_report.py' -v
-          if [[ "$VERSION_TAG" =~ ^20[0-5]$ ]]; then
+          if [[ "$VERSION_TAG" =~ ^20[0-6]$ ]]; then
             # vga256 is a strict relocation-applied positive control in every
             # original DOS build from 2.00 through 2.05.
             python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
