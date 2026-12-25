@@ -43,9 +43,11 @@ class DjgppLibcAuditTests(unittest.TestCase):
             self.assertNotIn("malloc", hits)
             self.assertEqual(hits["_malloc"], [str(source)])
 
-    def test_normalized_symbol_handles_coff_leading_underscores(self):
-        self.assertEqual(normalized_symbol("___djgpp_hw_lock_end"), "djgpp_hw_lock_end")
+    def test_normalized_symbol_removes_only_one_coff_decoration_underscore(self):
+        self.assertEqual(normalized_symbol("___djgpp_hw_lock_end"), "__djgpp_hw_lock_end")
         self.assertEqual(normalized_symbol("_malloc@8"), "malloc")
+        self.assertNotEqual(normalized_symbol("_main"), normalized_symbol("___main"))
+        self.assertNotEqual(normalized_symbol("__Rand"), normalized_symbol("_rand"))
 
     def test_parse_object_nm_collects_defined_symbols_only(self):
         output = """\
