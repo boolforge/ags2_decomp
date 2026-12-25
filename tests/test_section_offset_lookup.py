@@ -12,6 +12,8 @@ from tools.sweep import (
     section_symbol_value,
     resolve_section_relocation,
     coff_section_vmas,
+    parse_objdump_section_contents,
+    infer_exact_section_data_offset_map,
 )
 
 
@@ -38,6 +40,58 @@ Idx Name          Size      VMA       LMA       File off  Algn
             sections = J.object_section_symbol_table("fixture.o")
         self.assertEqual(sections[(1, ".text")], 0)
         self.assertEqual(sections[(2, ".data")], 0x1A7B8)
+
+    def test_parse_objdump_section_contents_ignores_ascii_hex_fragments(self):
+        dump = """\
+Contents of section .data:
+ 1000 01020304 05060708  ................
+ 1008 31392062 79206763  19 by gcc
+"""
+        base, data, error = parse_objdump_section_contents(dump)
+        self.assertEqual(base, 0x1000)
+        self.assertEqual(data, bytes.fromhex("01020304050607083120796763"))
+        self.assertIsNone(error)
+
+    def test_exact_data_windows_create_only_unique_byte_mappings(self):
+        object_data = bytearray(256)
+        block = bytes(range(64))
+        object_data[64:128] = block
+        target_data = bytearray([0xff] * 512)
+        target_data[200:264] = block
+        mapping, diagnostics = infer_exact_section_data_offset_map(
+            bytes(object_data), bytes(target_data), window_sizes=(64,),
+            stride=4, min_anchors=1,
+        )
+        self.assertTrue(diagnostics["accepted"])
+        self.assertEqual(mapping[64], 200)
+        self.assertEqual(mapping[127], 263)
+
+    def test_exact_data_windows_reject_ambiguous_target_duplicates(self):
+        object_data = bytearray(256)
+        block = bytes(range(64))
+        object_data[64:128] = block
+        target_data = bytearray([0xff] * 512)
+        target_data[100:164] = block
+        target_data[300:364] = block
+        mapping, diagnostics = infer_exact_section_data_offset_map(
+            bytes(object_data), bytes(target_data), window_sizes=(64,),
+            stride=4, min_anchors=1,
+        )
+        self.assertFalse(diagnostics["accepted"])
+        self.assertEqual(mapping, {})
+
+    def test_exact_data_windows_skip_object_relocation_fields(self):
+        object_data = bytearray(256)
+        block = bytes(range(64))
+        object_data[64:128] = block
+        target_data = bytearray([0xff] * 512)
+        target_data[200:264] = block
+        mapping, diagnostics = infer_exact_section_data_offset_map(
+            bytes(object_data), bytes(target_data), object_relocation_offsets=(80,),
+            window_sizes=(64,), stride=4, min_anchors=1,
+        )
+        self.assertFalse(diagnostics["accepted"])
+        self.assertEqual(mapping, {})
 
     def test_section_symbol_value_comes_from_coff_symbol_table(self):
         value, error = section_symbol_value(
