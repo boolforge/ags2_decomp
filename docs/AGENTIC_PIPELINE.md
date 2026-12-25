@@ -43,9 +43,15 @@ The autonomous loop is:
 7. **Learn from failures.** The current loop records provider identity, prompt
    and candidate hashes, verifier failures, and first-difference evidence when
    available. Regression minimization is present in the repository but is not
-   yet wired into this agent loop; minimized counterexample retrieval and
-   durable retry/idempotency ledgers are follow-up work. Never train the queue
-   from model claims.
+   yet wired into this agent loop. The agent loop now uses a durable,
+   content-addressed SQLite task ledger cached per AGS version across CI runs.
+   Completed tasks are reused only when source, COFF, symbols, prompt evidence,
+   provider/model set, validator, agent code, and toolchain identity all match.
+   Active leases prevent concurrent duplicate execution; an interrupted task
+   becomes retryable after lease expiry, so the final in-flight provider call
+   can be repeated after a hard runner crash. Per-provider checkpoints and
+   minimized counterexample retrieval remain follow-up work. Never train the
+   queue from model claims.
 
 ## Agent harness design
 

@@ -22,12 +22,14 @@ try:
     from . import openai_provider
     from .validate_agent_candidates import guard, locate_source, validate_one
     from .provider_scheduler import AttemptLedger, order_providers
+    from .task_ledger import TaskLedger as DurableTaskLedger
 except ImportError:  # direct script execution from tools/
     from decompilation_evidence import load_function_evidence
     import parasite_ci as providers
     import openai_provider
     from validate_agent_candidates import guard, locate_source, validate_one
     from provider_scheduler import AttemptLedger, order_providers
+    from task_ledger import TaskLedger as DurableTaskLedger
 
 
 CONTRACT = """\
@@ -196,6 +198,8 @@ def main(argv=None):
     p.add_argument("--dosbox", type=Path, required=True)
     p.add_argument("--object-cache", type=Path, default=None,
                    help="baseline object directory for incremental candidate rebuilds")
+    p.add_argument("--task-ledger-dir", type=Path, default=None,
+                   help="persistent idempotency ledger directory restored from CI cache")
     p.add_argument("--budget", type=int, default=3600)
     p.add_argument("--max-attempts", type=int, default=3)
     p.add_argument("--max-attempts-per-provider-task", type=int, default=1)
@@ -216,6 +220,20 @@ def main(argv=None):
         if value.strip()
     })
     a.out.mkdir(parents=True, exist_ok=True)
+    task_ledger_dir = a.task_ledger_dir or (a.out / "task-ledger")
+    task_ledger_dir.mkdir(parents=True, exist_ok=True)
+    durable_ledger = DurableTaskLedger(
+        task_ledger_dir / ("ags" + "".join(ch for ch in a.version if ch.isdigit()) + ".sqlite"),
+        task_ledger_dir / "evidence",
+    )
+    worker_id = "agent-loop-%s-%s" % (
+        os.environ.get("GITHUB_RUN_ID", "local"), a.version
+    )
+    lease_seconds = min(3600, max(300, a.budget + 60))
+    agent_code_sha256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    validator_code_sha256 = hashlib.sha256(
+        Path(__file__).with_name("validate_agent_candidates.py").read_bytes()
+    ).hexdigest()
     data = a.coff.read_bytes()
     original_coff_sha256 = hashlib.sha256(data).hexdigest()
     baseline_data = json.loads(a.baseline_report.read_text(encoding="utf-8"))
@@ -310,12 +328,59 @@ def main(argv=None):
             "\n</untrusted_raw_byte_match_evidence>\n" +
             ghidra_context
         )
+        task_spec = {
+            "version": a.version, "name": name, "start": start, "end": end,
+            "source_file": source_file, "source_sha256": source_hash,
+            "original_coff_sha256": original_coff_sha256,
+            "anchored_symbols_sha256": anchored_symbols_sha256,
+            "prompt_context_sha256": hashlib.sha256(
+                (CONTRACT + "\n" + base_evidence + "\n" + source_context).encode("utf-8")
+            ).hexdigest(),
+            "agent_code_sha256": agent_code_sha256,
+            "validator_code_sha256": validator_code_sha256,
+            "providers": [{"id": item[0], "model": item[3]} for item in live],
+            "toolchain": str(a.toolchain.resolve()),
+            "dosbox": str(a.dosbox.resolve()),
+            "toolchain_id": os.environ.get("AGS2_TOOLCHAIN_ID", ""),
+            "max_attempts": a.max_attempts,
+        }
+        task_id = durable_ledger.enqueue(task_spec)
+        existing_task = durable_ledger.get(task_id)
+        if existing_task["status"] == "completed":
+            cached_report = dict(existing_task["result"])
+            cached_report["reused_from_task_ledger"] = True
+            task_reports.append(cached_report)
+            continue
+        if existing_task["status"] == "dead":
+            task_reports.append({
+                "name": name, "start": start, "end": end,
+                "status": "dead_lettered", "task_ledger_id": task_id,
+                "reason": existing_task.get("last_error"),
+            })
+            continue
+        claimed_task = durable_ledger.claim_task(
+            task_id, worker_id, lease_seconds=lease_seconds
+        )
+        if claimed_task is None:
+            current_task = durable_ledger.get(task_id)
+            task_reports.append({
+                "name": name, "start": start, "end": end,
+                "status": "already_leased_or_backoff",
+                "task_ledger_id": task_id,
+                "ledger_status": current_task["status"],
+                "available_at": current_task.get("available_at"),
+            })
+            continue
+        lease_token = claimed_task["lease_token"]
         feedback, attempts = [], []
         accepted = False
         oracle_attempted = False
         for pid, kind, base, model, key in live:
             if len(attempts) >= a.max_attempts or time.monotonic() >= deadline:
                 break
+            durable_ledger.heartbeat(
+                task_id, worker_id, lease_token, lease_seconds=lease_seconds
+            )
             if not breaker.ok(pid) or not ledger.reserve(name, pid):
                 continue
             prompt = make_prompt(base_evidence, feedback, source_context)
@@ -403,7 +468,7 @@ def main(argv=None):
                     "reason": reason, "prompt_sha256": prompt_hash,
                     "prompt_bytes": prompt_bytes,
                 })
-        task_reports.append({
+        task_report = {
             "name": name, "start": start, "end": end,
             "source_file": source_file, "source_sha256": source_hash,
             "status": "accepted" if accepted else "unresolved",
@@ -412,7 +477,10 @@ def main(argv=None):
                                     else "not_accepted_by_compiler_and_binary_oracle" if oracle_attempted
                                     else "not_run"),
             "attempts": attempts, "verifier_feedback_count": len(feedback),
-        })
+            "task_ledger_id": task_id,
+        }
+        durable_ledger.complete(task_id, worker_id, lease_token, task_report)
+        task_reports.append(task_report)
 
     report = {
         "schema": 2, "version": a.version,

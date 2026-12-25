@@ -249,6 +249,22 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_build_decompilation_catalog.py' -v
           python3 -m unittest discover -s tests -p 'test_decompilation_evidence.py' -v
 
+      - name: Prepare idempotent reconstruction task ledger
+        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_TAG="${AGS_VERSION//./}"
+          mkdir -p "work/agent-task-ledger/${VERSION_TAG}"
+      - name: Restore task history cache
+        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/agent-task-ledger/${{ inputs.version }}
+          key: ags-agent-ledger-${{ inputs.version }}-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            ags-agent-ledger-${{ inputs.version }}-${{ runner.os }}-
+
       - name: Run closed-loop agent with deterministic verifier feedback
         if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
         env:
@@ -288,9 +304,17 @@ jobs:
             --baseline-report "work/sweep_gate_${VERSION_TAG}.json" \
             --decompilation-catalog "work/decompilation-catalog/functions.jsonl" \
             --out "work/agent_run_${VERSION_TAG}" \
+            --task-ledger-dir "work/agent-task-ledger/${VERSION_TAG}" \
             --toolchain "$AGS_TOOLCHAIN" --dosbox "$AGS_DOSBOX" \
             --object-cache "$AGS_DOSWORK/ags${VERSION_TAG}/src" \
             --budget 1500 --max-attempts 2
+
+      - name: Save task history cache
+        if: always() && inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: work/agent-task-ledger/${{ inputs.version }}
+          key: ags-agent-ledger-${{ inputs.version }}-${{ runner.os }}-${{ github.run_id }}
 
       - name: Save accepted source patch evidence
         if: inputs.agent_drafts
@@ -342,6 +366,7 @@ jobs:
             work/padding_manifest_*.json
             work/coff-diagnostics/
             work/agent_run_*/
+            work/agent-task-ledger/
             work/openai_preflight.json
             /tmp/doswork/JBUILD.LOG
             /tmp/doswork/jbuild.log
