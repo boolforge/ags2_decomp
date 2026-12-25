@@ -22,6 +22,13 @@ class JudgeDependencyTests(unittest.TestCase):
             {"ags200", "ags201", "ags202", "ags203", "ags204", "ags205", "ags206", "ags207"},
         )
 
+    def test_dependency_make_args_select_version_specific_seer_and_jgmod_wrappers(self):
+        self.assertIn("DJDIR=c:/djgpp", judge._dependency_make_args("allegro", "ags205"))
+        self.assertNotIn("TOOLCHAIN", judge._dependency_make_args("seer", "ags202"))
+        self.assertIn("TOOLCHAIN=djgpp", judge._dependency_make_args("seer", "ags205"))
+        self.assertNotIn("TOOLCHAIN", judge._dependency_make_args("jgmod", "ags202"))
+        self.assertIn("TOOLCHAIN=djgpp", judge._dependency_make_args("jgmod", "ags203"))
+
     def test_archive_lookup_is_case_insensitive(self):
         with tempfile.TemporaryDirectory() as tmp:
             lib_dir = pathlib.Path(tmp) / "lib"
