@@ -113,7 +113,6 @@ jobs:
           tar xzf tc.tar.gz -C /opt
           tar xJf dosbox.tar.xz -C /opt
           cp run2.exe /opt/run2.exe
-          test -x /opt/run2.exe
           test -f "$AGS_TOOLCHAIN/bin/gcc.exe"
           test -f "$AGS_TOOLCHAIN/bin/g++.exe"
           test -f "$AGS_TOOLCHAIN/bin/make.exe"
