@@ -50,6 +50,9 @@ _object_section_offset_diagnostics = {}
 _object_symbol_address_maps = {}
 _object_symbol_address_evidence = {}
 _object_symbol_address_diagnostics = {}
+_global_symbol_address_maps = {}
+_global_symbol_address_evidence = {}
+_global_symbol_address_diagnostics = {}
 _bitmatch_cache = None
 _file_sha_cache = {}
 
@@ -851,12 +854,103 @@ def infer_symbol_address_consensus(samples, min_functions=2, min_independent_sit
 
 
 
+def infer_global_symbol_address_consensus(samples, min_objects=2, min_functions=2):
+    """Infer globally visible symbol addresses from independent object files and functions."""
+    grouped = {}
+    for sample in samples:
+        symbol = sample.get('symbol')
+        if not isinstance(symbol, str) or not symbol:
+            continue
+        if sample.get('symbol_address') is None:
+            continue
+        grouped.setdefault(symbol, []).append(sample)
+    inferred, evidence, diagnostics = {}, {}, {}
+    for symbol, rows in grouped.items():
+        by_function = {}
+        for row in rows:
+            function_id = row.get('function_id') or row['function']
+            by_function.setdefault(function_id, []).append(row)
+        votes, function_objects = {}, {}
+        eligible_functions = 0
+        ambiguous_functions = 0
+        for function, observations in by_function.items():
+            addresses = {int(row['symbol_address']) & 0xffffffff for row in observations}
+            if len(addresses) != 1:
+                ambiguous_functions += 1
+                continue
+            eligible_functions += 1
+            address = next(iter(addresses))
+            votes.setdefault(address, []).append(function)
+            function_objects[function] = {
+                row['object_path'] for row in observations
+            }
+        ranked_votes = sorted(votes.items(), key=lambda item: (-len(item[1]), item[0]))
+        target_address = ranked_votes[0][0] if ranked_votes else None
+        winning_functions = ranked_votes[0][1] if ranked_votes else []
+        winning_objects = {
+            object_path for function in winning_functions
+            for object_path in function_objects.get(function, set())
+        }
+        agreement = len(winning_functions) / eligible_functions if eligible_functions else 0
+        tied = (len(ranked_votes) > 1
+                and len(ranked_votes[1][1]) == len(winning_functions))
+        reasons = []
+        if len(winning_functions) < min_functions:
+            reasons.append('insufficient_independent_functions')
+        if len(winning_objects) < min_objects:
+            reasons.append('insufficient_independent_objects')
+        if ambiguous_functions:
+            reasons.append('ambiguous_function_observations')
+        if agreement < 1.0:
+            reasons.append('conflicting_symbol_addresses')
+        if tied:
+            reasons.append('tied_symbol_votes')
+        diagnostics[symbol] = {
+            'sample_count': len(rows),
+            'function_count': len(by_function),
+            'eligible_function_count': eligible_functions,
+            'ambiguous_function_count': ambiguous_functions,
+            'object_count': len({row['object_path'] for row in rows}),
+            'winning_object_count': len(winning_objects),
+            'target_address': target_address,
+            'winning_function_count': len(winning_functions),
+            'agreement': round(agreement, 6),
+            'candidate_votes': [
+                {
+                    'target_address': address,
+                    'function_count': len(functions),
+                    'object_count': len({
+                        object_path for function in functions
+                        for object_path in function_objects.get(function, set())
+                    }),
+                }
+                for address, functions in ranked_votes[:6]
+            ],
+            'accepted': not reasons,
+            'rejection_reasons': reasons,
+        }
+        if reasons:
+            continue
+        inferred[symbol] = target_address
+        evidence[symbol] = {
+            'target_address': target_address,
+            'sample_count': len(rows),
+            'function_count': len(winning_functions),
+            'object_count': len(winning_objects),
+            'agreement': round(agreement, 6),
+        }
+    return inferred, evidence, diagnostics
+
+
+
 def infer_object_section_bases(symbols):
     """Infer per-object section bases, section offsets and external symbol addresses."""
     global _object_section_offset_maps, _object_section_offset_evidence
     global _object_section_offset_diagnostics
     global _object_symbol_address_maps, _object_symbol_address_evidence
     global _object_symbol_address_diagnostics
+    global _global_symbol_address_maps, _global_symbol_address_evidence
+    global _global_symbol_address_diagnostics
     section_samples, symbol_samples = [], []
     for name, start, end in symbols:
         _, measured_end = orig_from(start, end - start)
@@ -882,6 +976,8 @@ def infer_object_section_bases(symbols):
      _object_section_offset_diagnostics) = infer_section_offset_consensus(section_samples)
     (_object_symbol_address_maps, _object_symbol_address_evidence,
      _object_symbol_address_diagnostics) = infer_symbol_address_consensus(symbol_samples)
+    (_global_symbol_address_maps, _global_symbol_address_evidence,
+     _global_symbol_address_diagnostics) = infer_global_symbol_address_consensus(symbol_samples)
     return infer_section_base_consensus(section_samples)
 
 
@@ -899,8 +995,15 @@ def section_offsets_for_object(object_path):
 
 
 def symbol_addresses_for_object(object_path):
-    """Return external symbol addresses inferred for this exact object file."""
-    return _object_symbol_address_maps.get(os.path.realpath(object_path), {})
+    """Combine object-local and cross-object symbol evidence without hiding conflicts."""
+    object_symbols = _object_symbol_address_maps.get(os.path.realpath(object_path), {})
+    combined = dict(_global_symbol_address_maps)
+    for name, address in object_symbols.items():
+        if name in combined and combined[name] != address:
+            combined.pop(name, None)
+        else:
+            combined[name] = address
+    return combined
 
 def classify_bitmatch(reasons, padding_repair_count):
     """Separate strict relocation equality from no-op padding canonicalization."""
@@ -1388,6 +1491,17 @@ def main():
     print('[external-symbol-inference] mappings=%d accepted=%d rejected=%d' % (
         symbol_summary['mappings'], symbol_summary['accepted'],
         symbol_summary['rejected']))
+    global_symbol_summary = {
+        'mappings': len(_global_symbol_address_maps),
+        'accepted': sum(bool(item.get('accepted'))
+                        for item in _global_symbol_address_diagnostics.values()),
+        'rejected': sum(not item.get('accepted')
+                        for item in _global_symbol_address_diagnostics.values()),
+        'evidence': _global_symbol_address_evidence,
+    }
+    print('[global-symbol-inference] mappings=%d accepted=%d rejected=%d' % (
+        global_symbol_summary['mappings'], global_symbol_summary['accepted'],
+        global_symbol_summary['rejected']))
     bitmatch_cache_summary = _bitmatch_cache.summary() if _bitmatch_cache is not None else None
     if bitmatch_cache_summary is not None:
         print('[bitmatch-cache] lookups=%d hits=%d misses=%d writes=%d' % (
@@ -1409,6 +1523,8 @@ def main():
                    'object_section_offset_inference_diagnostics': _object_section_offset_diagnostics,
                    'object_symbol_address_inference': symbol_summary,
                    'object_symbol_address_inference_diagnostics': _object_symbol_address_diagnostics,
+                   'global_symbol_address_inference': global_symbol_summary,
+                   'global_symbol_address_inference_diagnostics': _global_symbol_address_diagnostics,
                    'bitmatch_cache': bitmatch_cache_summary,
                    'insn_total': insn_t, 'insn_matched': insn_m,
                    'results': results}, open(args.json, 'w'), indent=1)

@@ -685,3 +685,54 @@ class InferredExternalSymbolAddressTests(unittest.TestCase):
         self.assertEqual(unresolved, [])
         self.assertTrue(semantic)
         self.assertTrue(padding_ok)
+
+
+class GlobalExternalSymbolConsensusTests(unittest.TestCase):
+    def test_global_symbol_requires_two_objects_and_two_functions(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'symbol': '_global_value',
+             'symbol_address': 0xb2020, 'function': 'f1', 'function_id': '0x1000'},
+            {'object_path': '/tmp/ACSETUP.O', 'symbol': '_global_value',
+             'symbol_address': 0xb2020, 'function': 'f2', 'function_id': '0x2000'},
+        ]
+        inferred, evidence, diagnostics = sweep.infer_global_symbol_address_consensus(samples)
+        self.assertEqual(inferred['_global_value'], 0xb2020)
+        self.assertEqual(evidence['_global_value']['object_count'], 2)
+        self.assertTrue(diagnostics['_global_value']['accepted'])
+
+    def test_global_symbol_rejects_single_object_even_with_two_functions(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'symbol': '_global_value',
+             'symbol_address': 0xb2020, 'function': 'f1', 'function_id': '0x1000'},
+            {'object_path': '/tmp/AC.O', 'symbol': '_global_value',
+             'symbol_address': 0xb2020, 'function': 'f2', 'function_id': '0x2000'},
+        ]
+        inferred, evidence, diagnostics = sweep.infer_global_symbol_address_consensus(samples)
+        self.assertEqual(inferred, {})
+        self.assertIn('insufficient_independent_objects',
+                      diagnostics['_global_value']['rejection_reasons'])
+
+    def test_global_symbol_rejects_aliases_of_one_function_across_objects(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'symbol': '_global_value',
+             'symbol_address': 0xb2020, 'function': 'f1', 'function_id': '0x1000'},
+            {'object_path': '/tmp/ACSETUP.O', 'symbol': '_global_value',
+             'symbol_address': 0xb2020, 'function': 'f1_alias', 'function_id': '0x1000'},
+        ]
+        inferred, evidence, diagnostics = sweep.infer_global_symbol_address_consensus(samples)
+        self.assertEqual(inferred, {})
+        self.assertIn('insufficient_independent_functions',
+                      diagnostics['_global_value']['rejection_reasons'])
+
+    def test_global_symbol_conflicts_fail_closed(self):
+        samples = [
+            {'object_path': '/tmp/AC.O', 'symbol': '_global_value',
+             'symbol_address': 0xb2020, 'function': 'f1', 'function_id': '0x1000'},
+            {'object_path': '/tmp/ACSETUP.O', 'symbol': '_global_value',
+             'symbol_address': 0xb3020, 'function': 'f2', 'function_id': '0x2000'},
+        ]
+        inferred, evidence, diagnostics = sweep.infer_global_symbol_address_consensus(samples)
+        self.assertEqual(inferred, {})
+        self.assertIn('conflicting_symbol_addresses',
+                      diagnostics['_global_value']['rejection_reasons'])
+
