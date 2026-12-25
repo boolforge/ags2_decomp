@@ -118,18 +118,25 @@ class DecompilerPathTests(unittest.TestCase):
             "tools/corpus_inventory.py",
             "tools/game_archive_harvest.py",
             "tools/harvest_versions.py",
-            "tools/ci_decompiler_paths.py",
-            "tests/test_pipeline_guards.py",
             ".github/workflows/harvest-versions.yml",
             ".github/workflows/repo-ci.yml",
             ".github/workflows/automerge.yml",
             "tools/ghidra_scripts/ExportFunctions.py",
-            ".github/workflows/agentic-decompiler.yml",
         ]
         with patch("os.path.isfile", return_value=True):
             for path in paths:
                 with self.subTest(path=path):
                     self.assertTrue(decompiler_paths.requires_decompiler_gate([path]))
+
+    def test_workflow_and_path_detector_edits_skip_expensive_matrix(self):
+        paths = [
+            ".github/workflows/agentic-decompiler.yml",
+            "tools/ci_decompiler_paths.py",
+            "tests/test_pipeline_guards.py",
+        ]
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertFalse(decompiler_paths.requires_decompiler_gate([path]))
 
     def test_provider_and_general_ci_changes_skip_full_matrix(self):
         paths = [

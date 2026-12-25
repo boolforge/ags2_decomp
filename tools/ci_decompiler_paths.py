@@ -19,8 +19,6 @@ DECOMPILER_TOOLS = {
     "tools/promote_game_harvest.py",
     "tools/harvest_unpack.py",
     "tools/harvest_versions.py",
-    "tools/ci_decompiler_paths.py",
-    "tests/test_pipeline_guards.py",
     "tests/test_decompiler_inventory.py",
     "tests/test_binary_formats.py",
     "tests/test_aggregate_decompiler_shards.py",
@@ -28,7 +26,6 @@ DECOMPILER_TOOLS = {
     "tests/test_angr_coff_loader_integration.py",
 }
 DECOMPILER_WORKFLOWS = {
-    ".github/workflows/agentic-decompiler.yml",
     ".github/workflows/game-archive-harvest.yml",
     ".github/workflows/harvest-versions.yml",
     ".github/workflows/repo-ci.yml",

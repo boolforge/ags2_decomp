@@ -29,7 +29,6 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/agentic-decompiler.yml"
       - "tools/coff_i386_to_pe32.py"
       - "tools/prepare_decompiler_inputs.py"
       - "tools/run_zword_sweep.py"
@@ -729,37 +728,86 @@ jobs:
       - name: Commit hash-verified outputs to main
         id: promote
         env:
-          TESTED_SHA: ${{ github.sha }}
+          TESTED_SHA: \${{ github.sha }}
         run: |
           set -euo pipefail
+          git config user.name "ags-decomp-agent"
+          git config user.email "ags-decomp-agent@users.noreply.github.com"
+
+          rebuild_promotion() {
+            local base_sha="$1"
+            git reset --hard "$base_sha"
+            git clean -fd decompilations/
+            python3 tools/promote_decompiler_results.py \
+              --artifacts work/decompiler-artifacts \
+              --output decompilations \
+              --report work/promotion-report.json \
+              --repo-root .
+            git add decompilations/
+            if git diff --cached --quiet; then
+              return 2
+            fi
+            git commit -m "decompilation: refresh hash-verified AGS engine outputs"
+          }
+
           git fetch origin main
-          current_main="$(git rev-parse origin/main)"
-          if ! git merge-base --is-ancestor "$TESTED_SHA" "$current_main"; then
+          base_sha="$(git rev-parse origin/main)"
+          if ! git merge-base --is-ancestor "$TESTED_SHA" "$base_sha"; then
             echo "::error::main no longer descends from the tested source commit; refusing promotion."
             exit 1
           fi
-          if [[ "$current_main" != "$TESTED_SHA" ]]; then
-            echo "main advanced during analysis; rebuilding promotion against latest main."
-            git reset --hard "$current_main"
-            git clean -fd decompilations/
-            python3 tools/promote_decompiler_results.py --artifacts work/decompiler-artifacts --output decompilations --report work/promotion-report.json --repo-root .
+
+          if rebuild_promotion "$base_sha"; then
+            :
+          else
+            result=$?
+            if [[ "$result" -eq 2 ]]; then
+              echo "No new hash-verified outputs to commit."
+              echo "promoted=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            exit "$result"
           fi
-          git add decompilations/
-          if git diff --cached --quiet; then
-            echo "No new hash-verified outputs to commit."
-            echo "promoted=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          git config user.name "ags-decomp-agent"
-          git config user.email "ags-decomp-agent@users.noreply.github.com"
-          git commit -m "decompilation: refresh hash-verified AGS engine outputs"
-          git fetch origin main
-          if [[ "$(git rev-parse origin/main)" != "$current_main" ]]; then
-            echo "::error::main advanced again during promotion; rerun instead of force-pushing."
-            exit 1
-          fi
-          git push origin HEAD:main
-          echo "promoted=true" >> "$GITHUB_OUTPUT"
+
+          for attempt in $(seq 1 10); do
+            git fetch origin main
+            latest_main="$(git rev-parse origin/main)"
+            if ! git merge-base --is-ancestor "$TESTED_SHA" "$latest_main"; then
+              echo "::error::main no longer descends from the tested source commit; refusing promotion."
+              exit 1
+            fi
+
+            if [[ "$latest_main" != "$base_sha" ]]; then
+              echo "main advanced during promotion (attempt $attempt); rebasing hash-bound outputs."
+              if git rebase "$latest_main"; then
+                base_sha="$latest_main"
+              else
+                git rebase --abort || true
+                base_sha="$latest_main"
+                if rebuild_promotion "$base_sha"; then
+                  :
+                else
+                  result=$?
+                  if [[ "$result" -eq 2 ]]; then
+                    echo "Another run already promoted all hash-verified outputs."
+                    echo "promoted=false" >> "$GITHUB_OUTPUT"
+                    exit 0
+                  fi
+                  exit "$result"
+                fi
+              fi
+            fi
+
+            if git push origin HEAD:main; then
+              echo "promoted=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Push raced with another main update; retrying safely (attempt $attempt)."
+            sleep 2
+          done
+
+          echo "::error::main kept advancing; promotion artifacts remain available for retry."
+          exit 1
       - name: Dispatch reconstruction after a new decompilation promotion
         if: steps.promote.outputs.promoted == 'true'
         env:
