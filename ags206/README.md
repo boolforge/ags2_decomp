@@ -86,12 +86,12 @@ and Actions run `51648322449` identifies concrete blockers:
   - `DisplayMessage`: 362 original bytes vs 366 rebuilt bytes (+4).
 - The earlier coarse audit flagged **16 functions** for fallback/inferred
   relocation-section classification. The newer strict matcher measures a
-  different, more detailed condition: **112/299 functions** still have
-  unresolved relocation notes (478 notes total); see the fresh report below.
+  different, more detailed condition: **110/299 functions** still have
+  unresolved relocation notes (451 notes total); see the fresh report below.
   The old 16-function list is historical and is not the current denominator.
 
 **Exact function-byte matching is partial, not complete.** The latest 2026-12-25
-strict run measured 118/299 exact functions (39.46%); see the dedicated result
+strict run measured 119/299 exact functions (39.80%); see the dedicated result
 below. Whole-executable bit identity is not demonstrated. The original COFF is
 941,568 bytes; the earlier extracted aggregate comparison reported 100,860
 original bytes vs 100,872 rebuilt bytes. Do not promote normalized 100% into
@@ -105,14 +105,18 @@ address. This produces the following evidence-backed provenance breakdown:
 
 | Classification | Entries | Evidence |
 |---|---:|---|
-| DJGPP `libc.a` archive members | **299** | `externals_report.json`: candidate source names a concrete archive member; confidence 1.0; exact instruction evidence |
+| DJGPP `libc.a` archive members | **299** | `externals_report.json`: concrete archive-member candidate, confidence 1.0, exact instruction evidence; independently checked against the pinned archive |
 | Project `AC.O` candidate | **1** | Exact-address report match for `GameStruct` at 113356 |
 | Unresolved type/data-like records | **17** | No matching external-report target; includes engine structure/type names and `CD_IOCTL` / `CD_DEVINFO` |
 
 The 299 archive-member attributions span the pinned DJGPP runtime/library, including
 startup, stdio, memory, conio, DPMI, filesystem, time, glob, fnmatch and qsort
-members. They are **library provenance matches**, not missing AGS engine functions
-and not proof that the final linked executable is byte-identical.
+members. The independent archive audit found 665 members and 1,869 defined symbols;
+all 348 external-report candidates matched a real archive member and symbol, and
+299 also had exact instruction evidence. The audit found zero engine-export
+collisions after preserving significant leading underscores and case. These are
+**library provenance matches**, not missing AGS engine functions and not proof
+that the final linked executable is byte-identical.
 
 The remaining 17 entries are explicitly unresolved. Most names and ranges look
 like structure/type metadata (for example `GameSetup`, `RoomStatus`,
@@ -151,48 +155,53 @@ and [machine-readable crosswalk](../research/ags205_206_symbol_delta.json).
 
 **Build and normalized gate: passed. Strict bit-match: partial.**
 
-The latest run [51719736343](https://github.com/boolforge/ags2_decomp/actions/runs/51719736343)
-used the conservative section-offset interpolation resolver and completed
-successfully. Its artifact is `ags-bitmatch-2.06-51719736343` (SHA-256
-`a561b493b37aa6f3e2cf77b12da3e2b65db1194ab0899d15df6c835c4a19c39c`).
+The latest run [51726092991](https://github.com/boolforge/ags2_decomp/actions/runs/51726092991)
+completed successfully with COFF section-header values, one-based COFF section
+indices, exact data-byte anchors and exact instruction-start anchors. Artifact
+**ags-bitmatch-2.06-51726092991**, SHA-256
+3397b644aca2ac9af95a31f10978610667a443ae57c7cd77dca5d79e9d5cd9f8.
 
 | Measure | Result |
 |---|---:|
 | Normalized function matching | 299/299 (100%) |
 | Normalized instructions | 27,784/27,784 (100%) |
-| Strict relocation-applied byte identity | **118/299 (39.46%)** |
-| Exact after recognized padding canonicalization | 158/299 (52.84%) |
+| Strict relocation-applied byte identity | **119/299 (39.80%)** |
+| Exact after recognized padding canonicalization | 160/299 (53.51%) |
 | Raw object bytes equal before relocations | 30/299 (10.03%) |
 | Functions with padding differences | 104 |
-| Functions where relocation-applied bytes differ | 141 |
-| Functions with unresolved relocation notes | **112** |
-| Unresolved relocation notes | **478** |
-| Verified section-offset interpolations | **67 across 31 functions** |
+| Functions where relocation-applied bytes differ | 139 |
+| Functions with unresolved relocation notes | **110** |
+| Unresolved relocation notes | **451** |
+| Verified section-offset interpolations | **82 across 33 functions** |
+| Exact section-base relocation applications | 6 |
+| New exact data-offset map entries | 9 |
 | Function-length mismatches | 2 |
 
-Compared with the first fresh strict run, exact functions increased from 111 to
-118 (+7), padding-canonicalized exact functions from 148 to 158 (+10), and
-unresolved relocation notes fell from 542 to 478 (-64). Each accepted
-interpolation was checked against the original four-byte relocation field.
+Compared with the preceding 2.06 run (118/299 strict, 158/299 canonical,
+478 unresolved notes), the new data-byte and instruction-start mapping pass
+raised strict exactness by one function and canonical exactness by two, applied
+27 additional relocations, and removed 27 unresolved notes across two functions.
+The newly exact function is sc_invscreen; processallevents also became exact
+after recognized padding canonicalization. The raw-object equality count did
+not change.
 
-The two length mismatches remain `INIreaditem` (+8 bytes) and `DisplayMessage`
+The data pass uses unique, byte-identical windows from the rebuilt object and
+original executable, excluding windows that overlap object-section relocations.
+It added nine new relocation-target offset entries across the object maps.
+Every resulting relocation candidate is still accepted only when its final
+four-byte field exactly matches the original executable. The 2.06 AC.O section
+does not have one safe global .data base; the mapping remains piecewise and
+evidence-driven.
+
+The two length mismatches remain INIreaditem (+8 bytes) and DisplayMessage
 (+4 bytes). Padding canonicalization is not byte identity. Raw object-byte
 equality is measured before relocations and is not final linked-image identity.
 
-Remaining relocation buckets: `.data-0x1a7b8` (205 notes), `.text` (100),
-`.data-0x13f8` (35), `_mousey` (20), `_mousex` (17), `_fonts` (13), and
-`.data-0x2ff8` (9). The next task is to resolve remaining section-symbol
-relocations without guessing or extrapolating.
-
-The cache was cold: 328 lookups, 0 hits, 328 misses, 328 writes. The workflow's
-`success` means the DOS build and normalized instruction gate passed; it does
-**not** mean strict bit matching passed. The mismatch-only queue was built,
-but local model setup and closed-loop candidate generation were skipped; no
-source reconstruction patch was generated by this run.
-
-Full measured summary:
-[`research/bitmatch_206_20261225_summary.md`](../research/bitmatch_206_20261225_summary.md)
-and [machine-readable JSON](../research/bitmatch_206_20261225_summary.json).
+Remaining relocation buckets: .data-0x1a7b8 (178 notes), .text (100),
+.data-0x13f8 (35), _mousey (20), _mousex (17), _fonts (13), and
+.data-0x2ff8 (9). The next task is the remaining .text and
+.data-0x13f8 relocations, then the still-unmapped .data-0x1a7b8
+offsets. No whole-executable identity is claimed.
 
 ## Historical measurement
 
