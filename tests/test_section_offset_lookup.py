@@ -70,7 +70,7 @@ class SectionOffsetLookupTests(unittest.TestCase):
         )
         self.assertIsNone(mapped)
         self.assertIsNone(method)
-        self.assertIn("does not reproduce", error)
+        self.assertIn("reproduces the original field", error)
 
     def test_exact_offset_mapping_wins_when_consensus_base_conflicts(self):
         target = 0x7000
