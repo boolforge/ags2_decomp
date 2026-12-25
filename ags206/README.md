@@ -84,13 +84,11 @@ and Actions run `51648322449` identifies concrete blockers:
 - **2 functions** have different extracted code lengths:
   - `INIreaditem`: 1,141 original bytes vs 1,149 rebuilt bytes (+8).
   - `DisplayMessage`: 362 original bytes vs 366 rebuilt bytes (+4).
-- **16 functions** still use fallback/inferred relocation-section classification
-  instead of complete explicit symbol/section evidence:
-  `vga256`, `wsetscreen`, `wcopyscreen`, `write_screen`,
-  `prepare_text_script`, `post_script_cleanup`, `run_text_script`,
-  `my_fade_out`, `my_fade_in`, `save_room_data_segment`,
-  `process_event`, `run_event_block_inv`, `update_screen`,
-  `fli_callback`, `play_flc_file`, and `main`.
+- The earlier coarse audit flagged **16 functions** for fallback/inferred
+  relocation-section classification. The newer strict matcher measures a
+  different, more detailed condition: **112/299 functions** still have
+  unresolved relocation notes (478 notes total); see the fresh report below.
+  The old 16-function list is historical and is not the current denominator.
 
 **Exact function-byte matching is partial, not complete.** The latest 2026-12-25
 strict run measured 118/299 exact functions (39.46%); see the dedicated result
