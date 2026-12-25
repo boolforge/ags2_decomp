@@ -387,7 +387,8 @@ def resolve_section_relocation(section_offset_maps, section_name, object_offset,
     mapped, evidence = section_offset_lookup(
         section_offset_maps, section_name, object_offset)
     if mapped is not None:
-        candidates.append((int(mapped), evidence, "section_offset_map"))
+        method = (evidence or {}).get("method", "section_offset_map")
+        candidates.append((int(mapped), evidence, method))
     base = (consensus_section_bases or {}).get(section_name)
     if base is not None:
         candidates.append((
