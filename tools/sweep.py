@@ -43,6 +43,7 @@ _tgt_cache = {}
 _obj_cache = {}
 _object_section_bases_by_path = {}
 _object_section_base_evidence = {}
+_object_section_base_diagnostics = {}
 _bitmatch_cache = None
 _file_sha_cache = {}
 
@@ -418,10 +419,11 @@ def section_base_samples(target_items, object_items, target_start, object_start,
 
 def infer_section_base_consensus(samples, min_samples=3, min_functions=2, min_fraction=0.90):
     """Accept a base only when independent functions vote for the same value."""
+    global _object_section_base_diagnostics
     grouped = {}
     for sample in samples:
         grouped.setdefault((sample['object_path'], sample['section']), []).append(sample)
-    inferred, evidence = {}, {}
+    inferred, evidence, diagnostics = {}, {}, {}
     for (object_path, section), rows in grouped.items():
         by_function = {}
         for row in rows:
@@ -441,17 +443,50 @@ def infer_section_base_consensus(samples, min_samples=3, min_functions=2, min_fr
             function_votes.items(),
             key=lambda item: (-len(item[1]), item[0]),
         )
-        if not ranked_votes:
-            continue
-        base, winning_functions = ranked_votes[0]
+        base = ranked_votes[0][0] if ranked_votes else None
+        winning_functions = ranked_votes[0][1] if ranked_votes else []
         agreement = len(winning_functions) / eligible_functions if eligible_functions else 0
+        winning_function_set = set(winning_functions)
         winning_samples = [
             row for row in rows
-            if row['function'] in set(winning_functions) and row['base'] == base
-        ]
-        if (len(winning_samples) < min_samples or len(winning_functions) < min_functions
-                or agreement < min_fraction
-                or (len(ranked_votes) > 1 and len(ranked_votes[1][1]) == len(winning_functions))):
+            if row['function'] in winning_function_set and row['base'] == base
+        ] if base is not None else []
+        tied = (len(ranked_votes) > 1
+                and len(ranked_votes[1][1]) == len(winning_functions))
+        reasons = []
+        if len(winning_samples) < min_samples:
+            reasons.append('insufficient_samples')
+        if len(winning_functions) < min_functions:
+            reasons.append('insufficient_functions')
+        if agreement < min_fraction:
+            reasons.append('low_consensus')
+        if tied:
+            reasons.append('tied_function_votes')
+        candidate_votes = []
+        for candidate_base, functions in ranked_votes:
+            function_set = set(functions)
+            candidate_votes.append({
+                'base': candidate_base,
+                'function_count': len(functions),
+                'sample_count': sum(
+                    1 for row in rows
+                    if row['function'] in function_set and row['base'] == candidate_base
+                ),
+            })
+        diagnostics.setdefault(object_path, {})[section] = {
+            'sample_count': len(rows),
+            'function_count': len(by_function),
+            'eligible_function_count': eligible_functions,
+            'ambiguous_function_count': len(by_function) - eligible_functions,
+            'winning_base': base,
+            'winning_sample_count': len(winning_samples),
+            'winning_function_count': len(winning_functions),
+            'agreement': round(agreement, 6),
+            'candidate_votes': candidate_votes[:8],
+            'accepted': not reasons,
+            'rejection_reasons': reasons,
+        }
+        if reasons:
             continue
         inferred.setdefault(object_path, {})[section] = base
         evidence.setdefault(object_path, {})[section] = {
@@ -461,6 +496,7 @@ def infer_section_base_consensus(samples, min_samples=3, min_functions=2, min_fr
             'eligible_function_count': eligible_functions,
             'agreement': round(agreement, 6),
         }
+    _object_section_base_diagnostics = diagnostics
     return inferred, evidence
 
 
@@ -947,6 +983,7 @@ def main():
                    'bitmatch_raw_exact': bitmatch_raw_exact,
                    'bitmatch_checked': bitmatch_checked,
                    'object_section_base_inference': _object_section_base_evidence,
+                   'object_section_base_inference_diagnostics': _object_section_base_diagnostics,
                    'object_section_base_inference_summary': inference_summary,
                    'bitmatch_cache': bitmatch_cache_summary,
                    'insn_total': insn_t, 'insn_matched': insn_m,
