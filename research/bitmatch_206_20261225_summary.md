@@ -111,7 +111,19 @@ that the final linked executable is byte-identical.
 
 ## Cache and agent execution
 
-The cache was cold in this run: 328 lookups, 0 hits, 328 misses, 328 writes.
+The measured strict run was cold: 328 lookups, 0 hits, 328 misses, 328 writes.
+A repeated 2.06 build in run [51727037411](https://github.com/boolforge/ags2_decomp/actions/runs/51727037411)
+then produced 111 hits, 217 misses and 217 writes (33.84% hit rate). AC.O and
+ACDIALOG.O raw file hashes changed, but their section-header, symbol-table,
+relocation-table and .data byte dumps were identical. This showed that hashing
+the raw COFF file, even with its timestamp normalized, still included unused
+metadata.
+
+The cache fingerprint has therefore been upgraded to hash objdump's semantic
+views of file format, section headers, symbols, relocations and all section
+bytes, with timestamp-normalized raw hashing only as a fallback. The new
+semantic cache namespace still needs a repeated-build validation.
+
 The standalone ags-gate workflow did not run candidate generation or commit a
 source patch. Its success certifies the build and measured gate only.
 
