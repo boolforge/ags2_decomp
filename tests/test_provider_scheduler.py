@@ -19,7 +19,7 @@ class ProviderSchedulerTests(unittest.TestCase):
         providers = [
             ("ollama-local", "openai", "http://127.0.0.1:11434/v1", "qwen", ""),
             ("openrouter", "openai", "https://openrouter.ai/api/v1",
-             "z-ai/glm-5.3:free", "KEY"),
+             "z-ai/glm-latest:free", "KEY"),
         ]
         ordered = order_providers(providers)
         self.assertEqual([p[0] for p in ordered], ["openrouter", "ollama-local"])

@@ -24,6 +24,7 @@ import urllib.request
 
 # ---------------------------------------------------------------- providers
 # (id, kind, base_url, model, key_env, extra)
+# OpenRouter's stable free alias avoids the scheduled retirement of pinned free variants.
 PROVIDERS = [
     # Start with the faster 1.5B model; the larger model is an oracle-gated fallback.
     ('ollama-local', 'openai', 'http://127.0.0.1:11434/v1',
@@ -34,7 +35,7 @@ PROVIDERS = [
      'https://generativelanguage.googleapis.com/v1beta/models',
      'gemini-3.5-flash-lite', 'MEGADAEMON_LLM_GEMINI', None),
     ('openrouter', 'openai', 'https://openrouter.ai/api/v1',
-     'z-ai/glm-5.3:free', 'OPENROUTER_API_KEY', None),
+     'z-ai/glm-latest:free', 'OPENROUTER_API_KEY', None),
     ('groq', 'openai', 'https://api.groq.com/openai/v1',
      'openai/gpt-oss-120b', 'MEGADAEMON_LLM_GROQ', None),
     ('sambanova', 'openai', 'https://api.sambanova.ai/v1',

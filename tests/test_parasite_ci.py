@@ -3,7 +3,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from tools.parasite_ci import call_openai, compact_disassembly
+from tools.parasite_ci import PROVIDERS, call_openai, compact_disassembly
 
 
 class FakeResponse:
@@ -21,6 +21,11 @@ class FakeResponse:
 
 
 class LocalModelBudgetTests(unittest.TestCase):
+    def test_openrouter_uses_stable_free_model_alias(self):
+        provider = next(row for row in PROVIDERS if row[0] == "openrouter")
+        self.assertEqual(provider[3], "z-ai/glm-latest:free")
+        self.assertEqual(provider[4], "OPENROUTER_API_KEY")
+
     def test_compact_disassembly_uses_relative_offsets_and_keeps_operands(self):
         asm = "00019890: push ebp\n00019891: mov ebp,esp\n00019894: call 0x198a0"
         compact = compact_disassembly(asm, 0x19890)
