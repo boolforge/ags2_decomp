@@ -75,6 +75,15 @@ jobs:
       agent_drafts: false
       promote_to_main: false
 
+  historical-205-binutils281-canary:
+    name: AGS 2.05 controlled Binutils 2.8.1 canary
+    uses: ./.github/workflows/engine-gate.yml
+    with:
+      version: "2.05"
+      binutils_variant: "2.8.1"
+      agent_drafts: false
+      promote_to_main: false
+
   gate-206:
     name: 2.06 normalized gate + strict bitmatch measurement
     uses: ./.github/workflows/engine-gate.yml

@@ -21,11 +21,16 @@ on:
         required: false
         default: true
         type: boolean
+      binutils_variant:
+        description: DJGPP Binutils version; 2.7 is the pinned baseline, 2.8.1 is the controlled assembler experiment
+        required: false
+        default: "2.7"
+        type: string
 jobs:
   gate:
-    name: ${{ inputs.version }} normalized gate + strict bitmatch measurement
+    name: ${{ inputs.version }} normalized gate + strict bitmatch (${{ inputs.binutils_variant }})
     concurrency:
-      group: engine-gate-${{ inputs.version }}-${{ github.ref }}
+      group: engine-gate-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ github.ref }}
       cancel-in-progress: false
     # Optional Sengi acceleration for the expensive agentic jobs only.
     # Keep ordinary matrix gates on free GitHub-hosted runners.
@@ -116,6 +121,39 @@ jobs:
           path: ~/.cache/ags-toolchain-archives
           key: ags2-djgpp281-dosbox0831-3f4e3fca-3c7c925e-${{ runner.os }}-${{ runner.arch }}
 
+      - name: Overlay checksum-pinned DJGPP Binutils 2.8.1
+        if: inputs.binutils_variant == '2.8.1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/bnu281
+          curl --retry 2 --connect-timeout 15 -fSsL \
+            https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu/bnu281b.zip \
+            -o /tmp/bnu281/bnu281b.zip
+          echo 'e6906c081c5a57ef6286a0dffbe595ab100031cc3624c333730344119d7d5c24  /tmp/bnu281/bnu281b.zip' | sha256sum -c -
+          test "$(stat -c '%s' /tmp/bnu281/bnu281b.zip)" = "1896445"
+          unzip -tqq /tmp/bnu281/bnu281b.zip
+          unzip -q /tmp/bnu281/bnu281b.zip -d /tmp/bnu281/extracted
+          test "$(md5sum /tmp/bnu281/extracted/bin/as.exe | cut -d' ' -f1)" = "3325ceac587016d4a327dcc0d1442f6a"
+          test "$(md5sum /tmp/bnu281/extracted/bin/ld.exe | cut -d' ' -f1)" = "64f3de84d2fed10c46b837c14417a00a"
+          cp -f /tmp/bnu281/extracted/bin/*.exe "$AGS_TOOLCHAIN/bin/"
+          test "$(md5sum "$AGS_TOOLCHAIN/bin/as.exe" | cut -d' ' -f1)" = "3325ceac587016d4a327dcc0d1442f6a"
+          test "$(md5sum "$AGS_TOOLCHAIN/bin/ld.exe" | cut -d' ' -f1)" = "64f3de84d2fed10c46b837c14417a00a"
+          mkdir -p work
+          {
+            echo "binutils_variant=2.8.1"
+            echo "archive_sha256=e6906c081c5a57ef6286a0dffbe595ab100031cc3624c333730344119d7d5c24"
+            echo "as_md5=3325ceac587016d4a327dcc0d1442f6a"
+            echo "ld_md5=64f3de84d2fed10c46b837c14417a00a"
+          } > work/toolchain_variant.txt
+
+      - name: Record pinned Binutils 2.7 baseline
+        if: inputs.binutils_variant == '2.7'
+        shell: bash
+        run: |
+          mkdir -p work
+          printf 'binutils_variant=2.7\\n' > work/toolchain_variant.txt
+
       - name: Prepare the DOS build tree
         run: python3 tools/ci_tree.py --version "$AGS_VERSION" --doswork "$AGS_DOSWORK" --toolchain "$AGS_TOOLCHAIN"
 
@@ -123,9 +161,9 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/bitmatch-cache
-          key: ags-bitmatch-${{ inputs.version }}-${{ runner.os }}-${{ hashFiles('tools/sweep.py', 'tools/judge.py', 'tools/bitmatch_cache.py', 'tools/ci_tree.py', '.github/workflows/engine-gate.yml', 'ags*/orig/ac.coff', 'ags*/src/**', 'ags*/Makefile') }}
+          key: ags-bitmatch-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ runner.os }}-${{ hashFiles('tools/sweep.py', 'tools/judge.py', 'tools/bitmatch_cache.py', 'tools/ci_tree.py', '.github/workflows/engine-gate.yml', 'ags*/orig/ac.coff', 'ags*/src/**', 'ags*/Makefile') }}
           restore-keys: |
-            ags-bitmatch-${{ inputs.version }}-${{ runner.os }}-
+            ags-bitmatch-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ runner.os }}-
 
       - name: Build and sweep the selected version
         run: |
@@ -234,6 +272,7 @@ jobs:
             work/djgpp_libc_audit_*.json
             work/coff-diagnostics/
             work/cross-version/
+            work/toolchain_variant.txt
           if-no-files-found: warn
           retention-days: 14
 
