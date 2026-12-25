@@ -164,7 +164,7 @@ jobs:
             echo "Documentation publication attempt $attempt/5"
             git fetch origin main
             if ! git merge-base --is-ancestor "$SOURCE_COMMIT" origin/main; then echo "::notice::Source commit is no longer on main; refusing stale documentation promotion."; exit 0; fi
-            if git diff --name-only "$SOURCE_COMMIT" origin/main | grep -E '^(ags[0-9]+/(orig|src|deps)/|tools/(audit_|inventory_ags_originals|audit_bfd_coff_sources|resolve_externals|symtransfer))' >/dev/null; then echo "::notice::Corpus or audit code changed during this run; a newer audit must publish documentation."; exit 0; fi
+            if git diff --name-only "$SOURCE_COMMIT" origin/main | grep -E '^(ags[0-9]+/(orig|src|deps)/|tools/(audit_|inventory_ags_originals|audit_bfd_coff_sources|fetch_djgpp_sources|render_djgpp_docs|resolve_externals|symtransfer))' >/dev/null; then echo "::notice::Corpus or audit code changed during this run; a newer audit must publish documentation."; exit 0; fi
             git rebase origin/main
             if git push origin HEAD:main; then echo "Published generated DJGPP report and documentation."; exit 0; fi
             sleep 2
