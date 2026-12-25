@@ -915,5 +915,6 @@ class TextByteWindowRelocationTests(unittest.TestCase):
 
         self.assertTrue(diagnostics["accepted"])
         self.assertGreaterEqual(diagnostics["anchor_count"], 4)
+        self.assertIn(12, diagnostics["window_sizes"])
         self.assertEqual(mapping[0x20], target_vma + 0x20 + 32)
         self.assertEqual(mapping[0x5C], target_vma + 0x5C + 32)
