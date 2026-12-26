@@ -1,206 +1,331 @@
-# Repository-wide audit and restructuring plan
+# Repository audit, documentation and restructuring execution plan
 
-**Scope:** every repository path and every AGS engine generation represented here, including pre-2.00 releases and ports, AGS 2.00 through 2.50 inclusive, and supporting cross-version material.
+**Scope:** the complete repository, with reconstruction/recovery priorities covering **all pre-2.00 AGS/Adventure Creator releases and ports, plus AGS 2.00–2.50 inclusive**. Later material is retained and inspected where it is a donor, comparison, provenance source, toolchain reference or shared infrastructure.
 
-**Execution mode:** resumable, deterministic, evidence-gated. Work proceeds on `main`; no long-lived branches. This file is the sole execution checklist. Update checkboxes only when the stated evidence exists. A checked task must remain reproducible from its recorded commit, paths, commands, tests, or CI run.
+**Execution contract:** deterministic, resumable, evidence-gated. All work is performed on `main`; no long-lived branches. This document is the sole execution checklist and checkpoint. Do not create another status, audit, archive or pointer document to track this work.
 
-## Operating rules
+**Current plan revision:** 2, based on canonical `main` commit `21050d3bff635625910d6ba8eab39a332b9c87e5` (2026-12-26). The plan itself is the only file changed by this revision.
 
-1. Preserve every unique source, binary, measurement, provenance record, research finding, and working capability.
-2. Keep factual values in one authoritative machine-readable source. Prefer structured Markdown tables/records when they can serve as both the human-readable document and deterministic data source; otherwise retain the smallest native format required by its consumers. Markdown presentations must use those source values, in clear language, and must not independently restate or drift from them.
-3. Retain JSON/JSONL/TSV/YAML and other native formats when a tool, protocol, data volume, or lossless representation requires them. Document why each retained format is necessary. Where practical, replace machine-only formats with structured Markdown that can be parsed and read by people. Do not keep independently maintained copies of the same facts.
-4. Never turn generated decompiler output, binary content, or high-volume structured evidence into prose if that would lose structure, fidelity, or practical usability. Instead, keep the evidence and provide a human-readable Markdown index or report.
-5. No archive directories, copied documentation, pointer-only documents, parallel status catalogues, or speculative cleanup.
-6. No mass moves, renames, deletions, or format conversions before path/reference/dependency analysis and preservation checks.
-7. Distinguish exact byte identity from normalized, padding-tolerant, instruction-only, or semantic similarity. Never promote one category into another.
-8. Mark a task complete only after its acceptance test passes. Record blockers as open with exact evidence; do not mark them complete to advance the phase.
-9. Every migration must be idempotent, restartable, and safe after interruption. Each unit has a stable task ID and explicit inputs, outputs, validation, and rollback/preservation rule.
-10. Inspect repository contents, not merely filenames. Binary and generated files still count as inspected when their format, hashes, provenance, producer, consumer, and validation are established with appropriate tools.
+---
 
-## Scope boundaries
+## 1. Non-negotiable rules
 
-- Include the full pre-2.00 AGS lineage, including AGS 1.x / Adventure Creator 1.x releases and ports. The existing inventory identifies five AGS 1.x candidates: ac-100, ac-11, ac-112, ac-113, and ac-114; their exact identities must be verified from originals, not inferred from archive names. The current repository has no top-level ags1xx source tree.
-- Include every AGS 2.00–2.50 release/build/port, including 2.50 itself.
-- Include later-version material only when it is a source, comparison point, toolchain reference, recovery lead, or shared infrastructure relevant to the in-scope work. Do not expand reconstruction goals beyond the stated scope without recording why.
-- Include every tracked and untracked repository file, Git LFS pointer/object, generated artifact, workflow, script, test, fixture, dependency, and configuration file. Excluded build/runtime output must be explicitly classified, not ignored.
+1. **Preserve before simplifying.** No information, source, binary, measurement, provenance, research result, test, workflow capability or recovery evidence may be discarded merely because it looks old, duplicated or generated.
+2. **Markdown-first, not Markdown-at-any-cost.** Use structured Markdown tables and labelled records as the authoritative source for human-scale factual inventories when they can be parsed deterministically. Keep high-volume or lossless machine streams (for example decompiler JSONL, binary artifacts, object files and compressed archives) only where a real consumer or fidelity requirement needs them. Each retained machine-native class must have a documented producer, consumers, schema and human-readable Markdown presentation.
+3. **One fact, one authority.** A fact must have one authoritative record. Human-facing Markdown may present facts from that authority, but must not hand-maintain competing numbers. Where Markdown is the authority, tools must parse it; where a native stream is the authority, Markdown summaries must be generated from it.
+4. **No machine-only data without a reason.** For every retained JSON/JSONL/TSV/YAML/TOML/state/log format, record why Markdown cannot safely replace it, or define a migration that updates every producer and consumer. Do not keep a second independently edited copy.
+5. **No documentation archives, copied docs, pointer-only docs or parallel status catalogues.** Improve existing live Markdown documents in place. Do not create archive folders or move documents into them. Existing archive paths must be audited and resolved without losing unique content.
+6. **No speculative structural cleanup.** No mass moves, renames, deletions, deduplication, source rewriting or format conversion before reference, producer, consumer, provenance and preservation checks.
+7. **No scope gaps.** Include pre-2.00, AGS 2.00–2.50 inclusive, and every port/build found in evidence. A missing original or absent source tree is an explicit gap, never a reason to omit the version.
+8. **Evidence categories stay separate.** Exact byte identity, relocation-aware identity, padding-tolerant identity, normalized matching, instruction coverage and semantic similarity are distinct measurements. Never label one as another.
+9. **No invented provenance or originals.** Archive names, filenames and inferred compiler versions are leads, not proof. Verify binary identity, hashes, source, toolchain and build claims independently.
+10. **Every unit is restart-safe.** Each task has fixed inputs, bounded paths, an idempotent operation, a validation step, an evidence reference and a rollback/preservation rule.
+11. **No unchecked side effects.** Do not run destructive cleanup, Git reset/clean, force-push, mass regeneration or workflow cancellation. Avoid changing unrelated CI or reconstruction behaviour while doing documentation work.
+12. **No false completion.** A checkbox is checked only when its acceptance test passed on the recorded input commit and the output/evidence is available. If inputs later change, reopen the task and its dependants.
 
-## Deterministic phase plan
+## 2. Scope and historical coverage
 
-### P00 — Establish a trustworthy baseline
+- **Before 2.00:** all AGS / Adventure Creator 1.x releases, earlier lineage if found, DOS/Windows/other ports, game-embedded engine binaries and all relevant source/build evidence.
+- **2.00–2.50 inclusive:** every release, patch, build and port, including 2.50 itself.
+- **Later versions:** inspect all repository paths; use later versions only where relevant as donor/comparison/toolchain/provenance/shared infrastructure. Do not silently expand the reconstruction target.
+- **Five existing pre-2.00 acquisition labels:** `ac-100`, `ac-11`, `ac-112`, `ac-113`, `ac-114`. Treat these as candidate identities until originals and provenance confirm them. Existing research reports an embedded “Adventure Creator Run-time Engine” / “Version 1.00 SR-1” marker in an `ADVEN.EXE` associated with `ac_100.zip` and `Adventure Creator 1.0.rar`; the other four labels lack an embedded binary version string and need corroboration.
+- **Known gap:** current version source directories start at `ags200/`; no pre-2.00 source tree is present. The current `recovered/` and `decompilations/` catalogues contain no pre-2.00 build key. This is an acquisition and identity gap, not evidence that pre-2.00 does not exist.
 
-- [x] P00.1 Record canonical GitHub `main` commit, tree SHA, default branch, and repository metadata. Evidence: commit `f4259f72437adaae5d9f9bb32cdd033166b7f52d`, tree `9b9eed66a595a3928b2e32829c97f1847e007505`, default branch `main`; repository `boolforge/ags2_decomp` is public and a fork.
-- [ ] P00.2 Reconcile local checkout/index/worktree state against canonical `main`; preserve local-only content before any repair.
-- [ ] P00.3 Inventory all tracked paths from the recursive Git tree and all local untracked/ignored paths separately.
-- [ ] P00.4 Record counts by path type, extension, top-level directory, byte size, LFS status, and binary/text classification.
-- [ ] P00.5 Identify submodules, symlinks, LFS pointers, generated outputs, vendored code, and external data sources.
-- [x] P00.6 Establish a reproducible canonical remote baseline and verify its path count and tree SHA against GitHub. Evidence: git ls-tree -r --name-only HEAD | wc -l in a clean metadata-only clone returned 12,628 paths; HEAD^{tree} matched GitHub's recursive tree response at baseline commit f4259f72437adaae5d9f9bb32cdd033166b7f52d (9b9eed66a595a3928b2e32829c97f1847e007505). Local untracked/ignored content remains separately open under P00.2/P00.3.
+## 3. Execution protocol and checkpoint format
 
-**Exit condition:** canonical remote state and local state are separately understood; no unreviewed reset, checkout, clean, or deletion has occurred.
+### 3.1 Task lifecycle
+
+Every task moves through these states:
+
+`NOT STARTED → IN PROGRESS → VALIDATED → DONE`
+
+A blocker is recorded as `BLOCKED` with exact evidence and the action needed. Do not add a checkbox state that can be mistaken for completion.
+
+For each task, record in this file:
+- **Input:** canonical commit/tree SHA and exact path scope.
+- **Method:** command, parser, test or manual inspection procedure.
+- **Output:** paths or report section updated; no untracked scratch output may be treated as evidence.
+- **Validation:** exact command/test/CI run and result.
+- **Preservation:** how unique information and behaviour are protected.
+- **Checkpoint:** commit SHA and, where useful, file/blob hashes.
+
+### 3.2 Resume after interruption
+
+1. Read this entire plan and query current GitHub `main` before continuing.
+2. Compare current `main` with the last recorded input/output commit. Never assume a previous tool call completed.
+3. Resume the first incomplete task whose prerequisites are complete. Reuse verified outputs; do not repeat expensive or non-idempotent operations blindly.
+4. Work on one bounded task batch at a time. Validate it before committing and checking its box.
+5. If interrupted mid-task, leave the box unchecked and record the last completed substep, exact paths, output location and safe resume command in that task's **Progress** field below.
+6. Never use a stale local checkout if its HEAD, index, worktree or available disk differs from canonical `main`. Do not reset, clean or overwrite unexplained local-only data.
+7. Keep this plan as the only progress checklist. Use `WORKLOG.md` only if an existing operational log is genuinely required; do not duplicate checkboxes or status summaries there.
+
+### 3.3 Commit and concurrency rules
+
+- Use `main` only. No long-lived task branches or PR queues.
+- Before a write: fetch current `main`, verify the expected file SHA, and apply a compare-and-swap update. If the SHA changed, reread and reconcile; never overwrite newer work.
+- Do not run two writers against the same path or the same generated catalogue.
+- Before starting an expensive CI matrix, inspect active runs and avoid duplicating an equivalent run. Do not cancel active work unless it is demonstrably harmful and cancellation is explicitly justified.
+- Bot-generated documentation commits must not retrigger themselves indefinitely. Use path filters, a bot marker/commit identity and a no-op check; verify loop prevention with a test.
+- Each commit must contain one coherent, reversible batch and its tests. Do not combine broad documentation changes with unrelated reconstruction changes.
+
+## 4. Deterministic phase plan
+
+### P00 — Canonical baseline and safe workspace
+
+- [x] **P00.1** Record repository identity, default branch and canonical commit. Evidence: `boolforge/ags2_decomp`, public fork, default branch `main`; baseline commit `f4259f72437adaae5d9f9bb32cdd033166b7f52d`.
+- [x] **P00.2** Verify canonical recursive Git tree without truncation and record path counts. Evidence at baseline: 12,628 files, 1,746 directories, 14,374 entries; tree `9b9eed66a595a3928b2e32829c97f1847e007505`.
+- [x] **P00.3** Establish a clean metadata-only audit clone without modifying the stale local checkout. Evidence: clone at `/tmp/ags2-audit` was used for read-only inspection; local checkout was left untouched.
+- [ ] **P00.4** Reconcile local checkout/index/worktree and preserve all local-only and ignored content. Known warning: old KERNEL checkout HEAD `0a8593f72542416c4aa321ed84e49edbc9bffb7b` was 102 commits behind the then-current main, had no `.git/index`, had fewer worktree files than its commit tree, and only 136 MiB free at inspection. It is unsafe for writes. Recheck current state; do not reset or clean it.
+- [x] **P00.5** Capture canonical path census at plan revision 2. Evidence: commit `21050d3bff635625910d6ba8eab39a332b9c87e5`, tree `d373e59d3e2fdfab92c1fdd49e1d652807628b60`, recursive response `truncated=false`, 12,628 files / 1,746 directories / 14,374 entries, 188 Markdown files / 2,655,330 Markdown bytes.
+- [ ] **P00.6** Inventory local untracked/ignored files, Git LFS objects, submodules, symlinks and external mounts. Record any unavailable content as a blocker; do not imply that remote tree inspection covers local-only content.
+- [ ] **P00.7** Refresh the baseline immediately before each migration batch and confirm its parent commit is still current `main`.
+
+**Exit test:** canonical remote and local state are separately understood; all local-only data is preserved; no unsafe reset/clean has occurred.
 
 ### P01 — Inspect 100% of repository paths
 
-- [ ] P01.1 Inspect every root-level file and directory.
-- [ ] P01.2 Inspect every version directory, including pre-2.00 and all AGS 2.00–2.50 trees.
-- [ ] P01.3 Inspect all source, headers, assembly, resource files, and build files.
-- [ ] P01.4 Inspect every test, fixture, test-data generator, and expected result.
-- [ ] P01.5 Inspect every script and tool, including legacy and generated-tool helpers.
-- [ ] P01.6 Inspect every workflow, action, reusable job, schedule, cache, artifact, permission, and trigger.
-- [ ] P01.7 Inspect every documentation and research file.
-- [ ] P01.8 Inspect every structured-data file (JSON, JSONL, TSV, YAML, TOML, state, claims, manifests, logs, and similar).
-- [ ] P01.9 Inspect every binary, archive, object, COFF, executable, compressed file, and decompiler artifact by format, hash, provenance, producer, consumer, and available parser/validator.
-- [ ] P01.10 Inspect ignored and untracked content; classify it as required local state, generated output, temporary data, or unexplained.
-- [ ] P01.11 Build a complete path-to-purpose/dependency/authority record. Every path must have a disposition; unresolved paths remain explicitly open.
+The remote baseline currently has these top-level path groups. Each group must be completely classified; counts are a snapshot, not permanent expectations.
 
-**Exit condition:** every path in the baseline inventory has a recorded classification, inspection method, purpose, authoritative status, consumers, and disposition. No unexplained path is silently excluded.
+| Path group | Files | Inspection requirement |
+|---|---:|---|
+| `.github/` | 23 | Every workflow, action, trigger, permission, cache, artifact, concurrency rule and called script |
+| `ags200/`–`ags272/` | 31 version directories | Every source/build/original/metadata file; distinguish full source trees from original-only scaffolds |
+| `archive_inputs/` | 1 | Archive integrity, contents, origin, hash, release/build identity and consumers |
+| `decompilations/` | 4,171 | Every run, manifest, raw output, schema, hash, producer, consumer and retention rule |
+| `docs/` | 39 | Every document and reference; resolve archive/duplicate material in place |
+| `recovered/` | 224 | Every build, original, manifest, provenance, hash and validation result |
+| `research/` | 145 | Every research record, manifest, claim, source URL, evidence and unresolved lead |
+| `reports/` | 5 | Every report's source data, generation method, freshness and consumers |
+| `scripts/` | 1 | Script purpose, caller, dependencies, tests and outputs |
+| `tests/` | 69 | Every test, fixture, generator, expected output and implementation covered |
+| `toolchain/` | 3 | Toolchain archives/locks/checksums, origin, reproducibility and license |
+| `tools/` | 149 | Every script/module, entry point, imports, callers, writes, idempotency and tests |
+| `work/` | 448 | Every candidate, state file, lane, generated output and active consumer; preserve `work/parasite/` |
+| Root Markdown/config/data | remaining root files | Purpose, authority, consumers, freshness and cross-document consistency |
 
-### P02 — Audit all human-readable documents
+- [ ] **P01.1** Reconcile the above root counts against the current tree and enumerate every root-level file/directory.
+- [ ] **P01.2** Inspect every version directory: `ags200`, `ags201`, `ags202`, `ags203`, `ags204`, `ags205`, `ags206`, `ags207`, `ags210`, `ags211`, `ags212`, `ags214`, `ags215`, `ags220`, `ags221`, `ags222`, `ags230`, `ags231`, `ags240`, `ags240b`, `ags250`, `ags251`, `ags252`, `ags254`, `ags255`, `ags256`, `ags261`, `ags262`, `ags270`, `ags271`, `ags272`. Do not mistake a scaffold or donor for a complete source tree.
+- [ ] **P01.3** Inspect every C/C++/header/assembly/resource/build file using suitable parsers, compiler syntax/build checks and dependency analysis. Record files that cannot be parsed and why.
+- [ ] **P01.4** Inspect every Python/shell/other script, including import/call graphs, side effects, subprocesses, writes, failure handling and idempotency.
+- [ ] **P01.5** Inspect every test and fixture; map each test to the behaviour/evidence it validates and identify untested critical paths.
+- [ ] **P01.6** Inspect all 23 workflow files and all referenced local/third-party actions; map trigger → job → command → artifact → repository mutation.
+- [ ] **P01.7** Inspect all human-readable files and references (Markdown, TXT, build notes, READMEs, comments used as documentation).
+- [ ] **P01.8** Inspect every structured-data file (JSON, JSONL, TSV, YAML, TOML, state, claims, manifests and logs) for schema, producer, consumer, authority and validity.
+- [ ] **P01.9** Inspect every binary/archive/compressed/object/COFF/executable/decompiler artifact. At minimum: identify format, compute/verify hash, validate archive/container integrity, record provenance and inspect with an appropriate parser. For executables/objects, record architecture, sections, symbols/relocations where available.
+- [ ] **P01.10** Inspect ignored/untracked/local-only paths and classify each as required local state, source/evidence, generated output, temporary data or unexplained.
+- [ ] **P01.11** Produce a complete path disposition table in this plan, grouped by directory and stable path ranges. Every path must be accounted for; unresolved paths remain open. No new inventory file unless this document becomes technically impractical and the user explicitly approves the exception.
 
-- [x] P02.1 Read every tracked Markdown file in full and mechanically inspect its structure, including version-local READMEs and generated Markdown. Evidence: canonical tree at the plan baseline contained 188 Markdown files / 2,646,642 bytes; all 188 were fetched through git show HEAD:<path> and scanned for headings, links, exact duplicate blobs, and scope terms. Semantic/factual review remains P02.3/P02.4.
-- [ ] P02.2 Inspect relevant TXT/README/build notes and other human-readable text files.
-- [ ] P02.3 Map factual statements to authoritative evidence and identify stale, unsupported, contradictory, or duplicated claims.
-- [ ] P02.4 Identify the unique purpose and audience of every document.
-- [ ] P02.5 Identify documents suitable for consolidation in place without losing unique information.
-- [ ] P02.6 Define shared Markdown conventions for metadata, version identifiers, paths, hashes, status, unknown values, tables, and machine parsing.
+**Path-level completion rule:** a directory is not complete because its README or file list was read. Every descendant path must have a classification and appropriate inspection result. A file with an unreadable/unsupported format is marked blocked with its hash and attempted tools, not silently counted as inspected.
 
-**Exit condition:** every human-readable document has a documented purpose, evidence status, duplication assessment, and proposed treatment.
+**Exit test:** 100% of baseline paths have a recorded class, purpose, authority, producer/consumer, inspection method, result and disposition; every exception is explicit.
 
-### P03 — Audit machine-oriented information and generated evidence
+### P02 — Audit and improve all human-readable documentation
 
-- [ ] P03.1 Map every JSON/JSONL/TSV/YAML/TOML/state/claim/log file to its producer and consumers.
-- [ ] P03.2 Identify which files are authoritative inputs, derived caches, transient progress, or generated outputs.
-- [ ] P03.3 Measure duplication by content hash and semantic key; distinguish intentional repeated tool runs from redundant copies.
-- [ ] P03.4 Evaluate Markdown conversion for each information class, including scale, losslessness, parseability, diff quality, and tool compatibility.
-- [ ] P03.5 Record mandatory native-format exceptions with their technical reason and Markdown-facing presentation.
-- [ ] P03.6 Identify generated decompiler data that must remain machine-native and design readable indexes/summaries without discarding raw evidence.
+- [x] **P02.1** Read all tracked Markdown files in full and mechanically scan headings, links, exact duplicate blobs and scope terms. Evidence at baseline: 188 files / 2,646,642 bytes. Revision-2 tree has 188 files / 2,655,330 bytes; the difference is plan growth. Semantic review is still open.
+- [ ] **P02.2** Read every other human-readable file: TXT, README/build notes, source comments that carry project knowledge and documentation embedded in scripts.
+- [ ] **P02.3** Map every factual statement/metric to its authoritative source and evidence; flag unsupported, stale, contradictory, ambiguous and duplicated claims.
+- [ ] **P02.4** Assign each existing document one purpose, audience and ownership rule. Identify pointer-only, archive-copy and overlapping status documents.
+- [ ] **P02.5** Build a content-preservation map for `README.md`, `NOW.md`, `BACKLOG.md`, `HANDOFF.md`, `STRATEGY.md`, `COORDINATION.md`, `STATUS.md`, `STATUS_MEASURED.md`, `QUALITY.md`, `TRAPS.md`, `UNLOCK_LANES.md`, `WORKLOG.md` and all `docs/` / `research/` Markdown. Restore prior full content from Git history where necessary, then merge unique material into the correct existing live document; do not archive it.
+- [ ] **P02.6** Define consistent Markdown conventions: version/build IDs, status vocabulary, dates/timezones, paths, SHA-256, evidence links, exact/normalized metrics, unknown/ambiguous values, tables and stable anchors.
+- [ ] **P02.7** Check all local links with a Markdown-aware parser; distinguish actual broken links from inline-code/reference syntax false positives.
+- [ ] **P02.8** Improve grammar, spelling, clarity, accessibility and scanability without deleting technical detail or adding generic filler.
+- [ ] **P02.9** Verify all docs state the full scope: pre-2.00 and 2.00–2.50 inclusive. Make the status of missing originals and incomplete reconstructions explicit.
 
-**Exit condition:** every machine-oriented information store has an explicit keep/convert/derive/remove-after-migration decision and preservation test.
+**Exit test:** every existing human-readable file has a clear purpose, accurate evidence-backed content, working links, no contradictory metrics, no duplicated status catalogue and no lost unique knowledge.
 
-### P04 — Trace architecture, dependencies, and execution
+### P03 — Audit machine-readable data and determine Markdown conversions
 
-- [ ] P04.1 Build source/module dependency and build-target maps.
-- [ ] P04.2 Build script/tool call graphs and identify dead or duplicate implementations.
-- [ ] P04.3 Trace workflow triggers to jobs, scripts, artifacts, and resulting repository changes.
-- [ ] P04.4 Map tests to implementation, data, and CI gates; identify untested critical paths.
-- [ ] P04.5 Map all external tools, compiler/linker versions, libraries, containers, and acquisition methods.
-- [ ] P04.6 Identify bottlenecks, repeated work, non-idempotent operations, race conditions, and failure recovery gaps.
+- [ ] **P03.1** Inventory every JSON/JSONL/TSV/YAML/TOML/state/log/manifest/claim file and record its schema, producer, consumers, authority, update frequency and data volume.
+- [ ] **P03.2** Classify each as authoritative source, derived presentation, reproducible cache, transient state, raw evidence or external protocol input.
+- [ ] **P03.3** Compare exact hashes and semantic keys; distinguish redundant copies from intentionally distinct runs, versions, tool configurations and provenance.
+- [ ] **P03.4** For each data class, evaluate Markdown conversion against losslessness, size, deterministic parsing, diff quality, editability, tool compatibility and regeneration cost.
+- [ ] **P03.5** Convert small/medium factual catalogues to structured Markdown where this can become the single authority. Update all producers/consumers/tests in the same migration batch.
+- [ ] **P03.6** Retain native high-volume or protocol-bound data only with a precise reason. Generate human-readable summaries/indexes from it; never hand-maintain a second copy.
+- [ ] **P03.7** Validate schemas and all existing records; identify malformed, stale, orphaned or unreferenced data.
+- [ ] **P03.8** Document each keep/convert/derive/remove-after-migration decision in this plan, with exact paths and acceptance tests.
 
-**Exit condition:** each executable component and workflow has known inputs, outputs, dependencies, callers, tests, and failure behaviour.
+**Known machine-data baseline:** 2,643 JSON, 788 JSONL, 222 TSV, 203 GZ, 129 EXE, 22 COFF, 244 Python and 24 YAML files at the earlier baseline; revision-2 tree's top extension counts include 2,643 JSON, 788 JSONL, 222 TSV, 203 GZ, 129 EXE, 244 Python and 24 YML. Recompute before acting; extension counts are not a schema inventory.
 
-### P05 — Establish the historical version/build matrix
+**Exit test:** every machine-oriented store has a documented authority and keep/convert/derive decision, with a human-readable path for users and a passing round-trip/consumer test for any conversion.
 
-- [ ] P05.1 Enumerate every pre-2.00 version/build/port represented by evidence.
-- [ ] P05.2 Enumerate every AGS 2.00–2.50 version/build/port, including missing-original cases.
-- [ ] P05.3 Record originals, hashes, source provenance, format, architecture, toolchain evidence, and confidence.
-- [ ] P05.4 Reconcile version names, aliases, build numbers, and duplicate or conflicting identities.
-- [ ] P05.5 Map recovered binaries and game-embedded engines to exact build identities without inventing provenance.
-- [ ] P05.6 Establish per-build compilation, decompilation, symbol, relocation, and matching coverage.
+### P04 — Trace architecture, code, tests and workflows
 
-**Exit condition:** every in-scope historical build is represented as evidenced, missing, ambiguous, or not yet investigated, with no fabricated originals.
+- [ ] **P04.1** Build source/module/include/build-target dependency maps for all version trees and shared code.
+- [ ] **P04.2** Build tool/script call graphs, import graphs and write-side-effect maps; identify duplicate/dead implementations only with evidence.
+- [ ] **P04.3** Map workflow triggers, matrices, concurrency, permissions, cache keys, artifacts, retries and every invoked script.
+- [ ] **P04.4** Map tests to code/data/workflows and identify untested critical behaviours, especially provenance, recovery, promotion and exact bit matching.
+- [ ] **P04.5** Map compilers, assemblers, linkers, libraries, emulators, decompilers, external services, containers and pinned versions.
+- [ ] **P04.6** Identify bottlenecks, duplicate work, non-idempotent operations, lock contention, race conditions, hangs and failure recovery gaps.
+- [ ] **P04.7** Audit every workflow with write permissions and every bot that can commit to `main`; specify ownership and conflict prevention for documentation updates.
+- [ ] **P04.8** Run focused tests for the audit tooling itself; no structural conclusion may rely on a one-off unrepeatable script.
 
-### P06 — Approve the target Markdown-first structure
+**Known active dependency:** `work/parasite/` contains 328 retained files (294 C candidate bodies, 27 JSON result/state files, 3 Python helpers, 3 TXT files and 1 Markdown file) and is consumed by `tools/accept_loop.py`, `tools/merge_ci.py`, `tools/parasite_bulk.py`, `tools/lanes/*` and `worker-lane.yml`. It is not disposable scratch.
 
-- [ ] P06.1 Define the smallest coherent directory structure that preserves code, evidence, and reproducible workflows.
-- [ ] P06.2 Select existing documents as the canonical human-facing records; avoid parallel catalogues.
-- [ ] P06.3 Define stable Markdown schemas that scripts can parse without natural-language guessing.
-- [ ] P06.4 Specify each conversion/move/consolidation as a path-level migration with before/after hashes and reference updates.
-- [ ] P06.5 Specify rollback and interruption recovery for every migration unit.
-- [ ] P06.6 Review all proposed removals against unique-content and dependency checks.
+**Exit test:** every executable component has known callers, inputs, outputs, side effects, dependencies, tests and failure behaviour; all writers to `main` have a conflict/loop policy.
 
-**Exit condition:** a path-by-path migration map exists, with preservation proof and acceptance tests, before structural changes begin.
+### P05 — Establish the historical version/build/port matrix
+
+- [ ] **P05.1** Enumerate all pre-2.00 candidates from repository evidence, historical distributions, source repositories, game archives and documented ports. Search for earlier lineage beyond the five known labels.
+- [ ] **P05.2** Verify each candidate from original bytes: source URL/archive, archive member path, SHA-256, executable format, embedded strings/version markers, architecture and corroborating documentation.
+- [ ] **P05.3** Enumerate every 2.00–2.50 release/build/port, including missing-original cases and all known patch/build aliases.
+- [ ] **P05.4** Reconcile build labels, hashes, aliases and conflicting identities; do not infer missing release numbers.
+- [ ] **P05.5** Map every recovered/game-embedded engine binary to an evidenced build identity and original provenance.
+- [ ] **P05.6** Record per-build source availability, original availability, compile status, decompiler coverage, symbols, relocations and exact matching status.
+- [ ] **P05.7** Identify all unrepresented and missing builds; maintain explicit missing/ambiguous/not-investigated states.
+- [ ] **P05.8** Separate acquisition tasks from reconstruction tasks. Do not report a candidate archive as a recovered original until hash and identity checks pass.
+
+**Known evidence to verify:** the five 1.x labels above; `recovered/` has 88 build directories and its earliest catalogued build is 2.00.028; `decompilations/index.json` has 397 run records across 54 labels, all marked `partial`, with no pre-2.00 or 2.50 key. Recompute these values from current sources before publishing them as current metrics.
+
+**Exit test:** every in-scope release/build/port is marked evidenced, missing, ambiguous or not investigated, with exact evidence and no fabricated original.
+
+### P06 — Approve the target structure and migration map
+
+- [ ] **P06.1** Choose the smallest coherent structure using existing paths; no new parallel catalogue or archive hierarchy.
+- [ ] **P06.2** Select canonical existing Markdown documents for project overview, current priorities, backlog, measured results, research, handoff and coordination. Consolidate overlapping content in place.
+- [ ] **P06.3** Define stable Markdown schemas parseable by scripts without natural-language guessing.
+- [ ] **P06.4** For every proposed move/rename/conversion/deduplication, list source path, destination/existing owner, before hash, references, consumers, preserved information and validation.
+- [ ] **P06.5** Specify an interruption-safe migration and rollback procedure for every batch.
+- [ ] **P06.6** Review every proposed deletion against unique-content, provenance, dependency and reproducibility checks.
+- [ ] **P06.7** Confirm pre-2.00 and 2.50 have explicit homes in the structure and in the build/recovery/decompiler/test plan.
+
+**Exit test:** a complete path-by-path migration map exists and every proposed change has preservation proof and acceptance tests.
 
 ### P07 — Migrate and simplify incrementally
 
-- [ ] P07.1 Consolidate existing documentation in place, retaining all unique technical content.
-- [ ] P07.2 Convert eligible authoritative inventories and factual records to structured Markdown.
-- [ ] P07.3 Retain required native files and document their necessity in the owning Markdown record.
-- [ ] P07.4 Consolidate redundant directories only after all references and consumers are updated.
-- [ ] P07.5 Remove redundant copies or dead code only after content equivalence and dependency checks pass.
-- [ ] P07.6 Validate every migration batch before committing; keep batches small and independently reversible.
+- [ ] **P07.1** Consolidate existing Markdown documents in place; restore and preserve all unique historical content; remove pointer-only wording only after the full document is restored.
+- [ ] **P07.2** Convert eligible authoritative factual inventories to structured Markdown and update all consumers atomically.
+- [ ] **P07.3** Retain binary, compressed and high-volume machine data where required; add/repair human-readable Markdown explanations and indexes.
+- [ ] **P07.4** Resolve duplicate documentation by merging unique content into one existing canonical document, then remove the redundant copy only after comparison and link updates.
+- [ ] **P07.5** Resolve archive directories without creating new archives: recover unique content into live documents or remove only exact verified duplicates after reference checks.
+- [ ] **P07.6** Simplify code and directory structure only after call-graph/dependency proof and tests.
+- [ ] **P07.7** Execute one small reversible batch at a time; validate references, hashes, tests and generated outputs before marking done.
 
-**Exit condition:** each migration batch preserves data and behaviour, all references resolve, and all associated tests pass.
+**Exit test:** every migration preserves unique information and behaviour, references resolve, tests pass and no archive/pointer/duplicate documentation has been introduced.
 
-### P08 — Automate documentation maintenance
+### P08 — Automate human-readable Markdown maintenance
 
-- [ ] P08.1 Identify existing generators and reuse or simplify them before adding new machinery.
-- [ ] P08.2 Make Markdown the source of truth for eligible factual records; generate derived outputs only when technically required.
-- [ ] P08.3 Add deterministic, idempotent updates to existing documents.
-- [ ] P08.4 Add validation for links, schema, version IDs, hashes, evidence references, and contradictory metrics.
-- [ ] P08.5 Add incremental CI triggers for relevant evidence/code/tool/workflow changes.
-- [ ] P08.6 Add concurrency control, loop prevention, retry/recovery, and no-op behaviour.
-- [ ] P08.7 Add a scheduled full audit without duplicating status documents.
+- [ ] **P08.1** Reuse and simplify existing generators; do not add a second reporting framework.
+- [ ] **P08.2** Establish a deterministic extraction pipeline from authoritative records and CI evidence into existing Markdown documents.
+- [ ] **P08.3** Make all generated sections clearly delineated, stable, readable, accessible and reproducible; preserve human-authored explanations outside generated sections.
+- [ ] **P08.4** Validate factual consistency: build IDs, hashes, provenance, exact/normalized metrics, source availability, test results and links.
+- [ ] **P08.5** Trigger incremental updates after relevant source, recovery, decompiler, measurement, toolchain, test or workflow changes.
+- [ ] **P08.6** Add concurrency groups/locking, expected-head checks, no-op detection, loop prevention, bounded retries and recoverable failure handling.
+- [ ] **P08.7** Add a scheduled full audit to detect drift not caught by path filters.
+- [ ] **P08.8** Prove bot permissions are least-privilege and that generated commits cannot overwrite human work or race other repository writers.
+- [ ] **P08.9** Test interruption at every write boundary and demonstrate safe resume without duplicate commits or data loss.
 
-**Exit condition:** documentation updates are reproducible, idempotent, evidence-backed, and CI-enforced.
+**Exit test:** documentation is updated from evidence, idempotent, no-op when unchanged, race-safe, resumable, and CI-enforced without self-trigger loops.
 
-### P09 — Full regression and reconstruction validation
+### P09 — Validate complete historical and repository behaviour
 
-- [ ] P09.1 Run repository-wide tests and static checks.
-- [ ] P09.2 Run affected historical build gates across pre-2.00 and AGS 2.00–2.50.
-- [ ] P09.3 Validate decompiler pipelines and raw artifact retention.
-- [ ] P09.4 Validate exact-byte, normalized, padding-tolerant, and instruction-level results as separate metrics.
-- [ ] P09.5 Validate workflow execution, caching, artifact provenance, and resumability.
-- [ ] P09.6 Recompute documentation from evidence and confirm a clean no-op second run.
-- [ ] P09.7 Confirm clean `main`, no unintended branches or pending changes, and all required CI checks green.
+- [ ] **P09.1** Run repository-wide tests, static checks, format/schema/link checks and all workflow validation.
+- [ ] **P09.2** Extend build/reconstruction gates to every available pre-2.00 target and every applicable 2.00–2.50 source tree, including 2.50. Missing source/original cases must fail as explicit gaps, not silently skip.
+- [ ] **P09.3** Validate acquisition and provenance of all recovered originals; verify hashes and archive integrity.
+- [ ] **P09.4** Validate decompiler pipelines and raw artifact retention across Rizin, Ghidra, angr, Zword and other integrated tools.
+- [ ] **P09.5** Report exact byte match separately from relocation-aware, padding-tolerant, normalized, instruction and semantic measures.
+- [ ] **P09.6** Validate caches, worker scheduling, shard determinism, retries, locks, artifacts and promotion behaviour.
+- [ ] **P09.7** Regenerate all automated Markdown twice; require identical output and a clean no-op second run.
+- [ ] **P09.8** Verify all local links, references, scripts, tests and workflows against the final tree.
+- [ ] **P09.9** Confirm clean `main`, no unintended branches or uncommitted changes, no lost evidence and all required CI checks green.
 
-**Exit condition:** all acceptance tests pass, or remaining blockers are explicitly recorded with exact evidence and do not masquerade as completion.
+**Exit test:** all applicable checks pass. Any unavailable original/tool/runner is recorded as a blocker with exact evidence; it is not counted as success.
 
-## Resumability protocol
+## 5. Current canonical path census (revision 2)
 
-- Resume at the first unchecked task whose prerequisites are checked.
-- A task is atomic: inspect or change a bounded set of paths, record evidence, validate, then mark it complete.
-- If interrupted, leave the task unchecked and record partial progress under its task ID in the existing `WORKLOG.md`; do not create a second checklist.
-- Before retrying, inspect the task's recorded inputs and current Git state. Reuse valid outputs; never blindly repeat a non-idempotent action.
-- Mark a task `[x]` only with a commit SHA or immutable evidence reference plus the validation command/result.
-- If a completed task's inputs change, reopen that task and its dependent tasks.
-- Do not skip blocked prerequisites. Record the blocker, owner/action needed, and exact path or CI evidence.
+Snapshot from commit `21050d3bff635625910d6ba8eab39a332b9c87e5`; recursive tree `d373e59d3e2fdfab92c1fdd49e1d652807628b60`; 12,628 files / 1,746 directories; no truncation.
 
-## Initial repository baseline (canonical main at plan creation)
+| Top-level path | Files | Bytes | Notes |
+|---|---:|---:|---|
+| `.github/` | 23 | 170,797 | Workflow/action audit pending |
+| `ags200/` | 244 | 4,293,926 | Version source tree |
+| `ags201/` | 244 | 4,298,860 | Version source tree |
+| `ags202/` | 244 | 4,312,168 | Version source tree |
+| `ags203/` | 544 | 7,631,443 | Version source tree |
+| `ags204/` | 546 | 7,650,650 | Version source tree |
+| `ags205/` | 543 | 7,513,493 | Version source tree |
+| `ags206/` | 549 | 10,467,447 | Version source tree |
+| `ags207/` | 545 | 7,897,673 | Version source tree |
+| `ags210/` | 543 | 7,935,936 | Version source tree |
+| `ags211/` | 543 | 7,935,842 | Version source tree |
+| `ags212/` | 543 | 7,942,425 | Version source tree |
+| `ags214/` | 5 | 1,516,071 | Original-only/partial scaffold |
+| `ags215/` | 3 | 383,311 | Original-only/partial scaffold |
+| `ags220/` | 550 | 8,827,862 | Version source tree |
+| `ags221/` | 544 | 8,147,597 | Version source tree |
+| `ags222/` | 544 | 8,201,678 | Version source tree |
+| `ags230/` | 5 | 1,966,438 | Original-only/partial scaffold |
+| `ags231/` | 3 | 435,559 | Original-only/partial scaffold |
+| `ags240/` | 3 | 441,697 | Original-only/partial scaffold |
+| `ags240b/` | 2 | 1,848,116 | Original-only/partial scaffold |
+| `ags250/` | 550 | 10,313,889 | Full source tree; in scope |
+| `ags251/` | 5 | 2,507,748 | Later donor/reference only |
+| `ags252/` | 3 | 453,374 | Later donor/reference only |
+| `ags254/` | 5 | 2,647,014 | Later donor/reference only |
+| `ags255/` | 3 | 487,358 | Later donor/reference only |
+| `ags256/` | 5 | 2,226,630 | Later donor/reference only |
+| `ags261/` | 3 | 508,865 | Later donor/reference only |
+| `ags262/` | 5 | 2,232,132 | Later donor/reference only |
+| `ags270/` | 3 | 639,996 | Later donor/reference only |
+| `ags271/` | 3 | 688,745 | Later donor/reference only |
+| `ags272/` | 2 | 1,852 | Later donor/reference only |
+| `archive_inputs/` | 1 | 2,588,211 | Original source archive; preserve |
+| `decompilations/` | 4,171 | 9,930,043,610 | Raw and derived decompiler runs |
+| `docs/` | 39 | 704,453 | Includes archive/duplicate paths to audit |
+| `recovered/` | 224 | 347,071,579 | Recovered originals/builds |
+| `research/` | 145 | 6,501,767 | Historical and technical evidence |
+| `reports/` | 5 | 66,961 | Generated/curated reports |
+| `scripts/` | 1 | 6,285 | Script entrypoint |
+| `tests/` | 69 | 405,526 | Tests and fixtures |
+| `toolchain/` | 3 | 7,611 | Toolchain locks/checksums |
+| `tools/` | 149 | 1,377,508 | Build, recovery and analysis tooling |
+| `work/` | 448 | 48,873,987 | Active worker/candidate state |
+| Root files | Remaining | — | Markdown, state, config, license and plan |
 
-- Canonical branch inspected: `main`.
-- Recursive Git tree SHA: `ae671d5509e6e1b9536c7ad1944ffc313e5f3ef9`.
-- Tree response: `truncated=false`.
-- Entries: 14,373 total; 12,627 files; 1,746 directories.
-- Tracked Markdown files: 188 (includes this requested execution checklist).
-- Notable machine-oriented counts: 2,643 JSON, 788 JSONL, 222 TSV, 203 GZ, 129 EXE, 22 COFF, 244 Python, 24 YAML.
-- Blob-identity scan: 12,628 paths reference 5,208 unique Git blobs; 1,095 duplicate-blob groups represent 4,112,382,937 bytes of repeated worktree path content. This includes intentional repeated decompiler runs and repeated vendor source; it is a candidate map, not permission to delete.
-- Repeated source inventory: 5,273 C files contain 883 unique blobs; 1,151 headers contain 116 unique blobs; 585 assembly files contain 44 unique blobs; 261 C++ files contain 55 unique blobs. Any deduplication must preserve version-specific paths/build behaviour or explicitly update them.
-- Local KERNEL checkout: HEAD `0a8593f72542416c4aa321ed84e49edbc9bffb7b`, 102 commits behind canonical `main` by GitHub compare; its commit tree has 12,446 files, the physical worktree has 8,856 files, and `.git/index` is absent. Disk has only 136 MiB free. It is unsafe/incomplete and must not be reset, cleaned, fetched, or used for writes. Its local-only/untracked contents are not yet fully inventoried.\n- Remote branch listing contains only `main`. At the time of inspection, `repo-ci` for the plan commit was queued and `independent-security-review` was in progress; the prior `agentic-reconstruction` run on parent `ae671d5` succeeded. These are observations, not final validation.
+The path census is a navigation aid, not a completion claim. Every descendant still needs inspection. Recompute counts whenever the tree SHA changes.
 
-## Current execution state
+## 6. Findings already established (must be revalidated before migration)
 
-- [x] Plan established before restructuring.
-- [x] Initial canonical GitHub tree enumerated without truncation.
-- [ ] P00 baseline and local-checkout reconciliation.
-- [ ] P01 complete path inspection.
-- [ ] P02 document audit.
-- [ ] P03 machine-data audit.
-- [ ] P04 architecture/dependency audit.
-- [ ] P05 historical version/build matrix.
-- [ ] P06 target structure and migration map.
-- [ ] P07 incremental migration.
-- [ ] P08 automatic Markdown maintenance.
-- [ ] P09 full validation.
+- `NOW.md`, `README.md` and `docs/PROJECT_GUIDE.md` describe a narrower pre-2.50 scope. `NOW.md` explicitly says 2.00–2.49. Correct the scope to include pre-2.00 and 2.50.
+- The five pre-2.00 acquisition candidates are listed above. The 1.00 SR-1 marker is evidence for one candidate only; the remaining labels are not confirmed solely by their archive names.
+- No top-level pre-2.00 source tree exists. Existing `recovered/` and `decompilations/` inventories have no pre-2.00 build key.
+- `ags250/` contains a full source tree and is in scope. Existing notes report its `ac.o` build fails after partial object generation; this must be re-run and diagnosed, not treated as an accepted limitation.
+- Exact duplicate Markdown blobs were found at: `docs/research/re_knowledge_pack.md` / `research/re_knowledge_pack.md`; `docs/research/version_deltas.md` / `research/version_deltas.md`. Compare and merge before removing either.
+- Archive directories exist under `docs/archive/`, `research/archive/`, `reports/archive/` and `work/archive/`. Their contents must be inventoried and unique material restored to live documents; do not create further archives. `archive_inputs/ags-2.51.450/source.zip` is an input archive, not a documentation backup.
+- A prior exact-blob scan found 1,095 duplicate-blob groups across 12,628 paths, representing 4,112,382,937 bytes of repeated path content. This includes intentional repeated decompiler runs and vendored source; hash equality alone never authorizes deletion.
+- Prior source repetition scan: 5,273 C files / 883 unique blobs; 1,151 headers / 116 unique blobs; 585 assembly files / 44 unique blobs; 261 C++ files / 55 unique blobs. Version-specific build behaviour and paths may make identical files intentional.
+- Decompiler JSON/JSONL is actively consumed by `tools/agentic_decompile.py`, `tools/run_decompiler_shard.py`, `tools/promote_decompiler_results.py`, `tools/build_decompilation_catalog.py`, `tools/zword_ghidra_seeds.py` and related workflows/tests. Ghidra emits JSONL directly. Preserve these until a complete producer/consumer migration is proven.
+- The decompilation index previously contained 397 run records across 54 labels, all marked `partial`, with no pre-2.00 or 2.50 key. Recompute from current `decompilations/index.json`.
+- `research/targets_gate_250.json` previously reported 161/374 normalized matches and 213 mismatches, sourced from uncommitted `work/sweep_gate.json` and without runner provenance. This is not strict bit-match evidence and is not connected to a 2.50 build gate.
+- The prior workflow audit found 23 workflows. `ags-gate.yml` covered 2.00–2.07 only; `agentic-reconstruction.yml` focused on 2.06/2.07 with 2.05 donor. Verify current workflow contents before changes.
+- Prior repo-ci runs 51875798408, 51875941484 and 51877019149 failed one focused test: `test_pre250_missing_versions.Pre250ReleaseGapManifestTests.test_exact_release_gap_set_is_materialized`. The actual manifest set had 13 entries including `research/missing_versions/2.06/base/manifest.json`, while the expected/overview listed 12. The 2.06/base README and version inventory say the complete base package is missing. Resolve the mismatch by evidence; do not delete the manifest to satisfy the test.
+- All 244 tracked Python files were AST-parsed with zero syntax errors; 1,665 function definitions and 69 Python test files were identified. This is syntax evidence only, not a complete semantic audit.
+- `work/parasite/` has 328 retained files and active consumers in `tools/accept_loop.py`, `tools/merge_ci.py`, `tools/parasite_bulk.py`, `tools/lanes/*` and `worker-lane.yml`. Preserve it pending provenance and accepted/rejected-candidate review.
+- `coord.state` is a human-readable event log consumed by `tools/coord.py`; `COORDINATION.md` is not referenced by code and is currently a pointer. A possible migration is to encode the event log as structured Markdown in the existing `COORDINATION.md`, update `tools/coord.py`, and remove `coord.state` only after round-trip and compatibility tests.
+- The prior local KERNEL checkout was stale and damaged (missing index, mismatched worktree, low disk). It was not reset or cleaned. Recheck before any local use.
+- Previous link scanning produced false positives for bracketed inline-code terms such as `[byte]`. Use a Markdown-aware parser before declaring links broken.
 
-**Last completed tasks:** P00.1 canonical remote baseline identity; P00.6 remote tree verification; P02.1 complete Markdown byte-read/structural scan.
-**Next task:** preserve/reconcile local state without destructive repair; complete P00.2–P00.5 and continue P01/P02.
+## 7. Progress state
 
+| Phase | State | Last verified evidence |
+|---|---|---|
+| P00 Baseline | IN PROGRESS | Canonical remote tree recorded; local/untracked/LFS reconciliation open |
+| P01 Full path inspection | NOT STARTED | Root census only; no descendant group marked inspected |
+| P02 Human-readable docs | IN PROGRESS | All 188 tracked Markdown files read and structurally scanned; semantic review open |
+| P03 Machine data | NOT STARTED | Preliminary counts and selected consumer traces only |
+| P04 Dependencies/workflows | NOT STARTED | 23 workflow files and all Python files received preliminary structural scans; semantic maps open |
+| P05 Historical matrix | NOT STARTED | Five pre-2.00 candidates and current gaps identified; verification open |
+| P06 Target structure | NOT STARTED | No approved path migration map |
+| P07 Migration | NOT STARTED | No migrations authorized by this plan |
+| P08 Automation | NOT STARTED | No documentation automation approved or implemented by this plan |
+| P09 Validation | NOT STARTED | Repository-wide acceptance not run |
 
-## Audit findings recorded so far (not yet migrations)
+**Last verified plan input:** `21050d3bff635625910d6ba8eab39a332b9c87e5`.
 
-- NOW.md says its active scope is AGS 2.00–2.49, excluding 2.50 and all pre-2.00 work. README.md and docs/PROJECT_GUIDE.md also describe narrower pre-2.50 scopes.
-- research/version_inventory.md identifies five AGS 1.x acquisition candidates: ac-100, ac-11, ac-112, ac-113, and ac-114. research/drive_folder_engines.md records an ADVEN.EXE binary with an embedded “Adventure Creator Run-time Engine” / “Version 1.00 SR-1” marker for ac_100.zip and Adventure Creator 1.0.rar. The other four 1.x archive executables lack a binary version string; their release labels currently depend on accompanying documentation and need independent provenance/identity checks.
-- Current top-level version source trees start at ags200/; no pre-2.00 source tree is present. recovered/ has 88 build directories, with the earliest catalogued build at 2.00.028; decompilations/ has 55 build keys, with no pre-2.00 key. Pre-2.00 is therefore currently an acquisition/research gap, not an already reconstructed target.
-- Current top-level source trees: 31 ags* directories. ags214/, ags215/, ags230/, ags231/, ags240/ and most later version trees are partial/original-only scaffolds without src/; ags215/, ags231/, ags240/ and ags252/ etc. also lack orig/ac.coff. ags250/ is a full source tree and must be treated as in scope.
-- Exact duplicate Markdown blobs: docs/research/re_knowledge_pack.md = research/re_knowledge_pack.md; docs/research/version_deltas.md = research/version_deltas.md. These are exact byte copies.
-- The path tree contains docs/archive/, research/archive/, reports/archive/ and work/archive/. archive_inputs/ags-2.51.450/source.zip is a source archive input, not a documentation backup; classify it separately and preserve its provenance.
-- Exact blob scan found 1,095 repeated-blob groups across 12,628 paths (4,112,382,937 bytes of repeated worktree path content). Large groups include identical Ghidra listings/xrefs copied across multiple run IDs. Many version trees also repeat vendor C/header/assembly files. No deletion is authorised by hash equality alone: run manifests and version-specific build consumers must be checked first.
-- The decompiler pipeline actively consumes JSON/JSONL manifests and records in tools/agentic_decompile.py, tools/run_decompiler_shard.py, tools/promote_decompiler_results.py, tools/build_decompilation_catalog.py, tools/zword_ghidra_seeds.py, and related workflows/tests. Ghidra emits JSONL directly. These formats cannot be removed without a compatibility migration. Human-readable Markdown should be generated from their authoritative structured facts; small factual catalogues may be converted to structured Markdown if all producers/consumers are updated.
-- A first local-link scan flagged broken relative references in the legacy archived status document and several missing-version README paths. The scanner also produced false positives for inline-code syntax such as [byte]; validate with a Markdown-aware parser before recording link failures as confirmed.
-- The workflow tree contains 23 GitHub Actions workflows. Several have contents: write or actions: write permissions and scheduled/manual triggers; detailed job/script/permission and overlap audit remains open.
+**Next safe action:** re-fetch current `main`, verify this plan revision is still current, then complete P00.4 and P00.6. Do not edit project files or start structural migration until P01–P06 provide a complete evidence-backed path and dependency map.
 
-- The complete decompilation index (decompilations/index.json) contains 397 run records across 54 build/version labels; every indexed run currently has status partial. No pre-2.00 or 2.50 result is indexed. The 2.50 source tree exists, but STATUS_MEASURED.md reports its ac.o build fails after partial object generation; ags-gate.yml's historical matrix only includes 2.00–2.07, and agentic-reconstruction.yml only drafts 2.06/2.07 with 2.05 as donor. The separate research/targets_gate_250.json records 161/374 normalized matches and 213 mismatches, but has no runner provenance field and is generated_from work/sweep_gate.json, which is not committed. It is not strict bit-match evidence and is not connected to a 2.50 build gate.
-- The 2.50 row is already present in STATUS_MEASURED.md (161/374 normalized, 399 not-in-objects, 612 targets), despite NOW.md explicitly excluding 2.50. This is a scope/documentation contradiction, not evidence that 2.50 has been reconstructed or bit-matched.
-- Existing repo-ci is already failing independently of this documentation plan. Runs 51875798408 (plan-creation commit), 51875941484 and 51877019149 all fail in focused pipeline tests: 511 tests run, one failure in test_pre250_missing_versions.Pre250ReleaseGapManifestTests.test_exact_release_gap_set_is_materialized. The actual manifest set has 13 entries because research/missing_versions/2.06/base/manifest.json exists, while EXPECTED and the overview README list only 12. The 2.06/base README and version inventory both say the complete base package is still missing, so the manifest appears intentional; the test and overview need reconciliation, not silent removal of the evidence.
-- The 23 workflow files have been read and their trigger/job/matrix/permission structure extracted. ags-gate.yml only has build matrices for 2.00–2.07; no 2.50 build matrix and no pre-2.00 gate exist. agentic-reconstruction.yml only dispatches 2.06/2.07 plus a 2.05 donor baseline. agentic-decompiler.yml has 15 scheduled refreshes daily and can process the integrated corpus; repo-ci invokes it only when its change detector says decompiler inputs changed. Multiple workflows have write permissions and can promote data to main, so documentation automation must coordinate with those writers rather than create a competing commit loop.
-- All 244 tracked Python files (tools, tests, research, work, version-local helpers) were fetched and AST-parsed: 0 syntax errors, 1,665 function definitions. There are 69 Python test files; the latest repo-ci log reports 511 unittest cases (one failing as described above). AST success is a syntax check, not a complete semantic or dependency audit.
-- work/parasite/ contains 328 retained files (294 C candidate bodies, 27 JSON result/state files, 3 Python helpers, 3 TXT files, 1 Markdown file). It is actively consumed by tools/accept_loop.py, tools/merge_ci.py, tools/parasite_bulk.py, tools/lanes/*, and worker-lane.yml. It is not dead scratch and must be preserved while its candidate provenance and accepted/rejected status are audited.
-- coord.state is a human-readable event log consumed by tools/coord.py; COORDINATION.md itself is not referenced by code and is currently only a pointer. A future conversion should move the event log into the existing COORDINATION.md in Markdown form and update tools/coord.py, then remove the separate .state file only after compatibility tests prove no loss.
+---
+
+## 8. Plan revision history
+
+- **Revision 1:** established repository-wide audit and migration phases.
+- **Revision 2:** corrected the source-of-truth policy to Markdown-first where safely parseable; expanded explicit pre-2.00 and 2.50 scope; added a full root path census; separated canonical remote state from the unsafe stale local checkout; added task lifecycle, compare-and-swap writes, writer concurrency/loop prevention, per-file inspection criteria, native-data conversion gates, historical identity checks and a single resumability protocol. No project source, binary, workflow or documentation outside this plan was changed by revision 2.
