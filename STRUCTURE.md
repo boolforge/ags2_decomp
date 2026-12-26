@@ -28,15 +28,15 @@ Only create directories that contain real files. DOS and Windows builds remain s
 | `STRUCTURE.md` | This storage contract |
 | `EXECUTION_PLAN.md` | Sole resumable task list |
 | `ORIGINALS.md` | Original corpus and provenance rules |
-| `DECOMPILATIONS.md` / `.json` | Human index and its machine source |
+| `DECOMPILATIONS.md` | Primary human/machine-readable decompilation evidence index; machine sidecars are transitional until C07 migration |
 | `AGS_TOOLCHAIN.md` | Historical toolchain provenance and Binutils comparisons |
 | `COFF_RELOCATION_MODEL.md` | GO32 COFF/BFD parsing and relocation rules |
 | `QUALITY.md`, `TRAPS.md` | Acceptance rules and verified pitfalls |
-| `STATUS_MEASURED.md` | Generated measurements; never hand-edited |
+| `STATUS_MEASURED.md` | Generated navigation/inventory only; not an authority for measurements |
 | `tools/`, `tests/`, `toolchain/`, `.github/` | Shared implementation, tests, pinned inputs and CI |
 | `reports/` | Machine-readable primary records only when a Markdown report cannot represent the data losslessly; the report must identify that single authority |
 
-Do not add another backlog, coordination board, worklog, status board, recovery root or decompilation root. **Research reports are primary records, not disposable renderings.** A canonical report must contain the measured facts, provenance, method, denominators, limitations and evidence links needed to understand and reproduce its claims. Use readable Markdown tables as the default shared human/machine format. A JSON/JSONL sidecar is allowed only when Markdown cannot represent a high-volume or lossless dataset adequately; the report must explicitly designate that sidecar as the sole structured authority, and any Markdown view must not omit facts needed to interpret it. Never maintain two editable sources for the same fact. Compact status pages may be generated indexes, but they must link to the primary reports and must not be the only place a result is recorded.
+Known report-first migrations tracked by C07: `research/build_numbers.json` → `research/build_numbers.md`; `DECOMPILATIONS.json` → `DECOMPILATIONS.md`; and `reports/original-coff-recovery.json` / `docs/ORIGINAL_COFF_CORPUS.md`. Until each migration passes parser round-trip and consumer tests, the existing declared machine source remains authoritative; do not hand-edit both copies. Do not add another backlog, coordination board, worklog, status board, recovery root or decompilation root. **Research reports are primary records, not disposable renderings.** A canonical report must contain the measured facts, provenance, method, denominators, limitations and evidence links needed to understand and reproduce its claims. Use readable Markdown tables as the default shared human/machine format. A JSON/JSONL sidecar is allowed only when Markdown cannot represent a high-volume or lossless dataset adequately; the report must explicitly designate that sidecar as the sole structured authority, and any Markdown view must not omit facts needed to interpret it. Never maintain two editable sources for the same fact. Compact status pages may be generated indexes, but they must link to the primary reports and must not be the only place a result is recorded.
 
 ## Evidence model
 
