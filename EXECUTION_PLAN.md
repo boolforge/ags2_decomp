@@ -430,3 +430,6 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 
 
 - Converted the first five version-owned `missing-binaries.json` recovery manifests (AGS 2.00–2.04) to typed Markdown. All manifest fields and expected-file rows were parsed and rendered; recovery code now reads the Markdown form. This batch contains 85 typed records.
+
+
+- Converted five additional version-owned `missing-binaries.json` manifests (AGS 2.05–2.11.089) to typed Markdown, retaining 85 path/value records and every expected-file hash.
