@@ -171,9 +171,9 @@ def recover(current_artifacts,angr_artifacts,repo_root,output_root,report_path,c
                 value = record.get(field, '—')
                 if isinstance(value, (dict, list)):
                     value = '; '.join(f'{k}={v}' for k, v in value.items()) if isinstance(value, dict) else '; '.join(map(str, value))
-                values.append(str(value).replace('|', '\\|').replace('\\n', ' '))
+                values.append(str(value).replace('|', '\\|').replace('\n', ' '))
             report_lines.append('| ' + ' | '.join(values) + ' |')
-    report_path.write_text('\\n'.join(report_lines) + '\\n', encoding='utf-8')
+    report_path.write_text('\n'.join(report_lines) + '\n', encoding='utf-8')
     return report
 
 def main(argv=None):
