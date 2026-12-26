@@ -2,7 +2,7 @@
 
 **Recovery result (2026-12-25): all 26 previously missing binary records across
 19 build directories have been restored.** Each original executable is present
-under its exact `recovered/<build>/` path and its SHA-256 was independently
+under its exact `agsNNN/orig/builds/<build>/` path and its SHA-256 was independently
 recomputed from the committed `main` bytes and matched against
 `research/build_numbers.json`: **26/26 exact matches**.
 
@@ -74,7 +74,7 @@ version family has been recovered.
 2. Verify the complete source archive SHA-256 before opening it.
 3. Match executable members by case-insensitive basename, then accept only
    exact SHA-256 matches from the catalog.
-4. Write original bytes only to their corresponding `recovered/<build>/`
+4. Write original bytes only to their corresponding `agsNNN/orig/builds/<build>/`
    path; update the manifest and provenance.
 5. Fail closed if an archive hash or expected executable match is missing or
    ambiguous. Never substitute a neighbouring build or trust a filename.
