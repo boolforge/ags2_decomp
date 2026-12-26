@@ -9,6 +9,7 @@ on:
       - "tools/normalize_djgpp_patch.py"
       - "tools/build_binutils27_gas.py"
       - "tools/normalize_djgpp_config.py"
+      - "tools/patch_legacy_gas_host_compat.py"
       - "ags*/deps/**/*.s"
       - "ags*/deps/**/*.asm"
       - "ags*/deps/**/*.inc"
@@ -41,6 +42,7 @@ jobs:
             /tools/normalize_djgpp_patch.py
             /tools/build_binutils27_gas.py
             /tools/normalize_djgpp_config.py
+            /tools/patch_legacy_gas_host_compat.py
             /ags*/Makefile
             /ags*/Makefile.dj
             /ags*/src/
@@ -146,6 +148,7 @@ jobs:
               echo "$name config.sub_sha256=$(sha256sum "$source_abs/config.sub" | cut -d' ' -f1)"
             } >> "$GITHUB_WORKSPACE/work/binutils-control/control-provenance.txt"
             python3 tools/normalize_djgpp_config.py --root "$source_abs" --variant "$name" --output "$GITHUB_WORKSPACE/work/binutils-control/control-provenance.txt"
+            python3 tools/patch_legacy_gas_host_compat.py --root "$source_abs" --provenance "$GITHUB_WORKSPACE/work/binutils-control/provenance-$name" >> "$GITHUB_WORKSPACE/work/binutils-control/control-provenance.txt"
             cd "$build_dir"
             bash "$source_abs/configure" \
               --target=i386-pc-msdosdjgpp --disable-nls --disable-werror --disable-shared
@@ -169,6 +172,7 @@ jobs:
           cat "$GITHUB_WORKSPACE/work/binutils-control/provenance-27/binutils27-build.json" >> "$GITHUB_WORKSPACE/work/binutils-control/control-provenance.txt"
           build_one binutils-2.8.1-patched work/binutils-control/src281/gnu/binutl-2.81 present
           build_one binutils-2.8.1-no-align work/binutils-control/src281-no-align absent
+          cmp "$GITHUB_WORKSPACE/work/binutils-control/provenance-binutils-2.8.1-patched/host-compat.patch" "$GITHUB_WORKSPACE/work/binutils-control/provenance-binutils-2.8.1-no-align/host-compat.patch"
 
       - name: Assemble the same GO32 COFF alignment fixture with all variants
         shell: bash
