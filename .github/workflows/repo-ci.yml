@@ -159,10 +159,10 @@ jobs:
         with:
           sparse-checkout: |
             /tools/
-            /work/
             /research/
             /ags*/
             /STATUS_MEASURED.md
+            /DECOMPILATIONS.json
           sparse-checkout-cone-mode: false
       - name: Generate strict all-version and all-format corpus inventory
         run: |
@@ -178,7 +178,7 @@ jobs:
       - name: Regenerate canonical measured status
         run: python3 tools/status_report.py
       - name: Validate measured report data
-        run: python3 tools/status_report.py --check-data-only
+        run: python3 tools/status_report.py --check
       - name: Commit refreshed status report to main
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         run: |
