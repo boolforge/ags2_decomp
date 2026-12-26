@@ -39,7 +39,7 @@ class ArchiveProvenanceTests(unittest.TestCase):
         self.assertEqual(metadata["kind"], "identity")
 
     def test_djp_lzo_accepts_repeated_length_padding(self):
-        for padding in (b"\\x02" * 2, b"\\x04" * 4):
+        for padding in (b"\x02" * 2, b"\x04" * 4):
             with self.subTest(padding=padding.hex()):
                 member = b"XXCOMP" + padding
                 with patch(
