@@ -20,7 +20,7 @@ def render(data):
     for item in records:
         path = str(item.get("path") or "")
         if path.startswith("ags") and "/orig/" in path:
-            canonical_by_hash.setdefault(item.get("sha256"), path)
+            canonical_by_hash.setdefault(item.get("sha256"), set()).add(path)
     unique_hashes = {item.get("sha256") for item in records if item.get("sha256")}
     groups = Counter(str(item.get("group") or "unknown") for item in records)
     lines = [
@@ -50,7 +50,7 @@ def render(data):
     ordered = sorted(records, key=lambda x: (str(x.get("build") or ""), str(x.get("path") or "")))
     for item in ordered:
         source_path = str(item.get("path") or "")
-        canonical = canonical_by_hash.get(item.get("sha256"), "not tracked")
+        canonical = "; ".join(sorted(canonical_by_hash.get(item.get("sha256"), set()))) or "not tracked"
         if source_path.startswith("ags") and "/orig/" in source_path:
             canonical = source_path
         values = (
