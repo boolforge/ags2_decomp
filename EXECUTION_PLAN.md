@@ -7,11 +7,11 @@ This block is the compact machine-readable resume record. The task checklists be
 |---|---|
 | schema | `ags2-execution-checkpoint/v1` |
 | canonical_branch | `main` |
-| latest_main_checkpoint | `fff8d92120eeab8c2428559f989066edd1d4a1e1` (input to revision 51) |
+| latest_main_checkpoint | `c6c34bad8c14db0b6772b38b9753c7605aac28ab` (structure contract; revision 52 input) |
 | canonical_input_commit | `914186c5b8b61a754949929dbe11465c98ab04ef` (revision 45 input) |
-| plan_revision_before_update | `47` |
+| plan_revision_before_update | `51` |
 | execution_scope | all pre-2.00 releases and ports; AGS 2.00–2.50 inclusive; later material retained as donor/provenance only |
-| next_task | `P00.4/P00.6` local-state preservation audit, then first incomplete repository-wide P01 task; do not skip ahead to destructive migration |
+| next_task | `P06.4` complete exact path/consumer migration map; then `P07.1` move recovered binaries and decompiler outputs into owning root version directories using blob-preserving Git tree operations |
 | strict_206 | `169/299` with patched Binutils 2.8.1; `125/299` with Binutils 2.7 |
 | strict_207 | `165/332` with patched Binutils 2.8.1; `127/332` with Binutils 2.7 |
 | historical_toolchain | `DJGPP 2.01 + GCC/G++ 2.8.1 + Binutils 2.7` (adm244 recommendation) |
@@ -284,13 +284,13 @@ P05.6 remains open until the joined per-build provenance, decompiler, symbol and
 
 ### P06 — Approve the target structure and migration map
 
-- [ ] **P06.1** Choose the smallest coherent structure using existing paths; no new parallel catalogue or archive hierarchy.
+- [x] **P06.1** Choose the smallest coherent structure: each `agsNNN/` owns its original binaries, source, builds, decompiler outputs, matching evidence and version-specific research; shared `tools/`, `tests/`, `toolchain/` and `.github/` stay at root. Normative contract: `STRUCTURE.md`.
 - [ ] **P06.2** Select canonical existing Markdown documents for project overview, current priorities, backlog, measured results, research, handoff and coordination. Consolidate overlapping content in place.
-- [ ] **P06.3** Define stable Markdown schemas parseable by scripts without natural-language guessing.
+- [x] **P06.3** Define stable Markdown tables and labelled records for build identity, evidence level, artifact paths and acceptance. The tables in `README.md` and `STRUCTURE.md` are deliberately fixed-column and parseable without natural-language guessing.
 - [ ] **P06.4** For every proposed move/rename/conversion/deduplication, list source path, destination/existing owner, before hash, references, consumers, preserved information and validation.
 - [ ] **P06.5** Specify an interruption-safe migration and rollback procedure for every batch.
 - [ ] **P06.6** Review every proposed deletion against unique-content, provenance, dependency and reproducibility checks.
-- [ ] **P06.7** Confirm pre-2.00 and 2.50 have explicit homes in the structure and in the build/recovery/decompiler/test plan.
+- [x] **P06.7** The structure contract provides the same `agsNNN/` home for pre-2.00 and 2.50+ donor/version families; the project scope explicitly includes all pre-2.00 and 2.00–2.50 targets. Actual pre-2.00 acquisition/build evidence remains open in P05/P09.
 
 **Exit test:** a complete path-by-path migration map exists and every proposed change has preservation proof and acceptance tests.
 
@@ -333,6 +333,26 @@ P05.6 remains open until the joined per-build provenance, decompiler, symbol and
 - [ ] **P09.9** Confirm clean `main`, no unintended branches or uncommitted changes, no lost evidence and all required CI checks green.
 
 **Exit test:** all applicable checks pass. Any unavailable original/tool/runner is recorded as a blocker with exact evidence; it is not counted as success.
+
+## 4A. Approved root-version architecture (revision 52)
+
+**Decision:** remove the parallel artifact roots. `agsNNN/` is the canonical home for every artifact belonging to a version family, including every build and port. The target layout is defined in `STRUCTURE.md`.
+
+| Existing location | New location | Migration rule |
+|---|---|---|
+| `recovered/<build>/*` | `agsNNN/orig/builds/<build>/*` | Preserve each executable and metadata blob exactly; derive `agsNNN` from the embedded build identity, not filename alone. |
+| `decompilations/<build>/<input>/<run>/*` | `agsNNN/decomp/<build>/<input>/<run>/*` | Preserve every run and tool output; do not deduplicate equal blobs across run identities. |
+| `agsNNN/orig/*` | unchanged | Existing canonical original COFF/PE and symbols remain untouched; new recovered variants go under `orig/builds/`. |
+| `agsNNN/src/*`, `agsNNN/deps/*`, Makefiles | unchanged in first migration | Build path simplification is a separate task; avoid mixing source/build refactors with artifact relocation. |
+| `research/*` | `agsNNN/research/*` when exclusively version-specific; shared methodology remains in `STRUCTURE.md` / the plan | Classify every file by consumers before moving. No blanket move. |
+| `work/*`, `reports/archive/*`, `docs/archive/*`, old root coordination files | promote unique current evidence into the owning version or canonical plan, then remove obsolete scratch/history | Never delete until unique-content and reference audits pass. |
+
+**Known collision:** `recovered/2.50.390/acwin.exe` collides with an existing `ags250/orig/acwin.exe`; therefore all recovered executables go under `orig/builds/<full-build-id>/`, never directly into `orig/`.
+
+**Version mapping:** 2.00→`ags200`, 2.01→`ags201`, …, 2.50→`ags250`; create version-family roots for builds currently lacking one (e.g. 2.41, 2.53, 2.57, 2.60, 3.x) rather than misfiling them. Pre-2.00 uses the same convention when originals are recovered. `240b` remains distinct from final 2.40.
+
+**Migration gate:** every moved blob must retain its Git SHA; every old path is deleted only in the same atomic tree commit that creates and verifies its destination; all path consumers, workflow filters and tests must be updated before removing the old roots. The original source tree and current main commit remain the rollback point. No binary is downloaded, re-encoded or regenerated during relocation.
+
 
 ## 5. Current canonical path census (revision 2)
 
@@ -519,3 +539,5 @@ The path census is a navigation aid, not a completion claim. Every descendant st
 - **Revision 53:** CI `51955273812` caught a syntax-only defect in revision 52: the new `select_decompiler_plan()` docstring lacked its closing triple quote, so the change detector, Python syntax gate and focused tests could not import the module. Closed the string; no behavioral assertion was weakened. Re-run all gates before considering the selector fix validated. The earlier CI test run reached 491 tests but exited nonzero on that import failure; no successful test result is claimed.
 - **Revision 52:** corrected the donor-image resolver interpretation after reviewing PR #63's direct COFF-section evidence and parsing all six committed `ags214/230/251/254/256/262` images from raw headers. All six are i386 COFF with a bounded nonempty `.text`; BUILD.md's donor classification means the image is not the shipped target binary, not that it has no code. Removed the donor-based resolver skip and labelled donor analysis separately. Replaced `symtransfer.sections()`'s unchecked `objdump -h` parser with a bounded COFF-header reader; made resolver disassembly fail closed on nonzero objdump exit and preserve stderr. Diagnosed PR #64's 21-input expansion: the sparse detector checkout does not contain changed binaries, so `os.path.isfile()` misclassified additions as deletions/full-matrix triggers. Switched selector input to `git diff --name-status -z`, preserving added/modified/renamed/deleted semantics and targeting only changed files. Added regression tests for all six real COFF images, objdump failures and sparse path selection. Previous 30/30 audit totals that excluded donors are not accepted as complete resolver coverage; rerun the 30-version audit after CI validates this patch.
 - **Revision 51:** refreshed PR #64 run `51954287149`: the corrected PR-head detector, focused tests, Python/shell syntax, measured-report consistency and workflow lint all passed. The multi-format decompiler workflow's prepare job is now queued; the lossless branch-rescue job is still running. DOSBox engine gate is skipped because this PR changes recovered binaries, not engine source or matching infrastructure. GitHub still reports the PR as not mergeable, so no merge is attempted. Input main checkpoint: `fff8d92120eeab8c2428559f989066edd1d4a1e1`.
+
+- **Revision 52:** published the root-version architecture in `STRUCTURE.md` and refocused `README.md` on complete compilation-unit reconstruction. Approved `agsNNN/` as the sole owner of original binaries, source, builds, decompiler runs and match evidence. Recorded an explicit hash-preserving move map for `recovered/` and `decompilations/`, including the `2.50.390/acwin.exe` collision and missing version-family roots. Marked only P06.1/P06.3/P06.7 complete; no binary has moved yet because path consumers and CI references must be mapped before the atomic migration. PR #64 run `51954287149` is still running its selected multi-format matrix; do not merge until all required jobs complete.
