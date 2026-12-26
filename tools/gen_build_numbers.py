@@ -316,7 +316,7 @@ def render_md(data):
     add("")
     add("A version directory can hold more than one build (the Win32 and the DOS")
     add("engine of the same package carry different build numbers) and the")
-    add("`recovered/` trees hold one directory per build.")
+    add("Each version directory may contain multiple platform builds under `orig/builds/<full-build-id>/`.")
     add("")
     add("## 2. Every binary, one row each")
     add("")
@@ -326,7 +326,7 @@ def render_md(data):
         ("unpacked_pe", "2.3 The unpacked Win32 images (`/workspace/unpacked_pe/`)"),
         ("orig", "2.4 The engine copies of the trees of this repository "
                  "(`<tree>/orig/`)"),
-        ("recovered", "2.5 The recovered builds (`recovered/<build>/`)"),
+
     ]
     for group, title in groups:
         rows = [r for r in records if r["group"] == group]
