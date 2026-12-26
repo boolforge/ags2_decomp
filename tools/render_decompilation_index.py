@@ -67,7 +67,7 @@ def load_markdown_index(path: Path) -> dict:
             "path": row["Output path"],
             "source_path": row["Source path"],
         })
-    declared = re.search(r"^\\*\\*Records:\\*\\*\\s*(\\d+)", text, re.M)
+    declared = re.search(r"^\*\*Records:\*\*\s*(\d+)", text, re.M)
     if not declared or int(declared.group(1)) != len(results):
         raise ValueError("declared decompilation run count does not match Markdown rows")
     identities = [x["identity"] for x in results]
@@ -83,7 +83,7 @@ def load_markdown_index(path: Path) -> dict:
 
 def source_identity(item, by_path):
     source_path = str(item.get("source_path") or "")
-    if re.fullmatch(r"ags\\d{3}/orig/(?:ac\\.coff|acwin\\.exe)", source_path):
+    if re.fullmatch(r"ags\d{3}/orig/(?:ac\.coff|acwin\.exe)", source_path):
         return "version-level anchor; no build join"
     known_hashes = by_path.get(source_path)
     if known_hashes is not None:
