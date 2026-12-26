@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/verify-archive-provenance.yml
       - tools/verify_archive_provenance.py
+      - tests/test_verify_archive_provenance.py
   workflow_dispatch:
 
 permissions:
