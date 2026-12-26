@@ -49,6 +49,7 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | Build catalogue | research/build_numbers.md regenerated with canonical agsNNN paths; 160 records / 139 unique hashes |
 | Status generator | tools/status_report.py reduced from the oversized duplicate auditor to a compact version-root renderer; STATUS_MEASURED.md has no retired scratch paths |
 | Shared root cleanup | Moved the only `scripts/` file into `tools/`; moved the 2.51.450 source archive under `ags251/orig/archives/`; added a layout regression test; removed both legacy top-level roots |
+| Branch hygiene | No open PRs; two stale refs remain (`agent/recovered-batch-51905243310`, `fix/djgpp-audit-metadata-tests-20261226`). Their unique binaries, manifests and test fixes are preserved/superseded on main; branch deletion remains outstanding |
 | Experimental ledgers | Removed unused Phoenix and transition-journal prototypes; task_ledger.py remains the single task-state primitive |
 | Path consumers | Audited active workflows and recovery/decompiler tools; no active producer or consumer writes to retired corpus roots |
 | PRs | #63 and #64 closed as superseded; no open PRs at this checkpoint |
