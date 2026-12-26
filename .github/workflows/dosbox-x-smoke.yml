@@ -1,0 +1,111 @@
+name: DOSBox-X pinned build and headless DOS smoke
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dosbox-x-smoke.yml"
+      - "tools/dosboxx/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dosbox-x-smoke
+  cancel-in-progress: true
+
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DOSBOX_X_COMMIT: 9a9f97e98453ffc8fa5f270ad6a30b57c6f0a4fc
+    steps:
+      - name: Checkout AGS harness
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /tools/dosboxx/
+          sparse-checkout-cone-mode: false
+
+      - name: Install DOSBox-X SDL2 build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake build-essential libavcodec-dev libavformat-dev \
+            libfreetype-dev libfluidsynth-dev libpcap-dev libpng-dev \
+            libslirp-dev libspeexdsp-dev libswscale-dev libxkbfile-dev \
+            libxrandr-dev libzstd-dev libxxhash-dev libphysfs-dev \
+            libsdl2-dev libsdl2-net-dev libopusfile-dev libduktape-dev \
+            libgl-dev libglu1-mesa-dev libncurses-dev nasm pkg-config
+
+      - name: Fetch exact upstream source revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          repository: joncampbell123/dosbox-x
+          ref: ${{ env.DOSBOX_X_COMMIT }}
+          path: work/dosbox-x
+          persist-credentials: false
+
+      - name: Verify source identity and build SDL2 DOSBox-X
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd work/dosbox-x
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$DOSBOX_X_COMMIT"
+          printf 'DOSBox-X source commit: %s\n' "$actual" | tee "$GITHUB_WORKSPACE/dosboxx-build.txt"
+          ./build-debug-sdl2 --disable-debug
+          test -x src/dosbox-x
+          src/dosbox-x --version 2>&1 | tee -a "$GITHUB_WORKSPACE/dosboxx-build.txt"
+          sha256sum src/dosbox-x | tee "$GITHUB_WORKSPACE/dosboxx-binary.sha256"
+
+      - name: Run headless DOS command and deterministic file round-trip
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          BIN="$ROOT/work/dosbox-x/src/dosbox-x"
+          mkdir -p "$ROOT/work/dosboxx-drive"
+          printf 'AGS DOSBox-X smoke fixture\r\n' > "$ROOT/work/dosboxx-drive/INPUT.TXT"
+          cat > "$ROOT/tools/dosboxx/dosbox-x.conf" <<'CONF'
+          [sdl]
+          output=surface
+          fullscreen=false
+          [dosbox]
+          machine=svga_s3
+          memsize=16
+          [cpu]
+          core=normal
+          cycles=3000
+          [mixer]
+          nosound=true
+          [autoexec]
+          @echo off
+          CONF
+          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 30s "$BIN" \
+            -conf "$ROOT/tools/dosboxx/dosbox-x.conf" \
+            -c "mount c $ROOT/work/dosboxx-drive" \
+            -c "c:" \
+            -c "copy INPUT.TXT OUTPUT.TXT" \
+            -c "dir" \
+            -c "exit" 2>&1 | tee "$ROOT/dosboxx-smoke.log"
+          cmp "$ROOT/work/dosboxx-drive/INPUT.TXT" "$ROOT/work/dosboxx-drive/OUTPUT.TXT"
+          sha256sum "$ROOT/work/dosboxx-drive/INPUT.TXT" "$ROOT/work/dosboxx-drive/OUTPUT.TXT" \
+            | tee "$ROOT/dosboxx-roundtrip.sha256"
+
+      - name: Preserve build and smoke evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dosbox-x-smoke-evidence
+          path: |
+            dosboxx-build.txt
+            dosboxx-binary.sha256
+            dosboxx-smoke.log
+            dosboxx-roundtrip.sha256
+          if-no-files-found: warn
+          retention-days: 30
