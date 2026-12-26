@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import urllib.parse
 import urllib.request
 import zipfile
@@ -47,6 +48,13 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def build_directory(root: Path, build: str) -> Path:
+    match = re.fullmatch(r"(\d+)\.(\d{2})\.(\d+)", build)
+    if not match:
+        raise ValueError(f"invalid full AGS build identity: {build!r}")
+    version_root = f"ags{int(match.group(1))}{int(match.group(2)):02d}"
+    return root / version_root / "orig" / "builds" / build
+
 def fetch_archive(drive_id: str) -> bytes:
     query = urllib.parse.urlencode({"export": "download", "id": drive_id})
     request = urllib.request.Request(
@@ -67,7 +75,8 @@ def main() -> int:
                 f"{build}: archive hash mismatch: expected {source['sha256']}, got {archive_hash}"
             )
 
-        manifest_path = ROOT / "recovered" / build / "missing-binaries.json"
+        build_dir = build_directory(ROOT, build)
+        manifest_path = build_dir / "missing-binaries.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         files = []
         with zipfile.ZipFile(BytesIO(archive_bytes)) as archive:
@@ -107,7 +116,7 @@ def main() -> int:
 
     # Write only after every archive and every expected executable passed.
     for plan in plans:
-        build_dir = ROOT / "recovered" / plan["build"]
+        build_dir = build_directory(ROOT, plan["build"])
         for item in plan["files"]:
             (build_dir / item["filename"]).write_bytes(item["data"])
             for expected in plan["manifest"]["expected_files"]:
