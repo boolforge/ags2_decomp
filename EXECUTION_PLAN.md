@@ -483,3 +483,15 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 
 - repo-ci now ignores version-owned original metadata Markdown, research/docs Markdown, version README files and the execution plan. Python/tool/test changes still trigger the full focused checks.
 - Its measured-data checkout now includes DECOMPILATIONS.md rather than the removed DECOMPILATIONS.json.
+
+
+## Markdown migration checkpoint (2026-12-26, continued)
+
+- Replaced the root README with a task-oriented guide: authoritative resume point, exact-vs-normalized acceptance terminology, repository map, actual test commands, evidence rules and the typed Markdown data contract. Removed the generic project-description/navigation sprawl.
+- Migrated the AGS original-binary inventory from `reports/ags-binary-corpus.json` to `reports/ags-binary-corpus.md`. The report retains the complete prior record in a typed Path/Type/Value table: **1,110 nodes**, including full SHA-256 values, per-file metadata, COFF section records, archive copies and provenance policy. The summary table is for people; the typed table is the canonical structured record.
+- Updated `tools/inventory_ags_originals.py` to emit Markdown only, removed its JSON CLI output and JSON stdout, and updated the regression test to require a lossless read-back.
+- Updated `tools/markdown_data.py` to find the typed table after ordinary Markdown summary tables. This is necessary for human-readable reports to remain directly parseable without requiring the machine table to be the first visible section.
+- Fixed the inventory generator's byte-string NUL escapes and Markdown newline escapes after inspecting the committed source. Do not mark this batch complete until focused tests and CI pass.
+- Commits: `594cb34cfa36e8e77b12e5047d3e75e2ae27a88c` (README/report/source migration), `29d083ece07c4c3665b92a5af9f2c069095477e4` (escape and parser fixes).
+- Validation: source was reviewed from GitHub after commit; **tests have not been executed in this session**. No green CI claim is made.
+- Remaining tree inventory at the preceding checkpoint was 2,717 JSON and 886 JSONL files. Recount after this batch; the next conversions must trace producers and consumers first. The large version-owned decompiler outputs and active queue/state files must not be mechanically renamed.
