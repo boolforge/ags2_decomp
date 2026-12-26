@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "/home/runner/work/_temp/rizin/bin/rz-bin",
+    "-Ij",
+    "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/recovered/2.30.225/ACWIN.EXE"
+  ],
+  "elapsed_seconds": 0.237,
+  "parsed_count": 1,
+  "parsed_type": "dict",
+  "returncode": 0,
+  "status": "ok",
+  "stderr": "",
+  "stdout": "{\"info\":{\"arch\":\"x86\",\"baddr\":4194304,\"binsz\":647168,\"bintype\":\"pe\",\"bits\":32,\"class\":\"PE32\",\"cmp.csum\":\"0x000ab59a\",\"compiled\":\"Tue Feb  5 17:34:16 2002 UTC\",\"compiler\":\"Linker 06.00\",\"endian\":\"LE\",\"hdr.csum\":\"0x00000000\",\"laddr\":0,\"lang\":\"c\",\"machine\":\"i386\",\"maxopsz\":16,\"minopsz\":1,\"os\":\"windows\",\"overlay\":false,\"cc\":\"cdecl\",\"pcalign\":1,\"subsys\":\"Windows GUI\",\"stripped\":false,\"havecode\":true,\"va\":true,\"static\":false,\"linenum\":true,\"lsyms\":true,\"canary\":true,\"pie\":false,\"relrocs\":true,\"nx\":false}}\n"
+}
