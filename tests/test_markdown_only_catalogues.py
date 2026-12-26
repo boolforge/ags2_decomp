@@ -95,3 +95,9 @@ def test_markdown_data_round_trips_nested_values_without_loss():
     }
     encoded = dump_markdown_data(original, title="Round-trip fixture")
     assert load_markdown_data(encoded) == original
+
+
+def test_build_catalogue_preserves_non_numeric_pe_timestamp_evidence():
+    builds = load_markdown_source(ROOT / "research" / "build_numbers.md")
+    values = [item["pe_timestamp"] for item in builds["binaries"]]
+    assert any(isinstance(value, str) and "T" in value for value in values)

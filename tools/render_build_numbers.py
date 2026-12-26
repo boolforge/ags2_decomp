@@ -27,8 +27,14 @@ def _value(value):
 
 
 def _integer(value):
+    """Keep non-numeric PE timestamp evidence instead of rejecting or discarding it."""
     value = _value(value)
-    return int(value) if value is not None else None
+    if value is None:
+        return None
+    try:
+        return int(value)
+    except ValueError:
+        return value
 
 
 def load_markdown_source(path):

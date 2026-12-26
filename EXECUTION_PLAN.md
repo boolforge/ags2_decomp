@@ -460,3 +460,5 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 
     
 - `recover_catalog_binaries.py` now reads the external source manifest through the typed Markdown codec and the measured binary catalogue through its canonical Markdown parser. It writes `source-recovery-manifest.md`; no JSON manifest/report fallback remains.
+
+- **CI finding:** repo-ci measured-report consistency exposed a real mixed-type catalogue field: some PE timestamp cells contain ISO-8601 evidence rather than integer timestamps. The parser now preserves non-numeric values as text instead of crashing or coercing them; a regression test asserts retention. The original source Markdown remains unchanged.
