@@ -96,5 +96,34 @@ class FixCoffTests(unittest.TestCase):
                 self.assertEqual(path.read_bytes(), before)
 
 
+    def test_truncated_coff_headers_and_section_tables_fail_closed(self):
+        truncated_header = b"\x4c\x01" + bytes(17)
+        short_section_table = bytearray(20)
+        struct.pack_into("<H", short_section_table, 0, 0x014C)
+        struct.pack_into("<H", short_section_table, 2, 1)
+        oversized_optional_header = bytearray(20)
+        struct.pack_into("<H", oversized_optional_header, 0, 0x014C)
+        struct.pack_into("<H", oversized_optional_header, 16, 40)
+
+        cases = (
+            ("signature-only", b"\x4c\x01", "skip (truncated COFF header)"),
+            ("short-header", truncated_header, "skip (truncated COFF header)"),
+            ("short-section-table", bytes(short_section_table),
+             "skip (truncated COFF section table)"),
+            ("oversized-optional-header", bytes(oversized_optional_header),
+             "skip (truncated COFF section table)"),
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            for name, payload, expected in cases:
+                path = Path(temp) / name
+                path.write_bytes(payload)
+                before = path.read_bytes()
+                self.assertEqual(fix_coff.fix(str(path)), expected, name)
+                self.assertEqual(path.read_bytes(), before, name)
+                prune_expected = "skip" if expected == "skip (truncated COFF header)" and len(payload) == 2 else expected
+                self.assertEqual(fix_coff.prune_sections(str(path)), prune_expected, name)
+                self.assertEqual(path.read_bytes(), before, name)
+
+
 if __name__ == "__main__":
     unittest.main()
