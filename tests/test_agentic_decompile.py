@@ -30,9 +30,10 @@ class GhidraExportContractTests(unittest.TestCase):
             summary[key] = value
         (self.directory / "summary.txt").unlink()
         (self.directory / "summary.md").write_text(
-            "# Ghidra summary\\n\\n| Field | Value |\\n|---|---|\\n" +
-            "".join(f"| {key} | {value} |\\n" for key, value in summary.items()))
-        self.assertEqual(validate_ghidra_exports(self.directory)["status"], "ok")
+            "# Ghidra summary\n\n| Field | Value |\n|---|---|\n" +
+            "".join(f"| {key} | {value} |\n" for key, value in summary.items()))
+        result = validate_ghidra_exports(self.directory)
+        self.assertEqual(result["status"], "ok", result)
 
     def test_complete_export_passes(self):
         self.write_exports(); self.assertEqual(validate_ghidra_exports(self.directory)["status"],"ok")
