@@ -3,24 +3,30 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BINARY_SUFFIXES = {".exe", ".dll", ".coff", ".o", ".obj", ".lib", ".a", ".bin", ".djp"}
 
 
 def cell(value):
     return str(value if value is not None else "—").replace("|", "\\|").replace("\n", " ").replace("\r", " ")
 
 
-def render(data):
+def render(data, root=ROOT):
     records = data.get("binaries", [])
     if not isinstance(records, list):
         raise ValueError("binaries must be a list")
+    root = Path(root)
     canonical_by_hash = {}
-    for item in records:
-        path = str(item.get("path") or "")
-        if path.startswith("ags") and "/orig/" in path:
-            canonical_by_hash.setdefault(item.get("sha256"), set()).add(path)
+    for path in root.glob("ags[0-9][0-9][0-9]/orig/**/*"):
+        if not path.is_file() or path.suffix.lower() not in BINARY_SUFFIXES:
+            continue
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        canonical_by_hash.setdefault(digest, set()).add(path.relative_to(root).as_posix())
     unique_hashes = {item.get("sha256") for item in records if item.get("sha256")}
     groups = Counter(str(item.get("group") or "unknown") for item in records)
     lines = [
@@ -29,7 +35,7 @@ def render(data):
         "**Schema:** ags-build-catalogue/v2  ",
         f"**Records:** {len(records)}  ",
         f"**Unique SHA-256 values:** {len(unique_hashes)}  ",
-        f"**Generated from:** research/build_numbers.json  ",
+        "**Generated from:** research/build_numbers.json  ",
         "",
         "Build numbers and compile dates are read from the binary itself. Release labels are separate historical attributions. The canonical path column lists every current version-owned copy with the same hash; acquisition paths are historical provenance, not live filesystem paths.",
         "",
@@ -44,15 +50,13 @@ def render(data):
         "",
         "## Binary records",
         "",
-        "| Build | Release | Kind | Platform/container | File | Canonical path | Acquisition path | Bytes | SHA-256 |",
+        "| Build | Release | Kind | Platform/container | File | Canonical paths | Acquisition path | Bytes | SHA-256 |",
         "|---|---|---|---|---|---|---|---:|---|",
     ]
     ordered = sorted(records, key=lambda x: (str(x.get("build") or ""), str(x.get("path") or "")))
     for item in ordered:
         source_path = str(item.get("path") or "")
         canonical = "; ".join(sorted(canonical_by_hash.get(item.get("sha256"), set()))) or "not tracked"
-        if source_path.startswith("ags") and "/orig/" in source_path:
-            canonical = source_path
         values = (
             item.get("build"), item.get("release"), item.get("kind"),
             item.get("container"), item.get("file"), canonical, source_path,
