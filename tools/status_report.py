@@ -576,7 +576,7 @@ def record_problems(r):
                     f'but mismatched = {r["mismatched"]}'
                 )
             if (
-                scope != "mismatch-only"
+                scope not in {"mismatch-only", "mismatch-only+summary-count"}
                 and r.get("not_in_objects") is not None
                 and r.get("array_not_in_objects") != r["not_in_objects"]
             ):
