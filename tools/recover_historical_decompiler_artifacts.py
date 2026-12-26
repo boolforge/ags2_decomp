@@ -152,7 +152,28 @@ def recover(current_artifacts,angr_artifacts,repo_root,output_root,report_path,c
     for path in angr_candidates:
         try: report["angr_merged"].append(_merge_angr_checkpoint(path.parents[2],repo_root,output_root,angr_run_id,angr_source_commit))
         except (OSError,ValueError,TypeError,json.JSONDecodeError) as exc: report["angr_rejected"].append({"path":str(path),"reason":repr(exc)})
-    report_path.parent.mkdir(parents=True,exist_ok=True); report_path.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_lines = ['# Historical decompiler artifact recovery report', '']
+    for key in ('current_run_id', 'current_source_commit', 'current_artifacts_seen', 'angr_run_id', 'angr_source_commit', 'angr_artifacts_seen'):
+        report_lines.append(f'**{key.replace("_", " ").title()}:** {report[key]}  ')
+    for key in ('recovered', 'rejected', 'angr_merged', 'angr_rejected'):
+        records = report[key]
+        report_lines.extend(['', '## ' + key.replace('_', ' ').title(), ''])
+        columns = sorted({field for record in records for field in record})
+        if not columns:
+            report_lines.append('No records.')
+            continue
+        report_lines.append('| ' + ' | '.join(columns) + ' |')
+        report_lines.append('| ' + ' | '.join('---' for _ in columns) + ' |')
+        for record in records:
+            values = []
+            for field in columns:
+                value = record.get(field, '—')
+                if isinstance(value, (dict, list)):
+                    value = '; '.join(f'{k}={v}' for k, v in value.items()) if isinstance(value, dict) else '; '.join(map(str, value))
+                values.append(str(value).replace('|', '\\|').replace('\\n', ' '))
+            report_lines.append('| ' + ' | '.join(values) + ' |')
+    report_path.write_text('\\n'.join(report_lines) + '\\n', encoding='utf-8')
     return report
 
 def main(argv=None):
