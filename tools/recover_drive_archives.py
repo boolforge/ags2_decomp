@@ -7,7 +7,6 @@ when its extracted bytes match the existing build_numbers.md SHA-256 exactly.
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import urllib.parse
 import urllib.request
@@ -24,6 +23,7 @@ _serializer_spec = importlib.util.spec_from_file_location("ags_markdown_data", R
 _serializer = importlib.util.module_from_spec(_serializer_spec)
 _serializer_spec.loader.exec_module(_serializer)
 dump_markdown_data = _serializer.dump_markdown_data
+load_markdown_data = _serializer.load_markdown_data
 
 SOURCES = {
     "2.14.119": {"archive": "ags_214_sr5.zip", "drive_id": "1S-Z4IqG_MoSBlnCeH1JzV2cziDzm4U94", "sha256": "3491b26b94ec3d0d4fa297727f86139342b9dae89fcae3c3c583735e49aea2f2"},
@@ -85,8 +85,8 @@ def main() -> int:
             )
 
         build_dir = build_directory(ROOT, build)
-        manifest_path = build_dir / "missing-binaries.json"
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest_path = build_dir / "missing-binaries.md"
+        manifest = load_markdown_data(manifest_path.read_text(encoding="utf-8"))
         files = []
         with zipfile.ZipFile(BytesIO(archive_bytes)) as archive:
             members = archive.infolist()
@@ -137,8 +137,8 @@ def main() -> int:
             f"All expected original binaries were extracted from {plan['source']['archive']} "
             "and matched their catalogued SHA-256 values exactly. See recovery-provenance.md."
         )
-        (build_dir / "missing-binaries.json").write_text(
-            json.dumps(plan["manifest"], indent=2) + "\n", encoding="utf-8"
+        (build_dir / "missing-binaries.md").write_text(
+            dump_markdown_data(plan["manifest"], title="Missing original binaries"), encoding="utf-8"
         )
         provenance = {
             "schema": 1,
@@ -161,17 +161,7 @@ def main() -> int:
             dump_markdown_data(provenance, title="Archive recovery provenance"), encoding="utf-8"
         )
 
-    print(json.dumps({
-        "builds": len(plans),
-        "binaries": sum(len(plan["files"]) for plan in plans),
-        "recovered": [
-            {"build": plan["build"], "files": [
-                {"filename": item["filename"], "bytes": item["bytes"], "sha256": item["sha256"]}
-                for item in plan["files"]
-            ]}
-            for plan in plans
-        ],
-    }, indent=2))
+    print(f"recovered {sum(len(plan['files']) for plan in plans)} binaries across {len(plans)} builds")
     return 0
 
 

@@ -67,3 +67,16 @@ def test_markdown_data_preserves_nested_types_and_escapes_cells():
     assert "| ./pipe\\|key/4 | number | 1.25 |" in rendered
     assert "| ./empty | array | 0 |" in rendered
     assert "one\\ntwo" in rendered
+
+    
+def test_markdown_data_round_trip_preserves_nested_values():
+    from tools.markdown_data import dump_markdown_data, load_markdown_data
+
+    value = {
+        "pipe|key": ["a|b", None, True, 7, 1.25, {"line": "one\ntwo", "slash": "a\\b"}],
+        "empty-list": [],
+        "empty-object": {},
+        "tilde~/key": "plain *markdown* text",
+    }
+    rendered = dump_markdown_data(value, title="Round-trip fixture")
+    assert load_markdown_data(rendered) == value

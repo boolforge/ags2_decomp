@@ -424,3 +424,6 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 
 
 - Completed the legacy target-snapshot archive migration: `targets_222_legacy.md`, `targets_250_legacy.md` were converted to typed Markdown path/value tables (9913 rows). The full archived target directory now has no JSON source files; no active target gate inputs were renamed.
+
+    
+- Recovery manifests are now Markdown-native: `recover_drive_archives.py` reads/writes `missing-binaries.md` and serializes provenance through the shared typed Markdown table codec. Added a Markdown parser that reconstructs nested objects, arrays, scalar types and escaped cells, plus a round-trip regression fixture. The 32 existing `missing-binaries.json` files are the next data-only conversion batch; do not run the recovery downloader just to rewrite metadata.
