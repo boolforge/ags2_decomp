@@ -173,7 +173,7 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
             'object_offset': 0x0c, 'target_address': 0xb2eb8,
             'function': 'wtextbackground', 'function_id': '0x1f70',
             'relocation_address': 0x9d7, 'target_instruction_address': 0x1f76,
-            'exact_function_alignment': True,
+            'exact_function_alignment': True,\n            'complete_function_bytes_except_relocations': True,
             'unique_object_symbol_at_offset': True,
             'target_section_contains_address': True,
         }
@@ -344,6 +344,42 @@ class ExactSingleUseSectionAnchorTests(unittest.TestCase):
             'single_function_exact_instruction_anchor',
         )
         self.assertTrue(diagnostic['accepted'])
+
+    def test_exact_single_use_anchor_rejects_other_function_byte_differences(self):
+        target = [
+            {'addr': 0x5000, 'bytes': 'a30c500000',
+             'text': 'mov ds:0x500c,eax', 'norm': 'mov ds:addr,eax',
+             'pad': False, 'nbytes': 5},
+            {'addr': 0x5005, 'bytes': 'b801000000',
+             'text': 'mov eax,1', 'norm': 'mov eax,imm',
+             'pad': False, 'nbytes': 5},
+        ]
+        object_items = [
+            {'addr': 0x1000, 'bytes': 'a30c100000',
+             'text': 'mov ds:0x100c,eax', 'norm': 'mov ds:addr,eax',
+             'pad': False, 'nbytes': 5,
+             'relocs': [(0x1001, 'DIR32', '.data-0x1000')]},
+            {'addr': 0x1005, 'bytes': 'b802000000',
+             'text': 'mov eax,2', 'norm': 'mov eax,imm',
+             'pad': False, 'nbytes': 5, 'relocs': []},
+        ]
+        with (
+            patch.object(sweep.J, 'object_section_symbol_table',
+                         return_value={(2, '.data'): 0x1000}),
+            patch.object(sweep.J, 'object_symbol_table',
+                         return_value={'_global': (2, 0x100c)}),
+            patch.object(sweep.J, 'image_sections',
+                         return_value=[{'name': '.data', 'vma': 0x5000, 'size': 0x100}]),
+        ):
+            samples = section_base_samples(
+                target, object_items, 0x5000, 0x1000, '/tmp/AC.O', 'wtextbackground'
+            )
+        self.assertEqual(len(samples), 1)
+        self.assertTrue(samples[0]['exact_function_alignment'])
+        self.assertFalse(samples[0]['complete_function_bytes_except_relocations'])
+        inferred, _evidence, diagnostics = sweep.infer_section_offset_consensus(samples)
+        self.assertEqual(inferred, {})
+        self.assertFalse(diagnostics['/tmp/AC.O']['.data']['0xc']['accepted'])
 
     def test_exact_single_use_anchor_rejects_duplicate_object_symbols(self):
         target = [{

@@ -1075,6 +1075,29 @@ def section_base_samples(target_items, object_items, target_start, object_start,
     text_vma = text_vmas[0] if len(text_vmas) == 1 else None
     object_key = os.path.realpath(object_path)
     exact_function_alignment = bool(target_shapes) and matched == len(target_shapes) == len(object_shapes)
+    complete_function_bytes_except_relocations = exact_function_alignment
+    if exact_function_alignment:
+        for target_instruction, object_instruction in aligned:
+            target_raw = bytes.fromhex(target_instruction.get('bytes', ''))
+            object_raw = bytes.fromhex(object_instruction.get('bytes', ''))
+            if len(target_raw) != len(object_raw):
+                complete_function_bytes_except_relocations = False
+                break
+            masked_target = bytearray(target_raw)
+            masked_object = bytearray(object_raw)
+            for relocation_address, _relocation_type, _relocation_symbol in (
+                    object_instruction.get('relocs') or []):
+                relocation_offset = int(relocation_address) - int(object_instruction['addr'])
+                if relocation_offset < 0 or relocation_offset + 4 > len(object_raw):
+                    complete_function_bytes_except_relocations = False
+                    break
+                masked_target[relocation_offset:relocation_offset + 4] = bytes(4)
+                masked_object[relocation_offset:relocation_offset + 4] = bytes(4)
+            if not complete_function_bytes_except_relocations:
+                break
+            if masked_target != masked_object:
+                complete_function_bytes_except_relocations = False
+                break
     try:
         object_symbols = J.object_symbol_table(object_path)
     except (OSError, RuntimeError, ValueError, TypeError):
@@ -1166,7 +1189,7 @@ def section_base_samples(target_items, object_items, target_start, object_start,
                 'relocation_address': int(relocation_address),
                 'target_instruction_address': int(target['addr']),
                 'object_instruction_address': int(obj['addr']),
-                'exact_function_alignment': exact_function_alignment,
+                'exact_function_alignment': exact_function_alignment,\n                'complete_function_bytes_except_relocations': complete_function_bytes_except_relocations,
                 'unique_object_symbol_at_offset': False,
                 'object_symbol_at_offset': None,
                 'target_section_contains_address': False,
@@ -1497,7 +1520,7 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
             and ambiguous_functions == 0
             and len(exact_anchor_rows) == 1
             and all(exact_anchor_rows[0].get(field) is True for field in (
-                'exact_function_alignment',
+                'exact_function_alignment',\n                'complete_function_bytes_except_relocations',
                 'unique_object_symbol_at_offset',
                 'target_section_contains_address',
             ))
