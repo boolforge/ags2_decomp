@@ -47,16 +47,12 @@ def valid_pre250_input_path(path):
         raise ValueError("decompiler input path must be a safe repository-relative path")
     if os.path.splitext(normalized)[1].lower() not in BINARY_SUFFIXES:
         raise ValueError("unsupported decompiler input suffix: " + normalized)
-    match = re.match(r"^recovered/2\.(\d{2})\.\d+/", normalized)
-    if match:
-        minor = int(match.group(1))
-    else:
-        match = re.match(r"^ags(\d+)(\d{2})/orig/", normalized)
-        if not match:
-            raise ValueError("targeted decompiler inputs must be recovered binaries or versioned orig images")
-        major, minor = int(match.group(1)), int(match.group(2))
-        if major >= 2 and minor >= 50:
-            raise ValueError("targeted decompiler request is outside the active pre-2.50 scope")
+    match = re.match(r"^ags(\d+)(\d{2})/orig/", normalized)
+    if not match:
+        raise ValueError("targeted decompiler inputs must be version-rooted original images")
+    major, minor = int(match.group(1)), int(match.group(2))
+    if major >= 2 and minor >= 50:
+        raise ValueError("targeted decompiler request is outside the active pre-2.50 scope")
     return normalized
 
 
@@ -132,17 +128,7 @@ def select_decompiler_plan(paths, deleted_paths=()):
         if path.startswith("tools/ghidra_scripts/"):
             full_matrix = True
             continue
-        # A Git-detected 100%-identical rename from the former recovered/<build>/
-        # root into agsNNN/orig/builds/<build>/ changes storage, not binary
-        # identity. Do not spend a full decompiler run on a path-only migration.
-        versioned_build = re.match(
-            r"^ags\d{3}/orig/builds/(\d+\.\d+\.\d+)/(.+)$", path
-        )
-        if versioned_build:
-            legacy_path = "recovered/" + versioned_build.group(1) + "/" + versioned_build.group(2)
-            if legacy_path in deleted_paths:
-                continue
-        if path.startswith("recovered/") or re.match(r"^ags[0-9]{3}/orig/", path):
+        if re.match(r"^ags[0-9]{3}/orig/", path):
             if os.path.splitext(path)[1].lower() in BINARY_SUFFIXES:
                 if path in deleted_paths:
                     # Deleting an input changes corpus coverage; force a full
