@@ -31,10 +31,10 @@ class AdditionalDriveArchiveRecoveryTests(unittest.TestCase):
     def test_all_additional_archive_builds_have_exact_committed_originals(self):
         total = 0
         for build, archive_name in ARCHIVES.items():
-            build_dir = ROOT / "recovered" / build
-            manifest = json.loads(
-                (build_dir / "missing-binaries.json").read_text(encoding="utf-8")
-            )
+            manifest_paths = list(ROOT.glob(f"ags*/orig/builds/{build}/missing-binaries.json"))
+            self.assertEqual(len(manifest_paths), 1, f"{build}: expected one canonical manifest")
+            build_dir = manifest_paths[0].parent
+            manifest = json.loads(manifest_paths[0].read_text(encoding="utf-8"))
             self.assertEqual(manifest["build_directory"], build)
             self.assertEqual(manifest["status"], VERIFIED)
             self.assertEqual(manifest["source_catalog"], "research/build_numbers.json")
