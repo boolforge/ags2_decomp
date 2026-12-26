@@ -4,6 +4,9 @@ import ghidra.app.decompiler.DecompileResults;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.FunctionIterator;
 import ghidra.program.model.listing.Instruction;
+import ghidra.program.model.listing.Parameter;
+import ghidra.program.model.listing.ParameterImpl;
+import ghidra.program.model.listing.ReturnParameterImpl;
 import ghidra.program.model.listing.Variable;
 import ghidra.program.model.symbol.SourceType;
 import ghidra.program.model.symbol.Reference;
@@ -168,6 +171,11 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
      boolean isolatedRetry=false;
      boolean fallbackTransactionRolledBack=false;
      boolean fallbackRollbackVerified=false;
+     boolean fallbackExplicitRestoreAttempted=false;
+     boolean fallbackOriginalRestored=false;
+     String fallbackRollbackObservedSignature="";
+     String fallbackRollbackObservedParameterStorage="null";
+     String fallbackRollbackObservedReturnStorage="null";
      String strategy="default",fallbackSignature="",retryError="";
      if(body.isEmpty()&&initialError.contains("Overlapping input varnodes")){
       isolatedRetry=true;
@@ -177,8 +185,22 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
        r=retry;body=retry.getDecompiledFunction().getC();strategy="fresh-interface-original-prototype";
       } else {
        retryError=samePrototypeErrors.toString();
+       Variable[] originalParameterCopies=null;
+       Variable originalReturnCopy=null;
+       boolean originalCustomStorage=false;
+       SourceType originalSignatureSource=SourceType.ANALYSIS;
+       boolean originalSignatureSnapshotReady=false;
        int transaction=currentProgram.startTransaction("AGS2 temporary prototype-neutral decompile");
        try {
+        Parameter[] originalParameters=f.getParameters();
+        originalParameterCopies=new Variable[originalParameters.length];
+        for(int i=0;i<originalParameters.length;i++)
+         originalParameterCopies[i]=new ParameterImpl(originalParameters[i],currentProgram);
+        Parameter originalReturn=f.getReturn();
+        if(originalReturn!=null)originalReturnCopy=new ReturnParameterImpl(originalReturn,currentProgram);
+        originalCustomStorage=f.hasCustomVariableStorage();
+        originalSignatureSource=f.getSignatureSource();
+        originalSignatureSnapshotReady=true;
         f.updateFunction(null,null,Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS,true,SourceType.ANALYSIS,new Variable[0]);
         fallbackSignature=f.getSignature().getPrototypeString();
         StringBuilder noFormalErrors=new StringBuilder();
@@ -207,15 +229,47 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
        // Re-fetch by entry point and verify prototype plus parameter/return storage
        // before accepting pseudocode generated under the temporary prototype.
        Function restored=currentProgram.getFunctionManager().getFunctionAt(f.getEntryPoint());
-       boolean originalRestored=restored!=null
-        && originalSignature.equals(restored.getSignature().getPrototypeString())
-        && parameterStorage.equals(parameterStorageJson(restored))
-        && returnStorage.equals(returnStorageJson(restored));
+       fallbackRollbackObservedSignature=restored==null?"":restored.getSignature().getPrototypeString();
+       fallbackRollbackObservedParameterStorage=restored==null?"null":parameterStorageJson(restored);
+       fallbackRollbackObservedReturnStorage=restored==null?"null":returnStorageJson(restored);
+       boolean rollbackRestored=restored!=null
+        && originalSignature.equals(fallbackRollbackObservedSignature)
+        && parameterStorage.equals(fallbackRollbackObservedParameterStorage)
+        && returnStorage.equals(fallbackRollbackObservedReturnStorage);
        if(restored!=null)f=restored;
-       if(originalRestored)fallbackRollbackVerified=true;
-       else {
+       if(rollbackRestored) {
+        fallbackRollbackVerified=true;
+        fallbackOriginalRestored=true;
+       } else if(restored!=null&&originalSignatureSnapshotReady) {
+        fallbackExplicitRestoreAttempted=true;
+        int restoreTransaction=currentProgram.startTransaction("AGS2 explicitly restore original function signature/storage");
+        boolean commitRestore=false;
+        try {
+         Function.FunctionUpdateType restoreType=originalCustomStorage
+          ?Function.FunctionUpdateType.CUSTOM_STORAGE
+          :Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS;
+         restored.updateFunction(null,originalReturnCopy,restoreType,true,originalSignatureSource,originalParameterCopies);
+         commitRestore=true;
+        } catch(Exception restoreFailure) {
+         retryError+="; explicit original signature restore failed: "+restoreFailure.toString();
+        } finally {
+         currentProgram.endTransaction(restoreTransaction,commitRestore);
+        }
+        restored=currentProgram.getFunctionManager().getFunctionAt(f.getEntryPoint());
+        if(restored!=null)f=restored;
+        fallbackOriginalRestored=restored!=null
+         && originalSignature.equals(restored.getSignature().getPrototypeString())
+         && parameterStorage.equals(parameterStorageJson(restored))
+         && returnStorage.equals(returnStorageJson(restored));
+        if(fallbackOriginalRestored)
+         retryError+="; transaction rollback mismatch repaired by explicit signature/storage restoration";
+        else {
+         body="";strategy="fallback-rollback-failed";
+         retryError+="; explicit original signature/storage restoration failed verification";
+        }
+       } else {
         body="";strategy="fallback-rollback-failed";
-        retryError+="; original signature/storage were not restored by transaction rollback";
+        retryError+="; original signature/storage were not restored and no safe snapshot was available";
        }
       }
      }
@@ -231,6 +285,11 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
       ",\"decompile_fallback_signature\":"+q(fallbackSignature)+
       ",\"decompile_fallback_transaction_rolled_back\":"+fallbackTransactionRolledBack+
       ",\"decompile_fallback_rollback_verified\":"+fallbackRollbackVerified+
+      ",\"decompile_fallback_explicit_restore_attempted\":"+fallbackExplicitRestoreAttempted+
+      ",\"decompile_fallback_original_restored\":"+fallbackOriginalRestored+
+      ",\"decompile_fallback_rollback_observed_signature\":"+q(fallbackRollbackObservedSignature)+
+      ",\"decompile_fallback_rollback_observed_parameter_storage\":"+fallbackRollbackObservedParameterStorage+
+      ",\"decompile_fallback_rollback_observed_return_storage\":"+fallbackRollbackObservedReturnStorage+
       ",\"decompile_completed\":"+completed+",\"decompile_error\":"+q(finalError)+
       ",\"decompile_timed_out\":"+(r!=null&&r.isTimedOut())+
       ",\"decompile_cancelled\":"+(r!=null&&r.isCancelled())+

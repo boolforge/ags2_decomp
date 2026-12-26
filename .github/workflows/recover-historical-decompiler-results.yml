@@ -4,11 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/recover-historical-decompiler-results.yml"
       - "tools/recover_historical_decompiler_artifacts.py"
       - "tools/promote_decompiler_results.py"
-      - "tools/agentic_decompile.py"
-      - "tools/ghidra_scripts/AGSExport.java"
       - "tests/test_recover_historical_decompiler_artifacts.py"
   workflow_dispatch:
 

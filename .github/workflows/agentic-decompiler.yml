@@ -87,13 +87,21 @@ concurrency:
 jobs:
   prepare:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       inputs: ${{ steps.matrix.outputs.inputs }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 1
+          sparse-checkout: |
+            /tools/
+            /research/
+            /recovered/
+            /raw/
+            /ags*/orig/
+          sparse-checkout-cone-mode: false
       - id: scope
         name: Detect Zword-only implementation pushes
         if: github.event_name == 'push'
@@ -105,6 +113,12 @@ jobs:
           if [[ -z "$BEFORE_SHA" || "$BEFORE_SHA" == "0000000000000000000000000000000000000000" ]]; then
             echo "zword_only=false" >> "$GITHUB_OUTPUT"
             exit 0
+          fi
+          if ! git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            if ! git fetch --no-tags --depth=1 origin "$BEFORE_SHA"; then
+              echo "zword_only=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           fi
           git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" > work/changed-paths.txt
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
@@ -119,28 +133,38 @@ jobs:
           PY
       - name: Install UPX only when a staged MZ input is UPX-packed
         if: steps.scope.outputs.zword_only != 'true'
+        env:
+          REQUESTED_PATHS: ${{ inputs.input_paths }}
         run: |
           set -euo pipefail
           if command -v upx >/dev/null 2>&1 || command -v upx-ucl >/dev/null 2>&1; then
             exit 0
           fi
           needs_upx="$(python3 - <<'PY'
+          import json, mmap, os
           from pathlib import Path
           suffixes={".exe",".bin",".com",".dll",".coff",".obj",".o"}
-          roots=[Path("recovered"), *Path(".").glob("ags*/orig")]
-          for root in roots:
-              if not root.exists():
+          requested=json.loads(os.environ.get("REQUESTED_PATHS","") or "[]")
+          if requested:
+              candidates=[Path(item) for item in requested]
+          else:
+              roots=[Path("recovered"), *Path(".").glob("ags*/orig")]
+              candidates=(path for root in roots if root.exists() for path in root.rglob("*"))
+          for path in candidates:
+              if not path.is_file() or path.suffix.lower() not in suffixes:
                   continue
-              for path in root.rglob("*"):
-                  if not path.is_file() or path.suffix.lower() not in suffixes:
+              try:
+                  if path.stat().st_size < 2:
                       continue
-                  try:
-                      data=path.read_bytes()
-                  except OSError:
-                      continue
-                  if data[:2] == b"MZ" and b"UPX!" in data:
-                      print("true")
-                      raise SystemExit(0)
+                  with path.open("rb") as stream:
+                      if stream.read(2) != b"MZ":
+                          continue
+                      with mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
+                          if b"UPX!" in data:
+                              print("true")
+                              raise SystemExit(0)
+              except OSError:
+                  continue
           print("false")
           PY
           )"
@@ -225,10 +249,17 @@ jobs:
     if: needs.prepare.outputs.inputs != '[]'
     needs: prepare
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          sparse-checkout: |
+            /tools/
+            /tests/
+            /research/
+            /recovered/2.06.053/
+          sparse-checkout-cone-mode: false
       - name: Restore Temurin JDK 25 from runner tool cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -315,6 +346,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            /tools/
+            /research/
+            /decompilations/index.json
+            /${{ matrix.input.row.source_path }}
+          sparse-checkout-cone-mode: false
       - name: Install UPX only when this DOS MZ input is packed
         if: matrix.input.row.analysis_lane == 'dos-mz-normalized-coff'
         env:
@@ -325,10 +363,16 @@ jobs:
             exit 0
           fi
           if python3 - <<'PY'
-          import os
+          import mmap, os
           from pathlib import Path
-          data=Path(os.environ["SELECTED_PATH"]).read_bytes()
-          raise SystemExit(0 if data[:2] == b"MZ" and b"UPX!" in data else 1)
+          path=Path(os.environ["SELECTED_PATH"])
+          if path.stat().st_size < 2:
+              raise SystemExit(1)
+          with path.open("rb") as stream:
+              if stream.read(2) != b"MZ":
+                  raise SystemExit(1)
+              with mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
+                  raise SystemExit(0 if b"UPX!" in data else 1)
           PY
           then
             sudo apt-get update -qq
@@ -345,10 +389,16 @@ jobs:
           UPX_BIN="$(command -v upx || command -v upx-ucl || true)"
           if [[ "${{ matrix.input.row.analysis_lane }}" == "dos-mz-normalized-coff" && -z "$UPX_BIN" ]]; then
             if python3 - <<'PY'
-          import os
+          import mmap, os
           from pathlib import Path
-          data=Path(os.environ["SELECTED_PATH"]).read_bytes()
-          raise SystemExit(0 if data[:2] == b"MZ" and b"UPX!" in data else 1)
+          path=Path(os.environ["SELECTED_PATH"])
+          if path.stat().st_size < 2:
+              raise SystemExit(1)
+          with path.open("rb") as stream:
+              if stream.read(2) != b"MZ":
+                  raise SystemExit(1)
+              with mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
+                  raise SystemExit(0 if b"UPX!" in data else 1)
           PY
             then
               echo "::error::UPX is required for this packed DOS MZ input"

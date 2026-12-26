@@ -1,8 +1,11 @@
 {
   "schema": 1,
-  "status": "pending",
+  "status": "complete",
   "input_paths": [
     "recovered/2.15.132/acwin.exe"
   ],
-  "run_angr": false
+  "run_angr": false,
+  "completed_run_id": 51894065102,
+  "result_commit": "9e5c04c59e9023f28d23de221127ae1dee7e8bae",
+  "note": "Completed targeted Ghidra/Rizin rerun; 00496032 still failed original signature/storage rollback verification. Replaced by explicit-restoration request."
 }
