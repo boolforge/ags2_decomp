@@ -166,7 +166,7 @@ jobs:
           unzip -q "$ARCHIVES/bnu281s.zip" -d "$GITHUB_WORKSPACE/work/binutils281-extract"
           SRC="$GITHUB_WORKSPACE/work/binutils281-extract/gnu/binutl-2.81"
           test -f "$SRC/configure.bat"
-          test "$(sha256sum "$SRC/diffs.djg" | cut -d' ' -f1)" = "8e118b0a7d6a64b37bb8cc2e13d3db0b58a62c7c95fdb3d1a42bfe58e9e9d1c5"
+          test "$(sha256sum "$SRC/diffs.djg" | cut -d' ' -f1)" = "8e118d4fbceb3c7b37dc771f0de99fe93332a30d1785c48d18b424183583e57b"
           python3 tools/normalize_djgpp_patch.py \
             --patch "$SRC/diffs.djg" --root "$SRC" \
             --output "$GITHUB_WORKSPACE/work/diffs.normalized.djg"
@@ -202,7 +202,7 @@ jobs:
             > "$ROOT/OUTPUTS/coffgo32-noalign.patch"
           cat > "$GITHUB_WORKSPACE/dosboxx-source-control.txt" <<EOF
           source_archive_sha256=033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2
-          djgpp_patch_sha256=8e118b0a7d6a64b37bb8cc2e13d3db0b58a62c7c95fdb3d1a42bfe58e9e9d1c5
+          djgpp_patch_sha256=8e118d4fbceb3c7b37dc771f0de99fe93332a30d1785c48d18b424183583e57b
           no_align_change=one TDEFINES=-DUSE_ALIGN_PTWO line removed from gas/config/coffgo32.mt
           patch_ok=created in both trees so configure.bat does not reapply diffs.djg
           target=i386-pc-msdosdjgpp
