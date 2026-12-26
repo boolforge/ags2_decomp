@@ -61,7 +61,7 @@ def matching_metrics(path):
         r"(?:Additional symbols with no compiled object counterpart|Symbols without compiled-object counterpart).*?(\d+)",
         text,
     )
-    build_id = re.search(r"AGS\s+(\d+\.\d{2}\.\d{3})", text)
+    build_id = re.search(r"(?:\bbuild(?: identity)?[: ]+|AGS\s+)(\d+\.\d{2}\.\d{3})", text, re.IGNORECASE)
     return {
         "build_id": build_id.group(1) if build_id else None,
         "normalized": f"{normalized.group(1)}/{normalized.group(2)}" if normalized else "—",
