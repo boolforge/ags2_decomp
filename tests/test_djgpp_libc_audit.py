@@ -116,7 +116,7 @@ class DjgppLibcAuditTests(unittest.TestCase):
         self.assertEqual(item["sha256"], "033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2")
         self.assertEqual(item["size"], 2397262)
         self.assertIn("bnu281s.zip", item["urls"][0])
-        self.assertIn("power-of-two alignment", item["purpose"])
+        self.assertIn("diffs.djg GO32 COFF power-of-two alignment patch", item["purpose"])
 
     def test_source_archive_extraction_rejects_parent_traversal(self):
         from pathlib import Path
