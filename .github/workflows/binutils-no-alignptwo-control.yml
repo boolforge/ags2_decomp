@@ -59,7 +59,8 @@ jobs:
           curl --retry 3 --connect-timeout 15 -fSsL \
             https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu/bnu281s.zip \
             -o bnu281s.zip
-          echo '27e79e3f2460d3df4e4433d9ca35a9b21a9bb46aa392b897e1216b867bcef241  bnu27s.zip' | sha256sum -c -
+          echo '9abc2639e2e465c76dc82df91f7894e47bcd327a2e9e789c9b3bdf2db5c005eb  bnu27s.zip' | sha256sum -c -
+          test "$(stat -c %s bnu27s.zip)" -eq 2961105
           echo '033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2  bnu281s.zip' | sha256sum -c -
           unzip -tqq bnu27s.zip
           unzip -tqq bnu281s.zip
