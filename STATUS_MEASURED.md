@@ -4,7 +4,7 @@
 **Version roots:** 39  
 **Source:** build catalogue, decompiler index and version-local binary reports.
 
-This is a compact inventory, not a task list. The execution plan is the only checklist. A dash means not measured or not present; it never means zero.
+This is a compact inventory, not a task list. The execution plan is the only checklist. A dash means not measured or not present; it never means zero. Version roots after 2.50 are retained as donors/forensic evidence, not completed target releases.
 
 | Version | Embedded builds held | Original | Source | Unit map | Decomp runs | Normalized functions | Strict bytes (2.8.1) | Symbols without object |
 |---|---|---|---|---|---:|---:|---:|---:|
