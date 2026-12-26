@@ -1008,7 +1008,7 @@ def render(a):
             sweep_ev = any_built_objects(label, a["versioned"], c)
             if sweep_ev:
                 build_cell = "yes — objects built (no build transcript)"
-                build_src = sweep_ev
+                build_src = c["path"] if c and c.get("gate") else sweep_ev
             else:
                 build_cell = NOT_MEASURED
                 build_src = NOT_MEASURED
