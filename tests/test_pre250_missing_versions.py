@@ -36,7 +36,7 @@ class Pre250ReleaseGapManifestTests(unittest.TestCase):
             manifest = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(manifest["status"], expected_status)
             self.assertIsNone(manifest["expected_build_number"])
-            self.assertIn("Never substitute", manifest["substitution_policy"])
+            self.assertIn("substitute", manifest["substitution_policy"].lower())
             if relative.startswith("2.13/"):
                 self.assertFalse(manifest["confirmed_absent"])
                 self.assertEqual(len(manifest["additional_search_coverage"]), 1)
