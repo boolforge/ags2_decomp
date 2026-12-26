@@ -23,6 +23,8 @@ This file replaces the hand-written upstream progress table (RE/SR/IM
 percentages); that table was a claim, not a measurement, and is not
 reproduced here.
 
+**Important:** the matched/mismatched columns below measure normalized instruction-sequence equivalence only. They are not strict relocation-applied byte matches and do not establish whole-executable identity. Consult the dated strict-bitmatch reports under `research/` for exact-byte results.
+
 ## How to read the table
 
 - **build**: the build number measured out of the binary of that
@@ -58,7 +60,7 @@ the table, so this document is reproducible from the committed revision
 
 ## Per-version table
 
-| Version | build | binaries | tree | builds | engine fns | matched | mismatched | not-in-objects | targets | numbers source | build source |
+| Version | build | binaries | tree | builds | engine fns | normalized matched | normalized mismatched | not-in-objects | targets | numbers source | build source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 2.00 | 2.00.028 (2.00) | yes — ac.exe | yes — ags200/src | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
 | 2.01 | 2.01.031 (2.01) | yes — ac.exe | yes — ags201/src | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
