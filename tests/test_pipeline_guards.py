@@ -25,6 +25,7 @@ gate_paths = load_module(
 decompiler_paths = load_module(
     "ci_decompiler_paths", ROOT / "tools" / "ci_decompiler_paths.py"
 )
+from tools import symtransfer
 parasite_bulk = load_module(
     "parasite_bulk", ROOT / "tools" / "parasite_bulk.py"
 )
@@ -154,8 +155,9 @@ class DecompilerPathTests(unittest.TestCase):
         ]
         self.assertFalse(decompiler_paths.requires_decompiler_gate(paths))
 
-    def test_binary_only_changes_select_incremental_inputs(self):
-        with patch("os.path.isfile", return_value=True):
+    def test_binary_only_changes_select_incremental_inputs_in_sparse_checkout(self):
+        # The detector job does not checkout recovered/ or ags*/orig/ binaries.
+        with patch("os.path.isfile", return_value=False):
             required, full, selected = decompiler_paths.select_decompiler_inputs([
                 "recovered/2.14.118/ac.exe",
                 "ags214/orig/ac.coff",
@@ -167,17 +169,39 @@ class DecompilerPathTests(unittest.TestCase):
             "recovered/2.14.118/ac.exe",
         ])
 
+    def test_deleted_binary_changes_force_full_matrix(self):
+        required, full, selected, _ = decompiler_paths.select_decompiler_plan(
+            ["recovered/2.14.118/deleted.exe"],
+            {"recovered/2.14.118/deleted.exe"},
+        )
+        self.assertTrue(required)
+        self.assertTrue(full)
+        self.assertEqual(selected, [])
+
+    def test_name_status_parser_preserves_added_modified_and_deleted_paths(self):
+        stream = (
+            b"A\\0recovered/2.14.118/new.exe\\0"
+            b"M\\0recovered/2.14.118/changed.exe\\0"
+            b"D\\0recovered/2.14.118/removed.exe\\0"
+            b"R100\\0recovered/2.14.118/old.exe\\0"
+            b"recovered/2.14.118/new-name.exe\\0"
+        )
+        paths, deleted = decompiler_paths.parse_name_status(stream)
+        self.assertEqual(paths, [
+            "recovered/2.14.118/new.exe",
+            "recovered/2.14.118/changed.exe",
+            "recovered/2.14.118/removed.exe",
+            "recovered/2.14.118/new-name.exe",
+        ])
+        self.assertEqual(deleted, {
+            "recovered/2.14.118/removed.exe",
+            "recovered/2.14.118/old.exe",
+        })
+
     def test_gate_detector_changes_and_deleted_binary_require_full_matrix(self):
         required, full, selected = decompiler_paths.select_decompiler_inputs([
             "tools/agentic_decompile.py",
         ])
-        self.assertTrue(required)
-        self.assertTrue(full)
-        self.assertEqual(selected, [])
-        with patch("os.path.isfile", return_value=False):
-            required, full, selected = decompiler_paths.select_decompiler_inputs([
-                "recovered/2.14.118/deleted.exe",
-            ])
         self.assertTrue(required)
         self.assertTrue(full)
         self.assertEqual(selected, [])
@@ -269,6 +293,30 @@ class DraftTaskFreshnessTests(unittest.TestCase):
             selected, _ = select_draft_task.select(queue, reports, 1)
             self.assertEqual(selected["version"], "2.20")
             self.assertEqual(selected["name"], "still_bad")
+
+
+class CoffSectionHeaderTests(unittest.TestCase):
+    def test_symbol_transfer_reads_real_donor_image_text_sections_without_objdump(self):
+        for version in ("ags214", "ags230", "ags251", "ags254", "ags256", "ags262"):
+            path = ROOT / version / "orig" / "ac.coff"
+            with self.subTest(version=version):
+                self.assertTrue(path.is_file())
+                sections = symtransfer.sections(path)
+                self.assertIn(".text", sections)
+                size, vma, raw_pointer = sections[".text"]
+                self.assertGreater(size, 0)
+                self.assertGreater(vma, 0)
+                self.assertGreater(raw_pointer, 0)
+                self.assertLessEqual(raw_pointer + size, path.stat().st_size)
+
+    def test_objdump_nonzero_exit_is_not_silently_reported_as_empty_output(self):
+        from subprocess import CompletedProcess
+        with patch.object(
+            symtransfer.subprocess, "run",
+            return_value=CompletedProcess(["objdump", "-d"], 2, "", "unsupported COFF"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "unsupported COFF"):
+                symtransfer.run_objdump(["-d", "sample.coff"])
 
 
 class GateReportTests(unittest.TestCase):

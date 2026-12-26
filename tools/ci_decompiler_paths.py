@@ -79,8 +79,39 @@ def load_decompiler_request(path):
     return selected, run_angr
 
 
-def select_decompiler_plan(paths):
-    """Return (required, full_matrix, selected_paths, run_angr)."""
+def parse_name_status(data):
+    """Decode git diff --name-status -z, preserving deletions in sparse checkouts."""
+    tokens = [os.fsdecode(value) for value in data.split(bytes((0,))) if value]
+    paths = []
+    deleted = set()
+    index = 0
+    while index < len(tokens):
+        status = tokens[index]
+        if re.fullmatch(r"[ACDMRTUXB][0-9]*", status):
+            index += 1
+            if index >= len(tokens):
+                raise ValueError("git name-status stream ended before its path")
+            first = tokens[index]
+            index += 1
+            if status.startswith(("R", "C")):
+                if index >= len(tokens):
+                    raise ValueError("git rename/copy stream ended before its destination")
+                second = tokens[index]
+                index += 1
+                if status.startswith("R"):
+                    deleted.add(first)
+                paths.append(second)
+            else:
+                paths.append(first)
+                if status == "D":
+                    deleted.add(first)
+        else:
+            paths.append(status)
+    return paths, deleted
+
+
+def select_decompiler_plan(paths, deleted_paths=()):
+    """Return (required, full_matrix, selected_paths, run_angr).
     binaries = set()
     request_paths = set()
     request_angr = False
@@ -103,12 +134,15 @@ def select_decompiler_plan(paths):
             continue
         if path.startswith("recovered/") or re.match(r"^ags[0-9]{3}/orig/", path):
             if os.path.splitext(path)[1].lower() in BINARY_SUFFIXES:
-                if os.path.isfile(path):
-                    binaries.add(path)
-                else:
+                if path in deleted_paths:
                     # Deleting an input changes corpus coverage; force a full
                     # inventory/decompiler pass rather than silently skipping it.
                     full_matrix = True
+                else:
+                    # The detector checkout is intentionally sparse and does
+                    # not contain recovered binaries. Trust the changed path;
+                    # the full checkout/stager validates the actual file.
+                    binaries.add(path)
 
     # An explicit pending request is a deliberate scope boundary. It overrides
     # broad workflow/tool triggers in the same commit, so one requested binary

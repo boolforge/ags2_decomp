@@ -82,7 +82,10 @@ def main():
         symbol_map_donor_only = (
             image.is_file() and build_metadata_declares_symbol_donor(build_metadata)
         )
-        resolver_image_eligible = image.is_file() and not symbol_map_donor_only
+        # Donor images still contain code and can be analyzed for donor call-target
+        # evidence. Their results are labelled separately, never presented as proof
+        # that this tree contains the release's shipped engine executable.
+        resolver_image_eligible = image.is_file()
         existing_report = repo / tag / "orig" / "externals_report.json"
         report_override = existing_report if existing_report.is_file() else None
         report_origin = "existing" if report_override else "not_available"
@@ -111,18 +114,16 @@ def main():
                             completed.returncode, completed.stderr[-2000:],
                             completed.stdout[-1000:]))
                 report_override = generated_report
-                report_origin = "generated_libc_call_target_sweep"
+                report_origin = (
+                    "generated_donor_image_call_target_sweep" if symbol_map_donor_only
+                    else "generated_libc_call_target_sweep"
+                )
             except Exception as exc:
                 resolver_failure = {
                     "version": tag, "error_type": type(exc).__name__,
                     "error": str(exc),
                 }
                 report_origin = "resolver_failed"
-        elif report_override is None and symbol_map_donor_only:
-            # Some releases keep a third-party image solely as the source of
-            # exported symbol addresses. BUILD.md explicitly says it is not
-            # the engine binary; invoking the engine resolver on it is invalid.
-            report_origin = "symbol_map_donor_only_no_engine_image"
         elif report_override is None:
             report_origin = "no_original_image_or_symbols"
         try:
@@ -133,18 +134,26 @@ def main():
             )
             result["external_report_origin"] = report_origin
             result["coverage_status"] = (
-                "existing_report" if report_origin == "existing" else
+                "generated_donor_image_call_target_sweep" if report_origin == "generated_donor_image_call_target_sweep" else
                 "generated_libc_call_target_sweep" if report_origin == "generated_libc_call_target_sweep" else
                 "resolver_failed" if report_origin == "resolver_failed" else
-                "symbol_map_donor_only_no_engine_image" if report_origin == "symbol_map_donor_only_no_engine_image" else
+                "existing_report_symbol_map_donor" if report_origin == "existing" and symbol_map_donor_only else
+                "existing_report" if report_origin == "existing" else
                 "no_original_image_or_symbols"
             )
             result["original_image_available"] = image.is_file()
-            result["engine_image_usable"] = resolver_image_eligible
+            result["original_engine_binary_available"] = image.is_file() and not symbol_map_donor_only
+            result["engine_image_usable"] = image.is_file() and not symbol_map_donor_only
+            result["resolver_image_analyzed"] = bool(
+                image.is_file() and symbols.is_file() and report_override is not None
+                and report_origin in ("generated_libc_call_target_sweep",
+                                      "generated_donor_image_call_target_sweep", "existing")
+            )
             result["original_image_role"] = (
                 "symbol_map_donor" if symbol_map_donor_only else
                 "engine_image" if image.is_file() else "missing"
             )
+            result["resolver_image_role"] = result["original_image_role"]
             result["original_symbol_map_available"] = symbols.is_file()
             return result, None, resolver_failure
         except Exception as exc:
@@ -230,7 +239,7 @@ def main():
         "notes": [
             "All versions are checked against the same checksum-pinned external reference libc.a; this is not a per-version original-library fingerprint.",
             "Missing per-version external reports yield zero candidates, not an inferred absence of libc use.",
-            "A BUILD.md declaration that an image is only a symbol-map donor prevents the engine-only external resolver from running on that donor image.",
+            "A BUILD.md declaration that an image is a symbol-map donor is retained as a role distinction; donor call-target analysis is reported separately and is not proof of a shipped target engine binary.",
             "Archive attribution is provenance evidence, not proof of final linked-image byte identity.",
             "Source mentions are search hits, not proof of an implementation.",
             "Strict relocation-aware bitmatching remains the authority for function-byte equality.",

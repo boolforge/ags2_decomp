@@ -101,8 +101,8 @@ DIRECT_BRANCH_RE = re.compile(r"^(call|jmp|j[a-z]+|loop[a-z]*)\s+(?:0x)?([0-9a-f
 # small helpers
 # --------------------------------------------------------------------------
 def run_objdump(args):
-    p = subprocess.run(["objdump"] + args, capture_output=True, text=True)
-    return p.stdout
+    """Use the shared checked wrapper; never treat stderr as empty output."""
+    return symtransfer.run_objdump(args)
 
 
 def disassemble(path, section=".text", start=None, stop=None):

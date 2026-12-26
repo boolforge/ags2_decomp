@@ -12,7 +12,8 @@ def load(path):
 
 def compact(audit,manifest,source_commit="",run_id=""):
     fields=("version","coverage_status","external_report_origin","original_image_available",
-      "original_symbol_map_available","libc_archive_sha256","archive_member_count",
+      "original_engine_binary_available","original_image_role","resolver_image_role",
+      "resolver_image_analyzed","original_symbol_map_available","libc_archive_sha256","archive_member_count",
       "archive_defined_member_count","archive_defined_symbol_count","external_report_target_count",
       "libc_candidate_count","exact_instruction_candidate_count",
       "archive_member_and_symbol_verified_count","exact_and_archive_verified_count")
@@ -31,9 +32,10 @@ def render(audit,manifest):
     if not isinstance(versions,list): raise ValueError("audit report has no versions array")
     rows=[]
     for r in sorted(versions,key=lambda x:int(str(x.get("version","0")).replace("ags",""))):
-        rows.append("| {v} | {img} | {sym} | {cov} | {cand} | {exact} | {verified} | {sha} |".format(
+        rows.append("| {v} | {img} | {role} | {sym} | {cov} | {cand} | {exact} | {verified} | {sha} |".format(
           v=str(r.get("version","?")).removeprefix("ags"),
           img="yes" if r.get("original_image_available") else "no",
+          role=r.get("original_image_role","unknown"),
           sym="yes" if r.get("original_symbol_map_available") else "no",
           cov=r.get("coverage_status","unknown"),cand=r.get("libc_candidate_count","—"),
           exact=r.get("exact_instruction_candidate_count","—"),
@@ -81,8 +83,10 @@ def main():
     rp.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     dp=root/"docs/DJGPP_TOOLCHAIN_AUDIT.md"; dp.parent.mkdir(parents=True,exist_ok=True)
     dp.write_text(render(audit,manifest),encoding="utf-8")
-    summary=(f"**Latest automated DJGPP audit:** {sum(bool(v.get('original_image_available')) for v in audit.get('versions',[]))}/{audit.get('version_count',0)} version directories had original images; {audit.get('failed_version_count',0)} report failures and {audit.get('resolver_failure_count',0)} resolver failures. All versions were compared against one pinned reference libc.a; original per-version libc.a provenance is not yet established. This is not bit-identity proof. See [the generated audit](docs/DJGPP_TOOLCHAIN_AUDIT.md) and [machine-readable summary](reports/djgpp-libc-all-versions.json).")
-    targets=[root/"README.md",root/"STATUS.md",root/"NOW.md"]+sorted(root.glob("ags*/README.md")); changed=[]
+    summary=(f"**Latest automated DJGPP audit:** {sum(bool(v.get('original_image_available')) for v in audit.get('versions',[]))}/{audit.get('version_count',0)} version directories had COFF analysis images; {sum(bool(v.get('original_engine_binary_available')) for v in audit.get('versions',[]))} are target engine images and {sum(v.get('original_image_role')=='symbol_map_donor' for v in audit.get('versions',[]))} are symbol-map donors. There were {audit.get('failed_version_count',0)} report failures and {audit.get('resolver_failure_count',0)} resolver failures. All versions were compared against one pinned reference libc.a; original per-version libc.a provenance is not yet established. This is not bit-identity proof. See [the generated audit](docs/DJGPP_TOOLCHAIN_AUDIT.md) and [machine-readable summary](reports/djgpp-libc-all-versions.json).")
+    # README and per-version READMEs are presentations; NOW.md and STATUS.md
+    # are human-maintained authority documents and must never be auto-rewritten.
+    targets=[root/"README.md"]+sorted(root.glob("ags*/README.md")); changed=[]
     for path in targets:
         prefix="../" if path.parent!=root else ""
         local=summary.replace("docs/DJGPP_TOOLCHAIN_AUDIT.md",prefix+"docs/DJGPP_TOOLCHAIN_AUDIT.md").replace("reports/djgpp-libc-all-versions.json",prefix+"reports/djgpp-libc-all-versions.json")

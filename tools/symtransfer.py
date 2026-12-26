@@ -19,18 +19,56 @@ import difflib
 import json
 import re
 import subprocess
+import struct
 import sys
+from pathlib import Path
 from collections import defaultdict
 
 
+def run_objdump(args):
+    """Run objdump without turning a tool failure into an empty successful result."""
+    command = ["objdump", *args]
+    completed = subprocess.run(command, capture_output=True, text=True)
+    if completed.returncode:
+        raise RuntimeError(
+            "objdump exited %d: %s; stderr=%s; stdout=%s" % (
+                completed.returncode, " ".join(command),
+                completed.stderr[-2000:], completed.stdout[-1000:],
+            )
+        )
+    return completed.stdout
+
+
 def sections(path):
-    out = subprocess.run(["objdump", "-h", path], capture_output=True, text=True).stdout
-    res = {}
-    for line in out.splitlines():
-        p = line.split()
-        if len(p) >= 7 and p[0].isdigit():
-            res[p[1]] = (int(p[2], 16), int(p[3], 16), int(p[5], 16))
-    return res
+    """Read i386 COFF section headers directly, without depending on objdump -h."""
+    source = Path(path)
+    file_size = source.stat().st_size
+    with source.open("rb") as stream:
+        file_header = stream.read(20)
+        if len(file_header) != 20:
+            raise ValueError("truncated COFF file header: " + str(path))
+        machine, count, _timestamp, _symbol_pointer, _symbol_count, optional_size, _flags = struct.unpack("<HHIIIHH", file_header)
+        if machine != 0x014C:
+            raise ValueError("unsupported COFF machine 0x%04x: %s" % (machine, path))
+        table_offset = 20 + optional_size
+        if table_offset + count * 40 > file_size:
+            raise ValueError("COFF section table exceeds file bounds: " + str(path))
+        result = {}
+        for index in range(count):
+            stream.seek(table_offset + index * 40)
+            header = stream.read(40)
+            if len(header) != 40:
+                raise ValueError("truncated COFF section header %d: %s" % (index, path))
+            name = header[:8].split(bytes((0,)), 1)[0].decode("ascii", "replace")
+            virtual_address, raw_size, raw_pointer = struct.unpack_from("<III", header, 12)
+            if name in result:
+                raise ValueError("duplicate COFF section name %r: %s" % (name, path))
+            if name == ".text" and raw_size and (raw_pointer == 0 or raw_pointer + raw_size > file_size):
+                raise ValueError("COFF .text raw data exceeds file bounds: " + str(path))
+            result[name] = (raw_size, virtual_address, raw_pointer)
+    if ".text" not in result:
+        raise ValueError("i386 COFF image has no .text section: " + str(path))
+    return result
 
 
 INSTR_RE = re.compile(r"^\s*([0-9a-f]+):\s+(.*)$")
@@ -39,7 +77,7 @@ HEX_RE = re.compile(r"\b(0x)?([0-9a-f]{2,8})\b")
 
 def disassemble(path):
     cmd = ["objdump", "-d", "--no-show-raw-insn", "--disassembler-options=intel", path]
-    out = subprocess.run(cmd, capture_output=True, text=True).stdout
+    out = run_objdump(cmd[1:])
     ins = []
     for line in out.splitlines():
         m = INSTR_RE.match(line)

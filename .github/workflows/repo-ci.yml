@@ -76,8 +76,19 @@ jobs:
           else
             git diff --name-only -z "$BASE_SHA" "$GITHUB_SHA" > "$PATHS_FILE"
           fi
+          DECOMPILER_CHANGES_FILE="$(mktemp)"
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            BASE_SHA="$(git merge-base origin/main "$GITHUB_SHA")"
+            git diff --name-status -z "$BASE_SHA...$GITHUB_SHA" > "$DECOMPILER_CHANGES_FILE"
+          elif [[ -z "$BASE_SHA" ]]; then
+            : > "$DECOMPILER_CHANGES_FILE"
+          elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            git diff --name-status -z "$BASE_SHA...$PR_HEAD_SHA" > "$DECOMPILER_CHANGES_FILE"
+          else
+            git diff --name-status -z "$BASE_SHA" "$GITHUB_SHA" > "$DECOMPILER_CHANGES_FILE"
+          fi
           python3 tools/ci_gate_paths.py < "$PATHS_FILE" >> "$GITHUB_OUTPUT"
-          python3 tools/ci_decompiler_paths.py < "$PATHS_FILE" >> "$GITHUB_OUTPUT"
+          python3 tools/ci_decompiler_paths.py < "$DECOMPILER_CHANGES_FILE" >> "$GITHUB_OUTPUT"
 
   syntax:
     name: Python and shell syntax
