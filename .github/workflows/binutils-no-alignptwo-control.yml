@@ -87,16 +87,30 @@ jobs:
           patch --binary -p0 -d "$ROOT/gnu/binutl-2.81" < "$PATCH_NORMALIZED"
           SRC="$ROOT/gnu/binutl-2.81"
           test -s "$SRC/gas/config/coffgo32.mt"
-          grep -Fx 'TDEFINES=-DUSE_ALIGN_PTWO' "$SRC/gas/config/coffgo32.mt"
-          mkdir -p work/binutils-control/src281-no-align
-          cp -a "$SRC/." work/binutils-control/src281-no-align/
-          sed -i '/^[[:space:]]*TDEFINES=-DUSE_ALIGN_PTWO[[:space:]]*$/d' \
-            work/binutils-control/src281-no-align/gas/config/coffgo32.mt
-          if grep -R --include='*.mt' -n 'USE_ALIGN_PTWO' \
-            work/binutils-control/src281-no-align/gas/config; then
-            echo "USE_ALIGN_PTWO remains in the no-align source tree" >&2
-            exit 1
-          fi
+          NO_ALIGN="$GITHUB_WORKSPACE/work/binutils-control/src281-no-align"
+          mkdir -p "$NO_ALIGN"
+          cp -a "$SRC/." "$NO_ALIGN/"
+          python3 - "$SRC/gas/config/coffgo32.mt" "$NO_ALIGN/gas/config/coffgo32.mt" <<'PY'
+          from pathlib import Path
+          import sys
+
+          source, destination = map(Path, sys.argv[1:])
+          expected = b"TDEFINES=-DUSE_ALIGN_PTWO"
+          source_lines = source.read_bytes().splitlines(keepends=True)
+          matches = [line for line in source_lines if line.rstrip(b"\\r\\n") == expected]
+          if len(matches) != 1:
+              raise SystemExit(
+                  f"expected one exact GO32 alignment macro line, found {len(matches)}"
+              )
+          target_lines = destination.read_bytes().splitlines(keepends=True)
+          remaining = [line for line in target_lines if line.rstrip(b"\\r\\n") != expected]
+          if len(remaining) != len(target_lines) - 1:
+              raise SystemExit("could not remove exactly one GO32 alignment macro line")
+          destination.write_bytes(b"".join(remaining))
+          if expected in destination.read_bytes():
+              raise SystemExit("USE_ALIGN_PTWO remains in the no-align GO32 target")
+          print("PASS: removed exactly one macro line; all other source bytes preserved")
+          PY
           {
             echo "bnu27s_sha256=9abc2639e2e465c76dc82df91f7894e47bcd327a2e9e789c9b3bdf2db5c005eb (ftp.zx mirror copy)"
             echo "bnu27s_bytes=$(stat -c %s bnu27s.zip)"
