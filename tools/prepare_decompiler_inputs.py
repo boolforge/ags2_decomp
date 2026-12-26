@@ -32,8 +32,10 @@ def digest(path):
 
 def is_pre250_version_dir(version_dir):
     match = re.fullmatch(r"ags(?P<major>\d+)(?P<minor>\d{2})", str(version_dir or ""))
-    return bool(match and int(match.group("major")) == 2
-                and int(match.group("minor")) < 50)
+    if not match:
+        return False
+    major, minor = int(match.group("major")), int(match.group("minor"))
+    return major < 2 or (major == 2 and minor < 50)
 
 
 def source_files(root):
@@ -66,8 +68,12 @@ def identity(root, path):
         version_dir = build_to_version(build)
     else:
         version_dir = rel.parts[0]
-        version = version_dir
-        build = None
+        if len(rel.parts) >= 4 and rel.parts[1:3] == ("orig", "builds"):
+            build = rel.parts[3]
+            version = build
+        else:
+            version = version_dir
+            build = None
     return version, version_dir, build
 
 
