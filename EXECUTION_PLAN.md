@@ -418,3 +418,6 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 
 
 - Additional archived target snapshots migrated to Markdown: `targets_2.07_legacy`, `targets_207_legacy`, and `targets_207_missing_legacy`. All nested metadata and all target records are retained in typed path/value tables; originals removed only after successful JSON parsing and complete rendering. The first 2.06 baseline snapshot was migrated in the preceding commit.
+
+
+- Further archived target snapshots migrated losslessly to Markdown: `targets_210_legacy.md`, `targets_211_legacy.md`, `targets_212_legacy.md`, `targets_220_legacy.md`, `targets_221_legacy.md`. Each source JSON parsed successfully; nested target evidence is retained in typed path/value rows (16301 rows across this batch).
