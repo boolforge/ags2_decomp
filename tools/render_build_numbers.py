@@ -16,7 +16,10 @@ BINARY_COLUMNS = (
 )
 
 
-from markdown_tables import table_after_heading as _table
+try:
+    from .markdown_tables import table_after_heading as _table
+except ImportError:
+    from markdown_tables import table_after_heading as _table
 
 
 def _value(value):

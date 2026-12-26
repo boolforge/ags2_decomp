@@ -31,6 +31,8 @@ jobs:
             identity: 0a468ff1919881363594fb77847e03118fe0584b7c9912374b6f73170921cd03
     steps:
       - uses: actions/checkout@v4
+      - name: Install Markdown parser
+        run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5'
       - name: Restore exact per-binary result cache
         id: cache
         uses: actions/cache/restore@v4

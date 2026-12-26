@@ -5,7 +5,10 @@ from __future__ import annotations
 import argparse
 import re
 from pathlib import Path
-from markdown_tables import table_after_heading
+try:
+    from .markdown_tables import table_after_heading
+except ImportError:
+    from markdown_tables import table_after_heading
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "docs" / "ORIGINAL_COFF_CORPUS.md"
