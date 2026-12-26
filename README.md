@@ -24,7 +24,7 @@ Recover, understand and reconstruct historical Adventure Game Studio engine buil
 | `toolchain/` | Pinned toolchain archives, manifests and checksums | Reproducible toolchain inputs |
 | `.github/workflows/` | Bounded CI orchestration | Automation only |
 
-The version directory is the unit of ownership. Original binaries and decompiler outputs belong inside their version directory, not in parallel top-level corpora. The former `recovered/` root has been removed; all 233 original build artifacts now live under their owning version directories. The `decompilations/` root is the remaining planned migration.
+The version directory is the unit of ownership. Original binaries and decompiler outputs belong inside their version directory, not in parallel top-level corpora. All original binaries and 4,658 decompiler evidence files now live inside their owning `agsNNN/` version directories. The old parallel `recovered/` and `decompilations/` roots have been retired.
 
 ## Scope
 
