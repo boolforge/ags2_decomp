@@ -1,7 +1,7 @@
 # Execution plan
 
 **Schema:** `ags2-execution-plan/v2`  
-**Updated:** 2026-12-26 14:xx CET  
+**Updated:** 2026-12-26  
 **Branch:** `main`  
 **Rule:** this is the only task checklist and resume point. Update it after each validated batch. Do not create another status board.
 
@@ -27,13 +27,13 @@ Missing originals are explicit gaps. A game-bundled executable is an authentic s
 |---|---|---|
 | Main branch | `main` only | No long-lived task branches |
 | Root-version corpus | complete | `agsNNN/orig/builds/<build>/`; 233 files across 39 version-family roots |
-| Original migration integrity | verified | 226 original recovered blobs moved with identical Git blob SHAs; 7 additional PR binaries copied with their original SHAs |
+| Original migration integrity | verified | 226 existing blobs plus 7 PR binaries; all destination Git blob SHAs preserved |
 | Old `recovered/` root | Removed | Replaced by version-owned originals; `ORIGINALS.md` and `research/build_numbers.*` are indexes |
-| Decompiler root | Pending | `decompilations/` remains; migrate only after all producers, consumers, workflows and tests are mapped |
+| Decompiler corpus | complete | 4,658 files moved into `agsNNN/decomp/`; old root removed after SHA verification |
 | Harvest progress | 150 / 3,867 archives | Run `51905243310`, 50/50 selected, zero failures; state and batch manifest preserved |
 | PR #63 | Closed | Superseded; its tests already on main |
 | PR #64 | Closed | Superseded after preserving all seven binaries, harvest state and batch evidence; validation run `51954287149` completed with 28 successful jobs and one correctly skipped DOSBox gate |
-| Current main CI | Check before next batch | Latest run is recorded in the current GitHub Actions history; do not assume success from earlier PR CI |
+| Current main CI | Pending | Run `51961747399` queued for the final corpus-path and test changes; verify completion before next task |
 
 ### Strict matching baseline
 
@@ -64,6 +64,7 @@ Use Binutils 2.7 as adm244's historical baseline. The 2.8.1 alignment patch chan
 | `STRUCTURE.md` | Version-root layout, evidence model and reconstruction workflow |
 | `EXECUTION_PLAN.md` | Ordered tasks and checkpoint |
 | `ORIGINALS.md` | Original binary provenance and path contract |
+| `DECOMPILATIONS.md`, `DECOMPILATIONS.json` | Readable run index and generated machine cache |
 | `QUALITY.md` | Source and reconstruction acceptance |
 | `TRAPS.md` | Verified engineering pitfalls |
 | `STATUS_MEASURED.md` | Generated normalized-instruction measurements; never hand-edit |
@@ -77,9 +78,9 @@ Markdown tables are the default human- and machine-readable record. Keep JSON/JS
 | ID | Task | Acceptance | State |
 |---|---|---|---|
 | S01 | Verify current main CI after the corpus move and path-consumer changes | Focused tests, syntax, measured-data check, workflow lint all green; no skipped required gate | In progress |
-| S02 | Finish original-corpus producer/consumer audit | All writers, inventory tools, workflows and tests use `agsNNN/orig/builds/<build>/`; no live writer recreates `recovered/` | In progress |
-| S03 | Move the decompiler corpus into version roots | `decompilations/<build>/...` becomes `agsNNN/decomp/<build>/...`; every manifest, index, tool, workflow, test and link updated atomically; hashes unchanged | Open |
-| S04 | Replace global decompiler index with version-local Markdown indexes | One fixed-schema `agsNNN/decomp/INDEX.md` row per run; raw JSONL remains only for function-scale outputs | Open |
+| S02 | Finish original-corpus producer/consumer audit | All writers, inventory tools, workflows and tests use `agsNNN/orig/builds/<build>/`; old root and active writers removed | Complete |
+| S03 | Move the decompiler corpus into version roots | All 4,658 files moved to `agsNNN/decomp/`; old root removed; destination blob SHAs verified | Complete |
+| S04 | Replace opaque decompiler index with readable Markdown | `DECOMPILATIONS.md` has 429 fixed-schema rows; `DECOMPILATIONS.json` is the generated machine cache used by tools | Complete |
 | S05 | Consolidate version-specific research and build evidence | Facts for a version live under its `agsNNN/`; shared methods remain in `STRUCTURE.md`; no duplicated status board | Open |
 | S06 | Reduce remaining root documentation | Complete the remaining audit of `docs/`, `research/` and generated status artifacts; remove only proven duplicates | Open |
 | R01 | Recover pre-2.00 originals and establish version/port identity | Authentic source archive/member, hash, format and embedded version evidence; no filename-only claims | Open |
@@ -119,7 +120,7 @@ Every result records: `build_id`, `platform`, `original_sha256`, `source_revisio
 
 ## Next checkpoint
 
-Finish S01/S02 on current main. Then map every consumer of `decompilations/` before touching those files. Do not start a mass research-directory move until S03/S04 are complete.
+Finish S01 on current main. Then consolidate version-specific research and build evidence under `agsNNN/research/`; do not move files until each consumer and generator is mapped.
 
 ## Change log
 
@@ -128,5 +129,9 @@ Finish S01/S02 on current main. Then map every consumer of `decompilations/` bef
 | 52 | Approved version-root architecture and complete compilation-unit matching as the primary objective | `README.md`, `STRUCTURE.md` |
 | 53 | Removed stale session/coordination boards; moved original binaries into version-owned directories and preserved the 7 PR #64 binaries plus archive batch state | Commit `d6ce1241a031264b4a6e9aced12fa8b29b77d01f`; 226 unchanged blob SHAs + 7 PR blobs |
 | 54 | Updated original-corpus producers, inventory, decompiler staging and CI path handling for `agsNNN/orig/builds/`; skipped reanalysis for byte-identical renames | `tools/corpus_inventory.py`, `tools/prepare_decompiler_inputs.py`, `tools/ci_decompiler_paths.py`, tests and workflows |
-| 55 | Folded the technical backlog into this single plan, removed the obsolete `BACKLOG.md`, and made the original-corpus migration the completed baseline | Current main; `ORIGINALS.md`, `STRUCTURE.md`, `README.md` |
+| 55 | Folded the technical backlog into this single plan and removed obsolete `BACKLOG.md` | Current main; `ORIGINALS.md`, `STRUCTURE.md`, `README.md` |
+| 56 | Added the fixed-schema Markdown decompilation index and deterministic renderer for 429 hash-bound runs | `DECOMPILATIONS.md`, `DECOMPILATIONS.json`, `tools/render_decompilation_index.py` |
+| 57 | Moved all 4,658 decompiler evidence files into their owning version roots; verified every destination Git blob SHA | Original tree `5f65bcb`; current tree verification: zero missing and zero mismatches |
+| 58 | Removed the parallel `decompilations/` root and updated promotion, Zword seeding, catalogue, engine gate and CI paths | `agsNNN/decomp/`, `DECOMPILATIONS.md`, `DECOMPILATIONS.json` |
+| 59 | Removed obsolete `recovered/` scanning from corpus inventory, decompiler staging and request detection; normalized build inventory terminology | Current `tools/` and `tests/`; main CI run `51961747399` pending |
 
