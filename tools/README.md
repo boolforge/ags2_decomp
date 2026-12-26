@@ -34,4 +34,4 @@ Historical DJGPP reference: DJGPP 2.01 + GCC/G++ 2.8.1 + Binutils 2.7. Patched B
 
 ## Current migration note
 
-The current code still contains compatibility paths for the former top-level `recovered/` and `decompilations/` roots. The migration to `agsNNN/orig/builds/` and `agsNNN/decomp/` is not complete; do not remove compatibility handling until the path-consumer audit and hash-preserving tree migration pass.
+Original binaries have moved to `agsNNN/orig/builds/<build>/`; 226 existing blobs and seven additional PR blobs retain their original Git SHA. A compatibility reader remains for old `recovered/` manifests. Decompiler outputs still use the former `decompilations/` root and are the next migration target.
