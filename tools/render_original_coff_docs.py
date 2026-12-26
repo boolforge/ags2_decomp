@@ -67,7 +67,7 @@ def parse(path):
         if len(values) != len(headers):
             raise ValueError("COFF provenance row has wrong column count")
         records.append(dict(zip(headers, values)))
-    declared = re.search(r"^\\*\\*Records:\\*\\*\\s*(\\d+)", text, re.M)
+    declared = re.search(r"^\*\*Records:\*\*\s*(\d+)", text, re.M)
     if not declared or int(declared.group(1)) != len(records):
         raise ValueError("COFF provenance row count mismatch")
     return records
