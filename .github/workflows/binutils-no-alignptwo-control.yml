@@ -148,10 +148,21 @@ jobs:
               .align 4
               .byte 0x33
           ASM
+          cat > "$ROOT/fixture/nop2.s" <<'ASM'
+          .text
+          .globl nop2_probe
+          nop2_probe:
+              .byte 0x11, 0x22
+              .align 4,0x90
+              .byte 0x33
+          ASM
           for variant in binutils-2.7 binutils-2.8.1-no-align binutils-2.8.1-patched; do
             "$ROOT/build-$variant/gas/as-new" \
               -o "$ROOT/fixture/$variant.o" "$ROOT/fixture/align.s"
+            "$ROOT/build-$variant/gas/as-new" \
+              -o "$ROOT/fixture/$variant-nop2.o" "$ROOT/fixture/nop2.s"
             test -s "$ROOT/fixture/$variant.o"
+            test -s "$ROOT/fixture/$variant-nop2.o"
           done
           python3 - <<'PY'
           from pathlib import Path
@@ -200,7 +211,21 @@ jobs:
               raise SystemExit("2.7 and 2.8.1 without USE_ALIGN_PTWO differ on the byte-alignment fixture")
           if rows["binutils-2.8.1-no-align"] == rows["binutils-2.8.1-patched"]:
               raise SystemExit("patched and unpatched 2.8.1 unexpectedly emitted identical alignment bytes")
-          print("PASS: 2.7 == 2.8.1 without USE_ALIGN_PTWO; patched 2.8.1 uses power-of-two alignment.")
+
+          # Keep boundary semantics separate from the assembler's NOP fill table.
+          # The same two-byte gap is encoded differently by the two GAS releases.
+          nop2 = {}
+          for variant in expected:
+              body, _, _ = text_section(root / f"{variant}-nop2.o")
+              nop2[variant] = body
+              print(f"{variant} NOP2 fixture: .text={len(body)} bytes bytes={body.hex(' ')}")
+          if nop2["binutils-2.7"] != bytes.fromhex("11 22 8d 36 33"):
+              raise SystemExit(f"Binutils 2.7 NOP2 fill changed: {nop2['binutils-2.7'].hex(' ')}")
+          if nop2["binutils-2.8.1-no-align"] != bytes.fromhex("11 22 89 f6 33"):
+              raise SystemExit(f"Binutils 2.8.1 no-macro NOP2 fill changed: {nop2['binutils-2.8.1-no-align'].hex(' ')}")
+          if len(nop2["binutils-2.8.1-patched"]) != 17:
+              raise SystemExit("patched 2.8.1 NOP2 fixture did not use 16-byte power-of-two alignment")
+          print("PASS: alignment boundary and 2-byte NOP fill are isolated independently.")
           PY
 
       - name: Inventory alignment directives in all target-version source trees
