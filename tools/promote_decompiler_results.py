@@ -150,6 +150,15 @@ def _copy_engine(source,destination):
 def _completeness(manifest):
     return sum(v.get("status")=="ok" for v in manifest.get("engines",{}).values() if isinstance(v,dict))
 
+def _version_output(version):
+    if re.fullmatch(r"ags\d{3}", version):
+        return version, "source-tree"
+    match = re.fullmatch(r"(\d+)\.(\d{2})(?:\.\d+)?", version)
+    if not match:
+        raise ValueError(f"unrecognized AGS version identity: {version!r}")
+    return f"ags{int(match.group(1))}{int(match.group(2)):02d}", version
+
+
 def promote(artifact_root,output_root,report_path,repo_root=Path.cwd()):
     report={"schema":1,"artifacts_seen":0,"published":[],"rejected":[]}
     candidates=sorted(artifact_root.rglob("manifest.json")) if artifact_root.is_dir() else []
@@ -162,7 +171,9 @@ def promote(artifact_root,output_root,report_path,repo_root=Path.cwd()):
             if not valid: report["rejected"].append({"path":str(manifest_path),"reason":reason}); continue
             version=_safe_component(manifest.get("version"),"version")
             key=_safe_component(manifest.get("input_key") or manifest_path.parent.name,"input_key")
-            identity=_identity(manifest,manifest_path); destination=output_root/version/key/identity[:16]
+            identity=_identity(manifest,manifest_path)
+            version_dir, version_leaf = _version_output(version)
+            destination=output_root/version_dir/"decomp"/version_leaf/key/identity[:16]
             existing_path=destination/"manifest.json"; existing={}
             if existing_path.is_file():
                 try: existing=json.loads(existing_path.read_text(encoding="utf-8"))
@@ -198,7 +209,7 @@ def promote(artifact_root,output_root,report_path,repo_root=Path.cwd()):
         except (OSError,ValueError,TypeError,json.JSONDecodeError) as exc:
             report["rejected"].append({"path":str(manifest_path),"reason":repr(exc)})
     entries=[]
-    for path in sorted(output_root.rglob("manifest.json")) if output_root.is_dir() else []:
+    for path in sorted(output_root.glob("ags*/decomp/**/manifest.json")) if output_root.is_dir() else []:
         try:
             manifest=json.loads(path.read_text(encoding="utf-8")); valid,_=_validate(manifest,path.parent,repo_root)
             if not valid: continue
@@ -208,13 +219,13 @@ def promote(artifact_root,output_root,report_path,repo_root=Path.cwd()):
                 "status":"complete" if all(d.get("status") in {"ok","not_applicable"} for d in manifest.get("engines",{}).values() if isinstance(d,dict)) else "partial"})
         except (OSError,ValueError,TypeError,json.JSONDecodeError): continue
     output_root.mkdir(parents=True,exist_ok=True)
-    (output_root/"index.json").write_text(json.dumps({"schema":1,"result_count":len(entries),"results":entries},indent=2,sort_keys=True)+"\n")
+    (output_root/"DECOMPILATIONS.json").write_text(json.dumps({"schema":1,"result_count":len(entries),"results":entries},indent=2,sort_keys=True)+"\n")
     report_path.parent.mkdir(parents=True,exist_ok=True); report_path.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
     return report
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--artifacts",type=Path,required=True); parser.add_argument("--output",type=Path,default=Path("decompilations"))
+    parser.add_argument("--artifacts",type=Path,required=True); parser.add_argument("--output",type=Path,default=Path("."))
     parser.add_argument("--report",type=Path,required=True); parser.add_argument("--repo-root",type=Path,default=Path.cwd())
     args=parser.parse_args(argv); result=promote(args.artifacts,args.output,args.report,args.repo_root)
     print(json.dumps({"artifacts_seen":result["artifacts_seen"],"published":len(result["published"]),"rejected":len(result["rejected"])},sort_keys=True))
