@@ -4,7 +4,7 @@
 
 **Execution contract:** deterministic, resumable, evidence-gated. All work is performed on `main`; no long-lived branches. This document is the sole execution checklist and checkpoint. Do not create another status, audit, archive or pointer document to track this work.
 
-**Current plan revision:** 14, reconciled against canonical `main` checkpoint `ad081c07ada7c4913c7f0f477b771e83ff6f87f9` (2026-12-26); audited source baseline remains `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a`. This revision records the first bounded-memory COFF normalizer implementation and byte-for-byte regression tests. No reconstruction algorithm or evidence format is changed.
+**Current plan revision:** 15, reconciled against canonical `main` checkpoint `4b5338775be873d1d13bb5859f89e88489b2b8cf` (2026-12-26); audited source baseline remains `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a`. This revision records CI outcomes and repairs to the stale 2.06/base release-gap test, plus bounded-memory COFF address-map section verification and a >1 MiB regression case. No reconstruction algorithm or evidence format is changed.
 
 ---
 
@@ -87,7 +87,7 @@ Mandatory rules for all remaining work:
 9. Bounded output. Each tool call returns at most 200 lines or 8 KiB. Store detailed diagnostics in temporary workspace files; surface counts, representative examples and exact paths only. Never print whole manifests, generated JSONL or long grep matches.
 10. Single checkpoint. Update this EXECUTION_PLAN.md after each completed batch. Do not create a parallel audit/checkpoint file. No repository migration, deletion, deduplication or format conversion until P01–P06 and the preservation map are complete.
 
-Resume state: source baseline 8ac85c1d5ec0c45da4cdc36e65e0268caba6021a; current main input before this plan-only update is `ad081c07ada7c4913c7f0f477b771e83ff6f87f9`; decompilation parsing remains complete as recorded in P01.8/P01.9. The normalizer implementation and tests are committed; CI execution/result is not yet confirmed.
+Resume state: source baseline `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a`; current `main` input before this plan-only update is `4b5338775be873d1d13bb5859f89e88489b2b8cf`. Decompiler parsing remains complete as recorded in P01.8/P01.9. COFF mmap and streaming address-map changes plus regression tests are committed; CI for the final head is not yet confirmed.
 ### P00 — Canonical baseline and safe workspace
 
 - [x] **P00.1** Record repository identity, default branch and canonical commit. Evidence: `boolforge/ags2_decomp`, public fork, default branch `main`; initial plan checkpoint `71be0e454e341ae4f6170cf1a411595837644e66` (plan-only commit; audited source baseline is its parent `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a`).
@@ -360,11 +360,11 @@ The path census is a navigation aid, not a completion claim. Every descendant st
 | P06 Target structure | NOT STARTED | No approved path migration map |
 | P07 Migration | NOT STARTED | No migrations authorized by this plan |
 | P08 Automation | NOT STARTED | No documentation automation approved or implemented by this plan |
-| P09 Validation | IN PROGRESS | 511 unit tests run (510 pass, 1 fail, 1 skipped); actionlint 1.7.12 reports one ShellCheck SC2016 warning at `.github/workflows/ags-gate.yml:98`; `status_report.py --check-data-only` passes; full `--check` needs absent external `/workspace/bin` |
+| P09 Validation | IN PROGRESS | CI run `51885622887` on `ad081c0`: workflow lint, Python/shell syntax, measured-report consistency and gate detection passed; focused tests ran 516 (514 pass, 1 fail, 1 skipped). Failure was the already-known `2.06/base` gap omitted from the test. Follow-up run `51885768888` on `86e0ac8`: gap-set assertion passed, but the status test failed because it required the exact phrase `Never substitute` while the documented manifest says `Do not substitute`; all five new `test_fix_coff` tests passed. Test now checks the invariant word case-insensitively. Run `51885820672` on `9530df7` was pending when last checked and predates that final assertion correction; the >1 MiB address-map test and latest head `4b53387` still require CI confirmation. Historical `actionlint 1.7.12` / `status_report.py --check-data-only` findings remain as recorded above; do not treat them as current-run results |
 
-**Last verified plan input:** `ad081c07ada7c4913c7f0f477b771e83ff6f87f9` (current `main` before this plan-only checkpoint; audited source baseline `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a`).
+**Last verified plan input:** `4b5338775be873d1d13bb5859f89e88489b2b8cf` (current `main` before this plan-only checkpoint; audited source baseline `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a`).
 
-**Next safe action:** obtain the actual `repo-ci` result for the final code/test head; if green, extend `coff_address_map.verify_address_map()` to use bounded reads for retained-section byte comparisons and bounded header reads, preserving the existing source/normalized SHA-256 checks and section/VMA ownership semantics. Before any further rewrite, inspect `fix_coff` direct callers and add large sparse-file regression coverage. If CI fails, repair that first.
+**Next safe action:** wait for or trigger `repo-ci` on the latest `main` head `4b53387` and record every job/check conclusion. Confirm the new >1 MiB `coff_address_map` test runs and passes. If green, inspect all direct `fix_coff` callers and add malformed/truncated COFF fixtures before considering any further normalizer changes. Keep the SHA-256 source/analysis identity and unique section/VMA ownership checks unchanged. Do not claim memory ceilings from functional tests alone; add measured RSS coverage separately.
 
 ---
 
@@ -384,4 +384,5 @@ The path census is a navigation aid, not a completion claim. Every descendant st
 - **Revision 12:** followed catalogue address verification into `coff_address_map.py`; recorded full-file source/normalized buffers and reviewed the four existing synthetic COFF tests. `fix_coff.py` remained the next dependency. No code or evidence changed. Only this plan changed.
 - **Revision 13:** inspected `fix_coff.py`; confirmed both normalization functions read full files into bytearrays and rewrite complete files. Recorded the indirect-only test coverage and required byte-for-byte regression cases. No code or evidence changed. Only this plan changed.
 - **Revision 14:** replaced whole-file `bytearray` normalization in `fix_coff.py` with writable `mmap` updates; added exact-byte tests for fix/prune and no-op paths. No test execution result is claimed; CI for the final head remains unconfirmed. Reconstruction and evidence formats are unchanged.
+- **Revision 15:** recorded two CI attempts and their exact failures; preserved the 2.06/base missing-release manifest and corrected the test's stale 12-entry list and wording-specific assertion. Replaced full-file reads in `coff_address_map.verify_address_map()` with section-table reads and 1 MiB chunk comparisons; added a retained-section test larger than 1 MiB. The five `fix_coff` tests passed in CI run `51885768888`; the new address-map large-file test and final head `4b53387` are not yet CI-verified. No bit-matching result or measured RSS claim is made.
 - **Revision 4:** recorded the all-23-workflow structural inventory, initial write-path map, unpinned action tags, and verified scope defects excluding pre-2.00 and 2.50 from the current decompiler selector. Only this plan changed.
