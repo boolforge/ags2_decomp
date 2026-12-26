@@ -100,6 +100,19 @@ class PrepareNativeInputsTests(unittest.TestCase):
         ):
             self.assertNotIn(excluded, found)
 
+    def test_version_owned_builds_are_staged_with_full_build_identity(self):
+        build = self.root / "ags206/orig/builds/2.06.054"
+        build.mkdir(parents=True)
+        source = build / "ac.exe"
+        source.write_bytes(make_pe())
+        found = {path.relative_to(self.root).as_posix()
+                 for path in target.source_files(self.root)}
+        self.assertIn("ags206/orig/builds/2.06.054/ac.exe", found)
+        self.assertTrue(target.is_pre250_version_dir("ags100"))
+        version, version_dir, build_id = target.identity(self.root, source)
+        self.assertEqual((version, version_dir, build_id),
+                         ("2.06.054", "ags206", "2.06.054"))
+
     def test_native_pe_dos_and_original_coff_all_enter_matrix(self):
         self.assertEqual(self.run_prepare(), 0)
         data = json.loads((self.output / "inputs.json").read_text())
