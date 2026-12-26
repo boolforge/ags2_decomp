@@ -180,6 +180,21 @@ class CorpusInventoryTests(unittest.TestCase):
         self.assertEqual(measured["pre250_source_records_missing"], 1)
         self.assertEqual(measured["missing_by_group"]["bin"], 2)
 
+    def test_letter_suffixed_version_family_is_included_and_sorted(self):
+        build = self.root / "ags240b/orig/builds/2.40b.325"
+        build.mkdir(parents=True)
+        (build / "ac.exe").write_bytes(b"MZ" + bytes(126))
+        data = target.inventory(self.root)
+        versions = [row["version_directory"] for row in data["versions"]]
+        self.assertIn("ags240b", versions)
+        self.assertLess(versions.index("ags240"), versions.index("ags240b"))
+        row = next(item for item in data["binaries"]
+                   if item["path"] == "ags240b/orig/builds/2.40b.325/ac.exe")
+        self.assertEqual(row["version_directory"], "ags240b")
+        version = next(item for item in data["versions"]
+                       if item["version_directory"] == "ags240b")
+        self.assertEqual(version["version_label"], "2.40b")
+
     def test_version_label_mapping_is_explicit(self):
         self.assertEqual(target.build_to_version("2.07.070"), "ags207")
         self.assertEqual(target.build_to_version("2.14.118"), "ags214")
