@@ -21,7 +21,7 @@ def render(data):
         "",
         "**Schema:** `ags-decompilation-index/v1`  ",
         f"**Records:** {len(rows)}  ",
-        "**Source:** generated from `decompilations/index.json`; do not hand-edit rows.",
+        "**Source:** generated from `DECOMPILATIONS.json`; do not hand-edit rows.",
         "",
         "One row represents one hash-bound analysis run. `partial`, `unsupported`, `not_applicable` and `failed` are distinct engine outcomes; none implies source reconstruction or bit matching.",
         "",
@@ -39,7 +39,7 @@ def render(data):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--index", type=Path, default=Path("decompilations/index.json"))
+    parser.add_argument("--index", type=Path, default=Path("DECOMPILATIONS.json"))
     parser.add_argument("--output", type=Path, default=Path("DECOMPILATIONS.md"))
     args = parser.parse_args(argv)
     data = json.loads(args.index.read_text(encoding="utf-8"))
