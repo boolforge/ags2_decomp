@@ -24,7 +24,9 @@ class MarkdownMigrationTests(unittest.TestCase):
             with source.open("w",encoding="utf-8") as stream:
                 for i in range(5000): stream.write(json.dumps({"address":f"{i:08x}","mnemonic":"NOP"})+"\n")
             encode_jsonl(source,dest,"source-sha")
-            self.assertEqual(sum(line.startswith("| ") for line in dest.read_text().splitlines()),5001)
+            record_rows = [line for line in dest.read_text().splitlines()
+                           if line.startswith("| ") and line.split("|")[1].strip().isdigit()]
+            self.assertEqual(len(record_rows), 5000)
     def test_deduplicates_by_git_blob_and_migrates_all_files(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
