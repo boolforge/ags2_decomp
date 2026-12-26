@@ -427,3 +427,6 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 
     
 - Recovery manifests are now Markdown-native: `recover_drive_archives.py` reads/writes `missing-binaries.md` and serializes provenance through the shared typed Markdown table codec. Added a Markdown parser that reconstructs nested objects, arrays, scalar types and escaped cells, plus a round-trip regression fixture. The 32 existing `missing-binaries.json` files are the next data-only conversion batch; do not run the recovery downloader just to rewrite metadata.
+
+
+- Converted the first five version-owned `missing-binaries.json` recovery manifests (AGS 2.00–2.04) to typed Markdown. All manifest fields and expected-file rows were parsed and rendered; recovery code now reads the Markdown form. This batch contains 85 typed records.
