@@ -38,6 +38,11 @@ If two platforms or distributions contain different bytes for the same numeric b
 | `README.md` | Project purpose, scope and navigation |
 | `STRUCTURE.md` | This storage/evidence contract |
 | `EXECUTION_PLAN.md` | Sole resumable task list and checkpoint |
+| `ORIGINALS.md` | Original binary catalogue and provenance rules |
+| `DECOMPILATIONS.md` | Human- and machine-readable index of hash-bound analysis runs |
+| `DECOMPILATIONS.json` | Generated machine cache for decompiler workflows |
+| `QUALITY.md`, `TRAPS.md` | Acceptance rules and verified engineering pitfalls |
+| `STATUS_MEASURED.md` | Generated measurements; not a hand-maintained status board |
 | `tools/` | Shared production tooling |
 | `tests/` | Tests for tools, formats and gates |
 | `toolchain/` | Pinned compiler/linker/disassembler archives and checksums |
