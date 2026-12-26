@@ -108,7 +108,7 @@ The remote baseline currently has these top-level path groups. Each group must b
 - [ ] **P01.3** Inspect every C/C++/header/assembly/resource/build file using suitable parsers, compiler syntax/build checks and dependency analysis. Record files that cannot be parsed and why.
 - [ ] **P01.4** Inspect every Python/shell/other script, including import/call graphs, side effects, subprocesses, writes, failure handling and idempotency.
 - [ ] **P01.5** Inspect every test and fixture; map each test to the behaviour/evidence it validates and identify untested critical paths.
-- [ ] **P01.6** Inspect all 23 workflow files and all referenced local/third-party actions; map trigger → job → command → artifact → repository mutation.
+- [ ] **P01.6 IN PROGRESS** All 23 workflow files fetched from this canonical `main` and structurally inventoried (path, blob SHA, line count, jobs, triggers, action refs, permission declarations, shell blocks and main-branch mutations). Deep review remains open for all called scripts/actions and end-to-end job dependencies. Critical workflow excerpts reviewed: `ags-gate.yml`, `engine-gate.yml`, `repo-ci.yml`, `agentic-decompiler.yml`, `agentic-reconstruction.yml`, `djgpp-libc-all-versions.yml`, `game-archive-harvest.yml`, `original-coff-corpus.yml`.
 - [ ] **P01.7** Inspect all human-readable files and references (Markdown, TXT, build notes, READMEs, comments used as documentation).
 - [ ] **P01.8** Inspect every structured-data file (JSON, JSONL, TSV, YAML, TOML, state, claims, manifests and logs) for schema, producer, consumer, authority and validity.
 - [ ] **P01.9** Inspect every binary/archive/compressed/object/COFF/executable/decompiler artifact. At minimum: identify format, compute/verify hash, validate archive/container integrity, record provenance and inspect with an appropriate parser. For executables/objects, record architecture, sections, symbols/relocations where available.
@@ -152,11 +152,11 @@ The remote baseline currently has these top-level path groups. Each group must b
 
 - [ ] **P04.1** Build source/module/include/build-target dependency maps for all version trees and shared code.
 - [ ] **P04.2** Build tool/script call graphs, import graphs and write-side-effect maps; identify duplicate/dead implementations only with evidence.
-- [ ] **P04.3** Map workflow triggers, matrices, concurrency, permissions, cache keys, artifacts, retries and every invoked script.
+- [ ] **P04.3 IN PROGRESS** First workflow map completed for all 23 workflow files; exact version matrix and scope gaps recorded in §6. Full called-script/artifact/cache/retry graph and action supply-chain audit remain open.
 - [ ] **P04.4** Map tests to code/data/workflows and identify untested critical behaviours, especially provenance, recovery, promotion and exact bit matching.
 - [ ] **P04.5** Map compilers, assemblers, linkers, libraries, emulators, decompilers, external services, containers and pinned versions.
 - [ ] **P04.6** Identify bottlenecks, duplicate work, non-idempotent operations, lock contention, race conditions, hangs and failure recovery gaps.
-- [ ] **P04.7** Audit every workflow with write permissions and every bot that can commit to `main`; specify ownership and conflict prevention for documentation updates.
+- [ ] **P04.7 IN PROGRESS** Initial write-path inventory: `repo-ci.yml` measured-data job writes `STATUS_MEASURED.md`; `djgpp-libc-all-versions.yml` commits generated reports/docs and per-version READMEs to `main`; `engine-gate.yml` can promote oracle-accepted source patches; `original-coff-corpus.yml` publishes recovered originals/indexes to `main`; recovery workflows and `worker-lane.yml` also declare write permissions. Full least-privilege, path ownership, compare-and-swap and bot-loop audit remains open.
 - [ ] **P04.8** Run focused tests for the audit tooling itself; no structural conclusion may rely on a one-off unrepeatable script.
 
 **Known active dependency:** `work/parasite/` contains 328 retained files (294 C candidate bodies, 27 JSON result/state files, 3 Python helpers, 3 TXT files and 1 Markdown file) and is consumed by `tools/accept_loop.py`, `tools/merge_ci.py`, `tools/parasite_bulk.py`, `tools/lanes/*` and `worker-lane.yml`. It is not disposable scratch.
@@ -304,24 +304,31 @@ The path census is a navigation aid, not a completion claim. Every descendant st
 - The prior local KERNEL checkout was stale and damaged (missing index, mismatched worktree, low disk). It was not reset or cleaned. Recheck before any local use.
 - Previous link scanning produced false positives for bracketed inline-code terms such as `[byte]`. Use a Markdown-aware parser before declaring links broken.
 
+
+- Workflow scope mismatch (verified from `.github/workflows/ags-gate.yml`, `agentic-reconstruction.yml`, `tools/ci_gate_paths.py` and `tools/ci_decompiler_paths.py`): the explicit historical `ags-gate` matrix covers 2.00–2.07 only and does not include 2.50; its dedicated 2.06/2.07 jobs do not supply coverage for other 2.x versions. The reusable `engine-gate.yml` can accept a version string and the dynamic repo-CI selector can include any eligible `agsNNN` directory, but eligibility requires `src/`, `orig/ac.coff` and `orig/ac_symbols.txt`. No pre-2.00 source/build directory is represented by that naming scheme or selector.
+- Decompiler scope is explicitly hard-coded to **pre-2.50**, not the requested inclusive scope: `tools/ci_decompiler_paths.py::valid_pre250_input_path` rejects minor versions >= 50, accepts only `recovered/2.<minor>.<build>/` and `ags2<minor>/orig/`, and does not recognize pre-2.00 candidates. The `agentic-decompiler.yml` scheduled matrix consumes all inputs from that staging tool, so 2.50 and pre-2.00 are excluded from that path even if raw binaries are present. This is a confirmed code-level scope defect to fix after P01–P06 migration design and tests.
+- `tools/corpus_inventory.py` recognizes only version directories matching `ags\\d{3}`; it does not represent historical pre-2.00 acquisition labels as version directories. Its build-directory parser supports 2.x recovered build names, but its current `scope` string only describes repository version directories and recovered executable/object files. A separate evidence-backed pre-2.00 candidate model is needed; do not fabricate `ags1xx` source trees.
+- The current `repo-ci.yml` measured-data job has a job-level `contents: write` permission and commits `STATUS_MEASURED.md`; `djgpp-libc-all-versions.yml` has workflow-level `contents: write` and commits README/STATUS/NOW, docs, reports and version READMEs; `engine-gate.yml` can commit source changes when `agent_drafts && promote_to_main`; recovery/corpus workflows also publish repository changes. These writers need one coordinated ownership and race/loop policy before Markdown automation is added.
+- Action supply-chain scan found unpinned major tags in existing workflows, including `actions/checkout@v4`, `actions/setup-python@v5`, `actions/cache/restore@v4`, `actions/upload-artifact@v4` and `actions/download-artifact@v4` in recovery/probe workflows, while most newer workflows pin action SHAs. Pinning policy and exact affected paths remain to be completed; do not change actions during the audit.
+
 ## 7. Progress state
 
 | Phase | State | Last verified evidence |
 |---|---|---|
 | P00 Baseline | BLOCKED | Remote tree recorded; local checkout unusable (missing index, stale lock, 3,590 absent tracked paths, 120 MiB free); local-only/LFS scan incomplete |
-| P01 Full path inspection | NOT STARTED | Root census only; no descendant group marked inspected |
+| P01 Full path inspection | IN PROGRESS | All 23 workflow files fetched and structurally mapped; workflow semantic/dependency audit and all other path groups remain open |
 | P02 Human-readable docs | IN PROGRESS | All 188 tracked Markdown files read and structurally scanned; semantic review open |
 | P03 Machine data | NOT STARTED | Preliminary counts and selected consumer traces only |
-| P04 Dependencies/workflows | NOT STARTED | 23 workflow files and all Python files received preliminary structural scans; semantic maps open |
+| P04 Dependencies/workflows | IN PROGRESS | 23 workflows mapped; critical CI selectors and scope gaps identified; complete call graph/test mapping open |
 | P05 Historical matrix | NOT STARTED | Five pre-2.00 candidates and current gaps identified; verification open |
 | P06 Target structure | NOT STARTED | No approved path migration map |
 | P07 Migration | NOT STARTED | No migrations authorized by this plan |
 | P08 Automation | NOT STARTED | No documentation automation approved or implemented by this plan |
 | P09 Validation | NOT STARTED | Repository-wide acceptance not run |
 
-**Last verified plan input:** `1caeb417dc426aa08d0b4b6b7353dbf5188b8ff3`.
+**Last verified plan input:** `906e5a8b883e05b996180bebeff682989214c633`.
 
-**Next safe action:** provision a new isolated workspace with sufficient free disk, or continue through read-only GitHub APIs. Do not repair or reuse `/tmp/ags2_decomp`; do not mark P00.4/P00.6 complete until local-only and LFS state is resolved. Continue remote-only read inspection where possible, but do not begin structural migration until P01–P06 provide a complete evidence-backed path and dependency map.
+**Next safe action:** continue read-only inspection of every non-workflow path group using canonical `main`; obtain a clean isolated workspace before binary/archive content inspection. Do not repair or reuse `/tmp/ags2_decomp`; do not mark P00.4/P00.6 complete until local-only and LFS state is resolved. Do not begin structural migration until P01–P06 provide a complete evidence-backed path and dependency map.
 
 ---
 
@@ -330,3 +337,4 @@ The path census is a navigation aid, not a completion claim. Every descendant st
 - **Revision 1:** established repository-wide audit and migration phases.
 - **Revision 2:** corrected the source-of-truth policy to Markdown-first where safely parseable; expanded explicit pre-2.00 and 2.50 scope; added a full root path census; separated canonical remote state from the unsafe stale local checkout; added task lifecycle, compare-and-swap writes, writer concurrency/loop prevention, per-file inspection criteria, native-data conversion gates, historical identity checks and a single resumability protocol. Only this plan changed.
 - **Revision 3:** rechecked the local checkout and documented the missing index, zero-byte lock, 106-commit lag, 3,590 missing worktree files, zero extra physical paths, absent LFS client and no symlink/submodule evidence. Explicitly blocked local reconciliation and prohibited repair of the existing workspace. Only this plan changed.
+- **Revision 4:** recorded the all-23-workflow structural inventory, initial write-path map, unpinned action tags, and verified scope defects excluding pre-2.00 and 2.50 from the current decompiler selector. Only this plan changed.
