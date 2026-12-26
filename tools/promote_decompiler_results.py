@@ -49,6 +49,15 @@ def _validate(manifest, artifact_root, repo_root):
     if relative.is_absolute() or ".." in relative.parts or not relative.parts:
         return False, "source_path escapes the repository"
     unresolved = repo_root / Path(*relative.parts)
+    if not unresolved.is_file() and relative.parts[0] == "recovered" and len(relative.parts) >= 3:
+        build = relative.parts[1]
+        match = re.fullmatch(r"(\d+)\.(\d{2})\.\d+", build)
+        if match:
+            version_dir = f"ags{int(match.group(1))}{int(match.group(2)):02d}"
+            candidate = repo_root / version_dir / "orig" / "builds" / Path(*relative.parts[1:])
+            if candidate.is_file():
+                unresolved = candidate
+                relative = PurePosixPath(candidate.relative_to(repo_root).as_posix())
     if unresolved.is_symlink(): return False, "source binary is a symlink"
     source = unresolved.resolve(); root = repo_root.resolve()
     if root not in source.parents or not source.is_file():
@@ -209,7 +218,8 @@ def promote(artifact_root,output_root,report_path,repo_root=Path.cwd()):
         except (OSError,ValueError,TypeError,json.JSONDecodeError) as exc:
             report["rejected"].append({"path":str(manifest_path),"reason":repr(exc)})
     entries=[]
-    for path in sorted(output_root.glob("ags*/decomp/**/manifest.json")) if output_root.is_dir() else []:
+    manifest_paths = set(output_root.glob("ags*/decomp/**/manifest.json")) | set(output_root.glob("decompilations/**/manifest.json"))
+    for path in sorted(manifest_paths) if output_root.is_dir() else []:
         try:
             manifest=json.loads(path.read_text(encoding="utf-8")); valid,_=_validate(manifest,path.parent,repo_root)
             if not valid: continue
