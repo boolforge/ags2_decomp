@@ -2,9 +2,8 @@
 """FULL-TREE MATCH SWEEP for AGS 2.06 (branch pre250).
 
 For every symbol in ags206/orig/ac_symbols_resolved.txt (name;start;end, VMA
-in ac.coff) compares the compiled function in /workspace/doswork/ags206/src/*.O
-against the original ac.coff, using the same extraction / normalization /
-padding rules as /workspace/tools/judge.py.
+in ac.coff) compares the compiled function in AGS_DOSWORK/ags206/src/*.O
+against the original ac.coff, using the shared tools/judge.py oracle.
 
 Both sides are disassembled FROM THE FUNCTION START ADDRESS (a linear full
 .text disassembly goes out of sync at inline string literals).
@@ -33,21 +32,19 @@ def resolved_symbols_path():
 
 def load_resolved():
     out = []
-    with open(resolved_symbols_path(), encoding='utf-8') as stream:
-        lines = stream
-        for line in lines:
-        line = line.strip()
-        if not line or ';' not in line:
-            continue
-        p = line.split(';')
-        if len(p) < 3:
-            continue
-        try:
-            out.append((p[0], int(p[1]), int(p[2])))
+    with open(resolved_symbols_path(), encoding="utf-8") as stream:
+        for line in stream:
+            line = line.strip()
+            if not line or ";" not in line:
+                continue
+            fields = line.split(";")
+            if len(fields) < 3:
+                continue
+            try:
+                out.append((fields[0], int(fields[1]), int(fields[2])))
             except ValueError:
                 continue
     return out
-
 
 TVMA, TEND = J.target_text_bounds()
 
