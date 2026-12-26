@@ -17,7 +17,6 @@ on:
       - "tools/decompilation_evidence.py"
       - "tools/coff_address_map.py"
       - "tools/judge.py"
-      - "tools/sweep206.py"
       - "tools/sweep.py"
       - "tools/cross_version_bytes.py"
       - "tests/test_cross_version_bytes.py"
