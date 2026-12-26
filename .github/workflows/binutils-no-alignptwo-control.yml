@@ -212,7 +212,7 @@ jobs:
                   off = section_table + index * 40
                   if off + 40 > len(data):
                       raise SystemExit(f"{path}: truncated section table")
-                  name = data[off:off + 8].split(b"\\0", 1)[0]
+                  name = data[off:off + 8].split(b"\0", 1)[0]
                   size = struct.unpack_from("<I", data, off + 16)[0]
                   raw_ptr = struct.unpack_from("<I", data, off + 20)[0]
                   if name == b".text":
@@ -230,7 +230,7 @@ jobs:
               while index < symbol_count:
                   off = symbol_ptr + index * 18
                   entry = data[off:off + 18]
-                  name = entry[:8].split(b"\\0", 1)[0]
+                  name = entry[:8].split(b"\0", 1)[0]
                   value = struct.unpack_from("<I", entry, 8)[0]
                   section_number = struct.unpack_from("<h", entry, 12)[0]
                   auxiliary = entry[17]
