@@ -19,6 +19,7 @@ Keep only reproducible pitfalls that can invalidate a build, parser, comparison 
 | Matching | Removing raw instruction bytes from `objdump` output proves instruction-sequence similarity, not binary identity. | Keep normalized instructions, raw function bytes, data, relocations and image bytes as separate gates. |
 | Matching | Padding canonicalization can hide genuine layout differences. | Report it as diagnostic only; never add canonicalized matches to strict counts. |
 | Decompilation | Ghidra/Rizin/angr/Zword output is tied to one immutable input hash; identical functions across tools may still disagree. | Preserve tool identity, input hash and disagreement; never promote pseudocode directly into source. |
+| angr | angr 9.2.147 breaks with bitstring 5.x and current pycparser 3.x APIs. | Pin angr 9.2.147, bitstring 4.2.3 and pycparser 2.22 in one resolver transaction; run import preflight before corpus work. |
 | Memory | Whole-file `read_bytes()`, `splitlines()` and full CFG/function materialization can cause memory spikes on large binaries. | Stream/hash in chunks, bound concurrency and persist resumable checkpoints. |
 | Recovery | Same numeric build can have distinct DOS/Win32 executables or game-bundled variants. | Keep platform/distribution variants separately with exact provenance and hashes. |
 | Corpus | A duplicate SHA does not imply duplicate provenance or a redundant run. | Preserve aliases and run identities unless consumers and provenance prove safe consolidation. |
