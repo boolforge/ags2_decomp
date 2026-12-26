@@ -23,6 +23,7 @@ try:
     from .validate_agent_candidates import guard, locate_source, validate_one
     from .provider_scheduler import AttemptLedger, order_providers
     from .task_ledger import TaskLedger as DurableTaskLedger
+    from .agent_attempt_checkpoint import restore_attempt_state, make_attempt_checkpoint
 except ImportError:  # direct script execution from tools/
     from decompilation_evidence import load_function_evidence
     import parasite_ci as providers
@@ -30,6 +31,7 @@ except ImportError:  # direct script execution from tools/
     from validate_agent_candidates import guard, locate_source, validate_one
     from provider_scheduler import AttemptLedger, order_providers
     from task_ledger import TaskLedger as DurableTaskLedger
+    from agent_attempt_checkpoint import restore_attempt_state, make_attempt_checkpoint
 
 
 CONTRACT = """\
@@ -414,9 +416,14 @@ def main(argv=None):
             })
             continue
         lease_token = claimed_task["lease_token"]
-        feedback, attempts = [], []
+        attempts, feedback, oracle_attempted = restore_attempt_state(claimed_task.get("checkpoint"))
         accepted = False
-        oracle_attempted = False
+
+        def save_attempt_checkpoint():
+            durable_ledger.checkpoint(
+                task_id, worker_id, lease_token,
+                make_attempt_checkpoint(attempts, feedback, oracle_attempted),
+            )
         for pid, kind, base, model, key in live:
             if len(attempts) >= a.max_attempts or time.monotonic() >= deadline:
                 break
@@ -454,6 +461,7 @@ def main(argv=None):
                         "elapsed_seconds": elapsed, "usage": usage,
                         "prompt_sha256": prompt_hash, "prompt_bytes": prompt_bytes,
                     })
+                    save_attempt_checkpoint()
                     continue
                 ledger.record(pid, elapsed, usage, "draft_generated")
                 ledger_recorded = True
@@ -483,6 +491,7 @@ def main(argv=None):
                         "acceptance_record": str(record_path),
                     })
                     attempts.append(attempt_record)
+                    save_attempt_checkpoint()
                     break
                 except Exception as exc:
                     reason = str(exc)[:3500]
@@ -496,6 +505,7 @@ def main(argv=None):
                         "reason": reason,
                     })
                     attempts.append(attempt_record)
+                    save_attempt_checkpoint()
             except Exception as exc:
                 elapsed = time.monotonic() - attempt_started
                 if not ledger_recorded:
@@ -510,6 +520,7 @@ def main(argv=None):
                     "reason": reason, "prompt_sha256": prompt_hash,
                     "prompt_bytes": prompt_bytes,
                 })
+                save_attempt_checkpoint()
         task_report = {
             "name": name, "start": start, "end": end,
             "source_file": source_file, "source_sha256": source_hash,
