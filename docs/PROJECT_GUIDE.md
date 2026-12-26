@@ -52,7 +52,7 @@ The generated `STATUS_MEASURED.md` reports normalized instruction results. Stric
 ## Active version priorities
 
 - **2.07** — close the 39 normalized instruction mismatches in the 322-function anchored sweep; strict byte matching still needs its own measurement.
-- **2.06** — improve strict exactness beyond the best controlled Binutils 2.8.1 result of 167/299. The 317 symbols without compiled object counterparts are a separate inventory, not 317 proven missing functions.
+- **2.06** — improve strict exactness beyond the latest object-only Binutils 2.8.1 result of 169/299 (measured at commit 4985158d8e1f910871708361ba826e3615ee0a29). The 317 symbols without compiled object counterparts are a separate inventory, not 317 proven missing functions.
 - **2.00–2.05** — use the six-version controlled toolchain comparison as positive-control/donor evidence; do not assume one compiler/binutils combination is historically correct for every release.
 - **2.10–2.22** — recover source/build coverage and obtain current per-version measurements; 2.20's SCOM3/AGSScript reconstruction remains a major blocker.
 - **2.30–2.40** — original samples exist, but source reconstruction and matching coverage are still incomplete.
