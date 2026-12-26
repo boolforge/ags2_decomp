@@ -1,0 +1,132 @@
+{
+  "analysis_identity": "33fc40d7e54d4a2208d6cfa9b130e3598a41f32d68ea8ca47967077ab5706545",
+  "analysis_lane": "native-pe",
+  "binary_format": "pe",
+  "cache_identity": "33fc40d7e54d4a2208d6cfa9b130e3598a41f32d68ea8ca47967077ab5706545",
+  "engines": {
+    "angr": {
+      "reason": "legacy 16-bit format",
+      "status": "not_applicable"
+    },
+    "ghidra": {
+      "elapsed_seconds": 90.464,
+      "export_validation": {
+        "fallback_function_count": 0,
+        "fallback_functions": [],
+        "function_count": 2146,
+        "incomplete_functions": [],
+        "instruction_count": 195660,
+        "pseudocode_nonempty": 2146,
+        "status": "ok",
+        "xref_count": 74151
+      },
+      "exports_present": [
+        "checkpoint",
+        "functions.jsonl",
+        "listing.jsonl",
+        "pseudocode.c",
+        "runner.json",
+        "summary.txt",
+        "xrefs.jsonl"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "stderr_tail": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)\n"
+    },
+    "rizin": {
+      "batch_invocations": 57,
+      "function_count": 1795,
+      "function_disassemblies": 1795,
+      "function_disassembly_failed_or_empty": 0,
+      "individual_fallback_invocations": 0,
+      "metadata_ok": true,
+      "promotion_validation": {
+        "compressed_size_bytes": 7141989,
+        "format": "jsonl.gz",
+        "function_count": 1795,
+        "invalid_files": [],
+        "record_count": 1795,
+        "schema": 1,
+        "sha256": "e9f16dd9966e7164d2e9f5196e283b4aa6fc6f1ff92ebae241006b6766a8f0e1",
+        "source_file_count": 1795,
+        "status": "partial",
+        "uncompressed_size_bytes": 99788588
+      },
+      "status": "partial",
+      "steps": [
+        {
+          "name": "info",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "sections",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "symbols",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "strings",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "relocations",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        }
+      ]
+    }
+  },
+  "generated_utc": "2026-12-25T00:35:59Z",
+  "ghidra_input": {
+    "byte_identical": true,
+    "original_name": "superdisk.exe",
+    "sha256": "10002a286c27e052e22192b592551d837085b0926fbb688b6e4a7120e897da0b",
+    "source_sha256": "10002a286c27e052e22192b592551d837085b0926fbb688b6e4a7120e897da0b",
+    "staged_name": "input-10002a286c27e052.exe",
+    "status": "ok"
+  },
+  "input": "superdisk.exe",
+  "input_immutable": true,
+  "input_key": "2.40.265-10002a286c27",
+  "input_sha256": "10002a286c27e052e22192b592551d837085b0926fbb688b6e4a7120e897da0b",
+  "input_sha256_after": "10002a286c27e052e22192b592551d837085b0926fbb688b6e4a7120e897da0b",
+  "input_size": 1304065,
+  "optional_engines": [],
+  "required_engines": [
+    "ghidra",
+    "rizin"
+  ],
+  "schema": 1,
+  "source_path": "recovered/2.40.265/superdisk.exe",
+  "source_sha256": "10002a286c27e052e22192b592551d837085b0926fbb688b6e4a7120e897da0b",
+  "tools": {
+    "java": {
+      "path": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64/bin/java",
+      "version_output": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)\n"
+    },
+    "objdump": {
+      "path": "/usr/bin/objdump",
+      "version_output": "GNU objdump (GNU Binutils for Ubuntu) 2.46\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or (at your option) any later version.\nThis program has absolutely no warranty.\n"
+    },
+    "rizin": {
+      "path": "/home/runner/work/_temp/rizin/bin/rizin",
+      "version_output": "rizin 0.9.1 @ linux-x86-64\ncommit: c3a90e9226d977f58f4e9c75f78fa6b07afe13c7\n"
+    },
+    "rz-bin": {
+      "path": "/home/runner/work/_temp/rizin/bin/rz-bin",
+      "version_output": "rz-bin 0.9.1 @ linux-x86-64\ncommit: c3a90e9226d977f58f4e9c75f78fa6b07afe13c7\n"
+    }
+  },
+  "version": "2.40.265"
+}

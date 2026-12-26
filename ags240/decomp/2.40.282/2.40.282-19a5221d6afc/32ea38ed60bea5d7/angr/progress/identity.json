@@ -1,0 +1,13 @@
+{
+  "angr_version": "9.2.147",
+  "architecture": "X86",
+  "binary_sha256": "19a5221d6afc8ebe51dce327b77f4079d6eec2f81d480b41057e339165f47e0c",
+  "bits": 32,
+  "cfg_options": {
+    "data_references": true,
+    "normalize": true
+  },
+  "decompiler": "angr.Decompiler",
+  "loader_config": {},
+  "schema": 2
+}
