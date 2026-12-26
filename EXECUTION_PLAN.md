@@ -1,7 +1,7 @@
 # Execution plan
 
 **Schema:** `ags2-execution-plan/v2`  
-**Updated:** 2026-12-26  
+**Updated:** 2026-12-26 14:xx CET  
 **Branch:** `main`  
 **Rule:** this is the only task checklist and resume point. Update it after each validated batch. Do not create another status board.
 
@@ -26,8 +26,8 @@ Missing originals are explicit gaps. A game-bundled executable is an authentic s
 | Item | State | Evidence / qualification |
 |---|---|---|
 | Main branch | `main` only | No long-lived task branches |
-| Root-version corpus | <badge color="success">Migrated</badge> | `agsNNN/orig/builds/<build>/`; 233 files across 39 version-family roots |
-| Original migration integrity | <badge color="success">Verified</badge> | 226 original recovered blobs moved with identical Git blob SHAs; 7 additional PR binaries copied with their original SHAs |
+| Root-version corpus | complete | `agsNNN/orig/builds/<build>/`; 233 files across 39 version-family roots |
+| Original migration integrity | verified | 226 original recovered blobs moved with identical Git blob SHAs; 7 additional PR binaries copied with their original SHAs |
 | Old `recovered/` root | Removed | Replaced by version-owned originals; `ORIGINALS.md` and `research/build_numbers.*` are indexes |
 | Decompiler root | Pending | `decompilations/` remains; migrate only after all producers, consumers, workflows and tests are mapped |
 | Harvest progress | 150 / 3,867 archives | Run `51905243310`, 50/50 selected, zero failures; state and batch manifest preserved |
@@ -81,7 +81,7 @@ Markdown tables are the default human- and machine-readable record. Keep JSON/JS
 | S03 | Move the decompiler corpus into version roots | `decompilations/<build>/...` becomes `agsNNN/decomp/<build>/...`; every manifest, index, tool, workflow, test and link updated atomically; hashes unchanged | Open |
 | S04 | Replace global decompiler index with version-local Markdown indexes | One fixed-schema `agsNNN/decomp/INDEX.md` row per run; raw JSONL remains only for function-scale outputs | Open |
 | S05 | Consolidate version-specific research and build evidence | Facts for a version live under its `agsNNN/`; shared methods remain in `STRUCTURE.md`; no duplicated status board | Open |
-| S06 | Reduce remaining root documentation | Merge `BACKLOG.md` into this plan; remove stale generated/session documents only after consumer checks; retain only single-purpose canonical docs | Open |
+| S06 | Reduce remaining root documentation | Complete the remaining audit of `docs/`, `research/` and generated status artifacts; remove only proven duplicates | Open |
 | R01 | Recover pre-2.00 originals and establish version/port identity | Authentic source archive/member, hash, format and embedded version evidence; no filename-only claims | Open |
 | R02 | Complete 2.00–2.50 original/port/build inventory | Every build and platform variant has immutable bytes, SHA-256, source/member provenance and explicit gaps | Open |
 | R03 | Reconstruct complete translation-unit inventory for 2.06 and 2.07 | Original object list, source-to-object mapping, compile flags, headers, libraries, archive members and link order | Open |
@@ -128,4 +128,5 @@ Finish S01/S02 on current main. Then map every consumer of `decompilations/` bef
 | 52 | Approved version-root architecture and complete compilation-unit matching as the primary objective | `README.md`, `STRUCTURE.md` |
 | 53 | Removed stale session/coordination boards; moved original binaries into version-owned directories and preserved the 7 PR #64 binaries plus archive batch state | Commit `d6ce1241a031264b4a6e9aced12fa8b29b77d01f`; 226 unchanged blob SHAs + 7 PR blobs |
 | 54 | Updated original-corpus producers, inventory, decompiler staging and CI path handling for `agsNNN/orig/builds/`; skipped reanalysis for byte-identical renames | `tools/corpus_inventory.py`, `tools/prepare_decompiler_inputs.py`, `tools/ci_decompiler_paths.py`, tests and workflows |
+| 55 | Folded the technical backlog into this single plan, removed the obsolete `BACKLOG.md`, and made the original-corpus migration the completed baseline | Current main; `ORIGINALS.md`, `STRUCTURE.md`, `README.md` |
 
