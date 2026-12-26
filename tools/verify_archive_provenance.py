@@ -91,7 +91,7 @@ def transform(member: bytes, kind: str) -> tuple[bytes, dict]:
     _coff, _sections, start, size = blob_location(member)
     output, consumed = lzo1x_decompress(member[start:start + size])
     trailing = member[start + consumed:start + size]
-    if len(trailing) > 1 and trailing != b"\\x04" * 4:
+    if len(trailing) > 1 and trailing != b"\x04" * 4:
         raise ValueError(
             f"DJP LZO1X stream has {len(trailing)} unconsumed bytes "
             f"(trailing hex: {trailing.hex()})"
