@@ -39,6 +39,7 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | Decompiler corpus | 4,658 files in version-owned agsNNN/decomp/; old parallel root retired |
 | Workbench | 448 tracked files (about 50 MB) removed; 9 durable research documents moved to version roots/research |
 | Docs | `docs/` reduced from 6 to 4 concise guides; decompiler contracts merged into one short page; obsolete agentic-pipeline and speculative DOS-backend notes removed; `research/README.md` rewritten as a valid canonical index |
+| Research cleanup | Removed 12 superseded dated toolchain/bitmatch/provider/coordination reports; preserved their useful NOP-fill and data-anchor findings in `AGS_TOOLCHAIN.md` and `COFF_RELOCATION_MODEL.md` |
 | Toolchain docs | AGS_TOOLCHAIN.md consolidates adm244's reference and controlled Binutils findings |
 | Relocation docs | COFF_RELOCATION_MODEL.md consolidates the BFD/COFF model |
 | Compilation units | 2.06 and 2.07 each have a 10-unit DOS source-to-object map; regression test compares it with Makefile.dj |
