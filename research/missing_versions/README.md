@@ -3,7 +3,7 @@
 This is the single canonical inventory for release and service-release packages
 that are not present in the measured collection. Every slot has a machine
 manifest and a human-readable evidence note in the same directory. It is
-separate from \`recovered/<build>/missing-binaries.json\`, which tracks missing
+separate from \`agsNNN/orig/builds/<build>/missing-binaries.json\`, which tracks missing
 platform/file variants for a build that is already known.
 
 A slot marked "not found" is not confirmed absent. Never substitute a
