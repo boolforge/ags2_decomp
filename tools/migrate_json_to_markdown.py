@@ -34,11 +34,11 @@ def flatten_nested(value: Any, record: int, path: str = ".") -> Iterable[tuple[i
     elif isinstance(value, str): yield record, path, "string", value
     else: raise TypeError(f"unsupported JSON value: {type(value).__name__}")
 
-def encode_json(source: Path, destination: Path) -> None:
+def encode_json(source: Path, destination: Path, digest: str) -> None:
     from tools.markdown_data import dump_markdown_data
     value = json.loads(source.read_text(encoding="utf-8"))
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(f"<!-- migrated-json-sha256: {sha256_file(source)} -->\n" + dump_markdown_data(value, title=source.name), encoding="utf-8")
+    destination.write_text(f"<!-- migrated-json-sha256: {digest} -->\\n" + dump_markdown_data(value, title=source.name), encoding="utf-8")
 
 def _jsonl_pass(source: Path):
     fields, seen, count, objects = [], set(), 0, True
@@ -52,14 +52,14 @@ def _jsonl_pass(source: Path):
                 if key not in seen: seen.add(key); fields.append(key)
     return fields, count, objects
 
-def encode_jsonl(source: Path, destination: Path) -> None:
+def encode_jsonl(source: Path, destination: Path, digest: str) -> None:
     fields, count, all_objects = _jsonl_pass(source)
     destination.parent.mkdir(parents=True, exist_ok=True)
     nested = tempfile.NamedTemporaryFile("w", encoding="utf-8", newline="\n", dir=destination.parent, delete=False)
     nested_path = Path(nested.name)
     try:
         with destination.open("w", encoding="utf-8", newline="\n") as output, nested:
-            output.write(f"# {source.name}\n\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
+            output.write(f"<!-- migrated-json-sha256: {digest} -->\\n# {source.name}\\n\\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
             if all_objects:
                 headers = ["Record", *fields]
                 output.write("| " + " | ".join(escape_cell(x) for x in headers) + " |\n")
@@ -95,13 +95,20 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 def candidates(root: Path):
-    raw = subprocess.run(["git", "ls-files", "-z"], cwd=root, check=True, stdout=subprocess.PIPE).stdout
-    return sorted(root / os.fsdecode(p) for p in raw.split(b"\0") if p and (root / os.fsdecode(p)).is_file()
-                  and (root / os.fsdecode(p)).suffix.lower() in {".json", ".jsonl"})
+    raw = subprocess.run(["git", "ls-tree", "-r", "-z", "HEAD"], cwd=root, check=True, stdout=subprocess.PIPE).stdout
+    result = []
+    for item in raw.split(b"\\0"):
+        if not item: continue
+        metadata, raw_path = item.split(b"\\t", 1)
+        mode, kind, blob = metadata.split()
+        path = root / os.fsdecode(raw_path)
+        if kind == b"blob" and path.suffix.lower() in {".json", ".jsonl"} and path.is_file():
+            result.append((path, blob.decode("ascii")))
+    return sorted(result, key=lambda item: item[0].as_posix())
 
 def migrate(root: Path, apply: bool):
-    paths = candidates(root); groups = defaultdict(list)
-    for path in paths: groups[(sha256_file(path), path.suffix.lower())].append(path)
+    tracked = candidates(root); paths = [path for path, _ in tracked]; groups = defaultdict(list)
+    for path, blob in tracked: groups[(blob, path.suffix.lower())].append(path)
     duplicates = {key: values for key, values in groups.items() if len(values) > 1}
     destinations = {path: path.with_suffix(".md") for path in paths}
     seen_destinations = set()
@@ -113,12 +120,13 @@ def migrate(root: Path, apply: bool):
             if not existing.startswith("<!-- migrated-json-sha256:") and not existing.startswith("<!-- migrated-source-sha256:"):
                 raise FileExistsError(f"Markdown destination exists: {dest}")
     canonical_root = root / ".data" / "sha256"; actions = []
-    for (digest, kind), values in sorted(groups.items()):
+    for (blob, kind), values in sorted(groups.items()):
+        digest = sha256_file(values[0])
         if len(values) > 1:
-            canonical = canonical_root / f"{digest}{kind}.md"
-            actions.append((values[0], canonical, kind, None))
+            canonical = canonical_root / f"{blob}{kind}.md"
+            actions.append((values[0], canonical, kind, digest))
             for path in values: actions.append((path, destinations[path], "alias", (canonical, digest)))
-        else: actions.append((values[0], destinations[values[0]], kind, None))
+        else: actions.append((values[0], destinations[values[0]], kind, digest))
     if apply:
         for source, dest, kind, extra in actions:
             if kind == "alias":
@@ -130,11 +138,12 @@ def migrate(root: Path, apply: bool):
                     if dest.read_text(encoding="utf-8", errors="ignore") != expected: raise FileExistsError(dest)
                 else: dest.write_text(expected, encoding="utf-8")
             else:
+                digest = extra
                 if dest.exists():
-                    marker = f"<!-- migrated-json-sha256: {sha256_file(source)} -->"
+                    marker = f"<!-- migrated-json-sha256: {digest} -->"
                     if not dest.read_text(encoding="utf-8", errors="ignore").startswith(marker): raise FileExistsError(dest)
-                elif kind == ".json": encode_json(source, dest)
-                else: encode_jsonl(source, dest)
+                elif kind == ".json": encode_json(source, dest, digest)
+                else: encode_jsonl(source, dest, digest)
         for path in paths: path.unlink()
     return {
         "json_paths": sum(p.suffix.lower()==".json" for p in paths),
