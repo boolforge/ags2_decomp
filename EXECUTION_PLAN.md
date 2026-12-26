@@ -44,7 +44,7 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | Compilation units | 2.06 and 2.07 each have a 10-unit DOS source-to-object map; regression test compares it with Makefile.dj |
 | Alignment inventory | tools/audit_asm_alignment.py and tests added; source-control workflow is queued, not yet validated |
 | Build evidence | research/build_evidence.md now has 86 fixed-schema build rows covering 132 executable/object files; 41 build IDs join to decompiler runs by exact path/hash, while 83/429 runs remain unassigned and 2.06/2.07 version-root runs are explicitly unjoined |
-| P05.5 evidence | research/provenance_gaps.md lists all 51 binaries in 31 gap directories, with 34 catalogue hashes, 17 unmeasured files and 11 archive/build leads; exact ZIP member paths remain open |
+| P05.5 evidence | research/provenance_gaps.md lists all 51 binaries in 31 gap directories; 38 hashes are catalogue/Git-blob verified and 13 remain unmeasured. A fixed-schema Markdown manifest now pins 13 Archive.org archive/member/output tuples across 11 builds; the verifier writes exact member paths and per-build provenance. Workflow 51973459763 is pending; no new manifest is counted as verified yet |
 | Build catalogue | research/build_numbers.md regenerated with canonical agsNNN paths; 160 records / 139 unique hashes |
 | Status generator | tools/status_report.py reduced from the oversized duplicate auditor to a compact version-root renderer; STATUS_MEASURED.md has no retired scratch paths |
 | Experimental ledgers | Removed unused Phoenix and transition-journal prototypes; task_ledger.py remains the single task-state primitive |
@@ -89,10 +89,10 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 
 ## Immediate execution order
 
-1. Inspect Binutils control run `51971064629` and current `repo-ci` run `51971870623`; both are pending at this checkpoint. The earlier Binutils run `51969556157` was cancelled before a job started. Fix failures; do not mark a queued or skipped job as passed.
+1. Inspect Binutils no-`USE_ALIGN_PTWO` run `51971064629` (queued), `repo-ci` run `51973459717` (pending) and Archive.org provenance run `51973459763` (pending). The earlier Binutils run `51969556157` and superseded CI runs were cancelled before useful validation. Fix failures; do not mark a queued or skipped job as passed.
 2. Use the no-macro result to separate GAS version effects from DJGPP's power-of-two alignment patch. The source-built host assembler probe is not yet a replacement for the DOS as.exe in the full engine gate.
 3. Run the alignment inventory. Select representative real translation units and compare the actual preprocessed assembly and resulting COFF sections under all three assemblers.
-4. Resume P05.5: reconcile the 31 manifest-less builds against the exact archive/member/hash evidence. Keep each platform and build distinct.
+4. Resume P05.5: inspect the 13-row Archive.org verification run. If it passes, 10 directories should become fully verified and 2.14.110 remain partial (1/2 files); then reconcile the remaining 20 manifest-less directories and the one partial file. Keep each platform and build distinct.
 5. Resume P05.6: build the joined per-build evidence table from verified inputs, not hand-entered status claims.
 6. Return to R04: resolve symbol/auxiliary-table indexing, section-symbol offsets, PC-relative addends and data relocations against BFD. Re-run the strict matcher after each independently tested correction.
 7. Only then broaden the same complete-unit/data comparison to the remaining target versions.
@@ -110,4 +110,4 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 
 ## Checkpoint
 
-Current code/evidence checkpoint: `2110d5e271519d65140ce53229c77173d9226378`. Binutils no-`USE_ALIGN_PTWO` run `51971064629` is pending on `6b5a3406178af54078193b3b25f2d5ef6eaba997`; the previous attempt `51969556157` was cancelled before a job started. Repo CI run `51971870623` is pending on this checkpoint. No PRs are open. Resume by verifying the three-assembler build/fixture, then finish P05.5/P05.6 and return to BFD relocation/data ownership.
+Current code/evidence checkpoint: `b46decd346bd401857beb21eab5e1362c3fd4957`. Binutils no-`USE_ALIGN_PTWO` run `51971064629` is queued on `6b5a3406178af54078193b3b25f2d5ef6eaba997`; Archive.org provenance run `51973459763` and repo CI run `51973459717` are pending on the current head. No PRs are open. Resume by verifying the three-assembler build/fixture, then finish P05.5/P05.6 and return to BFD relocation/data ownership.
