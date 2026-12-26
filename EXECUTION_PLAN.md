@@ -510,3 +510,30 @@ ancestry, and any rescue bundle contents.
 4. Continue exact bit-match work only with version/toolchain-specific,
    reproducible baselines; the 2.00–2.07 Binutils assembler result is evidence
    for those eight versions, not a universal toolchain assumption.
+
+
+### Revision 42 correction — COFF headers do contain .text
+
+A direct bounded decode of the checked-in i386 COFF section tables for
+`ags230/orig/ac.coff`, `ags251/orig/ac.coff`, and `ags254/orig/ac.coff`
+was performed after the audit run. All three have machine `0x014c`, six
+section headers, a 28-byte optional header, and an explicit `.text` section:
+
+| Input | File bytes | .text VMA | .text raw size | .text raw offset |
+|---|---:|---:|---:|---:|
+| ags230 | 1,533,952 | 0x1120 | 998,112 | 0x120 |
+| ags251 | 2,058,240 | 0x1120 | 1,294,560 | 0x120 |
+| ags254 | 2,179,584 | 0x1120 | 1,360,096 | 0x120 |
+
+Therefore the previous wording “no .text section” describes the resolver's
+`symtransfer.sections()` result, not the actual COFF section table. The
+section table is present and structurally readable. `symtransfer.sections()`
+currently shells out to `objdump -h`, parses stdout only, and discards the
+return code and stderr; this can turn an objdump rejection/diagnostic into a
+misleading empty-section result. Next diagnostic must preserve objdump's exit
+status, stderr and raw section-table evidence for these three inputs, then
+determine why the selected host objdump does not report the already-present
+`.text` section. Do not mark the three resolver attempts successful or
+silently skip them until external-call resolution works. This correction
+narrows the suspected defect to the objdump/symtransfer inspection path; it
+does not yet prove the reason for objdump's behavior.
