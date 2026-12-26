@@ -5,13 +5,17 @@ on:
     paths:
       - "tools/markdown_*.py"
       - "tools/migrate_json_to_markdown.py"
+      - "tools/agentic_decompile.py"
       - "tests/test_markdown_*.py"
+      - "tests/test_agentic_decompile.py"
       - ".github/workflows/markdown-migration-tests.yml"
   pull_request:
     paths:
       - "tools/markdown_*.py"
       - "tools/migrate_json_to_markdown.py"
+      - "tools/agentic_decompile.py"
       - "tests/test_markdown_*.py"
+      - "tests/test_agentic_decompile.py"
       - ".github/workflows/markdown-migration-tests.yml"
 permissions:
   contents: read
@@ -25,10 +29,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           sparse-checkout: |
-            /tools/\n            /tests/test_agentic_decompile.py\n            /tools/markdown_data.py
-            /tools/markdown_tables.py
-            /tools/markdown_records.py
-            /tools/migrate_json_to_markdown.py
+            /tools/
+            /tests/test_agentic_decompile.py
             /tests/test_markdown_migration.py
             /tests/test_markdown_tables.py
             /tests/test_markdown_data.py
@@ -36,6 +38,10 @@ jobs:
       - name: Install parser dependency
         run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5'
       - name: Compile Markdown tools
-        run: python3 -m py_compile tools/markdown_tables.py tools/markdown_data.py tools/markdown_records.py tools/migrate_json_to_markdown.py
-      - name: Test Markdown parsers and migration round trips
-        run: python3 -m unittest discover -s tests -p 'test_markdown_migration.py' -v && python3 -m unittest discover -s tests -p 'test_markdown_tables.py' -v && python3 -m unittest discover -s tests -p 'test_markdown_data.py' -v && python3 -m unittest discover -s tests -p 'test_agentic_decompile.py' -v
+        run: python3 -m py_compile tools/markdown_tables.py tools/markdown_data.py tools/markdown_records.py tools/migrate_json_to_markdown.py tools/agentic_decompile.py
+      - name: Test Markdown parsers, migration and consumers
+        run: |
+          set -euo pipefail
+          for test_file in test_markdown_migration.py test_markdown_tables.py test_markdown_data.py test_agentic_decompile.py; do
+            python3 -m unittest discover -s tests -p "$test_file" -v
+          done
