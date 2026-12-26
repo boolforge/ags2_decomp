@@ -17,7 +17,7 @@ DOC = ROOT / "research/provenance_gaps.md"
 BUILD_EVIDENCE = ROOT / "research/build_evidence.md"
 ORIGINALS = ROOT / "ORIGINALS.md"
 sys.path.insert(0, str(ROOT))
-from djp_unpack import blob_location, lzo1x_decompress  # noqa: E402
+from tools.djp_unpack import blob_location, lzo1x_decompress  # noqa: E402
 from tools.markdown_data import dump_markdown_data  # noqa: E402
 
 
