@@ -107,19 +107,26 @@ jobs:
           build_one() {
             name="$1"
             source_dir="$2"
+            expected_macro="$3"
             build_dir="$GITHUB_WORKSPACE/work/binutils-control/build-$name"
             mkdir -p "$build_dir"
             cd "$build_dir"
             "$GITHUB_WORKSPACE/$source_dir/configure" \
               --target=i386-go32 --disable-nls --disable-werror --disable-shared
+            if [ "$expected_macro" = present ]; then
+              grep -F -- "-DUSE_ALIGN_PTWO" gas/Makefile
+            elif grep -F -- "USE_ALIGN_PTWO" gas/Makefile; then
+              echo "unexpected USE_ALIGN_PTWO in $name build" >&2
+              exit 1
+            fi
             make -j2 all-gas
             test -x gas/as-new
             gas/as-new --version | head -n 2
             sha256sum gas/as-new > "$GITHUB_WORKSPACE/work/binutils-control/$name-as-new.sha256"
           }
-          build_one binutils-2.7 work/binutils-control/src27/gnu/binutl-2.7
-          build_one binutils-2.8.1-patched work/binutils-control/src281/gnu/binutl-2.81
-          build_one binutils-2.8.1-no-align work/binutils-control/src281-no-align
+          build_one binutils-2.7 work/binutils-control/src27/gnu/binutl-2.7 absent
+          build_one binutils-2.8.1-patched work/binutils-control/src281/gnu/binutl-2.81 present
+          build_one binutils-2.8.1-no-align work/binutils-control/src281-no-align absent
 
       - name: Assemble the same GO32 COFF alignment fixture with all variants
         shell: bash
