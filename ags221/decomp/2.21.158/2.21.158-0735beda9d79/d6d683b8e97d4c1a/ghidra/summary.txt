@@ -1,0 +1,10 @@
+program=input-0735beda9d79e602.exe
+language=x86:LE:32:default
+compiler_spec=windows
+functions=1776
+functions_total=1776
+function_manager_total=1977
+pseudocode_nonempty=1775
+checkpoint_reused=1775
+instructions=155325
+cancelled=false
