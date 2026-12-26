@@ -118,7 +118,7 @@ The archived DJGPP v2gnu index lists Binutils 2.7 and 2.8.1 source/binary packag
 
 ## Separate GAS NOP-fill effect
 
-The old 2.05 single-translation-unit probe found a second assembler difference independent of the `.align` boundary rule. GCC 2.8.1 emits `.align 2,0x90`; for a two-byte code-padding gap, the Binutils 2.7 assembler emitted `8d 36` (`lea esi,[esi]`), while the 2.8.1 assembler emitted `89 f6` (`mov esi,esi`). The 2.8.1 source-control tree without `USE_ALIGN_PTWO` retains the 2.8.1 NOP-fill table, so it is expected to keep `89 f6` while reverting `.align` to byte-boundary semantics.
+The old 2.05 single-translation-unit probe found a second assembler difference independent of the `.align` boundary rule. GCC 2.8.1 emits `.align 2,0x90`; for a two-byte code-padding gap, the Binutils 2.7 assembler emitted `8d 36` (`lea esi,[esi]`), while the 2.8.1 assembler emitted `89 f6` (`mov esi,esi`). The 2.8.1 source-control tree without `USE_ALIGN_PTWO` retains the 2.8.1 NOP-fill table: run #51998630615 confirms `89 f6` while `.align` reverts to byte-boundary semantics.
 
 Do not collapse these into one result:
 
