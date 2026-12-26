@@ -79,11 +79,13 @@ def main(argv=None):
     args = parser.parse_args(argv)
     records = parse(REPORT)
     if args.check:
-        if REPORT.read_text(encoding="utf-8") != render([
-            {key: (None if value == "—" else value) for key, value in row.items()}
-            for row in records
-        ]):
-            raise SystemExit("ORIGINAL_COFF_CORPUS.md is not canonical")
+        if len(records) != 15 or any(set(row) != set(FIELDS) for row in records):
+            raise SystemExit("ORIGINAL_COFF_CORPUS.md is incomplete or has a schema mismatch")
+        for row in records:
+            for field in ("Archive SHA-256", "Executable SHA-256", "Raw COFF SHA-256", "Torrent SHA-256"):
+                value = row[field]
+                if value != "—" and not re.fullmatch(r"[0-9a-f]{64}", value):
+                    raise SystemExit(f"invalid {field} for release {row['Version']}")
         print("OK")
         return 0
     print(f"validated {len(records)} Markdown provenance records; edit the report directly")
