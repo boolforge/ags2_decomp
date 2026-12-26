@@ -451,7 +451,6 @@ def main(argv=None):
             }
             attempts.append(attempt_record)
             attempted_provider_ids.add(pid)
-            attempt_index = len(attempts) - 1
             # Persist before making the billable external request. If the worker
             # disappears mid-call, the provider is not called a second time.
             save_attempt_checkpoint()
