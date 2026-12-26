@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch checksum-pinned original DJGPP 2.01 / GCC 2.8.1 / Binutils 2.7 sources."""
+"""Fetch checksum-pinned DJGPP 2.01, GCC 2.8.1 and Binutils 2.7/2.8.1 sources."""
 import argparse
 import hashlib
 import json
@@ -31,6 +31,15 @@ ARCHIVES = [
             "https://www.apajalista.net/tiedostot/Ullakko/Vanhat_PC-ohjelmointi_-tiedostot/GCC281S.ZIP",
             "https://ftp.delorie.com/djgpp/v2gnu/gcc281s.zip",
             "https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu/gcc281s.zip",
+        ],
+    },
+    {
+        "name": "bnu281s.zip",
+        "sha256": "033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2",
+        "size": 2397262,
+        "purpose": "DJGPP GNU Binutils 2.8.1 source, including diffs.djg GO32 COFF power-of-two alignment patch",
+        "urls": [
+            "https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu/bnu281s.zip"
         ],
     },
     {
@@ -129,12 +138,13 @@ def main():
     results = [fetch_one(spec, output_dir) for spec in ARCHIVES]
     report = {
         "schema_version": 1,
-        "source_set": "DJGPP 2.01 + GCC 2.8.1 + GNU Binutils 2.7",
+        "source_set": "DJGPP 2.01 + GCC 2.8.1 + GNU Binutils 2.7/2.8.1",
         "archives": results,
         "notes": [
             "All archives are SHA-256 pinned against independently catalogued historical copies.",
             "The DJLSR archive contains the C runtime sources; GCC and Binutils archives are separate source packages.",
             "The source package versions must not be conflated with proof that every historical AGS executable used identical library objects.",
+            "Binutils 2.8.1 diffs.djg defines USE_ALIGN_PTWO for the GO32 COFF target so i386 .align uses power-of-two semantics; see the pinned bnu281s.zip source archive.",
         ],
     }
     manifest = Path(args.manifest)
