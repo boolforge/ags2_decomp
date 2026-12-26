@@ -69,6 +69,24 @@ Keep three distinct configurations:
 
 Never silently substitute one for another.
 
+## Additional assembler/compiler candidates
+
+The eight-version matrix establishes that assembler selection, not linker selection, drives the measured strict-byte gain: `as` 2.8.1 + `ld` 2.7 reproduces full Binutils 2.8.1 for AGS 2.00–2.07. Do not spend the primary experiment budget on linker variants.
+
+| Candidate | Why test it | Current evidence | Next experiment |
+|---|---|---|---|
+| Binutils 2.8.1 without `USE_ALIGN_PTWO` | Isolates the release's GAS changes from DJGPP's GO32 power-of-two patch | Source-build control is queued; host `as-new` only so far | Build, inspect generated Makefile, compare fixture, then obtain a DOS `as.exe` before claiming engine-wide results |
+| Binutils 2.9.1 GAS | Later DJGPP documentation says alignment problems were resolved in the DJGPP Binutils 2.9.1 port | Not yet measured on AGS; not the adm244 historical baseline | Build a pinned source candidate with explicit GO32 target configuration; compare fixture, then a single fixed AGS unit |
+| GCC 2.7.2.1 + controlled GAS | Genuine earlier compiler candidate | Earlier comparison was contaminated by a stale C++ driver and a later link failed on `libamp.a` search path | Repair compiler/driver/library provenance; compare only the same object inputs and same three GAS variants |
+| GCC 2.8.0 + GAS 2.8.1 | Compiler-generation sensitivity control | Existing 2.05 control yielded 171/331, below GCC 2.8.1's 176/331 | Keep as a bounded comparator, not a leading candidate |
+| GCC 2.8.1 alignment flags | Distinguish compiler-emitted alignment from assembler interpretation | adm244's engine Makefiles have no explicit `-O` option; flags not yet tested | Probe default plus supported `-falign-*` / `-fno-align-*` options on a minimal unit; never substitute flags into the historical baseline |
+
+The archived DJGPP v2gnu index lists Binutils 2.7 and 2.8.1 source/binary packages, but no 2.9.1 DJGPP package in that index. Treat 2.9.1 as a separately sourced experimental GAS candidate, not an archived DJGPP package or historical AGS toolchain. The DJGPP FAQ says alignment problems were resolved in the 2.9.1 port and GCC 2.95; that statement does not isolate which component fixed which behavior.
+
+## Alignment test matrix
+
+Do not stop at one `.align` fixture. Keep one small, readable assembly corpus covering `.align`, `.p2align`, `.balign`, `.even`, code/data section switches, labels before/after padding, zero-fill and explicit fill values. Record emitted section bytes, section alignment, symbol values and relocations for each assembler. Then compare compiler-generated assembly from the actual DOS Makefile translation units; source-text grep alone is not an active-build proof.
+
 ## Compiler and library candidates
 
 The official GCC/G++ 2.8.1 package overlay was checksum-verified. On the measured AGS 2.05 control it produced the same exact function set as the base compiler image. GCC/G++ 2.8.0 was worse in that control. GCC/G++ 2.7.2.1 remains a genuine historical candidate, but its earlier comparison was contaminated by a stale C++ driver and a later corrected link attempt failed because `libamp.a` was not on that driver's search path. It is not a measured winning compiler variant.
