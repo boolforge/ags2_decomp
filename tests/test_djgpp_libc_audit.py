@@ -6,7 +6,7 @@ from tools.audit_djgpp_libc import (
     parse_object_nm,
     source_mentions,
 )
-from tools.audit_all_djgpp_libc import discover_versions
+from tools.audit_all_djgpp_libc import build_metadata_declares_symbol_donor, discover_versions
 from tools.fetch_djgpp_sources import ARCHIVES, safe_extract
 
 
@@ -60,6 +60,21 @@ class DjgppLibcAuditTests(unittest.TestCase):
         self.assertEqual(parse_object_nm(output), {"_engine_fn", "_dialog_state"})
 
 
+    def test_symbol_map_donor_metadata_prevents_engine_resolver_classification(self):
+        from pathlib import Path
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            build = Path(directory) / "BUILD.md"
+            build.write_text(
+                "This directory holds no engine binary; symbols were extracted from a donor image.\\n",
+                encoding="utf-8",
+            )
+            self.assertTrue(build_metadata_declares_symbol_donor(build))
+            build.write_text("Measured build: 2.30.221\\n", encoding="utf-8")
+            self.assertFalse(build_metadata_declares_symbol_donor(build))
+            self.assertFalse(build_metadata_declares_symbol_donor(Path(directory) / "missing.md"))
+
     def test_discover_versions_finds_every_engine_tree_and_ignores_non_engine_dirs(self):
         from pathlib import Path
         import tempfile
@@ -87,7 +102,7 @@ class DjgppLibcAuditTests(unittest.TestCase):
     def test_original_djgpp_source_archives_are_checksum_pinned(self):
         self.assertEqual(
             [item["name"] for item in ARCHIVES],
-            ["djlsr201.zip", "gcc281s.zip", "bnu27s.zip", "bnu281s.zip"],
+            ["djlsr201.zip", "gcc281s.zip", "bnu281s.zip", "bnu27s.zip"],
         )
         for item in ARCHIVES:
             self.assertEqual(len(item["sha256"]), 64)
@@ -101,7 +116,7 @@ class DjgppLibcAuditTests(unittest.TestCase):
         self.assertEqual(item["sha256"], "033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2")
         self.assertEqual(item["size"], 2397262)
         self.assertIn("bnu281s.zip", item["urls"][0])
-        self.assertIn("USE_ALIGN_PTWO", item["purpose"])
+        self.assertIn("power-of-two alignment", item["purpose"])
 
     def test_source_archive_extraction_rejects_parent_traversal(self):
         from pathlib import Path
