@@ -81,7 +81,7 @@ def render(data, root=ROOT):
 def load_markdown_source(path):
     """Load the lossless catalogue embedded in the authoritative Markdown report."""
     text = Path(path).read_text(encoding="utf-8")
-    match = re.search(r"<!-- build-catalogue-source:v1 -->\\s*```json\\s*(.*?)\\s*```", text, re.DOTALL)
+    match = re.search(r"<!-- build-catalogue-source:v1 -->\s*```json\s*(.*?)\s*```", text, re.DOTALL)
     if not match:
         raise ValueError(f"{path} has no build-catalogue-source:v1 block")
     data = json.loads(match.group(1))
@@ -96,17 +96,17 @@ def load_markdown_source(path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=Path("research/build_numbers.md"))
-    parser.add_argument("--output", type=Path, default=Path("research/build_numbers.md"))
+    parser.add_argument("--output", type=Path, default=Path("research/build_numbers.json"))
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args(argv)
     data = load_markdown_source(args.input) if args.input.suffix.lower() == ".md" else json.loads(args.input.read_text(encoding="utf-8"))
-    rendered = render(data)
+    rendered = json.dumps(data, indent=1, sort_keys=True) + "\n"
     if args.check:
         if not args.output.is_file() or args.output.read_text(encoding="utf-8") != rendered:
-            raise SystemExit(f"{args.output} differs from generated Markdown")
+            raise SystemExit(f"{args.output} differs from Markdown-derived JSON export")
         print("OK")
         return 0
-    args.output.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    args.output.write_text(rendered, encoding="utf-8")
     print(f"exported {len(data.get('binaries', []))} binary records to {args.output}")
     return 0
 
