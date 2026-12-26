@@ -83,7 +83,18 @@ def run_objdump(args):
         attempts.extend([["objdump", "-b", target, *actual] for target in ("coff-go32", "coff-i386")])
     failures = []
     for command in attempts:
-        completed = subprocess.run(command, capture_output=True, text=True)
+        timeout = 10 if "-h" in args else 30
+        try:
+            completed = subprocess.run(
+                command, capture_output=True, text=True, timeout=timeout
+            )
+        except subprocess.TimeoutExpired as exc:
+            stderr = exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+            stdout = exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+            failures.append("timeout=%ds command=%s stderr=%s stdout=%s" % (
+                timeout, " ".join(command), stderr[-1600:], stdout[-600:],
+            ))
+            continue
         if completed.returncode == 0:
             return completed.stdout
         failures.append("exit=%d command=%s stderr=%s stdout=%s" % (
