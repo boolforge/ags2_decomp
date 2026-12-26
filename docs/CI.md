@@ -17,13 +17,13 @@ Normalized instruction equality is not byte identity. Strict function bytes are 
 
 ## Toolchain controls
 
-The Binutils source-control workflow builds three independent i386-go32 assemblers:
+The Binutils source-control workflow is designed to build three independent i386-go32 assemblers:
 
 1. Historical Binutils 2.7.
 2. DJGPP Binutils 2.8.1 with only TDEFINES=-DUSE_ALIGN_PTWO removed.
 3. Patched DJGPP Binutils 2.8.1 with the macro intact.
 
-It verifies the exact source patch hash, checks the generated GAS Makefile receives the expected macro, and compares one .align fixture. Expected .text sizes are 5, 5 and 17 bytes respectively. This isolates the DJGPP alignment patch from the Binutils release change; it does not establish historical provenance for 2.8.1.
+When it completes, it must verify the exact source patch hash, check that the generated GAS Makefile receives the expected macro, and compare one .align fixture. Expected .text sizes are 5, 5 and 17 bytes respectively. This isolates the DJGPP alignment patch from the Binutils release change; it does not establish historical provenance for 2.8.1.
 
 ## Evidence and generated reports
 
