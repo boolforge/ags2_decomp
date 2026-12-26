@@ -46,7 +46,15 @@ def load_resolved():
                 continue
     return out
 
-TVMA, TEND = J.target_text_bounds()
+_TARGET_TEXT_END = None
+
+
+def target_text_end():
+    """Resolve the configured original image lazily, so importing this module is safe."""
+    global _TARGET_TEXT_END
+    if _TARGET_TEXT_END is None:
+        _text_start, _TARGET_TEXT_END = J.target_text_bounds()
+    return _TARGET_TEXT_END
 
 # ---- target side: disassembly from the function start (cached per start) ----
 _tgt_cache = {}
@@ -58,11 +66,12 @@ def orig_from(start, hint=0):
         insns, end = _tgt_cache[start]
         if end is not None:
             return insns, end
+    target_end = target_text_end()
     window = max(0x2000, (hint or 0) * 2 + 0x200)
     insns = []
     end = None
     for _ in range(7):
-        stop = min(TEND, start + window)
+        stop = min(target_end, start + window)
         out = J.run(['objdump', '-d', '--disassembler-options=intel',
                      '--section=.text', '--start-address=%d' % start,
                      '--stop-address=%d' % stop, J.ORIG]).stdout
@@ -70,7 +79,7 @@ def orig_from(start, hint=0):
         end = J.object_code_end(insns, start)
         if end is None:
             break
-        if end < stop - 16 or stop >= TEND:
+        if end < stop - 16 or stop >= target_end:
             break
         window *= 2
     _tgt_cache[start] = (insns, end)
