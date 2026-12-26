@@ -8,7 +8,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUS_PATH = ROOT / "STATUS_MEASURED.md"
-BUILD_DATA_PATH = ROOT / "research" / "build_numbers.md"
 DECOMP_INDEX_PATH = ROOT / "DECOMPILATIONS.md"
 
 # Used by tools/gen_build_numbers.py for published archive labels.
