@@ -38,7 +38,7 @@ class DecompilationCatalogTests(unittest.TestCase):
         (result / "ghidra" / "pseudocode.c").write_text("int f(void) { return 1; }\n")
         index = {"results": [{
             "version": "2.06", "input_sha256": input_digest, "identity": identity,
-            "source_path": "recovered/sample.exe",
+            "source_path": "ags206/orig/builds/2.06.054/sample.exe",
             "path": "ags206/decomp/2.06/sample/" + identity[:16],
             "engines": {"ghidra": "ok"},
         }]}
