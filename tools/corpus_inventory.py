@@ -85,7 +85,7 @@ def files_under(path):
 def inventory(root):
     root = root.resolve()
     version_dirs = sorted((p for p in root.iterdir()
-        if p.is_dir() and VERSION_DIR.fullmatch(p.name)), key=lambda p:int(p.name[3:]))
+        if p.is_dir() and VERSION_DIR.fullmatch(p.name)), key=lambda p:(int(p.name[3:6]), p.name[6:]))
     binaries = []
     for version_dir in version_dirs:
         for path in files_under(version_dir / "orig"):
