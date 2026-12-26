@@ -46,7 +46,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                 "engines": {"ghidra": {"status": "ok"}},
             }), encoding="utf-8")
             result = promote(batch, repo, evidence_root, "123")
-            target = repo / "recovered" / "2.14.118" / (sha + ".exe")
+            target = repo / "ags214" / "orig" / "builds" / "2.14.118" / (sha + ".exe")
             evidence = repo / "research" / "harvest_batches" / "123.json"
             self.assertTrue(target.is_file())
             self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(), sha)
@@ -84,7 +84,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                 }],
             }), encoding="utf-8")
             result = promote(batch, repo, root / "evidence", "129")
-            target = repo / "recovered" / "2.14.118" / (sha + ".exe")
+            target = repo / "ags214" / "orig" / "builds" / "2.14.118" / (sha + ".exe")
             self.assertTrue(target.is_file())
             self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(), sha)
             self.assertEqual(result["unique_verified_binaries"], 1)
@@ -186,7 +186,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
             self.assertEqual(result["unique_verified_binaries"], 1)
             self.assertEqual(result["rejected_candidates"], 0)
             self.assertEqual(result["records"][0]["analysis_status"], "failed")
-            self.assertTrue((repo / "recovered" / "2.14.118" / (sha + ".exe")).is_file())
+            self.assertTrue((repo / "ags214" / "orig" / "builds" / "2.14.118" / (sha + ".exe")).is_file())
             state = json.loads((repo / "research" / "game_archive_harvest_state.json").read_text())
             self.assertEqual(state["processed_archive_ids"], ["failed-archive"])
             self.assertEqual(state["next_offset"], 5)
