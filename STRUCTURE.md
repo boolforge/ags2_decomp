@@ -34,9 +34,6 @@ Only create directories that contain real files. DOS and Windows builds remain s
 | QUALITY.md, TRAPS.md | Acceptance rules and verified pitfalls |
 | STATUS_MEASURED.md | Generated measurements; never hand-edited |
 | tools/, tests/, toolchain/, .github/ | Shared implementation, tests, pinned inputs and CI |
-| archive_inputs/ | Original archive containers not yet unpacked; migrate beside their owning version after hash/provenance checks |
-| reports/ | Generated machine reports required by current workflows; no manual copies |
-| scripts/ | Legacy wrappers; consolidate into tools/ after checking callers |
 
 Do not add another backlog, coordination board, worklog, status board, recovery root or decompilation root. Keep one authority per fact. Markdown tables are the default human- and machine-readable record; retain JSON/JSONL only where a real producer/consumer requires it.
 

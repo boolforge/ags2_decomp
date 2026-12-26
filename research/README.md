@@ -1,30 +1,64 @@
-# Research and measured evidence
+# research/ — measured reference material
 
-Research is evidence, not a second project status system. Keep active facts close to the owning `agsNNN/` version. Keep only cross-version methods and measured comparisons here.
+Everything here is derived from original engine images, source trees, or
+pinned CI runs. The current gate record is the versioned `targets_gate_*.json`
+file; superseded snapshots are retained under `archive/` and excluded from
+current status generation.
 
 ## Start here
 
-| Question | Canonical record |
+| If you need... | Read |
 |---|---|
-| What remains to do? | [`../EXECUTION_PLAN.md`](../EXECUTION_PLAN.md) |
-| Historical versus experimental toolchains | [`../AGS_TOOLCHAIN.md`](../AGS_TOOLCHAIN.md) |
-| COFF/BFD relocation rules | [`../COFF_RELOCATION_MODEL.md`](../COFF_RELOCATION_MODEL.md) |
-| Original binary provenance | [`provenance_gaps.md`](provenance_gaps.md), [`../ORIGINALS.md`](../ORIGINALS.md) |
-| Per-build joined evidence (P05.6) | [`build_evidence.md`](build_evidence.md) |
-| 2.00–2.07 assembler comparison | [`binutils-variant-matrix-20261226.md`](binutils-variant-matrix-20261226.md) |
-| Strict object-only measurements | [`bitmatch_object_only_20261226.md`](bitmatch_object_only_20261226.md) |
-| Historical archive recovery | [`release_family_recovery_20261225.md`](release_family_recovery_20261225.md), [`missing_builds.md`](missing_builds.md) |
+| per-version status and measured gates | `../STATUS_MEASURED.md`, `version_inventory.md` |
+| strict function-byte measurements (not padding-normalized) | `bitmatch_object_only_20261226.md` |
+| current AGS 2.07 mismatch targets | `targets_gate_207.json` |
+| known failures and measured proof | `../TRAPS.md` |
+| script-export names and addresses across versions | `export_chain.md` (`export_chain.json`, `gen_export_chain.py`) |
+| engine-side changes between versions | `version_deltas.md` (`build_version_deltas.py`) |
+| hidden callee bodies recovered from the audit | `hidden_bodies.md` (`audit_hidden.py`, `resolve_hidden.py`, `build_final.py`, `gen_md.py`) |
+| engine builds still missing from the archive | `missing_builds.md` |
+| the toolchain that reproduces the originals | `toolchain_report.md` |
+| concentrated digest of the re-notes | `re_knowledge_pack.md` |
+| LLM candidate-drafting recipe | `parasite_recipe.md`, `parasite_throughput_2026-12-19.json` |
+| resolved 2.06 room-event question | `resolved_room_event.md` |
+| shift-1 mismatch classes for 2.20 / 2.50 | `shift1_class.json` |
+| claim/lane coordination files | `claims/`, `shards.json`, `lanes.json`, `work_queue.json` |
 
-## Rules
+## Per-version target records
 
-- `EXECUTION_PLAN.md` is the only task checklist. Do not maintain a parallel backlog, queue summary or session log.
-- Markdown is the human-facing record. JSON/TSV stays only where a script or workflow consumes it; generated Markdown must be reproducible from that source.
-- Per-version facts belong under `agsNNN/`. Cross-version methods and comparisons belong here or in the two canonical root technical references.
-- `research/archive/` is historical evidence only. Never feed archived snapshots into current status or matching calculations.
-- Never infer provenance, toolchain identity, object ownership or a successful gate from filenames or neighbouring builds.
-- Strict function-byte matches, complete-object matches and whole-image identity are separate results.
+- `targets_gate_<version>.json` is the canonical latest gate snapshot for
+  versions that have a gate report.
+- The gate snapshot records exact/normalized matches, mismatches and symbols
+  without compiled-object counterparts. A compact target array may list only
+  actionable mismatches while preserving the no-object count separately.
+- Do not create dotted/non-dotted aliases such as `targets_2.07.json` and
+  `targets_207.json`. Superseded pre-gate snapshots live under
+  `archive/targets/`; they are historical evidence, not active inputs.
+- The gate itself is `../tools/judge.py`, driven by
+  `../tools/sweep.py` and the version-specific gate workflow.
 
-## Generated and historical material
+## Generators
 
-`_gen/`, `spec/`, `diff_outputs/` and archive batches contain supporting source/data for specific analysis tasks. Do not copy their outputs into new status files. Before removing or moving any such material, trace its generator, consumers and original hashes.
+- `_gen/` holds fragment/struct inventory generators.
+- `spec/` holds specification generators.
+- `diff_outputs/` holds selected instruction-diff evidence.
+- `archive/` holds superseded measurements and is deliberately excluded from
+  current status generation.
+- `tmp/` is scratch and is not committed.
 
+## Method note
+
+Every bit-match claim is tied to a specific original COFF image, toolchain
+variant and comparison mode. The image is extracted and normalised with
+`../tools/djp_unpack.py`, `extract_coff.py` and `fix_coff.py`; symbols are
+resolved with `symtransfer.py` / `resolve_externals.py` and compared by
+`judge.py`. Padding-canonicalized results are diagnostic only and must never
+be counted as strict byte matches.
+
+## Canonical document locations
+
+- `docs/research/re_knowledge_pack.md` is the canonical knowledge pack.
+- `research/version_deltas.md` and `research/version_deltas.json` are
+  canonical; duplicate copies under `docs/research/` were removed.
+- Do not create second copies of datasets when updating them. Link to the
+  canonical source instead.
