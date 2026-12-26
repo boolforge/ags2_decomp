@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 
 
-_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+_FENCE = re.compile(r"^ {0,3}(\`{3,}|~{3,})")
 
 
 def _fence_transition(line: str, fence: tuple[str, int] | None):
@@ -45,7 +45,7 @@ def _cells(line: str) -> list[str]:
     code_ticks = 0
     while i < len(text) - 1:
         char = text[i]
-        if char == "\\\\":
+        if char == "\\":
             i += 2
             continue
         if char == chr(96):
@@ -76,7 +76,7 @@ def _is_separator(line: str) -> bool:
 
 
 def _unescape_cell(value: str) -> str:
-    return value.replace(r"\\|", "|")
+    return value.replace(r"\|", "|")
 
 
 def iter_tables(source: str):
@@ -127,7 +127,7 @@ def table_after_heading(source: str, heading: str) -> list[dict[str, str]]:
         if is_visible and re.match(r"^ {0,3}#{1,6}(?:[ \t]+|$)", line):
             break
         section.append(line if is_visible else "")
-    tables = list(iter_tables("\\n".join(section)))
+    tables = list(iter_tables("\n".join(section)))
     if not tables:
         raise ValueError(f"missing Markdown table under {heading}")
     headers, rows = tables[0]
