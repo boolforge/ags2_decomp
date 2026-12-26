@@ -59,7 +59,7 @@ def encode_jsonl(source: Path, destination: Path, digest: str) -> None:
     nested_path = Path(nested.name)
     try:
         with destination.open("w", encoding="utf-8", newline="\n") as output, nested:
-            output.write(f"<!-- migrated-json-sha256: {digest} -->\n# {source.name}\\n\\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
+            output.write(f"<!-- migrated-json-sha256: {digest} -->\n# {source.name}\n\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
             if all_objects:
                 headers = ["Record", *fields]
                 output.write("| " + " | ".join(escape_cell(x) for x in headers) + " |\n")
