@@ -7,8 +7,8 @@
 ## Operating rules
 
 1. Preserve every unique source, binary, measurement, provenance record, research finding, and working capability.
-2. Prefer human-readable Markdown as the primary knowledge and factual-record format. Make its structure stable enough for deterministic parsing (defined headings, field labels, tables, identifiers, units, and explicit unknown values).
-3. Retain native machine formats only when a compiler, tool, protocol, data volume, or lossless representation requires them. Document why each retained format is necessary. Do not keep a second independently maintained copy of facts.
+2. Keep factual values in one authoritative machine-readable source. Prefer structured Markdown tables/records when they can serve as both the human-readable document and deterministic data source; otherwise retain the smallest native format required by its consumers. Markdown presentations must use those source values, in clear language, and must not independently restate or drift from them.
+3. Retain JSON/JSONL/TSV/YAML and other native formats when a tool, protocol, data volume, or lossless representation requires them. Document why each retained format is necessary. Where practical, replace machine-only formats with structured Markdown that can be parsed and read by people. Do not keep independently maintained copies of the same facts.
 4. Never turn generated decompiler output, binary content, or high-volume structured evidence into prose if that would lose structure, fidelity, or practical usability. Instead, keep the evidence and provide a human-readable Markdown index or report.
 5. No archive directories, copied documentation, pointer-only documents, parallel status catalogues, or speculative cleanup.
 6. No mass moves, renames, deletions, or format conversions before path/reference/dependency analysis and preservation checks.
@@ -19,8 +19,8 @@
 
 ## Scope boundaries
 
-- Include all historical AGS generations found in source, binary, research, and decompilation records, including pre-2.00 releases and ports.
-- Include AGS 2.00–2.50 inclusive.
+- Include the full pre-2.00 AGS lineage, including AGS 1.x / Adventure Creator 1.x releases and ports. The existing inventory identifies five AGS 1.x candidates: ac-100, ac-11, ac-112, ac-113, and ac-114; their exact identities must be verified from originals, not inferred from archive names. The current repository has no top-level ags1xx source tree.
+- Include every AGS 2.00–2.50 release/build/port, including 2.50 itself.
 - Include later-version material only when it is a source, comparison point, toolchain reference, recovery lead, or shared infrastructure relevant to the in-scope work. Do not expand reconstruction goals beyond the stated scope without recording why.
 - Include every tracked and untracked repository file, Git LFS pointer/object, generated artifact, workflow, script, test, fixture, dependency, and configuration file. Excluded build/runtime output must be explicitly classified, not ignored.
 
@@ -33,7 +33,7 @@
 - [ ] P00.3 Inventory all tracked paths from the recursive Git tree and all local untracked/ignored paths separately.
 - [ ] P00.4 Record counts by path type, extension, top-level directory, byte size, LFS status, and binary/text classification.
 - [ ] P00.5 Identify submodules, symlinks, LFS pointers, generated outputs, vendored code, and external data sources.
-- [ ] P00.6 Establish a reproducible baseline inventory and verify its path count and tree SHA against GitHub.
+- [x] P00.6 Establish a reproducible canonical remote baseline and verify its path count and tree SHA against GitHub. Evidence: git ls-tree -r --name-only HEAD | wc -l in a clean metadata-only clone returned 12,628 paths; HEAD^{tree} matched GitHub's recursive tree response at baseline commit f4259f72437adaae5d9f9bb32cdd033166b7f52d (9b9eed66a595a3928b2e32829c97f1847e007505). Local untracked/ignored content remains separately open under P00.2/P00.3.
 
 **Exit condition:** canonical remote state and local state are separately understood; no unreviewed reset, checkout, clean, or deletion has occurred.
 
@@ -55,7 +55,7 @@
 
 ### P02 — Audit all human-readable documents
 
-- [ ] P02.1 Inspect every tracked Markdown file in full, including version-local READMEs and generated Markdown.
+- [x] P02.1 Read every tracked Markdown file in full and mechanically inspect its structure, including version-local READMEs and generated Markdown. Evidence: canonical tree at the plan baseline contained 188 Markdown files / 2,646,642 bytes; all 188 were fetched through git show HEAD:<path> and scanned for headings, links, exact duplicate blobs, and scope terms. Semantic/factual review remains P02.3/P02.4.
 - [ ] P02.2 Inspect relevant TXT/README/build notes and other human-readable text files.
 - [ ] P02.3 Map factual statements to authoritative evidence and identify stale, unsupported, contradictory, or duplicated claims.
 - [ ] P02.4 Identify the unique purpose and audience of every document.
@@ -153,14 +153,16 @@
 - If a completed task's inputs change, reopen that task and its dependent tasks.
 - Do not skip blocked prerequisites. Record the blocker, owner/action needed, and exact path or CI evidence.
 
-## Initial repository baseline (canonical main after plan commit)
+## Initial repository baseline (canonical main at plan creation)
 
 - Canonical branch inspected: `main`.
 - Recursive Git tree SHA: `ae671d5509e6e1b9536c7ad1944ffc313e5f3ef9`.
 - Tree response: `truncated=false`.
 - Entries: 14,373 total; 12,627 files; 1,746 directories.
-- Tracked Markdown files: 187.
+- Tracked Markdown files: 188 (includes this requested execution checklist).
 - Notable machine-oriented counts: 2,643 JSON, 788 JSONL, 222 TSV, 203 GZ, 129 EXE, 22 COFF, 244 Python, 24 YAML.
+- Blob-identity scan: 12,628 paths reference 5,208 unique Git blobs; 1,095 duplicate-blob groups represent 4,112,382,937 bytes of repeated worktree path content. This includes intentional repeated decompiler runs and repeated vendor source; it is a candidate map, not permission to delete.
+- Repeated source inventory: 5,273 C files contain 883 unique blobs; 1,151 headers contain 116 unique blobs; 585 assembly files contain 44 unique blobs; 261 C++ files contain 55 unique blobs. Any deduplication must preserve version-specific paths/build behaviour or explicitly update them.
 - Local KERNEL checkout: HEAD `0a8593f72542416c4aa321ed84e49edbc9bffb7b`, 102 commits behind canonical `main` by GitHub compare; its commit tree has 12,446 files, the physical worktree has 8,856 files, and `.git/index` is absent. Disk has only 136 MiB free. It is unsafe/incomplete and must not be reset, cleaned, fetched, or used for writes. Its local-only/untracked contents are not yet fully inventoried.\n- Remote branch listing contains only `main`. At the time of inspection, `repo-ci` for the plan commit was queued and `independent-security-review` was in progress; the prior `agentic-reconstruction` run on parent `ae671d5` succeeded. These are observations, not final validation.
 
 ## Current execution state
@@ -178,5 +180,19 @@
 - [ ] P08 automatic Markdown maintenance.
 - [ ] P09 full validation.
 
-**Last completed task:** initial remote tree enumeration.
-**Next task:** P00.1–P00.6.
+**Last completed tasks:** P00.1 canonical remote baseline identity; P00.6 remote tree verification; P02.1 complete Markdown byte-read/structural scan.
+**Next task:** preserve/reconcile local state without destructive repair; complete P00.2–P00.5 and continue P01/P02.
+
+
+## Audit findings recorded so far (not yet migrations)
+
+- NOW.md says its active scope is AGS 2.00–2.49, excluding 2.50 and all pre-2.00 work. README.md and docs/PROJECT_GUIDE.md also describe narrower pre-2.50 scopes.
+- research/version_inventory.md identifies five AGS 1.x acquisition candidates: ac-100, ac-11, ac-112, ac-113, and ac-114. research/drive_folder_engines.md records an ADVEN.EXE binary with an embedded “Adventure Creator Run-time Engine” / “Version 1.00 SR-1” marker for ac_100.zip and Adventure Creator 1.0.rar. The other four 1.x archive executables lack a binary version string; their release labels currently depend on accompanying documentation and need independent provenance/identity checks.
+- Current top-level version source trees start at ags200/; no pre-2.00 source tree is present. recovered/ has 88 build directories, with the earliest catalogued build at 2.00.028; decompilations/ has 55 build keys, with no pre-2.00 key. Pre-2.00 is therefore currently an acquisition/research gap, not an already reconstructed target.
+- Current top-level source trees: 31 ags* directories. ags214/, ags215/, ags230/, ags231/, ags240/ and most later version trees are partial/original-only scaffolds without src/; ags215/, ags231/, ags240/ and ags252/ etc. also lack orig/ac.coff. ags250/ is a full source tree and must be treated as in scope.
+- Exact duplicate Markdown blobs: docs/research/re_knowledge_pack.md = research/re_knowledge_pack.md; docs/research/version_deltas.md = research/version_deltas.md. These are exact byte copies.
+- The path tree contains docs/archive/, research/archive/, reports/archive/ and work/archive/. archive_inputs/ags-2.51.450/source.zip is a source archive input, not a documentation backup; classify it separately and preserve its provenance.
+- Exact blob scan found 1,095 repeated-blob groups across 12,628 paths (4,112,382,937 bytes of repeated worktree path content). Large groups include identical Ghidra listings/xrefs copied across multiple run IDs. Many version trees also repeat vendor C/header/assembly files. No deletion is authorised by hash equality alone: run manifests and version-specific build consumers must be checked first.
+- The decompiler pipeline actively consumes JSON/JSONL manifests and records in tools/agentic_decompile.py, tools/run_decompiler_shard.py, tools/promote_decompiler_results.py, tools/build_decompilation_catalog.py, tools/zword_ghidra_seeds.py, and related workflows/tests. Ghidra emits JSONL directly. These formats cannot be removed without a compatibility migration. Human-readable Markdown should be generated from their authoritative structured facts; small factual catalogues may be converted to structured Markdown if all producers/consumers are updated.
+- A first local-link scan flagged broken relative references in the legacy archived status document and several missing-version README paths. The scanner also produced false positives for inline-code syntax such as [byte]; validate with a Markdown-aware parser before recording link failures as confirmed.
+- The workflow tree contains 23 GitHub Actions workflows. Several have contents: write or actions: write permissions and scheduled/manual triggers; detailed job/script/permission and overlap audit remains open.
