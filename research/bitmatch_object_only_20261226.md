@@ -19,12 +19,14 @@ The resulting build logs for the completed jobs show no dependency build and no 
 |---|---:|---:|---|
 | 2.00 | 169/315 (53.65%) | 313/315 (99.37%) | [2.00 Binutils 2.8.1](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
 | 2.01 | 168/316 (53.16%) | 314/316 (99.37%) | [2.01 Binutils 2.8.1](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
+| 2.02 | 173/320 (54.06%) | 317/320 (99.06%) | [2.02 Binutils 2.8.1](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
 | 2.03 | 171/323 (52.94%) | 320/323 (99.07%) | [2.03 Binutils 2.8.1](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
 | 2.04 | 177/327 (54.13%) | 324/327 (99.08%) | [2.04 Binutils 2.8.1](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
 | 2.05 | 176/331 (53.17%) | 328/331 (99.09%) | [2.05 Binutils 2.8.1](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
 | 2.06 | **169/299 (56.52%)** | **299/299 (100.00%)** | [2.06 primary strict gate](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
+| 2.07 (Binutils 2.7) | 127/332 (38.25%) | 313/332 (94.28%) | [2.07 gate](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
 
-2.02 was still running when this report was prepared. 2.07's gate job completed, but its log was not available from the job-log endpoint at report time; no strict count is copied from an inaccessible log.
+All listed jobs completed successfully. For 2.07, the strict count is 127/332; 164/332 is the diagnostic result after recognized-padding canonicalization and must not be reported as strict exact.
 
 ## Controlled Binutils 2.7 comparisons on the same run
 
