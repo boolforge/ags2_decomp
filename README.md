@@ -57,11 +57,11 @@ Never promote normalized instruction equality or padding-tolerant comparisons in
 - Follow the first incomplete item in [EXECUTION_PLAN.md](EXECUTION_PLAN.md).
 - Preserve originals and provenance before migration or cleanup.
 - One fact has one authority. The report containing the result is that authority; it is not merely generated output.
-- Keep Markdown reports and tables readable and directly editable by humans while preserving stable schemas for scripts. Use structured sidecars only for genuinely high-volume/lossless data, and declare which file is authoritative. Never split the primary facts between an editable report and an opaque machine-only source.
+- Markdown is the only permitted non-code format for persistent data: reports, inventories, provenance, manifests, tool outputs, measurements and indexes. No JSON, JSONL, YAML, TOML, CSV, XML, database dump or opaque sidecar may be authoritative or required at runtime. Scripts parse and write Markdown tables, headings and key/value lists directly; humans edit the same records. Large datasets use multiple Markdown tables/files with stable IDs, explicit schemas and streaming parsers—not embedded serialization blocks. Raw binary originals remain binary evidence, not data interchange documents.
 - Remove generated scratch only after its unique durable findings are promoted into version-owned Markdown; Git history preserves the removed workbench.
 
 Original binary provenance and recovery gaps are tracked in [ORIGINALS.md](ORIGINALS.md), [research/build_numbers.md](research/build_numbers.md) and [research/provenance_gaps.md](research/provenance_gaps.md).
 
 <!-- BEGIN AUTO ORIGINAL COFF CORPUS -->
-See the generated original COFF corpus inventory at docs/ORIGINAL_COFF_CORPUS.md and machine-readable provenance at reports/original-coff-recovery.json. Only checksum-verified release payloads are counted as recovered originals.
+See the generated original COFF corpus inventory at docs/ORIGINAL_COFF_CORPUS.md and complete field-by-field provenance in docs/ORIGINAL_COFF_CORPUS.md. Only checksum-verified release payloads are counted as recovered originals.
 <!-- END AUTO ORIGINAL COFF CORPUS -->
