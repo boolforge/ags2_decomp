@@ -52,29 +52,9 @@ The upstream DJGPP announcement warns that omitting its patch set produces incor
 
 ## Controlled strict-byte measurements
 
-The component-isolation matrix held the original image, source tree, compiler and flags fixed within each paired run. Counts are strict relocation-applied function-byte matches; they are not whole-object or whole-executable identity.
+The current controlled, same-input comparison is maintained once in [the Binutils variant matrix](research/binutils-variant-matrix-20261226.md). It separates Binutils 2.7, patched 2.8.1, assembler-only and linker-only results for AGS 2.00–2.07. Those figures are strict relocation-applied **function-byte** matches, not object or whole-image identity.
 
-| AGS | Functions | Binutils 2.7 | Patched 2.8.1 | Gain |
-|---|---:|---:|---:|---:|
-| 2.00 | 315 | 122 | 166 | +44 |
-| 2.01 | 316 | 120 | 168 | +48 |
-| 2.02 | 320 | 121 | 173 | +52 |
-| 2.03 | 323 | 123 | 171 | +48 |
-| 2.04 | 327 | 125 | 177 | +52 |
-| 2.05 | 331 | 124 | 176 | +52 |
-| 2.06 | 299 | 125 | 169 | +44 |
-| 2.07 | 332 | 127 | 165 | +38 |
-
-For 2.05–2.07, \`as\` and \`ld\` were independently replaced. For 2.00–2.04, the assembler-only extension reproduced the full 2.8.1 result for each version.
-
-**Finding:** \`as\` 2.8.1 + \`ld\` 2.7 reproduces the full patched 2.8.1 strict result across all eight versions. Replacing only \`ld\` with 2.8.1 reproduces the Binutils 2.7 baseline on the measured component controls. The measured gain is an assembler effect, not a linker gain.
-
-Evidence:
-- [23-job controlled matrix](https://github.com/boolforge/ags2_decomp/actions/runs/51898726568)
-- [2.07 component isolation](https://github.com/boolforge/ags2_decomp/actions/runs/51900146644)
-- [2.00–2.04 assembler-only extension](https://github.com/boolforge/ags2_decomp/actions/runs/51900569943)
-- \`research/binutils-variant-matrix-20261226.md\`
-- \`research/djgpp-binutils-281-alignment-patch.md\`
+Do not copy the per-version counts into another document: the matrix is the single numerical source of truth. The object-only build report records the distinct object-only pipeline measurement and its limitations in [the object-only report](research/bitmatch_object_only_20261226.md).
 
 ## Why 2.8.1 can mask errors
 
