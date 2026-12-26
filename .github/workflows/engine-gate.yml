@@ -58,7 +58,7 @@ jobs:
           sparse-checkout: |
             /tools/
             /tests/
-            /decompilations/index.json
+            /DECOMPILATIONS.json
             /toolchain/run2.exe
           sparse-checkout-cone-mode: false
 
@@ -67,12 +67,12 @@ jobs:
         run: |
           set -euo pipefail
           VERSION_TAG="${AGS_VERSION//./}"
-          git sparse-checkout add "/ags${VERSION_TAG}/" "/decompilations/ags${VERSION_TAG}/" \
+          git sparse-checkout add "/ags${VERSION_TAG}/" "/ags${VERSION_TAG}/decomp/" "/decompilations/ags${VERSION_TAG}/" \
             "/ags200/orig/" "/ags201/orig/" "/ags202/orig/" \
             "/ags203/orig/" "/ags204/orig/" "/ags205/orig/"
           test -d "ags${VERSION_TAG}/src"
           test -f "ags${VERSION_TAG}/orig/ac.coff"
-          test -f decompilations/index.json
+          test -f DECOMPILATIONS.json
           echo "Sparse checkout size:"
           du -sh .
           echo "Sparse checkout paths:"
@@ -566,9 +566,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work/decompilation-catalog
-          if [[ -f decompilations/index.json ]]; then
+          if [[ -f DECOMPILATIONS.json ]]; then
             python3 tools/build_decompilation_catalog.py --repo-root . \
-              --index decompilations/index.json --version "$AGS_VERSION" \
+              --index DECOMPILATIONS.json --version "$AGS_VERSION" \
               --output work/decompilation-catalog || {
                 echo "::warning::Rejected historical rows are excluded; validated rows remain usable."
                 test -s work/decompilation-catalog/functions.jsonl
