@@ -157,7 +157,8 @@ def migrate(root: Path, apply: bool):
                 elif not source.is_file(): raise FileNotFoundError(f"source and completed Markdown output are both missing: {source}")
                 elif kind == ".json": encode_json(source, dest, digest)
                 else: encode_jsonl(source, dest, digest)
-        for path in paths:\n            if path.exists(): path.unlink()
+        for path in paths:
+            if path.exists(): path.unlink()
     return {
         "json_paths": sum(p.suffix.lower()==".json" for p in paths),
         "jsonl_paths": sum(p.suffix.lower()==".jsonl" for p in paths),
