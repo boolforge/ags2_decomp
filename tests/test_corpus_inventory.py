@@ -84,11 +84,11 @@ class CorpusInventoryTests(unittest.TestCase):
         (self.root / "ags214/orig/ac_symbols.txt").write_text("entry 0x2000")
         (self.root / "ags215/orig").mkdir(parents=True)
         (self.root / "ags215/orig/BUILD.md").write_text("Build provenance only")
-        recovered = self.root / "ags214/orig/builds/2.14.118/"
-        recovered.mkdir(parents=True)
-        (recovered / "ac-dos.exe").write_bytes(b"MZ" + bytes(126))
-        (recovered / "acwin.exe").write_bytes(make_pe())
-        (recovered / "same-pe.exe").write_bytes(make_pe())
+        build_root = self.root / "ags214/orig/builds/2.14.118/"
+        build_root.mkdir(parents=True)
+        (build_root / "ac-dos.exe").write_bytes(b"MZ" + bytes(126))
+        (build_root / "acwin.exe").write_bytes(make_pe())
+        (build_root / "same-pe.exe").write_bytes(make_pe())
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -103,10 +103,10 @@ class CorpusInventoryTests(unittest.TestCase):
 
     def test_dos_and_windows_game_binaries_are_both_counted(self):
         data = target.inventory(self.root)
-        recovered = [row for row in data["binaries"] if "/orig/builds/" in row["path"]]
-        self.assertEqual(len(recovered), 3)
-        self.assertEqual({row["format"] for row in recovered}, {"dos-mz", "pe"})
-        self.assertTrue(all(row["version_directory"] == "ags214" for row in recovered))
+        build_variants = [row for row in data["binaries"] if "/orig/builds/" in row["path"]]
+        self.assertEqual(len(build_variants), 3)
+        self.assertEqual({row["format"] for row in build_variants}, {"dos-mz", "pe"})
+        self.assertTrue(all(row["version_directory"] == "ags214" for row in build_variants))
 
     def test_duplicate_hashes_keep_all_provenance_aliases(self):
         data = target.inventory(self.root)
@@ -140,14 +140,14 @@ class CorpusInventoryTests(unittest.TestCase):
         self.assertIn("ags214/orig/builds/2.14.118/unknown.exe", data["unclassified"])
 
     def test_native_elf_and_macho_library_suffixes_are_inventoried(self):
-        recovered = self.root / "ags214/orig/builds/2.14.118/"
-        (recovered / "engine.elf").write_bytes(
+        build_root = self.root / "ags214/orig/builds/2.14.118/"
+        (build_root / "engine.elf").write_bytes(
             b"\x7fELF" + bytes(12) + struct.pack("<H", 3) + bytes(64)
         )
-        (recovered / "engine.dylib").write_bytes(
+        (build_root / "engine.dylib").write_bytes(
             bytes((0xFE, 0xED, 0xFA, 0xCE)) + bytes(64)
         )
-        (recovered / "engine.macho").write_bytes(
+        (build_root / "engine.macho").write_bytes(
             bytes((0xFE, 0xED, 0xFA, 0xCE)) + bytes(64)
         )
         data = target.inventory(self.root)
