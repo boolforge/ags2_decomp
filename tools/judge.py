@@ -310,10 +310,10 @@ def build_engine(force=False, verbose=False):
     # Keep compiling independent engine objects after an individual source fails.
     has_run2 = os.path.exists(os.path.join(DOSWORK, 'run2.exe'))
     if has_run2:
-        build = 'run2 d:\\\\jbuild.log make -k -f ..\\\\build.mk objects'
+        build = 'run2 d:\\jbuild.log make -k -f ..\\build.mk objects'
     else:
-        build = 'make -k -f ..\\\\build.mk objects > d:\\\\jbuild.log'
-    dos_lines = ['cd d:\\\\%s\\\\src' % VER, build]
+        build = 'make -k -f ..\\build.mk objects > d:\\jbuild.log'
+    dos_lines = ['cd d:\\%s\\src' % VER, build]
     elapsed = _run_dosbox(dos_lines, timeout=1800.0)
 
     log = ''
