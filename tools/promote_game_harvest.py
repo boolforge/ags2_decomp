@@ -235,7 +235,9 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
             else:
                 analysis_status = verdict["status"]
 
-            destination_rel = Path("recovered") / build / (actual_hash + suffix)
+            major, minor = build.split(".")[:2]
+            version_dir = f"ags{int(major)}{int(minor):02d}"
+            destination_rel = Path(version_dir) / "orig" / "builds" / build / (actual_hash + suffix)
             destination = repo_root / destination_rel
             if destination.exists() and digest(destination) != actual_hash:
                 raise ValueError("destination collision with different bytes: " + str(destination_rel))
