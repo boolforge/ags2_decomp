@@ -148,7 +148,7 @@ def verify_rows(rows: list[dict]) -> dict[str, list[dict]]:
                 "path": row["output_path"], "size": len(committed), "sha256": sha256(committed),
             },
             "embedded_version": row["build"],
-            "verifier_revision": os.environ.get("GITHUB_SHA"),
+            "verifier_revision": os.environ.get("AGS_VERIFIER_REVISION") or os.environ.get("GITHUB_SHA"),
             "verification": [
                 "archive size and SHA-256", "unique exact ZIP member path",
                 "member size and SHA-256", "transformation output size and SHA-256",
