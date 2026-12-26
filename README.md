@@ -56,8 +56,7 @@ Never promote normalized instruction equality or padding-tolerant comparisons in
 - Preserve originals and provenance before migration or cleanup.
 - One fact has one authority; generated summaries are never hand-edited.
 - Keep Markdown tables as the human- and machine-readable record where practical. Retain JSONL/binary formats only for high-volume or lossless data with real consumers.
-- Do not delete historical evidence until its unique information, consumers and replacement have been checked.
+- Remove generated scratch only after its unique durable findings are promoted into version-owned Markdown; Git history preserves the removed workbench.
 
-<!-- BEGIN AUTO ORIGINAL COFF CORPUS -->
-See the generated original COFF corpus inventory at docs/ORIGINAL_COFF_CORPUS.md and machine-readable provenance at reports/original-coff-recovery.json. Only checksum-verified release payloads are counted as recovered originals.
-<!-- END AUTO ORIGINAL COFF CORPUS -->
+Original binary provenance and recovery gaps are tracked in [ORIGINALS.md](ORIGINALS.md), [research/build_numbers.md](research/build_numbers.md) and [research/provenance_gaps.md](research/provenance_gaps.md).
+
