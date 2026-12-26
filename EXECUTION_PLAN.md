@@ -4,7 +4,7 @@
 
 **Execution contract:** deterministic, resumable, evidence-gated. All work is performed on `main`; no long-lived branches. This document is the sole execution checklist and checkpoint. Do not create another status, audit, archive or pointer document to track this work.
 
-**Current plan revision:** 5, based on canonical `main` commit `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a` (2026-12-26). This revision records the isolated full-corpus audit, reproducible test results, binary/provenance checks and newly discovered CI/data-path defects. Only this plan is changed.
+**Current plan revision:** 6, based on canonical `main` commit `71be0e454e341ae4f6170cf1a411595837644e66` (tree `31d6ebed1594651a4df8566409de51958dec188b`, 2026-12-26). This revision adds the confirmed audit-runtime failure analysis, bounded divide-and-conquer protocol and resumable resource guards. Only this plan is changed.
 
 ---
 
@@ -70,14 +70,32 @@ For each task, record in this file:
 
 ## 4. Deterministic phase plan
 
+### 3.4 Divide-and-conquer execution and failure recovery
+
+The isolated audit VM has approximately 1 GiB RAM, no swap and a 9.8 GiB filesystem. A kernel OOM record confirms Python PID 22792 was killed at 589,752 KiB anonymous RSS. The exact Python sub-operation was not captured because process-level telemetry was disabled; therefore the memory-budget breach is confirmed, but the particular file or parser responsible is not. Separately, Git LFS scanning failed at the default 1,024 open-file limit after lazy object retrieval created thousands of pack files; rerunning with ulimit -n 8192 succeeded and returned no LFS entries. A previous broad grep emitted approximately 38,896 tokens and was truncated by the response channel. These are execution-method failures, not evidence of repository corruption.
+
+Mandatory rules for all remaining work:
+
+1. One heavy task at a time. No parallel full-tree parsers, builds or test matrices on the 1 GiB VM.
+2. Stable path partitions. Work by workflow, docs subtree, research subtree, one version tree, one recovered-build group, or one decompilation format/version at a time. Keep batches to at most 25–50 paths.
+3. Stream, do not accumulate. Never use Path.read_bytes() on arbitrary binary/generated files or retain all parsed records in memory. Stream Git blobs in 1 MiB chunks; hash incrementally; process one artifact, persist its compact result, then release it before the next.
+4. No corpus checkout. Do not materialize decompilations/ (9.93 GB by path). Its 4,171 paths have already been streamed and parsed; reuse that result unless the input tree changes.
+5. Resource gates. Before each batch require at least 256 MiB available RAM and 2 GiB free disk. Target process RSS below 256 MiB; stop at 512 MiB. If a single artifact exceeds the limit, use a streaming parser or mark it BLOCKED; never retry the same memory-heavy approach.
+6. Atomic resumability. Each batch has a stable ID, input commit/tree SHA, exact path range, start offset and expected count. Persist checkpoint through a temporary file and atomic rename. Mark DONE only after every item has a recorded result and validation. On interruption, resume the first non-DONE item after rechecking main and the input hashes.
+7. Bounded retries. Retry only transient network/process errors, at most three times with backoff. Deterministic parser/schema failures are recorded and triaged, not blindly retried. OOM, timeout or lost session leaves the batch IN PROGRESS/BLOCKED.
+8. Git object-store safety. Automatic maintenance/repacking stays disabled during inspection. The partial clone currently has approximately 3,136 pack files / 1.1 GiB; use a per-command FD limit of 8,192 where needed. Do not repack under the memory cap.
+9. Bounded output. Each tool call returns at most 200 lines or 8 KiB. Store detailed diagnostics in temporary workspace files; surface counts, representative examples and exact paths only. Never print whole manifests, generated JSONL or long grep matches.
+10. Single checkpoint. Update this EXECUTION_PLAN.md after each completed batch. Do not create a parallel audit/checkpoint file. No repository migration, deletion, deduplication or format conversion until P01–P06 and the preservation map are complete.
+
+Resume state: source baseline 8ac85c1d5ec0c45da4cdc36e65e0268caba6021a; current plan-only main checkpoint 71be0e454e341ae4f6170cf1a411595837644e66; decompilation parsing already recorded complete in P01.8/P01.9.
 ### P00 — Canonical baseline and safe workspace
 
-- [x] **P00.1** Record repository identity, default branch and canonical commit. Evidence: `boolforge/ags2_decomp`, public fork, default branch `main`; baseline commit `f4259f72437adaae5d9f9bb32cdd033166b7f52d`.
-- [x] **P00.2** Verify canonical recursive Git tree without truncation and record path counts. Evidence at baseline: 12,628 files, 1,746 directories, 14,374 entries; tree `9b9eed66a595a3928b2e32829c97f1847e007505`.
-- [x] **P00.3** Establish a clean metadata-only audit clone without modifying the stale local checkout. Evidence: clone at `/tmp/ags2-audit` was used for read-only inspection; local checkout was left untouched.
-- [ ] **P00.4** Reconcile local checkout/index/worktree and preserve all local-only and ignored content. Known warning: old KERNEL checkout HEAD `0a8593f72542416c4aa321ed84e49edbc9bffb7b` was 102 commits behind the then-current main, had no `.git/index`, had fewer worktree files than its commit tree, and only 136 MiB free at inspection. It is unsafe for writes. Recheck current state; do not reset or clean it.
-- [x] **P00.5** Capture canonical path census at plan revision 2. Evidence: commit `21050d3bff635625910d6ba8eab39a332b9c87e5`, tree `d373e59d3e2fdfab92c1fdd49e1d652807628b60`, recursive response `truncated=false`, 12,628 files / 1,746 directories / 14,374 entries, 188 Markdown files / 2,655,330 Markdown bytes.
-- [ ] **P00.6 IN PROGRESS** Inventory local untracked/ignored files, Git LFS objects, submodules, symlinks and external mounts. Current evidence: filesystem-vs-HEAD scan found zero extra physical files outside the stale checkout's own tree; no `.gitattributes` or `.gitmodules` exists in that checkout; no local symlinks were found; `git submodule status` returned no entries; current remote tree has no mode `120000` symlink or `160000` submodule entries. `git-lfs` is not installed. LFS pointer-content scan, ignored content inside `.git`, external mounts and all remote blob content remain unverified. Do not claim this task complete.
+- [x] **P00.1** Record repository identity, default branch and canonical commit. Evidence: `boolforge/ags2_decomp`, public fork, default branch `main`; current plan checkpoint `71be0e454e341ae4f6170cf1a411595837644e66` (plan-only commit; audited source baseline is its parent `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a`).
+- [x] **P00.2** Verify canonical recursive Git tree without truncation and record path counts. Evidence: current plan-only tree `31d6ebed1594651a4df8566409de51958dec188b`; 12,628 files, 1,746 directories, 14,374 entries; recursive GitHub tree response `truncated=false`.
+- [x] **P00.3** Establish a clean isolated audit clone without modifying the stale local checkout. Evidence: `/tmp/ags2-audit-clean/repo` is a shallow partial clone with a valid index and clean worktree at source baseline `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a`; current `main` differs only by the plan-only commit `71be0e4`. The 4,171 decompilation paths are streamed from Git objects, not materialized.
+- [ ] **P00.4 BLOCKED** Reconcile the original local checkout/index/worktree and preserve all local-only and ignored content. Read-only scan: old HEAD `0a8593f72542416c4aa321ed84e49edbc9bffb7b`, 106 commits behind the audited source baseline; `.git/index` missing and zero-byte `.git/index.lock` present; 12,446 paths in its own HEAD tree, 8,856 physical files, 3,590 tracked paths absent, zero extra physical paths outside that tree. Its hidden `.git` objects/unreachable data remain uninspected. Do not repair, reset, clean, fetch or write to it.
+- [x] **P00.5** Capture canonical path census at the audited source baseline. Evidence: commit `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a`, tree `84ddcc2008f2a9bf45aeef6f2e005a43bc6f9480`, recursive response `truncated=false`, 12,628 files / 1,746 directories / 14,374 entries; 8,457 paths outside `decompilations/` and 4,171 paths inside.
+- [ ] **P00.6 IN PROGRESS** Inventory local untracked/ignored files, Git LFS objects, submodules, symlinks and external mounts. The clean clone has no `.gitattributes`, `.gitmodules`, mode `120000` symlink or mode `160000` submodule entries; git grep found no LFS pointer signature and git lfs ls-files returned no entries after raising the per-process FD limit to 8,192. The old checkout's hidden `.git` data remains uninspected; do not claim all local-only state reconciled.
 - [ ] **P00.7** Refresh the baseline immediately before each migration batch and confirm its parent commit is still current `main`.
 
 **Exit test:** canonical remote and local state are separately understood; all local-only data is preserved; no unsafe reset/clean has occurred.
@@ -103,9 +121,9 @@ The remote baseline currently has these top-level path groups. Each group must b
 | `work/` | 448 | Every candidate, state file, lane, generated output and active consumer; preserve `work/parasite/` |
 | Root Markdown/config/data | remaining root files | Purpose, authority, consumers, freshness and cross-document consistency |
 
-- [ ] **P01.1** Reconcile the above root counts against the current tree and enumerate every root-level file/directory.
+- [x] **P01.1** Reconcile the above root counts against the current tree and enumerate every root-level file/directory. Evidence: 12,628 tracked files, 1,746 directories, 14,374 tree entries; all top-level path groups reconciled against the canonical tree.
 - [ ] **P01.2 IN PROGRESS** All 32 top-level `agsNNN` directories have been enumerated and classified by source files, `orig/` binaries/symbols, READMEs and Makefiles. The repository corpus tool recognizes 30 version directories; 15 are currently source-matching eligible. `ags250/` is a full source tree and is in scope. `ags214/`, `ags215/`, `ags230/`, `ags231/`, `ags240/` and `ags240b/` are partial/original-only scaffolds. No pre-2.00 source directory exists. Full per-file content/dependency review remains open. **Directory list:** `ags200`, `ags201`, `ags202`, `ags203`, `ags204`, `ags205`, `ags206`, `ags207`, `ags210`, `ags211`, `ags212`, `ags214`, `ags215`, `ags220`, `ags221`, `ags222`, `ags230`, `ags231`, `ags240`, `ags240b`, `ags250`, `ags251`, `ags252`, `ags254`, `ags255`, `ags256`, `ags261`, `ags262`, `ags270`, `ags271`, `ags272`. Do not mistake a scaffold or donor for a complete source tree.
-- [ ] **P01.3** Inspect every C/C++/header/assembly/resource/build file using suitable parsers, compiler syntax/build checks and dependency analysis. Record files that cannot be parsed and why.
+- [ ] **P01.3 IN PROGRESS** Inspect every C/C++/header/assembly/resource/build file using suitable parsers, compiler syntax/build checks and dependency analysis. Initial index: 6,969 C/C++/assembly files and 255,760 ctags records; cppcheck emitted 432 diagnostic lines across 21 files (42 portability, 24 warning, 21 error and 6 style classifications, with remaining lines to triage). Compiler/build validation and dependency analysis remain open.
 - [ ] **P01.4 IN PROGRESS** All 244 tracked Python files parse with zero AST syntax errors (1,665 function definitions); all 45 tracked shell scripts pass `bash -n`. ShellCheck reports 39 diagnostics across 24 scripts: SC2034=17, SC2207=15, SC2148=6, SC1090=1. Import/call graph and side-effect review remains open. Inspect every Python/shell/other script, including import/call graphs, side effects, subprocesses, writes, failure handling and idempotency.
 - [ ] **P01.5 IN PROGRESS** Full unittest discovery ran 511 tests: 510 passed, 1 failed, 1 skipped. The sole failure is `tests/test_pre250_missing_versions.py::test_exact_release_gap_set_is_materialized`: the actual manifest set includes `2.06/base`, which is documented in `research/missing_versions/README.md`, but omitted from the test's 12-item `EXPECTED` set. Correct the test to match the documented 13 slots only after the plan's migration/approval gate. Inspect every test and fixture; map each test to the behaviour/evidence it validates and identify untested critical paths.
 - [ ] **P01.6 IN PROGRESS** All 23 workflow files fetched from this canonical `main` and structurally inventoried (path, blob SHA, line count, jobs, triggers, action refs, permission declarations, shell blocks and main-branch mutations). Deep review remains open for all called scripts/actions and end-to-end job dependencies. Critical workflow excerpts reviewed: `ags-gate.yml`, `engine-gate.yml`, `repo-ci.yml`, `agentic-decompiler.yml`, `agentic-reconstruction.yml`, `djgpp-libc-all-versions.yml`, `game-archive-harvest.yml`, `original-coff-corpus.yml`.
@@ -326,12 +344,15 @@ The path census is a navigation aid, not a completion claim. Every descendant st
 - `research/missing_versions/README.md` lists 13 release gaps including `2.06/base`; `tests/test_pre250_missing_versions.py` expects 12 and omits that documented slot. The manifest and README agree; the test is stale.
 - `actionlint 1.7.12` reports no YAML/expression errors; its only diagnostic is ShellCheck SC2016 at `.github/workflows/ags-gate.yml:98`. All tracked shell scripts pass `bash -n`; standalone ShellCheck reports 39 diagnostics across 24 scripts, mostly repeated legacy helper warnings.
 
+- **Audit runtime failure analysis:** one confirmed kernel OOM killed Python PID 22792 at 589,752 KiB anonymous RSS in a 1 GiB/no-swap VM. Exact sub-operation is unknown because process telemetry was disabled; no source files were damaged. A separate git lfs ls-files call hit RLIMIT_NOFILE=1,024 with thousands of partial-clone pack files; ulimit -n 8192 allowed it to finish with no LFS objects. Broad grep output was truncated at approximately 38.9k tokens. Use §3.4; do not repeat whole-tree in-memory scans, default-FD Git scans or unbounded output.
+- **Isolated clone resource state:** /tmp/ags2-audit-clean/repo is clean at source baseline 8ac85c1; 6.9 GiB free at last check. The object store has approximately 3,136 pack files / 1.1 GiB; automatic GC/repack remains disabled. The original broken local checkout remains untouched.
+
 ## 7. Progress state
 
 | Phase | State | Last verified evidence |
 |---|---|---|
-| P00 Baseline | BLOCKED | Remote tree recorded; local checkout unusable (missing index, stale lock, 3,590 absent tracked paths, 120 MiB free); local-only/LFS scan incomplete |
-| P01 Full path inspection | IN PROGRESS | 8,457 non-decompiler paths checked out and statically inspected; all 4,171 decompiler paths streamed and parsed; semantic/dependency/path dispositions remain open |
+| P00 Baseline | IN PROGRESS | Clean isolated clone and canonical tree verified; original checkout remains blocked and untouched; hidden local `.git` state still open |
+| P01 Full path inspection | IN PROGRESS | 12,628/12,628 paths enumerated; all 4,171 decompiler paths parsed; per-path semantic/dependency/disposition audit remains open |
 | P02 Human-readable docs | IN PROGRESS | Root docs and archive copies compared; full semantic review, restoration map, links and path-by-path dispositions remain open |
 | P03 Machine data | IN PROGRESS | Full decompilation JSON/JSONL/gzip/TSV content parsed; 3,867-row game archive inventory and 100/3,867 harvest state found; authoritative Markdown conversion/consumer map remains open |
 | P04 Dependencies/workflows | IN PROGRESS | 23 workflows mapped; workflow scope gaps, writer map, one recovery path mismatch and missing source-archive path trigger identified; complete call graph/test mapping open |
@@ -341,9 +362,9 @@ The path census is a navigation aid, not a completion claim. Every descendant st
 | P08 Automation | NOT STARTED | No documentation automation approved or implemented by this plan |
 | P09 Validation | IN PROGRESS | 511 unit tests run (510 pass, 1 fail, 1 skipped); actionlint 1.7.12 reports one ShellCheck SC2016 warning at `.github/workflows/ags-gate.yml:98`; `status_report.py --check-data-only` passes; full `--check` needs absent external `/workspace/bin` |
 
-**Last verified plan input:** `906e5a8b883e05b996180bebeff682989214c633`.
+**Last verified plan input:** `71be0e454e341ae4f6170cf1a411595837644e66` (plan-only child of audited source baseline `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a`).
 
-**Next safe action:** continue read-only inspection of every non-workflow path group using canonical `main`; obtain a clean isolated workspace before binary/archive content inspection. Do not repair or reuse `/tmp/ags2_decomp`; do not mark P00.4/P00.6 complete until local-only and LFS state is resolved. Do not begin structural migration until P01–P06 provide a complete evidence-backed path and dependency map.
+**Next safe action:** continue the semantic/path-disposition audit in the existing isolated clone, refreshing current `main` before each write. Use the bounded batches in §3.4; do not rerun completed decompiler parsing or materialize its 9.93 GB tree. Do not repair `/tmp/ags2_decomp`, repack the fragmented object store or begin migration until P01–P06 have complete evidence-backed path/dependency maps.
 
 ---
 
@@ -354,4 +375,5 @@ The path census is a navigation aid, not a completion claim. Every descendant st
 - **Revision 3:** rechecked the local checkout and documented the missing index, zero-byte lock, 106-commit lag, 3,590 missing worktree files, zero extra physical paths, absent LFS client and no symlink/submodule evidence. Explicitly blocked local reconciliation and prohibited repair of the existing workspace. Only this plan changed.
 - **Revision 4:** recorded the all-23-workflow structural inventory, initial writer map, action pinning and CI scope gaps. The revision counter text was not updated by the earlier replacement operation; the current canonical commit is nevertheless the workflow-audit checkpoint.
 - **Revision 5:** corrected the plan revision counter and recorded full non-decompiler static inspection, complete streamed decompiler parsing, tests, binary/provenance results, archive/document preservation findings, the 2.51.450 moved-archive workflow defect and the 2.06/base stale test. Only this plan changed.
+- **Revision 6:** reconciled the plan with the latest plan-only main commit, updated the current tree baseline, recorded the confirmed Python OOM and Git FD-limit failures, added mandatory bounded batch/streaming/checkpoint/output rules, and marked the root path census complete. Only this plan changed.
 - **Revision 4:** recorded the all-23-workflow structural inventory, initial write-path map, unpinned action tags, and verified scope defects excluding pre-2.00 and 2.50 from the current decompiler selector. Only this plan changed.
