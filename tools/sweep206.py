@@ -20,22 +20,22 @@ import os
 import sys
 import time
 
-# THE REPO TOOLS MUST WIN over /workspace/tools (TRAPS 48): the stale copy in the workspace
-# shadowed the judge of the repository (the shift1 fold was not applied in the local sweeps).
-_HERE = os.path.dirname(os.path.abspath(__file__))
-for _p in (_HERE, os.path.join(os.path.dirname(_HERE), 'tools')):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
-if '/workspace/tools' not in sys.path:
-    sys.path.append('/workspace/tools')
-import judge as J  # noqa: E402
+try:
+    from . import judge as J
+except ImportError:  # direct execution: python tools/sweep206.py
+    import judge as J
 
-RESOLVED = '/workspace/ags2_decomp/ags206/orig/ac_symbols_resolved.txt'
+
+def resolved_symbols_path():
+    """Use the active checkout selected by judge.configure()/AGS_REPO_ROOT."""
+    return os.path.join(J.REPO, 'ags206', 'orig', 'ac_symbols_resolved.txt')
 
 
 def load_resolved():
     out = []
-    for line in open(RESOLVED):
+    with open(resolved_symbols_path(), encoding='utf-8') as stream:
+        lines = stream
+        for line in lines:
         line = line.strip()
         if not line or ';' not in line:
             continue
@@ -44,8 +44,8 @@ def load_resolved():
             continue
         try:
             out.append((p[0], int(p[1]), int(p[2])))
-        except ValueError:
-            continue
+            except ValueError:
+                continue
     return out
 
 
