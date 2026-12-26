@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/binutils-no-alignptwo-control.yml"
+      - "tools/audit_asm_alignment.py"
+      - "ags*/deps/**/*.s"
+      - "ags*/deps/**/*.asm"
+      - "ags*/src/**/*.s"
+      - "ags*/src/**/*.asm"
   workflow_dispatch:
 
 permissions:
@@ -184,6 +189,12 @@ jobs:
               raise SystemExit("patched and unpatched 2.8.1 unexpectedly emitted identical alignment bytes")
           print("PASS: 2.7 == 2.8.1 without USE_ALIGN_PTWO; patched 2.8.1 uses power-of-two alignment.")
           PY
+
+      - name: Inventory alignment directives in all target-version source trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/audit_asm_alignment.py --root . --output work/binutils-control/AGS_ALIGNMENT_AUDIT.md
 
       - name: Preserve source, binaries, objects and comparison evidence
         if: always()
