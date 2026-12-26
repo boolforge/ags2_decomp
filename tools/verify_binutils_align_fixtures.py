@@ -15,11 +15,17 @@ EXPECTED = {
         "binutils-2.8.1-patched": bytes.fromhex(
             "11 8d 76 00 22 8d 74 26 00 8d bc 27 00 00 00 00 33"
         ),
+        "binutils-2.8.1-official": bytes.fromhex(
+            "11 8d 76 00 22 8d 74 26 00 8d bc 27 00 00 00 00 33"
+        ),
     },
     "nop2": {
         "binutils-2.7": bytes.fromhex("11 22 8d 36 33"),
         "binutils-2.8.1-no-align": bytes.fromhex("11 22 89 f6 33"),
         "binutils-2.8.1-patched": bytes.fromhex(
+            "11 22 8d b4 26 00 00 00 00 8d bc 27 00 00 00 00 33"
+        ),
+        "binutils-2.8.1-official": bytes.fromhex(
             "11 22 8d b4 26 00 00 00 00 8d bc 27 00 00 00 00 33"
         ),
     },
@@ -116,6 +122,9 @@ def verify(objects: dict[str, dict[str, Path]]) -> dict:
         raise ValueError("2.7 and 2.8.1 no-align alignment fixtures differ")
     if results["align"]["binutils-2.8.1-patched"]["meaningful_text_bytes"] != 17:
         raise ValueError("patched 2.8.1 did not use 16-byte power-of-two alignment")
+    for fixture in ("align", "nop2"):
+        if results[fixture]["binutils-2.8.1-official"]["hex"] != results[fixture]["binutils-2.8.1-patched"]["hex"]:
+            raise ValueError(f"source-built patched 2.8.1 differs from official binary on {fixture}")
     print("PASS: byte alignment, power-of-two alignment, and independent NOP fill are verified.")
     return results
 
