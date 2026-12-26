@@ -46,7 +46,7 @@ class MarkdownTableReaderTests(unittest.TestCase):
 | a | b |
 """
         self.assertEqual(table_after_heading(source, "## Data"), [
-            {"Right": "Value", "Value": "b"}
+            {"Right": "a", "Value": "b"}
         ])
 
     def test_malformed_row_width_fails_closed(self):
