@@ -51,7 +51,7 @@ def valid_pre250_input_path(path):
     if not match:
         raise ValueError("targeted decompiler inputs must be version-rooted original images")
     major, minor = int(match.group(1)), int(match.group(2))
-    if major >= 2 and minor >= 50:
+    if major > 2 or (major == 2 and minor >= 50):
         raise ValueError("targeted decompiler request is outside the active pre-2.50 scope")
     return normalized
 
@@ -130,6 +130,10 @@ def select_decompiler_plan(paths, deleted_paths=()):
             continue
         if re.match(r"^ags[0-9]{3}/orig/", path):
             if os.path.splitext(path)[1].lower() in BINARY_SUFFIXES:
+                try:
+                    valid_pre250_input_path(path)
+                except ValueError:
+                    continue
                 if path in deleted_paths:
                     # Deleting an input changes corpus coverage; force a full
                     # inventory/decompiler pass rather than silently skipping it.
