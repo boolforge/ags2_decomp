@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 EXPECTED = {
+    "2.06/base": "not-found-in-current-collection",
     "2.05/base": "not-found-in-current-collection",
     "2.05/SR-1": "not-found-in-current-collection",
     "2.07/SR-1": "not-found-in-current-collection",
@@ -27,7 +28,7 @@ class Pre250ReleaseGapManifestTests(unittest.TestCase):
             for path in (ROOT / "research/missing_versions").glob("**/manifest.json")
         }
         self.assertEqual(actual, set(EXPECTED))
-        self.assertEqual(len(actual), 12)
+        self.assertEqual(len(actual), 13)
 
     def test_release_statuses_and_no_invented_build_numbers(self):
         for relative, expected_status in EXPECTED.items():
