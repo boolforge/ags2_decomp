@@ -4,7 +4,7 @@
 
 **Execution contract:** deterministic, resumable, evidence-gated. All work is performed on `main`; no long-lived branches. This document is the sole execution checklist and checkpoint. Do not create another status, audit, archive or pointer document to track this work.
 
-**Current plan revision:** 15, reconciled against canonical `main` checkpoint `4b5338775be873d1d13bb5859f89e88489b2b8cf` (2026-12-26); audited source baseline remains `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a`. This revision records CI outcomes and repairs to the stale 2.06/base release-gap test, plus bounded-memory COFF address-map section verification and a >1 MiB regression case. No reconstruction algorithm or evidence format is changed.
+**Current plan revision:** 18, reconciled against canonical `main` checkpoint `509abaa1212954769137ed8dc88775ea0e6e0f6d` (2026-12-26); audited source baseline remains `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a`. This revision closes the truncated-COFF hardening and records the fully green CI run `51886267265`, then adds a two-pass streaming catalogue implementation with large-export and malformed-row regression tests. Latest catalogue changes are awaiting CI; no RSS ceiling or bit-matching gain is claimed.
 
 ---
 
@@ -360,11 +360,11 @@ The path census is a navigation aid, not a completion claim. Every descendant st
 | P06 Target structure | NOT STARTED | No approved path migration map |
 | P07 Migration | NOT STARTED | No migrations authorized by this plan |
 | P08 Automation | NOT STARTED | No documentation automation approved or implemented by this plan |
-| P09 Validation | IN PROGRESS | CI `51886042961` on `aaa5db5`: 517 tests passed, 0 failed, 1 skipped; Python/shell syntax, measured-report consistency, gate detection and workflow lint passed. The >1 MiB test passed. The preceding run exposed three address-map failures: `_sections()` compared against a doubly escaped COFF signature literal. Fixed in `aaa5db5`; assertions unchanged. `decompiler-required` and the final `required` aggregator subsequently completed successfully; run `51886042961` is fully green. No bit-match or RSS improvement claimed |
+| P09 Validation | IN PROGRESS | Run `51886267265` on `7723b97` completed fully green: Python/shell syntax, focused pipeline tests, workflow lint, measured-report consistency, gate detection, `decompiler-required` and final `required` all succeeded. The truncated COFF tests and prior >1 MiB address-map test were included in that run; exact focused-test count not yet extracted from its log. Catalogue streaming changes on `509abaa` are not yet CI-verified. No measured RSS ceiling or bit-match improvement is claimed |
 
-**Last verified plan input:** `aaa5db5d54fc4d3bcbc7c57cf1a1284331f39e7a` (code head validated by fully successful run `51886042961`; plan-only follow-up is `2143f462048017a61cf050c43498f1ef3bd379de`; audited baseline `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a`).
+**Last verified plan input:** `7723b977cacd620d090b2d1e69d753c6106632b1` (fully green CI run `51886267265`); latest unvalidated code head `509abaa1212954769137ed8dc88775ea0e6e0f6d`; audited baseline `8ac85c1d5ec0c45da4cdc36e65e0268caba6021a`.
 
-**Next safe action:** inspect every direct `fix_coff` caller and add malformed/truncated COFF fixtures with fail-closed behaviour. Then make `build_decompilation_catalog.py` two-pass over function JSONL, retaining only validated entry addresses between passes rather than full pseudocode dictionaries. Preserve hash identity, provenance, duplicate handling and section/VMA ownership. Add large JSONL coverage and measured RSS CI before making memory claims. Do not alter reconstruction semantics or bit-match metrics in this phase.
+**Next safe action:** validate the two-pass `build_decompilation_catalog.py` change on current `main`; fix every failing check without weakening assertions. If green, add a bounded-memory/RSS measurement using a generated large JSONL export and compare peak RSS against the prior one-pass implementation under identical inputs. Then inspect `promote_decompiler_results.py` for whole-export and staging amplification, add malformed/truncated COFF caller integration tests, and resume P00–P06 audit. Preserve hash identity, provenance, duplicate semantics, and address-map ownership. Do not claim memory savings until measured; do not alter reconstruction semantics or bit-match metrics in this phase.
 
 ---
 
@@ -385,6 +385,8 @@ The path census is a navigation aid, not a completion claim. Every descendant st
 - **Revision 14:** replaced whole-file `bytearray` normalization in `fix_coff.py` with writable `mmap` updates; added exact-byte tests for fix/prune and no-op paths. No test execution result is claimed; CI for the final head remains unconfirmed. Reconstruction and evidence formats are unchanged.
 - **Revision 15:** recorded two CI attempts and their exact failures; preserved the 2.06/base missing-release manifest and corrected the test's stale 12-entry list and wording-specific assertion. Replaced full-file reads in `coff_address_map.verify_address_map()` with section-table reads and 1 MiB chunk comparisons; added a retained-section test larger than 1 MiB. The five `fix_coff` tests passed in CI run `51885768888`; the new address-map large-file test and final head `4b53387` are not yet CI-verified. No bit-matching result or measured RSS claim is made.
 
-- **Revision 16:** fixed the COFF signature literal behind three address-map test failures; recorded the 517-test successful run and five passing principal checks, while leaving the queued required aggregator open. Set the next actions to malformed/truncated COFF coverage and a two-pass bounded-memory catalogue. No bit-match or RSS improvement is claimed.
 
-- **Revision 17:** closed CI run `51886042961` as fully successful, including `decompiler-required` and final `required` aggregators. Recorded all five principal checks green and the 517-test result. The subsequent plan-only commit is `2143f46`; no code or reconstruction outputs changed.
+
+- **Revision 16:** corrected the COFF i386 signature byte literal behind three address-map test failures; recorded the successful 517-test run and principal checks. No assertion was weakened.
+- **Revision 17:** hardened `fix_coff.py` to fail closed on truncated file headers and section tables; added byte-preservation regression cases. CI run `51886267265` on `7723b97` passed all five principal checks, `decompiler-required`, and final `required`. Branch inventory confirmed only `main`.
+- **Revision 18:** replaced per-binary retention of full function dictionaries in `build_decompilation_catalog.py` with two passes over Ghidra JSONL: pass one retains only entry strings for address-map verification; pass two streams records to the catalogue. Added 2,500-function and malformed-row-once tests. Changes are committed through `509abaa`; CI is pending. No RSS reduction or bit-match increase is claimed.
