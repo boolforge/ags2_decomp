@@ -25,7 +25,7 @@ class AssemblyAlignmentAuditTests(unittest.TestCase):
             self.assertEqual(count, 3)
             self.assertEqual([x["directive"] for x in hits], [".align", ".p2align", ".align", ".balign", ".even"])
             output = render(count, hits)
-            self.assertIn("**Directive occurrences:** 4", output)
+            self.assertIn("**Directive occurrences:** 5", output)
             self.assertIn("ags206/deps/x.s", output)
             self.assertIn("ags240b/src/z.s", output)
             self.assertNotIn("ags300", output)
