@@ -17,7 +17,7 @@ def scalar_cell(value: Any) -> str:
     if isinstance(value, bool): return "b:true" if value else "b:false"
     if isinstance(value, int): return "i:" + str(value)
     if isinstance(value, float): return "f:" + repr(value)
-    if isinstance(value, str): return "s:" + escape_cell(value)
+    if isinstance(value, str): return "s:" + value
     raise TypeError(type(value).__name__)
 
 def flatten_nested(value: Any, record: int, path: str = ".") -> Iterable[tuple[int, str, str, str]]:
@@ -38,7 +38,7 @@ def encode_json(source: Path, destination: Path) -> None:
     from tools.markdown_data import dump_markdown_data
     value = json.loads(source.read_text(encoding="utf-8"))
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(dump_markdown_data(value, title=source.name), encoding="utf-8")
+    destination.write_text(f"<!-- migrated-json-sha256: {sha256_file(source)} -->\\n" + dump_markdown_data(value, title=source.name), encoding="utf-8")
 
 def _jsonl_pass(source: Path):
     fields, seen, count, objects = [], set(), 0, True
