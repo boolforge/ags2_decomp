@@ -172,4 +172,3 @@ The 23-job matrix [51898726568](https://github.com/boolforge/ags2_decomp/actions
 | `ld` 2.8.1 with `as` 2.7 | 125/299 (41.81%) |
 
 The controlled gain is **44 exact functions (+14.72 pp)**. Assembler-only 2.8.1 reproduces the full result; linker-only 2.8.1 reproduces the 2.7 baseline. The older 119/299 result from run 51726092991 used an earlier analysis source tree; it remains historical and is not the current paired baseline. Original COFF, GCC 2.8.1 and `libc.a` are unchanged in the current pair.
-
