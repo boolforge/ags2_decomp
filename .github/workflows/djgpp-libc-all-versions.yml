@@ -19,6 +19,7 @@ on:
       - 'ags*/src/**'
       - 'ags*/deps/**'
       - 'ags*/orig/**'
+      - '!ags*/orig/builds/**'
       - '.github/workflows/djgpp-libc-all-versions.yml'
   schedule:
     - cron: '41 5 * * *'
