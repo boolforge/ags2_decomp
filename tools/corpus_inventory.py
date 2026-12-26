@@ -71,6 +71,14 @@ def detect_format(path):
             "analysis_lane":"quarantine"}
 
 
+def build_to_version(build):
+    """Map an explicit dotted AGS build identifier to its version-root name."""
+    match = re.match(r"^(?P<major>\d+)\.(?P<minor>\d{1,2})(?P<suffix>[a-z]?)\.", str(build))
+    if not match:
+        return None
+    return f"ags{match.group('major')}{match.group('minor')}{match.group('suffix')}"
+
+
 def required_engines(binary_format):
     if binary_format in {"pe", "elf", "coff", "mach-o"}:
         return ("ghidra", "rizin", "angr")
