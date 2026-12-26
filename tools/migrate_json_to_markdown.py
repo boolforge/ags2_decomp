@@ -94,6 +94,14 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""): digest.update(chunk)
     return digest.hexdigest()
 
+def sha256_git_blob(root: Path, blob: str) -> str:
+    process = subprocess.Popen(["git", "cat-file", "blob", blob], cwd=root, stdout=subprocess.PIPE)
+    digest = hashlib.sha256()
+    assert process.stdout is not None
+    for chunk in iter(lambda: process.stdout.read(1024 * 1024), b""): digest.update(chunk)
+    if process.wait() != 0: raise RuntimeError(f"cannot read Git blob {blob}")
+    return digest.hexdigest()
+
 def candidates(root: Path):
     raw = subprocess.run(["git", "ls-tree", "-r", "-l", "-z", "HEAD"], cwd=root, check=True, stdout=subprocess.PIPE).stdout
     result = []
@@ -102,7 +110,7 @@ def candidates(root: Path):
         metadata, raw_path = item.split(b"\t", 1)
         mode, kind, blob, size = metadata.split()
         path = root / os.fsdecode(raw_path)
-        if kind == b"blob" and path.suffix.lower() in {".json", ".jsonl"} and path.is_file():
+        if kind == b"blob" and path.suffix.lower() in {".json", ".jsonl"}  :
             result.append((path, blob.decode("ascii"), int(size)))
     return sorted(result, key=lambda item: item[0].as_posix())
 
@@ -124,7 +132,7 @@ def migrate(root: Path, apply: bool):
     canonical_root = root / ".data" / "sha256"; actions = []
     for (blob, kind), entries in sorted(groups.items()):
         values = [path for path, _ in entries]
-        digest = sha256_file(values[0]) if apply else ""
+        digest = (sha256_file(values[0]) if values[0].is_file() else sha256_git_blob(root, blob)) if apply else ""
         if len(values) > 1:
             canonical = canonical_root / f"{blob}{kind}.md"
             actions.append((values[0], canonical, kind, digest))
@@ -145,9 +153,10 @@ def migrate(root: Path, apply: bool):
                 if dest.exists():
                     marker = f"<!-- migrated-json-sha256: {digest} -->"
                     if not dest.read_text(encoding="utf-8", errors="ignore").startswith(marker): raise FileExistsError(dest)
+                elif not source.is_file(): raise FileNotFoundError(f"source and completed Markdown output are both missing: {source}")
                 elif kind == ".json": encode_json(source, dest, digest)
                 else: encode_jsonl(source, dest, digest)
-        for path in paths: path.unlink()
+        for path in paths:\n            if path.exists(): path.unlink()
     return {
         "json_paths": sum(p.suffix.lower()==".json" for p in paths),
         "jsonl_paths": sum(p.suffix.lower()==".jsonl" for p in paths),
