@@ -132,11 +132,9 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
                             entry = function.get("entry")
                             if isinstance(entry, str):
                                 entries.append(entry)
-                        except (ValueError, TypeError, json.JSONDecodeError) as exc:
-                            summary["rejected"].append({
-                                "path": str(functions_path.relative_to(root)),
-                                "line": line_number, "reason": str(exc),
-                            })
+                        except (ValueError, TypeError, json.JSONDecodeError):
+                            # Pass 2 records malformed rows exactly once.
+                            continue
                 address_map = verify_address_map(source_binary, input_sha, entries)
                 summary["address_maps_verified" if address_map.get("verified") else "address_maps_rejected"] += 1
                 verified_entries = {
