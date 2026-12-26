@@ -7,6 +7,7 @@ Authentic executables and extracted COFF/PE inputs are immutable evidence. Every
 - Per-binary build number, compile stamp, release attribution, byte size and SHA-256: [measured build catalogue](research/build_numbers.md).
 - Machine-readable source: [research/build_numbers.json](research/build_numbers.json).
 - Recovery archive/member/hash provenance: adjacent `recovery-provenance.json` or `provenance.md` in each build directory.
+- Current provenance gaps: [31 build directories / 51 binaries still missing per-build manifests](research/provenance_gaps.md).
 - Version-local original COFF anchors remain directly in `agsNNN/orig/`; recovered executable variants are in `agsNNN/orig/builds/`.
 
 ## Provenance rules
@@ -18,6 +19,8 @@ Authentic executables and extracted COFF/PE inputs are immutable evidence. Every
 - Identical bytes from different games or archives remain separate provenance aliases unless the evidence model explicitly links them.
 
 ## Recovery state
+
+The 2026-12-26 audit found 86 build directories containing binaries: 55 have a per-build provenance/metadata record and 31 do not. This is a manifest-coverage count, not a count of unrecovered originals. P05.5 remains open until all 31 gaps are resolved against archive/member/hash evidence.
 
 | State | Meaning | Counts as reconstruction? |
 |---|---|---:|
