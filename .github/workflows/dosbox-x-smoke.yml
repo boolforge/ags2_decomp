@@ -39,11 +39,11 @@ jobs:
             libfreetype-dev libfluidsynth-dev libpcap-dev libpng-dev \
             libslirp-dev libspeexdsp-dev libswscale-dev libxkbfile-dev \
             libxrandr-dev libzstd-dev libxxhash-dev libphysfs-dev \
-            libsdl2-dev libsdl2-net-dev libopusfile-dev libduktape-dev \
+            libsdl2-dev libsdl2-net-dev libopusfile-dev \
             libavdevice-dev libavutil-dev libx11-dev libxext-dev libxrender-dev \
             libxfixes-dev libxinerama-dev libxcursor-dev libxi-dev \
             libasound2-dev libtool zlib1g-dev libgl-dev libglu1-mesa-dev \
-            libncurses-dev nasm pkg-config
+            libncurses-dev nasm pkg-config duktape-dev
 
       - name: Fetch exact upstream source revision
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
