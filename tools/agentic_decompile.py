@@ -200,7 +200,17 @@ def rizin(binary,out,timeout):
  individual_fallback_invocations=0
  dis=d/"function_disassembly"
  dis.mkdir(exist_ok=True)
- decoded_rows=[]
+ # Persist each bounded batch immediately. Retaining decoded_rows kept every
+ # function's full disassembly JSON alive until the entire binary finished.
+ def persist_disassembly(index,fn,result,parsed):
+  nonlocal good,bad
+  off=fn["offset"]
+  name=str(fn.get("name") or f"sub_{off:x}")
+  safe="".join(c if c.isalnum() or c in "_-." else "_" for c in name)[:80]
+  (dis/f"{index:05d}_{off:x}_{safe}.json").write_text(
+   json.dumps({**result,"parsed":parsed},indent=2,sort_keys=True)+"\n",encoding="utf-8")
+  if result["status"]=="ok" and parsed is not None: good+=1
+  else: bad+=1
  # One Rizin process exports up to 32 functions. If a batch is malformed,
  # fall back to isolated per-function calls for that chunk; never accept
  # ambiguous concatenated output or silently lose individual evidence.
@@ -233,12 +243,13 @@ def rizin(binary,out,timeout):
    except Exception:
     parsed_batch=[]
   if parsed_batch:
-   for fn,parsed in zip(chunk,parsed_batch):
-    decoded_rows.append((fn,{"argv":argv,"status":"ok","returncode":0,
-                            "stdout":json.dumps(parsed,sort_keys=True),"stderr":"",
-                            "batch_index":start_index//chunk_size},parsed))
+   for offset, (fn,parsed) in enumerate(zip(chunk,parsed_batch)):
+    persist_disassembly(start_index+offset,fn,
+     {"argv":argv,"status":"ok","returncode":0,
+      "stdout":json.dumps(parsed,sort_keys=True),"stderr":"",
+      "batch_index":start_index//chunk_size},parsed)
   else:
-   for fn in chunk:
+   for offset,fn in enumerate(chunk):
     off=fn["offset"]
     result=bounded_run([rz,"-q","-c",f"af @ {off:#x}","-c",f"pdfj @ {off:#x}","-c","q",str(binary)])
     individual_fallback_invocations+=1
@@ -251,15 +262,7 @@ def rizin(binary,out,timeout):
      except Exception as exc:
       result["status"]="failed"
       result["parse_error"]=repr(exc)
-    decoded_rows.append((fn,result,parsed))
- for i,(fn,result,parsed) in enumerate(decoded_rows):
-  off=fn["offset"]
-  name=str(fn.get("name") or f"sub_{off:x}")
-  safe="".join(c if c.isalnum() or c in "_-." else "_" for c in name)[:80]
-  (dis/f"{i:05d}_{off:x}_{safe}.json").write_text(
-   json.dumps({**result,"parsed":parsed},indent=2,sort_keys=True)+"\n",encoding="utf-8")
-  if result["status"]=="ok" and parsed is not None: good+=1
-  else: bad+=1
+    persist_disassembly(start_index+offset,fn,result,parsed)
  metadata_ok=all(x["status"]=="ok" for x in steps if x["name"] in
                  ("info","sections","symbols","strings","relocations"))
  functions_ok=analysis["status"]=="ok" and bool(funcs) and good==len(funcs) and bad==0
