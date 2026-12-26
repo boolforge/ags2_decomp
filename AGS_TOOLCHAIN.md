@@ -36,6 +36,7 @@ The repository has a checksum-pinned source-level explanation for the main assem
 | Source archive | Size | SHA-256 |
 |---|---:|---|
 | `bnu27s.zip` | 2,961,110 | `27e79e3f2460d3df4e4433d9ca35a9b21a9bb46aa392b897e1216b867bcef241` |
+| `bnu27s.zip` (ftp.zx mirror copy used by CI) | 2,961,105 | `9abc2639e2e465c76dc82df91f7894e47bcd327a2e9e789c9b3bdf2db5c005eb` |
 | `bnu281s.zip` | 2,397,262 | `033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2` |
 | `bnu281b.zip` | 1,896,445 | `e6906c081c5a57ef6286a0dffbe595ab100031cc3624c333730344119d7d5c24` |
 
