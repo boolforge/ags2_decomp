@@ -27,7 +27,7 @@ Archive discovery and archive recovery are separate stages. The inventory workfl
 
 ## Missing release slots
 
-The `missing/` tree records unresolved release slots explicitly. A missing slot is not a fabricated binary and is never counted as a successful decompilation. The current measured release inventory remains authoritative for which versions and ports are actually held. In particular, 2.13 base and SR-1..SR-3 remain unresolved until matching binaries are recovered and verified; 2.5a is also explicitly unresolved. AGS 2.60 SP1 is post-2.50 and tracked separately.
+The `research/missing_versions/` tree is the sole canonical release-gap inventory; it records unresolved release slots explicitly. A missing slot is not a fabricated binary and is never counted as a successful decompilation. The current measured release inventory remains authoritative for which versions and ports are actually held. In particular, 2.13 base and SR-1..SR-3 remain unresolved until matching binaries are recovered and verified; 2.5a is also explicitly unresolved. AGS 2.60 SP1 is post-2.50 and tracked separately.
 
 ## Evidence retention
 
