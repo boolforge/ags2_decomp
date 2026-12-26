@@ -81,6 +81,19 @@ def run_objdump(args):
     attempts = [["objdump", *actual]]
     if sanitized:
         attempts.extend([["objdump", "-b", target, *actual] for target in ("coff-go32", "coff-i386")])
+    i386_coff_inputs = []
+    for value in actual:
+        if value.startswith("-"):
+            continue
+        try:
+            with open(value, "rb") as stream:
+                header = stream.read(2)
+            if len(header) == 2 and struct.unpack("<H", header)[0] == 0x014C:
+                i386_coff_inputs.append(value)
+        except OSError:
+            continue
+    if sanitized or i386_coff_inputs:
+        attempts.extend([["objdump", "-b", target, *actual] for target in ("coff-go32", "coff-i386")])
     failures = []
     for command in attempts:
         timeout = 10 if "-h" in args else 30
