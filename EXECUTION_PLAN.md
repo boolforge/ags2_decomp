@@ -227,17 +227,17 @@ Each tranche must have: exact file inventory, schema map, lossless field count, 
 
 ### C07.1 Build catalogue — research/build_numbers.md
 
-Current defect: the Markdown table has 160 binary rows but is generated from research/build_numbers.json; it omits durable source fields present in that JSON (including exact compile timestamp, PE timestamp, roots, correction notes, version-to-build mapping and version summaries). The current renderer also hashes every file under ags*/orig/ at render time to add canonical aliases. Therefore the report is not yet a complete primary record.
+Former defect, now addressed: the Markdown report previously omitted fields and depended on a JSON source plus render-time filesystem scans. The report now contains the complete 160-record catalogue as native Markdown tables; aliases are captured during explicit inventory refresh. The remaining C07.1 work is parser/generator/consumer validation and full CI.
 
 **Progress (2026-12-26; first three top-level catalogues migrated, CI pending):** `research/build_numbers.md` stores 160 binaries and all original fields plus explicit canonical aliases; five scan roots; eight corrections; 42 version/build summary entries; 30 published version mappings; date and tool provenance. The source is native Markdown tables/prose, with no embedded serialization. `tools/render_build_numbers.py`, `tools/gen_build_numbers.py` and `tools/status_report.py` now read/write Markdown. `DECOMPILATIONS.md` stores all 429 runs, including full 64-character run identity hashes; the index renderer, status reader, build-catalogue consumer and promotion writer now use Markdown. `docs/ORIGINAL_COFF_CORPUS.md` stores all 15 release records and every provenance field; recovery writes Markdown report and per-release provenance Markdown. Deleted the three former top-level JSON authorities. Tests cover record counts, parser round-trip and absence of those legacy files. **Still open:** migrate 2,886 remaining JSON and 886 JSONL files, their producers/consumers, manifests, Rizin/Ghidra/angr/Zword exports and CI scratch/report formats. The target remains zero JSON/JSONL data files; no compatibility caches or exceptions. Full CI is pending.
 
 Required migration:
 1. Extend the Markdown schema to preserve all durable information currently serialized in the catalogue: every binary record field; exact embedded build/date strings; release attribution and its confidence/note; source/acquisition path; byte length and SHA-256; container/platform; PE timestamp where applicable; canonical version-owned aliases; correction notes; version/build mapping; version summary; scan roots and tool/schema provenance.
 2. Keep the 160-record inventory as a readable Markdown table. Use stable, documented columns and explicit —/unknown values; never silently drop nulls or unknowns. Keep long explanatory corrections in a numbered Markdown section and refer to them by stable IDs from rows where relevant.
-3. Make the parser read the Markdown table/sections and reconstruct the exact logical data model. Generate research/build_numbers.json only as a deterministic compatibility export/cache while consumers are migrated. The report must not contain embedded JSON or refer to a JSON source.
+3. Make the parser read the Markdown table/sections and reconstruct the exact logical data model. Do not generate any compatibility export. Markdown is the only persistent data source and every consumer parses it directly.
 4. Remove hidden filesystem dependence from ordinary rendering. Canonical aliases must be measured and written into the primary report during an explicit inventory refresh; --check validates committed data and hashes without rewriting the report.
-5. Inventory all readers/writers of build_numbers.json, build_numbers.md, orig/BUILD.md, STATUS_MEASURED.md, and build catalogue fields. Migrate each consumer to the report parser or a single shared API. Do not retain duplicate release maps in Python constants and JSON.
-6. Tests: Markdown parse→model→Markdown round-trip is byte-stable; Markdown parse→JSON export is deterministic; every field survives; malformed/duplicate headers and rows fail loudly; stale hashes/aliases are detected; unknown/null values survive; all 160 rows and unique-hash/group counts reconcile; generator --check is read-only.
+5. Inventory all readers/writers of build_numbers.json, build_numbers.md, orig/BUILD.md, STATUS_MEASURED.md, and build catalogue fields. Migrate each consumer to the report parser or a single shared API. Do not retain duplicate release maps in Python constants or other files.
+6. Tests: Markdown parse→model→Markdown round-trip is byte-stable; Markdown parse→model→Markdown round-trip is deterministic; every field survives; malformed/duplicate headers and rows fail loudly; stale hashes/aliases are detected; unknown/null values survive; all 160 rows and unique-hash/group counts reconcile; generator --check is read-only.
 7. There is no compatibility cache. Delete the old JSON source as part of the migration once every reader/writer has moved to Markdown; no JSON file may remain.
 
 ### C07.2 Decompilation evidence — DECOMPILATIONS.md
@@ -249,7 +249,7 @@ Required migration:
 
 ### C07.3 Original COFF recovery — docs/ORIGINAL_COFF_CORPUS.md
 
-1. Put every field from reports/original-coff-recovery.json in the report: release/version, status, archive name and SHA-256, source executable member and SHA-256, extracted COFF SHA-256 and size, extraction method, stub offset, torrent URL/hash and file index, source and transformed flag.
+1. Preserve every field from the former recovery record in the report: release/version, status, archive name and SHA-256, source executable member and SHA-256, extracted COFF SHA-256 and size, extraction method, stub offset, torrent URL/hash and file index, source and transformed flag.
 2. Keep unavailable releases as explicit rows with their archive hashes and failure status; do not fabricate COFF or substitute PE.
 3. Make the report the editable source; Do not generate JSON under any circumstances. Test all 15 release records, provenance-chain integrity, hash formats, transformed=false claims and recovered-file hashes.
 4. Keep one full-field Markdown table as the authority; remove all JSON outputs and readers.
@@ -257,7 +257,7 @@ Required migration:
 ### C07.4 General report rules
 
 - Every durable measurement records: input identity/hash, output identity/hash, tool/version/source revision, full relevant flags/configuration, host/target, method, denominator, date/run reference, result, uncertainty and limitations.
-- Markdown tables are the default interchange format. Use a sidecar only for data that is genuinely impractical to represent losslessly in Markdown; declare the sidecar as the single authority and document schema/semantics in the adjacent report.
+- Markdown is the only persistent non-code data/interchange format. Large datasets are split into linked Markdown tables/files with stable IDs and streaming parsers; no sidecar or alternate serialization is allowed.
 - CI validates reports and schemas; it does not silently rewrite or commit results. Generated indexes may link to primary records but cannot be the only home of facts.
 
 ## COFF original-versus-reconstruction experiment (new workstream)
