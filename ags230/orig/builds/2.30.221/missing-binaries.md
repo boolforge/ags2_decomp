@@ -1,0 +1,31 @@
+# Missing original binaries — 2.30.221
+
+> Lossless build recovery manifest. Typed paths preserve all original metadata and expected-file records.
+
+| Path | Type | Value |
+|---|---|---|
+| . | object | 8 |
+| ./schema | integer | 1 |
+| ./build_directory | string | 2.30.221 |
+| ./engine_version_directory | string | ags230 |
+| ./status | string | original-located-and-hash-verified |
+| ./source_catalog | string | research/build_numbers.json |
+| ./catalog_group | string | bin |
+| ./note | string | All expected original binaries were extracted from ags_23.zip and matched their catalogued SHA-256 values exactly. See recovery-provenance.json. |
+| ./expected_files | array | 2 |
+| ./expected_files/0 | object | 7 |
+| ./expected_files/0/filename | string | acdos.exe |
+| ./expected_files/0/container | string | djp (LZO1X-unpacked DJGPP-COFF) |
+| ./expected_files/0/expected_sha256 | string | 6dca0da51ff8e919583e01af829bf0519c86089d21ee6ce932cb06a0d307dc75 |
+| ./expected_files/0/historical_workspace_path | string | /workspace/bin/ags-23/acdos.exe |
+| ./expected_files/0/analysis_lane | string | dos-mz-djp-unpack-to-coff |
+| ./expected_files/0/status | string | original-located-and-hash-verified |
+| ./expected_files/0/actual_sha256 | string | 6dca0da51ff8e919583e01af829bf0519c86089d21ee6ce932cb06a0d307dc75 |
+| ./expected_files/1 | object | 7 |
+| ./expected_files/1/filename | string | acwin.exe |
+| ./expected_files/1/container | string | pe (win32) |
+| ./expected_files/1/expected_sha256 | string | 46005b9d745aeb4ad17a3484d1cfc6a1f60ae0b9ecf7a1961b7d06269b83c1af |
+| ./expected_files/1/historical_workspace_path | string | /workspace/bin/ags-23/acwin.exe |
+| ./expected_files/1/analysis_lane | string | native-pe |
+| ./expected_files/1/status | string | original-located-and-hash-verified |
+| ./expected_files/1/actual_sha256 | string | 46005b9d745aeb4ad17a3484d1cfc6a1f60ae0b9ecf7a1961b7d06269b83c1af |
