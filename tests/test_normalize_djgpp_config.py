@@ -1,0 +1,30 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools.normalize_djgpp_config import normalize
+
+
+class NormalizeDjgppConfigTests(unittest.TestCase):
+    def test_normalizes_nested_shell_scripts_and_records_hashes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "binutils").mkdir()
+            (root / "bfd").mkdir()
+            (root / "gas").mkdir()
+            (root / "binutils/configure").write_bytes(b"#!/bin/sh\r\necho ok\r\n")
+            (root / "bfd/config.bfd").write_bytes(b"case x in\r\nx) y ;;\r\nesac\r\n")
+            (root / "gas/configure.tgt").write_bytes(b"already\nlf\n")
+
+            records = normalize(root, "variant-a")
+
+            self.assertEqual(len(records), 2)
+            self.assertIn("binutils/configure", records[0])
+            self.assertIn("bfd/config.bfd", records[1])
+            self.assertEqual((root / "binutils/configure").read_bytes(), b"#!/bin/sh\necho ok\n")
+            self.assertEqual((root / "bfd/config.bfd").read_bytes(), b"case x in\nx) y ;;\nesac\n")
+            self.assertEqual((root / "gas/configure.tgt").read_bytes(), b"already\nlf\n")
+
+
+if __name__ == "__main__":
+    unittest.main()
