@@ -96,7 +96,7 @@ def sha256_file(path: Path, expected_git_blob: str | None = None) -> str:
     digest = hashlib.sha256()
     git_digest = hashlib.sha1()
     size = path.stat().st_size
-    git_digest.update(f"blob {size}\\0".encode("ascii"))
+    git_digest.update(f"blob {size}\0".encode("ascii"))
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)

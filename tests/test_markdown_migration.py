@@ -31,13 +31,13 @@ class MarkdownMigrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
             source=root/"source.json"
-            source.write_text('{"value":1}\\n',encoding="utf-8")
+            source.write_text('{"value":1}' + chr(10),encoding="utf-8")
             subprocess.run(["git","init","-q"],cwd=root,check=True)
             subprocess.run(["git","config","user.email","test@example.invalid"],cwd=root,check=True)
             subprocess.run(["git","config","user.name","Migration test"],cwd=root,check=True)
             subprocess.run(["git","add","."],cwd=root,check=True)
             subprocess.run(["git","commit","-qm","fixture"],cwd=root,check=True)
-            source.write_text('{"value":2}\\n',encoding="utf-8")
+            source.write_text('{"value":2}' + chr(10),encoding="utf-8")
             with self.assertRaisesRegex(ValueError,"differs from committed Git blob"):
                 migrate(root,True)
 
