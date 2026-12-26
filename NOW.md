@@ -11,12 +11,12 @@ Do not combine the following metrics:
 |---|---:|---:|---|
 | 2.00 | 313/315 normalized | 169/315 (53.65%) | Controlled A/B result; source/donor verification |
 | 2.01 | 314/316 normalized | 168/316 (53.16%) | Controlled A/B result; source/donor verification |
-| 2.02 | Pending fresh run | Pending fresh run | Controlled A/B result; source/donor verification |
+| 2.02 | 317/320 normalized | 173/320 (54.06%) | Controlled A/B result; source/donor verification |
 | 2.03 | 320/323 normalized | 171/323 (52.94%) | Controlled A/B result; source/donor verification |
 | 2.04 | 324/327 normalized | 177/327 (54.13%) | Controlled A/B result; source/donor verification |
 | 2.05 | 328/331 normalized | 176/331 (53.17%) | Donor baseline; keep exact and normalized results separate |
 | 2.06 | 299/299 normalized | **169/299 (56.52%)** | Strict relocation mapping; 317 symbols without object counterparts remain a separate audit |
-| 2.07 | 283/322 normalized; 39 mismatches | Not separately measured | Reconstruct the 39 mismatches and obtain strict byte results |
+| 2.07 | 313/332 normalized; 19 mismatches | **127/332 (38.25%)** | Reconstruct 19 mismatches; 164/332 after padding canonicalization is diagnostic only |
 | 2.20 | 199/334 normalized in partial-object sweep | Not separately measured | `ac.cpp` / SCOM3-AGSScript build blocker; 135 mismatches and 389 symbols not in objects |
 | 2.21 | 188/330 normalized | Not separately measured | 142 mismatches; 394 symbols not in objects |
 | 2.22 | 176/329 normalized | Not separately measured | 153 mismatches; 404 symbols not in objects |
@@ -27,7 +27,7 @@ The completed object-only matrix at commit `4985158d8e1f910871708361ba826e3615ee
 The 2.06 result is 169/299 strict exact, up from 167/299 in the prior controlled 2.8.1 run and 125/299 in the same-run Binutils 2.7 baseline. The 299/299 normalized gate is a different metric. The 317 symbols without compiled object counterparts are not 317 proven missing engine functions.
 ## Active priorities
 
-1. **2.07 reconstruction:** work only from the 39-function mismatch list in `research/targets_gate_207.json`; do not draft already matching functions. Every candidate must compile and pass the comparison gate before entering `ags207/src/`.
+1. **2.07 reconstruction:** work only from the fresh 19-function mismatch list in `research/targets_gate_207.json`; do not draft already matching functions. The current strict result is 127/332; 164/332 after recognized-padding canonicalization is not strict. Every candidate must compile and pass the comparison gate before entering `ags207/src/`.
 2. **2.06 strict bit matching:** improve beyond 167/299 using explicit COFF section/symbol/relocation evidence. Never count padding-canonicalized results as exact.
 3. **2.00–2.05 donor analysis:** use the controlled A/B results and cross-version symbol mapping to identify genuine shared bodies; confirm each candidate against its own original.
 4. **2.20 build reconstruction:** recover the SCOM3/AGSScript path that blocks `ac.cpp`; do not report the partial sweep as a complete build.
@@ -38,8 +38,8 @@ The 2.06 result is 169/299 strict exact, up from 167/299 in the prior controlled
 
 - **Root cause found:** the matcher consumes engine object files, but the old CI path also built and linked Allegro, libamp, JGMOD and SeeR. This triggered a large legacy assembler allocation failure while building an unused Sidewinder/Allegro unit.
 - **Changed:** `tools/ci_tree.py` now stages only the four historical dependency headers and generates an `objects` target. `tools/judge.py` requests only engine objects; dependency library builds and executable linking have been removed from the function-matching path.
-- **Validated:** object-only builds and sweeps succeeded for 2.00, 2.01, 2.03, 2.04, 2.05 and 2.06 (both 2.06 toolchain variants), and the 2.07 gate completed successfully in [ags-gate run 51870561094](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094). The 2.06 strict count is now 169/299; 2.05 is 176/331. The 2.02 and remaining matrix jobs were still running when this board was updated.
-- **Agentic 2.06:** run [51870561031](https://github.com/boolforge/ags2_decomp/actions/runs/51870561031) passed its 2.05 donor baseline; 2.06 candidate generation was still running.
+- **Validated:** object-only builds and sweeps succeeded for 2.00, 2.01, 2.03, 2.04, 2.05 and 2.06 (both 2.06 toolchain variants), and the 2.07 gate completed successfully in [ags-gate run 51870561094](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094). The 2.06 strict count is now 169/299; 2.05 is 176/331. All matrix jobs completed successfully. 2.02 measured 173/320 strict and 317/320 normalized; 2.07 measured 127/332 strict, 164/332 after padding canonicalization and 313/332 normalized.
+- **Agentic 2.06:** run [51870561031](https://github.com/boolforge/ags2_decomp/actions/runs/51870561031) completed its 2.05 donor baseline and 2.06 sweep. The 2.06 strict result remained 169/299; the agent produced no oracle-accepted source changes to promote.
 - **Archive promotion bug fixed in code:** the pre-2.50 game harvest found real MZ engine files stored with a `.dat` suffix and promotion aborted. Promotion now derives a canonical executable suffix from the detected binary format; a regression test covers this. The first repo-CI run exposed obsolete dependency-build tests; those tests have been removed, and the replacement CI run is [51870882376](https://github.com/boolforge/ags2_decomp/actions/runs/51870882376).
 ## Sources of truth
 
