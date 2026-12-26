@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import re
 import json
 from pathlib import Path, PurePosixPath
 
@@ -21,8 +22,19 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def safe_repo_file(root: Path, value: str) -> Path:
+def canonical_source_path(value: str) -> str:
     relative = PurePosixPath(value.replace("\\", "/"))
+    if relative.parts and relative.parts[0] == "recovered" and len(relative.parts) >= 3:
+        build = relative.parts[1]
+        match = re.fullmatch(r"(\d+)\.(\d{2})\.\d+", build)
+        if match:
+            return (PurePosixPath(f"ags{int(match.group(1))}{int(match.group(2)):02d}")
+                    / "orig" / "builds" / PurePosixPath(*relative.parts[1:])).as_posix()
+    return relative.as_posix()
+
+
+def safe_repo_file(root: Path, value: str) -> Path:
+    relative = PurePosixPath(canonical_source_path(value).replace("\\", "/"))
     if relative.is_absolute() or not relative.parts or ".." in relative.parts:
         raise ValueError("unsafe repository-relative path")
     path = root.joinpath(*relative.parts)
@@ -104,7 +116,7 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
                 if (manifest.get("version") != version
                         or manifest.get("input_sha256") != input_sha
                         or manifest_identity != identity
-                        or manifest.get("source_path") != source_path):
+                        or canonical_source_path(manifest.get("source_path", "")) != source_path):
                     raise ValueError("manifest identity does not match index row")
                 if manifest.get("input_sha256_after") != input_sha:
                     raise ValueError("analysis input changed during analysis")
