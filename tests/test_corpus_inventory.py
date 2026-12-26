@@ -156,13 +156,13 @@ class CorpusInventoryTests(unittest.TestCase):
         self.assertEqual(sum(row["format"] == "mach-o" for row in rows), 2)
 
     def test_measured_catalog_exposes_missing_pre250_binary_sources(self):
-        recovered = self.root / "ags214/orig/builds/2.14.118/ac-dos.exe"
+        dos_executable = self.root / "ags214/orig/builds/2.14.118/ac-dos.exe"
         research = self.root / "research"
         research.mkdir()
         catalog = {
             "binaries": [
                 {"group": "orig", "build": "2.14.118",
-                 "sha256": target.sha256(recovered), "release": "2.14 SR-4"},
+                 "sha256": target.sha256(dos_executable), "release": "2.14 SR-4"},
                 {"group": "bin", "build": "2.06.054", "sha256": "a" * 64,
                  "release": "2.06 SR-1", "file": "ac.exe"},
                 {"group": "bin", "build": "2.50.390", "sha256": "b" * 64,
