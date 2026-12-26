@@ -34,9 +34,9 @@ Only create directories that contain real files. DOS and Windows builds remain s
 | `QUALITY.md`, `TRAPS.md` | Acceptance rules and verified pitfalls |
 | `STATUS_MEASURED.md` | Generated measurements; never hand-edited |
 | `tools/`, `tests/`, `toolchain/`, `.github/` | Shared implementation, tests, pinned inputs and CI |
-| `reports/` | Generated machine reports only where a real consumer requires them |
+| `reports/` | Machine-readable primary records only when a Markdown report cannot represent the data losslessly; the report must identify that single authority |
 
-Do not add another backlog, coordination board, worklog, status board, recovery root or decompilation root. Keep one authority per fact. Markdown tables are the default human- and machine-readable record; retain JSON/JSONL only where a real producer/consumer requires it.
+Do not add another backlog, coordination board, worklog, status board, recovery root or decompilation root. **Research reports are primary records, not disposable renderings.** A canonical report must contain the measured facts, provenance, method, denominators, limitations and evidence links needed to understand and reproduce its claims. Use readable Markdown tables as the default shared human/machine format. A JSON/JSONL sidecar is allowed only when Markdown cannot represent a high-volume or lossless dataset adequately; the report must explicitly designate that sidecar as the sole structured authority, and any Markdown view must not omit facts needed to interpret it. Never maintain two editable sources for the same fact. Compact status pages may be generated indexes, but they must link to the primary reports and must not be the only place a result is recorded.
 
 ## Evidence model
 
