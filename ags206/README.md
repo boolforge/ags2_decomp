@@ -13,8 +13,8 @@
 The measured identity and provenance are recorded in [`orig/BUILD.md`](orig/BUILD.md).
 This directory represents the recovered **2.06 SR-1 DOS build**, not an assertion
 that every 2.06 release package or service release has been recovered. The separate
-2.06.053 Win32 demo is tracked in the repository's recovered-build inventory; it
-is not an original Windows image in this directory.
+2.06.053 Win32 demo is stored at orig/builds/2.06.053/ACWIN.EXE; it is not the
+2.06.054 DOS reference image.
 
 ## Directory contents
 
@@ -137,7 +137,7 @@ blockers, or whole-image status.
 
 ### Evidence and provenance
 
-- `work/quality/after_206.json` — detailed normalized per-function/per-instruction result.
+- The historical style-only before/after JSON snapshots were removed with the scratch workbench. Current strict and normalized results are in this file and the hash-bound report referenced below.
 - `research/targets_gate_206.json` — version-scoped gate and current uncompiled-symbol inventory.
 - `binary_matching.txt` — raw-byte audit and exactness blockers.
 - `orig/BUILD.md` — original binary identity and hash.
@@ -251,7 +251,7 @@ reports are not current status.
    completeness and whole-image equality as separate measurements.
 5. Any source change must pass the same function/instruction gate before it is
    accepted as a reconstruction improvement.
-6. Keep historical reports; supersede them with dated, hash-bound evidence.
+6. Keep only the current measured report and a concise historical baseline where it explains a regression; do not retain scratch JSON snapshots.
 7. Never promote a result from a different binary hash/build number into this
    version's evidence.
 
