@@ -38,14 +38,17 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | Original corpus | 233 files moved to version-owned agsNNN/orig/builds/<build>/; Git blob SHAs preserved |
 | Decompiler corpus | 4,658 files in version-owned agsNNN/decomp/; old parallel root retired |
 | Workbench | 448 tracked files (about 50 MB) removed; 9 durable research documents moved to version roots/research |
-| Docs | 17 stale/duplicate files removed; docs/ reduced to 11 active documents |
+| Docs | 17 stale/duplicate files removed; two superseded one-off pipeline/reuse reviews removed; docs/ now has 8 active root guides plus one maintenance note |
 | Toolchain docs | AGS_TOOLCHAIN.md consolidates adm244's reference and controlled Binutils findings |
 | Relocation docs | COFF_RELOCATION_MODEL.md consolidates the BFD/COFF model |
 | Compilation units | 2.06 and 2.07 each have a 10-unit DOS source-to-object map; regression test compares it with Makefile.dj |
-| Alignment inventory | tools/audit_asm_alignment.py and tests added; the source-control workflow publishes the first source-directive audit |
+| Alignment inventory | tools/audit_asm_alignment.py and tests added; source-control workflow is queued, not yet validated |
 | Build evidence | research/build_evidence.md starts the P05.6 joined table for 2.06/2.07; research/provenance_gaps.md lists all 31 P05.5 gaps |
 | Build catalogue | research/build_numbers.md regenerated as a fixed-schema Markdown table with canonical version-owned paths; 160 records / 139 unique hashes |
 | PRs | #63 and #64 closed as superseded; no open PRs at this checkpoint |
+
+| Inventory correctness | Letter-suffixed `ags240b` family now included in the corpus inventory with a regression test | Fix committed; CI pending |
+| CI queue | `repo-ci` concurrency no longer keys by commit SHA, so new pending branch checks coalesce instead of building an unbounded per-commit queue | Commit `ba21d59bbf13da28a8940b59564dff86be006193`; verify new run |
 
 ## Current measured baseline
 
@@ -82,7 +85,7 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 
 ## Immediate execution order
 
-1. Wait for and inspect the Binutils source-control workflow and current repo-ci. Fix failures; do not mark a queued or skipped job as passed.
+1. Inspect Binutils control run `51969556157` and current `repo-ci` run `51969877092`; neither is proven green yet. Fix failures; do not mark a queued or skipped job as passed.
 2. Use the no-macro result to separate GAS version effects from DJGPP's power-of-two alignment patch. The source-built host assembler probe is not yet a replacement for the DOS as.exe in the full engine gate.
 3. Run the alignment inventory. Select representative real translation units and compare the actual preprocessed assembly and resulting COFF sections under all three assemblers.
 4. Resume P05.5: reconcile the 31 manifest-less builds against the exact archive/member/hash evidence. Keep each platform and build distinct.
@@ -103,4 +106,4 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 
 ## Checkpoint
 
-Current code/evidence checkpoint before this plan update: 51e2da5e527f0c899086b882b9c0596479a211de. The Binutils source-control workflow and repo-ci were queued on the preceding cleanup commit 4887b94ffa518306a4a5e79b8a6d9a63b9585515; neither is recorded as passed. There are no open PRs. Resume by inspecting those workflow runs, then re-run CI on the current plan commit.
+Current code/evidence checkpoint before this plan update: `ba21d59bbf13da28a8940b59564dff86be006193`. Binutils no-`USE_ALIGN_PTWO` run `51969556157` is pending on `c55f54d446`; earlier attempts were cancelled before a build result. Repo CI run `51969877092` is queued after fixing per-branch concurrency coalescing. No PRs are open. Resume by verifying the three-assembler build/fixture, then finish P05.5/P05.6 and return to BFD relocation/data ownership.
