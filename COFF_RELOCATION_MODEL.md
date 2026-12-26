@@ -75,6 +75,19 @@ For `R_PCRLONG`, normalize the section-relative address and apply the BFD `pcrel
 
 The historical resolver correction follows this rule. Regression fixtures cover non-zero section VMAs and both PC32 and DIR32. That is a guardrail, not proof that all COFF relocation types or all linker paths are implemented.
 
+## Exact data-window anchors and bounded section mapping
+
+To map reconstructed object-section offsets into the linked original image, `tools/sweep.py` can use unique byte windows as candidate anchors:
+
+- Window sizes: 12, 16, 24 and 64 bytes; stride: 4 bytes.
+- Exclude any object window intersecting a four-byte relocation field.
+- A window must be unique in both object and target section and byte-identical; ambiguous duplicates are rejected.
+- Conflicting offset mappings are discarded. The mapping is accepted only with at least four anchors and at least 64 mapped bytes.
+- Interpolation/extrapolation is permitted only when the nearest two independent anchors share the same section delta and both anchor gap and target distance are at most `0x400`.
+- Every proposed relocation still has to reproduce the original four-byte field exactly. A mapped address or a consistent delta alone is not relocation proof.
+
+This method creates conservative candidate mappings; it does not infer original object boundaries or prove ownership. The final field equality check remains mandatory for both absolute and PC-relative relocations.
+
 ## Required differential validation
 
 A relocation type is not complete because a parser can decode its name. For every supported type, compare against the pinned BFD implementation:
