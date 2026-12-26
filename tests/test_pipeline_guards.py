@@ -119,7 +119,6 @@ class DecompilerPathTests(unittest.TestCase):
             "tools/game_archive_harvest.py",
             "tools/harvest_versions.py",
             ".github/workflows/harvest-versions.yml",
-            ".github/workflows/repo-ci.yml",
             ".github/workflows/automerge.yml",
             "tools/ghidra_scripts/ExportFunctions.py",
         ]
@@ -130,13 +129,18 @@ class DecompilerPathTests(unittest.TestCase):
 
     def test_workflow_and_path_detector_edits_skip_expensive_matrix(self):
         paths = [
-            ".github/workflows/agentic-decompiler.yml",
             "tools/ci_decompiler_paths.py",
             "tests/test_pipeline_guards.py",
+            ".github/workflows/repo-ci.yml",
         ]
         for path in paths:
             with self.subTest(path=path):
                 self.assertFalse(decompiler_paths.requires_decompiler_gate([path]))
+        self.assertTrue(
+            decompiler_paths.requires_decompiler_gate(
+                [".github/workflows/agentic-decompiler.yml"]
+            )
+        )
 
     def test_provider_and_general_ci_changes_skip_full_matrix(self):
         paths = [
@@ -146,6 +150,7 @@ class DecompilerPathTests(unittest.TestCase):
             "tools/ci_gate_paths.py",
             "tests/test_provider_scheduler.py",
             "docs/PRE250_CORPUS_COVERAGE.md",
+            ".github/workflows/repo-ci.yml",
         ]
         self.assertFalse(decompiler_paths.requires_decompiler_gate(paths))
 
