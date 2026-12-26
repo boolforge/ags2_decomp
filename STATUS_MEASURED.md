@@ -23,7 +23,10 @@ This file replaces the hand-written upstream progress table (RE/SR/IM
 percentages); that table was a claim, not a measurement, and is not
 reproduced here.
 
-**Important:** the matched/mismatched columns below measure normalized instruction-sequence equivalence only. They are not strict relocation-applied byte matches and do not establish whole-executable identity. Consult the dated strict-bitmatch reports under `research/` for exact-byte results.
+**Important:** the matched/mismatched columns below measure normalized instruction-sequence
+equivalence only. They are not strict relocation-applied byte matches and do not establish
+whole-executable identity. Consult the dated strict-bitmatch reports under `research/` for
+exact-byte results.
 
 ## How to read the table
 
@@ -63,36 +66,36 @@ the table, so this document is reproducible from the committed revision
 
 | Version | build | binaries | tree | builds | engine fns | normalized matched | normalized mismatched | not-in-objects | targets | numbers source | build source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 2.00 | 2.00.028 (2.00) | yes — ac.exe | yes — ags200/src | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.01 | 2.01.031 (2.01) | yes — ac.exe | yes — ags201/src | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.02 | 2.02.035 (2.02) | yes — ac.exe | yes — ags202/src | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.03 | 2.03.039 (2.03) | yes — ac.exe | yes — ags203/src | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.04 | 2.04.042 (2.04) | yes — ac.exe | yes — ags204/src | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.05 | 2.05.046 (2.05 SR-2) | yes — ac.exe | yes — ags205/src | yes | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | work/BUILD_NOTES.md |
-| 2.06 | 2.06.054 (2.06 SR-1) | yes — ac.exe | yes — ags206/src | yes — objects built (no build transcript) | 299 | 299 | 0 | 317 | 317 | work/quality/after_206.json | work/quality/after_206.json |
-| 2.07 | 2.07.073 (2.07 SR-4) | yes — ac.exe | yes — ags207/src | yes — objects built (no build transcript) | 322 | 283 | 39 | 338 | 377 | research/targets_gate_207.json | work/sweep_207_anchored.json |
-| 2.10 | 2.10.088 (2.10) | yes — ac.exe | yes — ags210/src | yes — objects built (no build transcript) | 309 | 256 | 53 | 349 | 402 | research/targets_210.json | work/sweep_210.json |
-| 2.11 | 2.11.089 (2.11) | yes — ac.exe | yes — ags211/src | yes — objects built (no build transcript) | 309 | 256 | 53 | 349 | 402 | research/targets_211.json | work/sweep_211.json |
-| 2.12 | 2.12.097 (2.12) | yes — ac.exe | yes — ags212/src | yes — objects built (no build transcript) | 307 | 249 | 58 | 355 | 413 | research/targets_212.json | work/sweep_212.json |
-| 2.14 SR-5 | 2.14.119 (2.14 SR-5) | yes — acdos.exe, acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.15 SR-3 | 2.15.132 (2.15 SR-3) | yes — acdos.exe, acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.20 | 2.20.154 (2.20) | yes — acdos.exe, acwin.exe | yes — ags220/src | no — ac.o fails (partial objects built) | 334 | 199 | 135 | 389 | 524 | research/targets_gate_220.json | work/build_220.log |
-| 2.21 | 2.21.168 (2.21) | yes — acdos.exe, acwin.exe | yes — ags221/src | yes — objects built (no build transcript) | 330 | 188 | 142 | 394 | 536 | research/targets_221.json | work/sweep_221.json |
-| 2.22 | 2.22.181 (2.22) | yes — acdos.exe, acwin.exe | yes — ags222/src | yes — objects built (no build transcript) | 329 | 176 | 153 | 404 | 557 | research/targets_222.json | work/sweep_222.json |
-| 2.30 | 2.30.221 (2.30) | yes — acdos.exe, acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.31 | 2.31.246 (2.31) | yes — acdos.exe, acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.40b | 2.40.325 (2.4b) | yes — acdos.exe, acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.50 | 2.50.390 (2.5) | yes — acdos.exe, acwin.exe | yes — ags250/src | no — ac.o fails (partial objects built) | 374 | 161 | 213 | 399 | 612 | research/targets_gate_250.json | work/build_250.log |
-| 2.51a | 2.51.440 (2.51a) | yes — acdos.exe, acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.52 | 2.52.455 (2.52) | yes — acdos.exe, acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.54 | 2.54.522 (2.54) | yes — acdos.exe, acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.55 | 2.55.560 (2.55) | yes — acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.56d | 2.56.627 (2.56d) | yes — acdos.exe, acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.61 | 2.61.747 (2.61) | yes — acdos.exe, acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.62 | 2.62.772 (2.62) | yes — acdos.exe, acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.70 | 2.70.864 (2.7) | yes — acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.71 | 2.71.894 (2.71) | yes — acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
-| 2.72 | 2.72.920 (2.72) | yes — acwin.exe | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.00 | 2.00.028 (2.00) | — (not measured) | yes — ags200/src | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.01 | 2.01.031 (2.01) | — (not measured) | yes — ags201/src | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.02 | 2.02.035 (2.02) | — (not measured) | yes — ags202/src | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.03 | 2.03.039 (2.03) | — (not measured) | yes — ags203/src | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.04 | 2.04.042 (2.04) | — (not measured) | yes — ags204/src | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.05 | 2.05.046 (2.05 SR-2) | — (not measured) | yes — ags205/src | yes | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | work/BUILD_NOTES.md |
+| 2.06 | 2.06.054 (2.06 SR-1) | — (not measured) | yes — ags206/src | yes — objects built (no build transcript) | 299 | 299 | 0 | 317 | 317 | research/targets_gate_206.json | work/sweep_gate_206.json |
+| 2.07 | 2.07.073 (2.07 SR-4) | — (not measured) | yes — ags207/src | yes — objects built (no build transcript) | 332 | 313 | 19 | 328 | 347 | research/targets_gate_207.json | work/sweep_207_anchored.json |
+| 2.10 | 2.10.088 (2.10) | — (not measured) | yes — ags210/src | yes — objects built (no build transcript) | 309 | 256 | 53 | 349 | 402 | research/targets_gate_210.json | work/sweep_gate_210.json |
+| 2.11 | 2.11.089 (2.11) | — (not measured) | yes — ags211/src | yes — objects built (no build transcript) | 309 | 256 | 53 | 349 | 402 | research/targets_gate_211.json | work/sweep_gate_211.json |
+| 2.12 | 2.12.097 (2.12) | — (not measured) | yes — ags212/src | yes — objects built (no build transcript) | 307 | 249 | 58 | 355 | 413 | research/targets_gate_212.json | work/sweep_gate_212.json |
+| 2.14 SR-5 | 2.14.119 (2.14 SR-5) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.15 SR-3 | 2.15.132 (2.15 SR-3) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.20 | 2.20.154 (2.20) | — (not measured) | yes — ags220/src | no — ac.o fails (partial objects built) | 334 | 199 | 135 | 389 | 524 | research/targets_gate_220.json | work/build_220.log |
+| 2.21 | 2.21.168 (2.21) | — (not measured) | yes — ags221/src | yes — objects built (no build transcript) | 330 | 188 | 142 | 394 | 536 | research/targets_gate_221.json | work/sweep_gate_221.json |
+| 2.22 | 2.22.181 (2.22) | — (not measured) | yes — ags222/src | yes — objects built (no build transcript) | 329 | 176 | 153 | 404 | 557 | research/targets_gate_222.json | work/sweep_gate_222.json |
+| 2.30 | 2.30.221 (2.30) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.31 | 2.31.246 (2.31) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.40b | 2.40.325 (2.4b) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.50 | 2.50.390 (2.5) | — (not measured) | yes — ags250/src | no — ac.o fails (partial objects built) | 374 | 161 | 213 | 399 | 612 | research/targets_gate_250.json | work/build_250.log |
+| 2.51a | 2.51.440 (2.51a) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.52 | 2.52.455 (2.52) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.54 | 2.54.522 (2.54) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.55 | 2.55.560 (2.55) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.56d | 2.56.627 (2.56d) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.61 | 2.61.747 (2.61) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.62 | 2.62.772 (2.62) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.70 | 2.70.864 (2.7) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.71 | 2.71.894 (2.71) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
+| 2.72 | 2.72.920 (2.72) | — (not measured) | no | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) | — (not measured) |
 
 9 of 30 versions have a tracked measurement.
 
@@ -146,47 +149,48 @@ Every tracked file for a version is compared with the chosen source. A file that
 
 ### 2.06
 
-- Chosen: `work/quality/after_206.json`.
-- Why: newest tracked measurement for this version (generated 2026-12-20 02:02:20).
+- Chosen: `research/targets_gate_206.json`.
+- Why: runner-measured gate file (research/targets_gate_*.json): preferred over any local target list or sweep for the same version because a runner measurement cannot be shadowed by a stale local judge; its generated_from `work/sweep_gate.json` is not present in this tree (the runner artifact is not committed).
 - Numbers: engine 299, matched 299, mismatched 0, not-in-objects 317, targets 317.
-- Agreeing tracked files: `work/quality/baseline_206.json`, `work/sweep_final.json`, `work/sweep_final_verify.json`.
+- Agreeing tracked files: `work/quality/after_206.json`, `work/quality/baseline_206.json`, `work/sweep_final.json`, `work/sweep_final_verify.json`, `work/sweep_gate_206.json`.
 - Superseded or divergent tracked files (recorded, not errors):
-  - `research/targets_206.json`: engine 297, matched 281, mismatched 16, not-in-objects — (not measured), targets 16. Differences from the chosen source (chosen vs this file): engine fns 299 vs 297, matched 299 vs 281, mismatched 0 vs 16, targets 317 vs 16, insns matched 27784 vs 21649, insns total 27784 vs 26332. Reason: mismatch-only target list: it lists 16 mismatching entries and carries no not-in-objects counter; older measurement (generated 2026-12-19 12:09:15).
-  - `work/sweep_baseline.json`: engine 297, matched 281, mismatched 16, not-in-objects 317, targets 333. Differences from the chosen source (chosen vs this file): engine fns 299 vs 297, matched 299 vs 281, mismatched 0 vs 16, targets 317 vs 333, insns matched 27784 vs 21649, insns total 27784 vs 26332. Reason: older measurement (generated 2026-12-19 12:09:15).
+  - `research/targets_206.json`: engine 297, matched 281, mismatched 16, not-in-objects — (not measured), targets 16. Differences from the chosen source (chosen vs this file): engine fns 299 vs 297, matched 299 vs 281, mismatched 0 vs 16, targets 317 vs 16, insns matched 27784 vs 21649, insns total 27784 vs 26332. Reason: local file of lower authority than the runner-measured gate file; mismatch-only target list: it lists 16 mismatching entries and carries no not-in-objects counter; measurement generated 2026-12-19 12:09:15.
+  - `work/sweep_baseline.json`: engine 297, matched 281, mismatched 16, not-in-objects 317, targets 333. Differences from the chosen source (chosen vs this file): engine fns 299 vs 297, matched 299 vs 281, mismatched 0 vs 16, targets 317 vs 333, insns matched 27784 vs 21649, insns total 27784 vs 26332. Reason: local file of lower authority than the runner-measured gate file; measurement generated 2026-12-19 12:09:15.
 
 ### 2.07
 
 - Chosen: `research/targets_gate_207.json`.
-- Why: runner-measured gate file (research/targets_gate_*.json): preferred over any local target list or sweep for the same version because a runner measurement cannot be shadowed by a stale local judge; its generated_from `work/sweep_gate.json` is not present in this tree (the runner artifact is not committed).
-- Numbers: engine 322, matched 283, mismatched 39, not-in-objects 338, targets 377.
-- Agreeing tracked files: `work/sweep_207_anchored.json`.
+- Why: runner-measured gate file (research/targets_gate_*.json): preferred over any local target list or sweep for the same version because a runner measurement cannot be shadowed by a stale local judge; its generated_from `workflow artifact 51870561094, sweep_gate_207.json` is not present in this tree (the runner artifact is not committed).
+- Numbers: engine 332, matched 313, mismatched 19, not-in-objects 328, targets 347.
+- Agreeing tracked files: none.
 - Superseded or divergent tracked files (recorded, not errors):
-  - `research/targets_2.07.json`: engine 322, matched 283, mismatched 39, not-in-objects 338, targets 39. Differences from the chosen source (chosen vs this file): targets 377 vs 39. Reason: local file of lower authority than the runner-measured gate file; mismatch-only target list: it lists 39 mismatching entries and omits the 338 not-in-objects declared in its counts; measurement generated 2026-12-19 13:02:31.
-  - `research/targets_207.json`: engine 322, matched 283, mismatched 39, not-in-objects 338, targets 39. Differences from the chosen source (chosen vs this file): targets 377 vs 39. Reason: local file of lower authority than the runner-measured gate file; mismatch-only target list: it lists 39 mismatching entries and omits the 338 not-in-objects declared in its counts; measurement generated 2026-12-19 13:02:31.
-  - `work/sweep_207.json`: engine 254, matched 230, mismatched 24, not-in-objects 39, targets 63. Differences from the chosen source (chosen vs this file): engine fns 322 vs 254, matched 283 vs 230, mismatched 39 vs 24, not-in-objects 338 vs 39, targets 377 vs 63, insns matched 16402 vs 13176, insns total 24126 vs 15451. Reason: local file of lower authority than the runner-measured gate file; measurement generated 2026-12-19 12:28:07.
+  - `research/targets_2.07.json`: engine 322, matched 283, mismatched 39, not-in-objects 338, targets 39. Differences from the chosen source (chosen vs this file): engine fns 332 vs 322, matched 313 vs 283, mismatched 19 vs 39, not-in-objects 328 vs 338, targets 347 vs 39, insns matched 18234 vs 16402, insns total 24462 vs 24126. Reason: local file of lower authority than the runner-measured gate file; mismatch-only target list: it lists 39 mismatching entries and omits the 338 not-in-objects declared in its counts; measurement generated 2026-12-19 13:02:31.
+  - `research/targets_207.json`: engine 322, matched 283, mismatched 39, not-in-objects 338, targets 39. Differences from the chosen source (chosen vs this file): engine fns 332 vs 322, matched 313 vs 283, mismatched 19 vs 39, not-in-objects 328 vs 338, targets 347 vs 39, insns matched 18234 vs 16402, insns total 24462 vs 24126. Reason: local file of lower authority than the runner-measured gate file; mismatch-only target list: it lists 39 mismatching entries and omits the 338 not-in-objects declared in its counts; measurement generated 2026-12-19 13:02:31.
+  - `work/sweep_207.json`: engine 254, matched 230, mismatched 24, not-in-objects 39, targets 63. Differences from the chosen source (chosen vs this file): engine fns 332 vs 254, matched 313 vs 230, mismatched 19 vs 24, not-in-objects 328 vs 39, targets 347 vs 63, insns matched 18234 vs 13176, insns total 24462 vs 15451. Reason: local file of lower authority than the runner-measured gate file; measurement generated 2026-12-19 12:28:07.
+  - `work/sweep_207_anchored.json`: engine 322, matched 283, mismatched 39, not-in-objects 338, targets 377. Differences from the chosen source (chosen vs this file): engine fns 332 vs 322, matched 313 vs 283, mismatched 19 vs 39, not-in-objects 328 vs 338, targets 347 vs 377, insns matched 18234 vs 16402, insns total 24462 vs 24126. Reason: local file of lower authority than the runner-measured gate file; measurement generated 2026-12-19 13:02:31.
 
 ### 2.10
 
-- Chosen: `research/targets_210.json`.
-- Why: newest tracked measurement for this version (generated 2026-12-20 02:03:21); generated_from `work/sweep_210.json`.
+- Chosen: `research/targets_gate_210.json`.
+- Why: runner-measured gate file (research/targets_gate_*.json): preferred over any local target list or sweep for the same version because a runner measurement cannot be shadowed by a stale local judge; its generated_from `work/sweep_gate.json` is not present in this tree (the runner artifact is not committed).
 - Numbers: engine 309, matched 256, mismatched 53, not-in-objects 349, targets 402.
-- Agreeing tracked files: `work/sweep_210.json`.
+- Agreeing tracked files: `research/targets_210.json`, `work/sweep_210.json`, `work/sweep_gate_210.json`.
 - Superseded or divergent tracked files: none.
 
 ### 2.11
 
-- Chosen: `research/targets_211.json`.
-- Why: newest tracked measurement for this version (generated 2026-12-20 02:05:20); generated_from `work/sweep_211.json`.
+- Chosen: `research/targets_gate_211.json`.
+- Why: runner-measured gate file (research/targets_gate_*.json): preferred over any local target list or sweep for the same version because a runner measurement cannot be shadowed by a stale local judge; its generated_from `work/sweep_gate.json` is not present in this tree (the runner artifact is not committed).
 - Numbers: engine 309, matched 256, mismatched 53, not-in-objects 349, targets 402.
-- Agreeing tracked files: `work/sweep_211.json`.
+- Agreeing tracked files: `research/targets_211.json`, `work/sweep_211.json`, `work/sweep_gate_211.json`.
 - Superseded or divergent tracked files: none.
 
 ### 2.12
 
-- Chosen: `research/targets_212.json`.
-- Why: newest tracked measurement for this version (generated 2026-12-20 02:07:26); generated_from `work/sweep_212.json`.
+- Chosen: `research/targets_gate_212.json`.
+- Why: runner-measured gate file (research/targets_gate_*.json): preferred over any local target list or sweep for the same version because a runner measurement cannot be shadowed by a stale local judge; its generated_from `work/sweep_gate.json` is not present in this tree (the runner artifact is not committed).
 - Numbers: engine 307, matched 249, mismatched 58, not-in-objects 355, targets 413.
-- Agreeing tracked files: `work/sweep_212.json`.
+- Agreeing tracked files: `research/targets_212.json`, `work/sweep_212.json`, `work/sweep_gate_212.json`.
 - Superseded or divergent tracked files: none.
 
 ### 2.20
@@ -199,18 +203,18 @@ Every tracked file for a version is compared with the chosen source. A file that
 
 ### 2.21
 
-- Chosen: `research/targets_221.json`.
-- Why: newest tracked measurement for this version (generated 2026-12-20 02:09:04); generated_from `work/sweep_221.json`.
+- Chosen: `research/targets_gate_221.json`.
+- Why: runner-measured gate file (research/targets_gate_*.json): preferred over any local target list or sweep for the same version because a runner measurement cannot be shadowed by a stale local judge; its generated_from `work/sweep_gate.json` is not present in this tree (the runner artifact is not committed).
 - Numbers: engine 330, matched 188, mismatched 142, not-in-objects 394, targets 536.
-- Agreeing tracked files: `work/sweep_221.json`.
+- Agreeing tracked files: `research/targets_221.json`, `work/sweep_221.json`, `work/sweep_gate_221.json`.
 - Superseded or divergent tracked files: none.
 
 ### 2.22
 
-- Chosen: `research/targets_222.json`.
-- Why: newest tracked measurement for this version (generated 2026-12-20 02:10:33); generated_from `work/sweep_222.json`.
+- Chosen: `research/targets_gate_222.json`.
+- Why: runner-measured gate file (research/targets_gate_*.json): preferred over any local target list or sweep for the same version because a runner measurement cannot be shadowed by a stale local judge; its generated_from `work/sweep_gate.json` is not present in this tree (the runner artifact is not committed).
 - Numbers: engine 329, matched 176, mismatched 153, not-in-objects 404, targets 557.
-- Agreeing tracked files: `work/sweep_222.json`.
+- Agreeing tracked files: `research/targets_222.json`, `work/sweep_222.json`, `work/sweep_gate_222.json`.
 - Superseded or divergent tracked files: none.
 
 ### 2.50
@@ -243,9 +247,9 @@ Identities verified for each chosen source:
 | 2.06 | matched + mismatched = engine functions | 299 + 0 = 299 | 299 | yes |
 | 2.06 | matched + mismatched + not-in-objects = anchors accounted | 299 + 0 + 317 = 616 | 616 | yes |
 | 2.06 | targets = mismatched + not-in-objects | 317 | 0 + 317 = 317 | yes |
-| 2.07 | matched + mismatched = engine functions | 283 + 39 = 322 | 322 | yes |
-| 2.07 | matched + mismatched + not-in-objects = anchors accounted | 283 + 39 + 338 = 660 | 660 | yes |
-| 2.07 | targets = mismatched + not-in-objects | 377 | 39 + 338 = 377 | yes |
+| 2.07 | matched + mismatched = engine functions | 313 + 19 = 332 | 332 | yes |
+| 2.07 | matched + mismatched + not-in-objects = anchors accounted | 313 + 19 + 328 = 660 | 660 | yes |
+| 2.07 | targets = mismatched + not-in-objects | 347 | 19 + 328 = 347 | yes |
 | 2.10 | matched + mismatched = engine functions | 256 + 53 = 309 | 309 | yes |
 | 2.10 | matched + mismatched + not-in-objects = anchors accounted | 256 + 53 + 349 = 658 | 658 | yes |
 | 2.10 | targets = mismatched + not-in-objects | 402 | 53 + 349 = 402 | yes |
@@ -268,7 +272,7 @@ Identities verified for each chosen source:
 | 2.50 | matched + mismatched + not-in-objects = anchors accounted | 161 + 213 + 399 = 773 | 773 | yes |
 | 2.50 | targets = mismatched + not-in-objects | 612 | 213 + 399 = 612 | yes |
 
-Anchors accounted per version: 2.06 616 (`work/quality/after_206.json`); 2.07 660 (`work/sweep_207_anchored.json`); 2.10 658 (`research/targets_210.json`); 2.11 658 (`research/targets_211.json`); 2.12 662 (`research/targets_212.json`); 2.20 723 (`work/quality/after_220.json`); 2.21 724 (`research/targets_221.json`); 2.22 733 (`research/targets_222.json`); 2.50 773 (`work/sweep_250.json`).
+Anchors accounted per version: 2.06 616 (`research/targets_gate_206.json`); 2.07 660 (`research/targets_gate_207.json`); 2.10 658 (`research/targets_gate_210.json`); 2.11 658 (`research/targets_gate_211.json`); 2.12 662 (`research/targets_gate_212.json`); 2.20 723 (`research/targets_gate_220.json`); 2.21 724 (`research/targets_gate_221.json`); 2.22 733 (`research/targets_gate_222.json`); 2.50 773 (`research/targets_gate_250.json`).
 
 ### Identities that do not hold
 
@@ -279,7 +283,7 @@ Anchors accounted per version: 2.06 616 (`work/quality/after_206.json`); 2.07 66
 
 ## Array recomputation
 
-The declared counters of every tracked measurement file were recomputed from its raw array (`results` statuses for a sweep; `first_diff` / `object_insns` presence for a target list): 29 of 29 files agree, and no file declares a total that differs from the number of rows it carries.
+The declared counters of every tracked measurement file were recomputed from its raw array (`results` statuses for a sweep; `first_diff` / `object_insns` presence for a target list): 41 of 41 files agree, and no file declares a total that differs from the number of rows it carries.
 
 ## All tracked files
 
@@ -288,31 +292,43 @@ Declared numbers and identity results for every tracked sweep/target file (chose
 | File | Version | engine | matched | mismatched | not-in-objects | targets | targets scope | matched+mismatched=engine | sum=anchors | targets=mismatched+not-in-objects |
 |---|---|---|---|---|---|---|---|---|---|---|
 | research/targets_206.json | 2.06 | 297 | 281 | 16 | — (not measured) | 16 | mismatch-only | yes (281 + 16 = 297 = 297) | yes (281 + 16 + 317 = 614 = 614) | NO (16 != 16 + 317 = 333) |
+| research/targets_gate_206.json | 2.06 | 299 | 299 | 0 | 317 | 317 | combined | yes (299 + 0 = 299 = 299) | yes (299 + 0 + 317 = 616 = 616) | yes (317 = 0 + 317 = 317) |
 | work/quality/after_206.json | 2.06 | 299 | 299 | 0 | 317 | 317 | sweep rows not matched | yes (299 + 0 = 299 = 299) | yes (299 + 0 + 317 = 616 = 616) | yes (317 = 0 + 317 = 317) |
 | work/quality/baseline_206.json | 2.06 | 299 | 299 | 0 | 317 | 317 | sweep rows not matched | yes (299 + 0 = 299 = 299) | yes (299 + 0 + 317 = 616 = 616) | yes (317 = 0 + 317 = 317) |
 | work/sweep_baseline.json | 2.06 | 297 | 281 | 16 | 317 | 333 | sweep rows not matched | yes (281 + 16 = 297 = 297) | yes (281 + 16 + 317 = 614 = 614) | yes (333 = 16 + 317 = 333) |
 | work/sweep_final.json | 2.06 | 299 | 299 | 0 | 317 | 317 | sweep rows not matched | yes (299 + 0 = 299 = 299) | yes (299 + 0 + 317 = 616 = 616) | yes (317 = 0 + 317 = 317) |
 | work/sweep_final_verify.json | 2.06 | 299 | 299 | 0 | 317 | 317 | sweep rows not matched | yes (299 + 0 = 299 = 299) | yes (299 + 0 + 317 = 616 = 616) | yes (317 = 0 + 317 = 317) |
+| work/sweep_gate_206.json | 2.06 | 299 | 299 | 0 | 317 | 317 | sweep rows not matched | yes (299 + 0 = 299 = 299) | yes (299 + 0 + 317 = 616 = 616) | yes (317 = 0 + 317 = 317) |
 | research/targets_2.07.json | 2.07 | 322 | 283 | 39 | 338 | 39 | mismatch-only | yes (283 + 39 = 322 = 322) | yes (283 + 39 + 338 = 660 = 660) | NO (39 != 39 + 338 = 377) |
 | research/targets_207.json | 2.07 | 322 | 283 | 39 | 338 | 39 | mismatch-only | yes (283 + 39 = 322 = 322) | yes (283 + 39 + 338 = 660 = 660) | NO (39 != 39 + 338 = 377) |
-| research/targets_gate_207.json | 2.07 | 322 | 283 | 39 | 338 | 377 | combined | yes (283 + 39 = 322 = 322) | yes (283 + 39 + 338 = 660 = 660) | yes (377 = 39 + 338 = 377) |
+| research/targets_gate_207.json | 2.07 | 332 | 313 | 19 | 328 | 347 | mismatch-only+summary-count | yes (313 + 19 = 332 = 332) | yes (313 + 19 + 328 = 660 = 660) | yes (347 = 19 + 328 = 347) |
 | work/sweep_207.json | 2.07 | 254 | 230 | 24 | 39 | 63 | sweep rows not matched | yes (230 + 24 = 254 = 254) | yes (230 + 24 + 39 = 293 = 293) | yes (63 = 24 + 39 = 63) |
 | work/sweep_207_anchored.json | 2.07 | 322 | 283 | 39 | 338 | 377 | sweep rows not matched | yes (283 + 39 = 322 = 322) | yes (283 + 39 + 338 = 660 = 660) | yes (377 = 39 + 338 = 377) |
 | research/targets_210.json | 2.10 | 309 | 256 | 53 | 349 | 402 | combined | yes (256 + 53 = 309 = 309) | yes (256 + 53 + 349 = 658 = 658) | yes (402 = 53 + 349 = 402) |
+| research/targets_gate_210.json | 2.10 | 309 | 256 | 53 | 349 | 402 | combined | yes (256 + 53 = 309 = 309) | yes (256 + 53 + 349 = 658 = 658) | yes (402 = 53 + 349 = 402) |
 | work/sweep_210.json | 2.10 | 309 | 256 | 53 | 349 | 402 | sweep rows not matched | yes (256 + 53 = 309 = 309) | yes (256 + 53 + 349 = 658 = 658) | yes (402 = 53 + 349 = 402) |
+| work/sweep_gate_210.json | 2.10 | 309 | 256 | 53 | 349 | 402 | sweep rows not matched | yes (256 + 53 = 309 = 309) | yes (256 + 53 + 349 = 658 = 658) | yes (402 = 53 + 349 = 402) |
 | research/targets_211.json | 2.11 | 309 | 256 | 53 | 349 | 402 | combined | yes (256 + 53 = 309 = 309) | yes (256 + 53 + 349 = 658 = 658) | yes (402 = 53 + 349 = 402) |
+| research/targets_gate_211.json | 2.11 | 309 | 256 | 53 | 349 | 402 | combined | yes (256 + 53 = 309 = 309) | yes (256 + 53 + 349 = 658 = 658) | yes (402 = 53 + 349 = 402) |
 | work/sweep_211.json | 2.11 | 309 | 256 | 53 | 349 | 402 | sweep rows not matched | yes (256 + 53 = 309 = 309) | yes (256 + 53 + 349 = 658 = 658) | yes (402 = 53 + 349 = 402) |
+| work/sweep_gate_211.json | 2.11 | 309 | 256 | 53 | 349 | 402 | sweep rows not matched | yes (256 + 53 = 309 = 309) | yes (256 + 53 + 349 = 658 = 658) | yes (402 = 53 + 349 = 402) |
 | research/targets_212.json | 2.12 | 307 | 249 | 58 | 355 | 413 | combined | yes (249 + 58 = 307 = 307) | yes (249 + 58 + 355 = 662 = 662) | yes (413 = 58 + 355 = 413) |
+| research/targets_gate_212.json | 2.12 | 307 | 249 | 58 | 355 | 413 | combined | yes (249 + 58 = 307 = 307) | yes (249 + 58 + 355 = 662 = 662) | yes (413 = 58 + 355 = 413) |
 | work/sweep_212.json | 2.12 | 307 | 249 | 58 | 355 | 413 | sweep rows not matched | yes (249 + 58 = 307 = 307) | yes (249 + 58 + 355 = 662 = 662) | yes (413 = 58 + 355 = 413) |
+| work/sweep_gate_212.json | 2.12 | 307 | 249 | 58 | 355 | 413 | sweep rows not matched | yes (249 + 58 = 307 = 307) | yes (249 + 58 + 355 = 662 = 662) | yes (413 = 58 + 355 = 413) |
 | research/targets_220.json | 2.20 | 334 | 199 | 135 | 389 | 524 | combined | yes (199 + 135 = 334 = 334) | yes (199 + 135 + 389 = 723 = 723) | yes (524 = 135 + 389 = 524) |
 | research/targets_gate_220.json | 2.20 | 334 | 199 | 135 | 389 | 524 | combined | yes (199 + 135 = 334 = 334) | yes (199 + 135 + 389 = 723 = 723) | yes (524 = 135 + 389 = 524) |
 | work/quality/after_220.json | 2.20 | 334 | 199 | 135 | 389 | 524 | sweep rows not matched | yes (199 + 135 = 334 = 334) | yes (199 + 135 + 389 = 723 = 723) | yes (524 = 135 + 389 = 524) |
 | work/quality/baseline_220.json | 2.20 | 334 | 199 | 135 | 389 | 524 | sweep rows not matched | yes (199 + 135 = 334 = 334) | yes (199 + 135 + 389 = 723 = 723) | yes (524 = 135 + 389 = 524) |
 | work/sweep_220.json | 2.20 | 334 | 199 | 135 | 389 | 524 | sweep rows not matched | yes (199 + 135 = 334 = 334) | yes (199 + 135 + 389 = 723 = 723) | yes (524 = 135 + 389 = 524) |
 | research/targets_221.json | 2.21 | 330 | 188 | 142 | 394 | 536 | combined | yes (188 + 142 = 330 = 330) | yes (188 + 142 + 394 = 724 = 724) | yes (536 = 142 + 394 = 536) |
+| research/targets_gate_221.json | 2.21 | 330 | 188 | 142 | 394 | 536 | combined | yes (188 + 142 = 330 = 330) | yes (188 + 142 + 394 = 724 = 724) | yes (536 = 142 + 394 = 536) |
 | work/sweep_221.json | 2.21 | 330 | 188 | 142 | 394 | 536 | sweep rows not matched | yes (188 + 142 = 330 = 330) | yes (188 + 142 + 394 = 724 = 724) | yes (536 = 142 + 394 = 536) |
+| work/sweep_gate_221.json | 2.21 | 330 | 188 | 142 | 394 | 536 | sweep rows not matched | yes (188 + 142 = 330 = 330) | yes (188 + 142 + 394 = 724 = 724) | yes (536 = 142 + 394 = 536) |
 | research/targets_222.json | 2.22 | 329 | 176 | 153 | 404 | 557 | combined | yes (176 + 153 = 329 = 329) | yes (176 + 153 + 404 = 733 = 733) | yes (557 = 153 + 404 = 557) |
+| research/targets_gate_222.json | 2.22 | 329 | 176 | 153 | 404 | 557 | combined | yes (176 + 153 = 329 = 329) | yes (176 + 153 + 404 = 733 = 733) | yes (557 = 153 + 404 = 557) |
 | work/sweep_222.json | 2.22 | 329 | 176 | 153 | 404 | 557 | sweep rows not matched | yes (176 + 153 = 329 = 329) | yes (176 + 153 + 404 = 733 = 733) | yes (557 = 153 + 404 = 557) |
+| work/sweep_gate_222.json | 2.22 | 329 | 176 | 153 | 404 | 557 | sweep rows not matched | yes (176 + 153 = 329 = 329) | yes (176 + 153 + 404 = 733 = 733) | yes (557 = 153 + 404 = 557) |
 | research/targets_250.json | 2.50 | 374 | 160 | 214 | 399 | 613 | combined | yes (160 + 214 = 374 = 374) | yes (160 + 214 + 399 = 773 = 773) | yes (613 = 214 + 399 = 613) |
 | research/targets_gate_250.json | 2.50 | 374 | 161 | 213 | 399 | 612 | combined | yes (161 + 213 = 374 = 374) | yes (161 + 213 + 399 = 773 = 773) | yes (612 = 213 + 399 = 612) |
 | work/sweep_250.json | 2.50 | 374 | 160 | 214 | 399 | 613 | sweep rows not matched | yes (160 + 214 = 374 = 374) | yes (160 + 214 + 399 = 773 = 773) | yes (613 = 214 + 399 = 613) |
@@ -320,5 +336,6 @@ Declared numbers and identity results for every tracked sweep/target file (chose
 ## Files read but not used
 
 - `research/targets_207_missing.json`: auxiliary target subset (no counters); 1 target entry.
+- `work/parasite/2.10/externals_report.json`: auxiliary target subset (no counters); 348 target entries.
 - `work/tmp_one.json`: unversioned scratch.
 
