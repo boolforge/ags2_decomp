@@ -43,12 +43,12 @@ class AssemblyAlignmentAuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "Makefile.dj"
             path.write_text(
-                "OTHER = ignored.cpp\nSRCS = \\\n  ac.cpp \\\n  Clib32.cpp \\\n  routefnd.cpp # last\nOBJS = $(SRCS:.cpp=.o)\n",
+                "OTHER = ignored.cpp\nSRCS = \\\n  ac.cpp \\\n  Clib32.cpp \\\n  routefnd.cpp # last\nOBJS = $(SRCS:.cpp=.o)\nSRCS += extra.cpp\n",
                 encoding="utf-8",
             )
             self.assertEqual(
                 makefile_sources(path),
-                ["ac.cpp", "Clib32.cpp", "routefnd.cpp"],
+                ["ac.cpp", "Clib32.cpp", "routefnd.cpp", "extra.cpp"],
             )
 
     def test_audit_renders_active_translation_units(self):
