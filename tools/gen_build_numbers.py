@@ -148,6 +148,9 @@ TREE_LABEL = {
     "ags251": "2.51", "ags252": "2.52", "ags254": "2.54", "ags255": "2.55",
     "ags256": "2.56", "ags261": "2.61", "ags262": "2.62", "ags270": "2.70",
     "ags271": "2.71", "ags272": "2.72",
+    "ags241": "2.41", "ags253": "2.53", "ags257": "2.57",
+    "ags260": "2.60", "ags300": "3.00", "ags301": "3.01",
+    "ags312": "3.12", "ags320": "3.20", "ags321": "3.21",
 }
 
 # The image every tree is anchored to, taken from orig/ac_symbols_report.json.
@@ -174,7 +177,6 @@ DEFAULT_ROOTS = [
     "/workspace/bin",
     "/workspace/unpacked",
     "/workspace/unpacked_pe",
-    os.path.join(ROOT, "recovered"),
     os.path.join(ROOT, "ags*", "orig"),
 ]
 
@@ -193,6 +195,8 @@ def group_of(path):
         return "unpacked_pe"
     if path.startswith("/workspace/unpacked/"):
         return "unpacked"
+    # All recovered binaries are version-owned under agsNNN/orig/builds/<build>/.
+    # The legacy recovered/ branch remains readable only during migration.
     if rel(path).startswith("recovered/"):
         return "recovered"
     return "orig"
