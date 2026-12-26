@@ -13,6 +13,7 @@ def normalize(root: Path, variant: str) -> list[str]:
         if path.is_file() and (
             path.name == "configure"
             or path.name.startswith("configure.")
+            or path.name == "VERSION"
             or path.name in {
                 "config.bfd", "config.host", "config.tgt", "config.gcc",
                 "config.guess", "config.sub", "config.rpath",
