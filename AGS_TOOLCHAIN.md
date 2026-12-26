@@ -97,6 +97,8 @@ Do not collapse these into one result:
 
 The controlled source workflow now includes two fixtures: a boundary fixture expecting `.text` lengths 5/5/17, and a NOP-fill fixture expecting the same 2-byte gap to encode as `8d 36` under 2.7 and `89 f6` under 2.8.1 without the macro. This avoids attributing every 2.8.1 byte difference to `USE_ALIGN_PTWO`.
 
+The earlier 2.05 single-unit probe measured 321 two-byte gaps in the reconstructed `ac.cpp` object: Binutils 2.7 emitted `8d 36` for all 321, while 2.8.1 emitted `89 f6` for all 321. The original linked image contained both encodings across all units, so its aggregate byte counts are not a same-unit denominator. Treat the single-unit result as a targeted GAS fill-table observation, not an eight-version count.
+
 ## Alignment test matrix
 
 Do not stop at one `.align` fixture. Keep one small, readable assembly corpus covering `.align`, `.p2align`, `.balign`, `.even`, code/data section switches, labels before/after padding, zero-fill and explicit fill values. Record emitted section bytes, section alignment, symbol values and relocations for each assembler. Then compare compiler-generated assembly from the actual DOS Makefile translation units; source-text grep alone is not an active-build proof.
