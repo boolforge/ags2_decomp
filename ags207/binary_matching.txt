@@ -54,7 +54,7 @@ The initial artifact from [run 51898726595](https://github.com/boolforge/ags2_de
 | Raw object-byte exact | 28/332 (8.43%) | 33/332 (9.94%) |
 | Normalized instruction streams | 313/332; 18,234/24,462 (74.54%) | 313/332; 18,234/24,462 (74.54%) |
 
-Gain: **38 strict exact functions (+11.45 pp)**. Original input SHA-256 is unchanged: `166e84ed5307bac63430cfe8b8f806cd39825c9e75ccffe8f9b50eecf76e6d66`. The retry proves the earlier red status was solely the gate-policy bug. No source patch or original binary bytes changed. The 2.07 assembler-only and linker-only component controls are queued separately.
+Gain: **38 strict exact functions (+11.45 pp)**. Original input SHA-256 is unchanged: `166e84ed5307bac63430cfe8b8f806cd39825c9e75ccffe8f9b50eecf76e6d66`. The retry proves the earlier red status was solely the gate-policy bug. No source patch or original binary bytes changed. The 2.07 assembler-only and linker-only component controls subsequently passed in run 51900146644; see the component-isolation section below.
 
 ## 2.07 assembler/linker component isolation — passed
 
