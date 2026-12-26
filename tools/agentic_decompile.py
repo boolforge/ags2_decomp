@@ -6,9 +6,13 @@ from pathlib import Path
 try:
  from tools.corpus_inventory import detect_format, required_engines
  from tools.angr_coff_compat import prepare_angr_coff_blob
+ from tools.markdown_records import load_markdown_records
+ from tools.markdown_tables import iter_tables
 except ModuleNotFoundError:
  from corpus_inventory import detect_format, required_engines
  from angr_coff_compat import prepare_angr_coff_blob
+ from markdown_records import load_markdown_records
+ from markdown_tables import iter_tables
 
 def sha(path):
  h=hashlib.sha256()
@@ -56,7 +60,19 @@ def select_required_engines(binary_format, run_angr):
 def dump(path,obj): path.write_text(json.dumps(obj,indent=2,sort_keys=True)+"\n",encoding="utf-8")
 
 
+def export_path(directory, legacy_name):
+ markdown = directory / (Path(legacy_name).stem + ".md")
+ legacy = directory / legacy_name
+ return markdown if markdown.is_file() else legacy
+
 def read_jsonl(path):
+ path = Path(path)
+ markdown = path if path.suffix == ".md" else path.with_suffix(".md")
+ if markdown.is_file():
+  rows = load_markdown_records(markdown)
+  if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+   raise ValueError(f"{markdown.name}: expected a Markdown table of object records")
+  return rows
  rows=[]
  for number,line in enumerate(path.read_text(encoding="utf-8").splitlines(),1):
   if not line.strip(): continue
@@ -66,23 +82,35 @@ def read_jsonl(path):
  return rows
 
 def validate_ghidra_exports(directory: Path) -> dict:
-    """Validate Ghidra exports without discarding useful, explicitly partial functions."""
-    required = ("functions.jsonl", "pseudocode.c", "listing.jsonl", "xrefs.jsonl", "summary.txt")
-    missing = [name for name in required if not (directory / name).is_file()]
+    """Validate Ghidra exports in either the transitional JSONL or canonical Markdown form."""
+    required = {
+        "functions": export_path(directory, "functions.jsonl"),
+        "pseudocode": directory / "pseudocode.c",
+        "listing": export_path(directory, "listing.jsonl"),
+        "xrefs": export_path(directory, "xrefs.jsonl"),
+        "summary": directory / "summary.md" if (directory / "summary.md").is_file() else directory / "summary.txt",
+    }
+    missing = [path.name for path in required.values() if not path.is_file()]
     if missing:
         return {"status": "failed", "reason": "missing exports: " + ", ".join(missing)}
-    empty = [name for name, path in required.items() if name != "xrefs" and path.stat().st_size == 0]
+    empty = [path.name for key, path in required.items() if key != "xrefs" and path.stat().st_size == 0]
     if empty:
         return {"status": "failed", "reason": "empty exports: " + ", ".join(empty)}
     try:
-        functions = read_jsonl(directory / "functions.jsonl")
-        listing = read_jsonl(directory / "listing.jsonl")
-        xrefs = read_jsonl(directory / "xrefs.jsonl")
+        functions = read_jsonl(required["functions"])
+        listing = read_jsonl(required["listing"])
+        xrefs = read_jsonl(required["xrefs"])
         summary = {}
-        for line in (directory / "summary.txt").read_text(encoding="utf-8").splitlines():
-            if "=" in line:
-                key, value = line.split("=", 1)
-                summary[key] = value
+        if required["summary"].suffix == ".md":
+            tables = list(iter_tables(required["summary"].read_text(encoding="utf-8")))
+            if not tables or tables[0][0] != ["Field", "Value"]:
+                raise ValueError("Markdown summary must contain a Field | Value table")
+            summary = {key: value for key, value in tables[0][1]}
+        else:
+            for line in required["summary"].read_text(encoding="utf-8").splitlines():
+                if "=" in line:
+                    key, value = line.split("=", 1)
+                    summary[key] = value
         if not functions:
             raise ValueError("Ghidra exported zero functions")
         entries = [row.get("entry") for row in functions]
@@ -107,7 +135,7 @@ def validate_ghidra_exports(directory: Path) -> dict:
             if not row.get("from") or not row.get("to") or not row.get("type"):
                 raise ValueError("Ghidra xref record lacks source, destination or type")
         if int(summary.get("functions", "-1")) != len(functions):
-            raise ValueError("summary function count disagrees with functions.jsonl")
+            raise ValueError("summary function count disagrees with functions export")
         if int(summary.get("functions_total", "-1")) != len(functions):
             raise ValueError("Ghidra function enumeration is incomplete")
         if int(summary.get("pseudocode_nonempty", "-1")) != completed_count:
