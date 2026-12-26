@@ -55,6 +55,18 @@ class DecompilerRequestTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside the active pre-2.50 scope"):
             select_decompiler_plan([request_path])
 
+    def test_version_rooted_original_build_is_selected(self):
+        self.assertEqual(
+            select_decompiler_plan(["ags206/orig/builds/2.06.054/ac.coff"]),
+            (True, False, ["ags206/orig/builds/2.06.054/ac.coff"], False),
+        )
+
+    def test_pre200_version_rooted_original_is_allowed(self):
+        self.assertEqual(
+            select_decompiler_plan(["ags100/orig/builds/1.00.001/ac.exe"]),
+            (True, False, ["ags100/orig/builds/1.00.001/ac.exe"], False),
+        )
+
     def test_coff_converter_change_runs_full_matrix(self):
         self.assertEqual(
             select_decompiler_plan(["tools/coff_i386_to_pe32.py"]),
