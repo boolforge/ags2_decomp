@@ -218,7 +218,7 @@ def promote(artifact_root,output_root,report_path,repo_root=Path.cwd()):
         except (OSError,ValueError,TypeError,json.JSONDecodeError) as exc:
             report["rejected"].append({"path":str(manifest_path),"reason":repr(exc)})
     entries_by_identity={}
-    manifest_paths = set(output_root.glob("ags*/decomp/**/manifest.json")) | set(output_root.glob("decompilations/**/manifest.json"))
+    manifest_paths = set(output_root.glob("ags*/decomp/**/manifest.json"))
     for path in sorted(manifest_paths) if output_root.is_dir() else []:
         try:
             manifest=json.loads(path.read_text(encoding="utf-8")); valid,_=_validate(manifest,path.parent,repo_root)
