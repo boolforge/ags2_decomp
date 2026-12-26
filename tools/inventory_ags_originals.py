@@ -38,7 +38,7 @@ def inspect_i386_coff(path):
         sections = []
         for _ in range(count):
             raw = stream.read(40)
-            name = raw[:8].split(b"\\0", 1)[0].decode("ascii", "replace")
+            name = raw[:8].split(b"\0", 1)[0].decode("ascii", "replace")
             _pa, _va, sec_size, raw_ptr, reloc_ptr, _line_ptr, nreloc, _nline, flags = struct.unpack("<IIIIIIHHI", raw[8:40])
             if sec_size and raw_ptr and raw_ptr + sec_size > size:
                 return {"valid_i386_coff": False, "machine": machine, "validation": "section_data_out_of_bounds"}
@@ -107,7 +107,7 @@ def update_managed(path, block):
         _, after = tail.split(end, 1)
         new = before + block + after
     else:
-        new = old.rstrip() + ("\\n\\n" if old.strip() else "") + block + "\\n"
+        new = old.rstrip() + ("\n\n" if old.strip() else "") + block + "\n"
     if new != old:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(new, encoding="utf-8")
@@ -131,7 +131,7 @@ def main():
     for path in targets:
         prefix = "../" if path.parent != root else ""
         local = summary.replace("reports/ags-binary-corpus.md", prefix + "reports/ags-binary-corpus.md")
-        block = "<!-- BEGIN AUTO BINARY CORPUS -->\\n\\n## Binary inventory\\n\\n" + local + "\\n\\n<!-- END AUTO BINARY CORPUS -->"
+        block = "<!-- BEGIN AUTO BINARY CORPUS -->\n\n## Binary inventory\n\n" + local + "\n\n<!-- END AUTO BINARY CORPUS -->"
         update_managed(path, block)
     print(f"{data['ac_coff_present_count']}/{data['version_count']} ac.coff; {data['valid_i386_coff_count']} structurally valid; {data['libc_archive_copy_count']} libc.a copies")
 

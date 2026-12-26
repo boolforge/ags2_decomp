@@ -14,7 +14,7 @@ class OriginalInventoryTests(unittest.TestCase):
             image = root / "ags200" / "orig" / "ac.coff"
             image.parent.mkdir(parents=True)
             header = struct.pack("<HHIIIHH", 0x14C, 1, 0, 0, 0, 0, 0)
-            section = b".text\\0\\0\\0" + struct.pack("<IIIIIIHHI", 0, 0, 0, 0, 0, 0, 0, 0, 0x20)
+            section = b".text\0\0\0" + struct.pack("<IIIIIIHHI", 0, 0, 0, 0, 0, 0, 0, 0, 0x20)
             image.write_bytes(header + section)
             for version, payload in (("200", b"reference-library-A"), ("201", b"reference-library-B")):
                 archive = root / f"ags{version}" / "deps" / "libc.a"

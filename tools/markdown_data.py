@@ -47,61 +47,95 @@ def dump_markdown_data(value: object, *, title: str) -> str:
 
 def load_markdown_data(source: str) -> object:
     tokens = MarkdownIt("default").enable("table").parse(source)
-    try:
-        table_start = next(i for i, token in enumerate(tokens) if token.type == "table_open")
-    except StopIteration as exc:
-        raise ValueError("Markdown metadata table not found") from exc
-    headers = None
-    raw_rows = []
-    row = None
-    cell = None
-    for token in tokens[table_start + 1:]:
-        if token.type == "table_close": break
-        if token.type == "tr_open": row = []
-        elif token.type in ("th_open", "td_open"): cell = []
-        elif token.type == "inline" and cell is not None: cell.append(token.content)
-        elif token.type in ("th_close", "td_close") and row is not None and cell is not None:
-            row.append("".join(cell)); cell = None
-        elif token.type == "tr_close" and row is not None:
-            if headers is None: headers = row
-            else:
-                if len(row) != 3: raise ValueError("Markdown metadata row must have exactly three cells")
-                raw_rows.append(row)
-            row = None
-    if headers != ["Path", "Type", "Value"]: raise ValueError("unexpected Markdown metadata table schema")
+    tables = []
+    index = 0
+    while index < len(tokens):
+        if tokens[index].type != "table_open":
+            index += 1
+            continue
+        headers = None
+        raw_rows = []
+        row = None
+        cell = None
+        index += 1
+        while index < len(tokens) and tokens[index].type != "table_close":
+            token = tokens[index]
+            if token.type == "tr_open":
+                row = []
+            elif token.type in ("th_open", "td_open"):
+                cell = []
+            elif token.type == "inline" and cell is not None:
+                cell.append(token.content)
+            elif token.type in ("th_close", "td_close") and row is not None and cell is not None:
+                row.append("".join(cell))
+                cell = None
+            elif token.type == "tr_close" and row is not None:
+                if headers is None:
+                    headers = row
+                else:
+                    if len(row) != 3:
+                        raise ValueError("Markdown metadata row must have exactly three cells")
+                    raw_rows.append(row)
+                row = None
+            index += 1
+        if headers == ["Path", "Type", "Value"]:
+            tables.append(raw_rows)
+        index += 1
+    if not tables:
+        raise ValueError("Markdown metadata table with Path | Type | Value schema not found")
+    if len(tables) > 1:
+        raise ValueError("multiple Markdown metadata tables found")
     entries = {}
-    for raw_path, raw_type, raw_value in raw_rows:
+    for raw_path, raw_type, raw_value in tables[0]:
         path, kind, value = map(_unescape, (raw_path, raw_type, raw_value))
-        if path in entries: raise ValueError(f"duplicate Markdown metadata path: {path}")
+        if path in entries:
+            raise ValueError(f"duplicate Markdown metadata path: {path}")
         entries[path] = (kind, value)
-    if "." not in entries: raise ValueError("Markdown metadata root row is missing")
+    if "." not in entries:
+        raise ValueError("Markdown metadata root row is missing")
+
     def children(path: str) -> list[str]:
-        prefix = path + "/"; result = []
+        prefix = path + "/"
+        result = []
         for candidate in entries:
             if candidate.startswith(prefix):
                 segment = candidate[len(prefix):]
-                if "/" not in segment: result.append(segment)
+                if "/" not in segment:
+                    result.append(segment)
         return result
+
     def decode_segment(value: str) -> str:
         return value.replace("~1", "/").replace("~0", "~")
+
     def build(path: str) -> object:
-        try: kind, value = entries[path]
-        except KeyError as exc: raise ValueError(f"missing Markdown metadata node: {path}") from exc
+        try:
+            kind, value = entries[path]
+        except KeyError as exc:
+            raise ValueError(f"missing Markdown metadata node: {path}") from exc
         parts = children(path)
         if kind == "object":
-            if len(parts) != int(value): raise ValueError(f"object child count mismatch at {path}")
+            if len(parts) != int(value):
+                raise ValueError(f"object child count mismatch at {path}")
             return {decode_segment(part): build(path + "/" + part) for part in parts}
         if kind == "array":
             count = int(value)
-            if len(parts) != count or set(parts) != {str(i) for i in range(count)}: raise ValueError(f"array index/count mismatch at {path}")
+            if len(parts) != count or set(parts) != {str(i) for i in range(count)}:
+                raise ValueError(f"array index/count mismatch at {path}")
             return [build(f"{path}/{i}") for i in range(count)]
-        if parts: raise ValueError(f"scalar metadata node has children: {path}")
-        if kind == "null": return None
+        if parts:
+            raise ValueError(f"scalar metadata node has children: {path}")
+        if kind == "null":
+            return None
         if kind == "boolean":
-            if value not in ("true", "false"): raise ValueError(f"invalid boolean at {path}")
+            if value not in ("true", "false"):
+                raise ValueError(f"invalid boolean at {path}")
             return value == "true"
-        if kind == "integer": return int(value)
-        if kind == "number": return float(value)
-        if kind == "string": return value
+        if kind == "integer":
+            return int(value)
+        if kind == "number":
+            return float(value)
+        if kind == "string":
+            return value
         raise ValueError(f"unknown metadata type {kind!r} at {path}")
+
     return build(".")
