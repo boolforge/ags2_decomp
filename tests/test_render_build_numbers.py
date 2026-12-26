@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.render_build_numbers import render
+from tools.render_build_numbers import load_markdown_source, render
 
 
 class RenderBuildNumbersTests(unittest.TestCase):
@@ -54,6 +54,24 @@ class RenderBuildNumbersTests(unittest.TestCase):
             ]}, root=root)
             self.assertIn("ags240b/orig/ac.coff", output)
 
+    def test_markdown_source_round_trips_all_catalogue_metadata(self):
+        import json
+        from pathlib import Path
+
+        data = load_markdown_source(Path("research/build_numbers.md"))
+        self.assertEqual(len(data["binaries"]), 160)
+        self.assertEqual(len(data["corrections"]), 8)
+        self.assertEqual(len(data["versions"]), 42)
+        self.assertEqual(len(data["version_builds"]), 30)
+        self.assertTrue(all("compiled" in row and "pe_timestamp" in row for row in data["binaries"]))
+        self.assertEqual(json.loads(json.dumps(data)), data)
+
+    def test_markdown_source_rejects_missing_payload(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "catalogue.md"
+            source.write_text("# no embedded data\\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "no build-catalogue-source"):
+                load_markdown_source(source)
     def test_untracked_record_is_explicit(self):
         with tempfile.TemporaryDirectory() as temp:
             output = render({"binaries": [{"build": "2.07.064", "path": "/workspace/bin/ac.exe"}]}, root=Path(temp))
