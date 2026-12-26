@@ -1,0 +1,195 @@
+name: Binutils 2.8.1 without USE_ALIGN_PTWO — source control
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/binutils-no-alignptwo-control.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: binutils-no-alignptwo-control
+  cancel-in-progress: false
+
+jobs:
+  source-build-and-align-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+      - name: Install host build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bison flex texinfo zlib1g-dev
+
+      - name: Fetch and verify historical source archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/binutils-control
+          cd work/binutils-control
+          curl --retry 3 --connect-timeout 15 -fSsL \
+            https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu/bnu27s.zip \
+            -o bnu27s.zip
+          curl --retry 3 --connect-timeout 15 -fSsL \
+            https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu/bnu281s.zip \
+            -o bnu281s.zip
+          echo '27e79e3f2460d3df4e4433d9ca35a9b21a9bb46aa392b897e1216b867bcef241  bnu27s.zip' | sha256sum -c -
+          echo '033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2  bnu281s.zip' | sha256sum -c -
+          unzip -tqq bnu27s.zip
+          unzip -tqq bnu281s.zip
+          unzip -q bnu27s.zip -d src27
+          unzip -q bnu281s.zip -d src281
+          sha256sum bnu27s.zip bnu281s.zip > source-archives.sha256
+
+      - name: Apply the pinned DJGPP 2.8.1 patch and create the no-macro control
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/work/binutils-control/src281"
+          PATCH="$ROOT/gnu/binutl-2.81/diffs.djg"
+          test -s "$PATCH"
+          first_path="$(awk '/^--- / {print $2; exit}' "$PATCH" | sed 's/[[:space:]].*$//')"
+          case "$first_path" in
+            gnu/*)
+              patch --dry-run -p0 -d "$ROOT" < "$PATCH"
+              patch -p0 -d "$ROOT" < "$PATCH"
+              ;;
+            binutl-2.81/*)
+              patch --dry-run -p0 -d "$ROOT/gnu" < "$PATCH"
+              patch -p0 -d "$ROOT/gnu" < "$PATCH"
+              ;;
+            gas/*)
+              patch --dry-run -p0 -d "$ROOT/gnu/binutl-2.81" < "$PATCH"
+              patch -p0 -d "$ROOT/gnu/binutl-2.81" < "$PATCH"
+              ;;
+            *)
+              echo "Unexpected first patch path: $first_path" >&2
+              exit 2
+              ;;
+          esac
+          SRC="$ROOT/gnu/binutl-2.81"
+          test -s "$SRC/gas/config/coffgo32.mt"
+          grep -Fx 'TDEFINES=-DUSE_ALIGN_PTWO' "$SRC/gas/config/coffgo32.mt"
+          mkdir -p work/binutils-control/src281-no-align
+          cp -a "$SRC/." work/binutils-control/src281-no-align/
+          sed -i '/^[[:space:]]*TDEFINES=-DUSE_ALIGN_PTWO[[:space:]]*$/d' \
+            work/binutils-control/src281-no-align/gas/config/coffgo32.mt
+          if grep -R --include='*.mt' -n 'USE_ALIGN_PTWO' \
+            work/binutils-control/src281-no-align/gas/config; then
+            echo "USE_ALIGN_PTWO remains in the no-align source tree" >&2
+            exit 1
+          fi
+          {
+            echo "bnu27s_sha256=27e79e3f2460d3df4e4433d9ca35a9b21a9bb46aa392b897e1216b867bcef241"
+            echo "bnu281s_sha256=033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2"
+            echo "diffs_djg_sha256=$(sha256sum "$PATCH" | cut -d' ' -f1)"
+            echo "patched_target_macro=USE_ALIGN_PTWO"
+            echo "no_align_target_macro=absent"
+            echo "no_align_edit=remove only TDEFINES=-DUSE_ALIGN_PTWO from gas/config/coffgo32.mt"
+          } > work/binutils-control/control-provenance.txt
+
+      - name: Build all three i386-go32 assemblers from source
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_one() {
+            name="$1"
+            source_dir="$2"
+            build_dir="$GITHUB_WORKSPACE/work/binutils-control/build-$name"
+            mkdir -p "$build_dir"
+            cd "$build_dir"
+            "$GITHUB_WORKSPACE/$source_dir/configure" \
+              --target=i386-go32 --disable-nls --disable-werror --disable-shared
+            make -j2 all-gas
+            test -x gas/as-new
+            gas/as-new --version | head -n 2
+            sha256sum gas/as-new > "$GITHUB_WORKSPACE/work/binutils-control/$name-as-new.sha256"
+          }
+          build_one binutils-2.7 work/binutils-control/src27/gnu/binutl-2.7
+          build_one binutils-2.8.1-patched work/binutils-control/src281/gnu/binutl-2.81
+          build_one binutils-2.8.1-no-align work/binutils-control/src281-no-align
+
+      - name: Assemble the same GO32 COFF alignment fixture with all variants
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/work/binutils-control"
+          mkdir -p "$ROOT/fixture"
+          cat > "$ROOT/fixture/align.s" <<'ASM'
+          .text
+          .globl align_probe
+          align_probe:
+              .byte 0x11
+              .align 2
+              .byte 0x22
+              .align 4
+              .byte 0x33
+          ASM
+          for variant in binutils-2.7 binutils-2.8.1-no-align binutils-2.8.1-patched; do
+            "$ROOT/build-$variant/gas/as-new" \
+              -o "$ROOT/fixture/$variant.o" "$ROOT/fixture/align.s"
+            test -s "$ROOT/fixture/$variant.o"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import struct
+
+          root = Path("work/binutils-control/fixture")
+
+          def text_section(path):
+              data = path.read_bytes()
+              if len(data) < 60:
+                  raise SystemExit(f"{path}: truncated COFF")
+              section_count = struct.unpack_from("<H", data, 2)[0]
+              symbol_ptr = struct.unpack_from("<I", data, 8)[0]
+              opt_size = struct.unpack_from("<H", data, 16)[0]
+              section_table = 20 + opt_size
+              for index in range(section_count):
+                  off = section_table + index * 40
+                  if off + 40 > len(data):
+                      raise SystemExit(f"{path}: truncated section table")
+                  name = data[off:off + 8].split(b"\0", 1)[0]
+                  size = struct.unpack_from("<I", data, off + 16)[0]
+                  raw_ptr = struct.unpack_from("<I", data, off + 20)[0]
+                  if name == b".text":
+                      if raw_ptr + size > len(data):
+                          raise SystemExit(f"{path}: .text exceeds file")
+                      return data[raw_ptr:raw_ptr + size], symbol_ptr, section_count
+              raise SystemExit(f"{path}: no .text section")
+
+          rows = {}
+          for variant in ("binutils-2.7", "binutils-2.8.1-no-align", "binutils-2.8.1-patched"):
+              path = root / f"{variant}.o"
+              body, symbol_ptr, sections = text_section(path)
+              rows[variant] = body
+              print(f"{variant}: .text={len(body)} bytes sha256={hashlib.sha256(body).hexdigest()} sections={sections} symbol_ptr={symbol_ptr}")
+              print(f"  .text bytes: {body.hex(' ')}")
+          expected = {
+              "binutils-2.7": 5,
+              "binutils-2.8.1-no-align": 5,
+              "binutils-2.8.1-patched": 17,
+          }
+          for variant, length in expected.items():
+              if len(rows[variant]) != length:
+                  raise SystemExit(f"{variant}: expected .text length {length}, got {len(rows[variant])}")
+          if rows["binutils-2.7"] != rows["binutils-2.8.1-no-align"]:
+              raise SystemExit("2.7 and 2.8.1 without USE_ALIGN_PTWO differ on the byte-alignment fixture")
+          if rows["binutils-2.8.1-no-align"] == rows["binutils-2.8.1-patched"]:
+              raise SystemExit("patched and unpatched 2.8.1 unexpectedly emitted identical alignment bytes")
+          print("PASS: 2.7 == 2.8.1 without USE_ALIGN_PTWO; patched 2.8.1 uses power-of-two alignment.")
+          PY
+
+      - name: Preserve source, binaries, objects and comparison evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: binutils-281-no-alignptwo-source-control
+          path: work/binutils-control/
+          if-no-files-found: warn
+          retention-days: 30
