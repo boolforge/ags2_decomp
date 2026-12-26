@@ -13,6 +13,8 @@ Recover, understand and reconstruct historical Adventure Game Studio engine buil
 5. [Original corpus](ORIGINALS.md) — immutable binaries and provenance.
 6. [Decompilation index](DECOMPILATIONS.md) — hash-bound analysis runs.
 7. [Quality rules](QUALITY.md) — exact acceptance contract.
+8. [Measured status](STATUS_MEASURED.md) — compact inventory across version roots.
+9. [Joined build evidence](research/build_evidence.md) and [provenance gaps](research/provenance_gaps.md) — P05.5/P05.6 checkpoints.
 
 ## Repository layout
 
