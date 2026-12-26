@@ -132,7 +132,7 @@ def render(data, root=ROOT):
     groups = Counter(str(item.get("group") or "unknown") for item in records)
 
     def cell(value):
-        return str(value if value is not None else NULL).replace("|", "\\|").replace("\\n", " ").replace("\\r", " ")
+        return str(value if value is not None else NULL).replace("|", "\\|").replace("\n", " ").replace("\r", " ")
 
     def table(headers, rows):
         out = ["| " + " | ".join(headers) + " |", "| " + " | ".join("---" for _ in headers) + " |"]
