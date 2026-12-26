@@ -79,8 +79,6 @@ def run_objdump(args):
             actual[index] = replacement
             sanitized.append(value)
     attempts = [["objdump", *actual]]
-    if sanitized:
-        attempts.extend([["objdump", "-b", target, *actual] for target in ("coff-go32", "coff-i386")])
     i386_coff_inputs = []
     for value in actual:
         if value.startswith("-"):
