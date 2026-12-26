@@ -54,6 +54,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install Markdown parser
+        run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5'
+
       - name: Record the exact checked-out verifier revision
         run: echo "AGS_VERIFIER_REVISION=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
