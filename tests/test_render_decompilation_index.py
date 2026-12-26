@@ -1,6 +1,6 @@
 import unittest
 
-from tools.render_decompilation_index import render
+from tools.render_decompilation_index import load_markdown_index, render
 
 
 class RenderDecompilationIndexTests(unittest.TestCase):
@@ -47,6 +47,29 @@ class RenderDecompilationIndexTests(unittest.TestCase):
             {"path": "ags206/orig/builds/2.06.053/ac.exe", "sha256": "2" * 64},
         ]}
         self.assertIn("exact original hash", render(data, builds))
+
+
+    def test_markdown_round_trip_preserves_full_run_identity(self):
+        import tempfile
+        from pathlib import Path
+
+        data = {"results": [{
+            "version": "2.06.054", "key": "sample",
+            "identity": "a" * 64, "input_sha256": "b" * 64,
+            "status": "partial", "engines": {"ghidra": "ok", "rizin": "partial"},
+            "path": "ags206/decomp/sample", "source_path": "ags206/orig/builds/2.06.054/ac.exe",
+        }]}
+        builds = {"binaries": [{
+            "path": "ags206/orig/builds/2.06.054/ac.exe", "sha256": "b" * 64,
+        }]}
+        markdown = render(data, builds)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "DECOMPILATIONS.md"
+            path.write_text(markdown, encoding="utf-8")
+            parsed = load_markdown_index(path)
+        self.assertEqual(parsed["results"], data["results"])
+        self.assertIn("a" * 64, markdown)
+        self.assertNotIn("a" * 16 + "]", markdown)
 
     def test_pipe_characters_are_escaped(self):
         data = {"results": [{"version": "2.06", "key": "a|b", "identity": "x",
