@@ -4,7 +4,7 @@
 
 The required aggregate check is repo-ci / required. It runs static checks, Python tests, shell/YAML validation, actionlint, measured-report consistency and applicable DOSBox engine gates.
 
-The path selector lives in tools/ci_gate_paths.py. An executable matching gate is eligible only when its version has source, an original COFF anchor and an anchored symbol baseline. A version without those inputs is unavailable, not passing. The source-to-object map is being added as a required reconstruction-quality gate; it is not yet a substitute for original object evidence.
+The path selector lives in tools/ci_gate_paths.py. An executable matching gate is eligible only when its version has source, an original COFF anchor and an anchored symbol baseline. A version without those inputs is unavailable, not passing. The DOS source-to-object maps exist for 2.06 and 2.07. They describe the reconstructed Makefile units; they do not prove the original linked image's object boundaries. Original symbol, auxiliary-record, relocation and data ownership must still be joined.
 
 ## What the measurements mean
 
@@ -14,13 +14,13 @@ The single numerical source of truth for strict and normalized Binutils comparis
 
 ## Toolchain controls
 
-The Binutils source-control workflow is designed to build three independent i386-go32 assemblers:
+The source-control workflow builds three independent i386-go32 GAS variants (not three linkers):
 
 1. Historical Binutils 2.7.
-2. DJGPP Binutils 2.8.1 with only TDEFINES=-DUSE_ALIGN_PTWO removed.
+2. Binutils 2.8.1 with only `TDEFINES=-DUSE_ALIGN_PTWO` removed.
 3. Patched DJGPP Binutils 2.8.1 with the macro intact.
 
-When it completes, it must verify the exact source patch hash, check that the generated GAS Makefile receives the expected macro, and compare one .align fixture. Expected .text sizes are 5, 5 and 17 bytes respectively. This isolates the DJGPP alignment patch from the Binutils release change; it does not establish historical provenance for 2.8.1.
+The workflow verifies archive and patch hashes, checks the generated GAS Makefile's macro state, and compares one `.align` fixture. It currently builds host `as-new`; this is not yet the DOS `as.exe` used by the full DJGPP engine gate. A full-engine no-macro comparison remains open. Expected .text sizes are 5, 5 and 17 bytes respectively. This isolates the DJGPP alignment patch from the Binutils release change; it does not establish historical provenance for 2.8.1.
 
 ## Evidence and generated reports
 
