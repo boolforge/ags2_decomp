@@ -349,7 +349,7 @@ jobs:
           sparse-checkout: |
             /tools/
             /research/
-            /DECOMPILATIONS.json
+            /DECOMPILATIONS.md
             /DECOMPILATIONS.md
             /tools/render_decompilation_index.py
             /${{ matrix.input.row.source_path }}
@@ -640,7 +640,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/zword
             work/zword-store
-          key: zword-0.2.4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('DECOMPILATIONS.json', 'tools/zword_ghidra_seeds.py', 'tools/run_zword_sweep.py') }}
+          key: zword-0.2.4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('DECOMPILATIONS.md', 'tools/zword_ghidra_seeds.py', 'tools/run_zword_sweep.py') }}
           restore-keys: |
             zword-0.2.4-${{ runner.os }}-${{ runner.arch }}-
       - name: Install pinned Rust toolchain and Zword 0.2.4
@@ -810,12 +810,12 @@ jobs:
           python3 tools/promote_decompiler_results.py \
             --artifacts work/decompiler-artifacts \
             --output . \
-            --report work/promotion-report.json --repo-root .
+            --report work/promotion-report.md --repo-root .
       - name: Build function-level reconstruction catalogue from all retained decompiler outputs
         run: |
           set -euo pipefail
-          python3 tools/render_decompilation_index.py --index DECOMPILATIONS.json --output DECOMPILATIONS.md
-          python3 tools/build_decompilation_catalog.py --repo-root . --index DECOMPILATIONS.json \
+          python3 tools/render_decompilation_index.py --index DECOMPILATIONS.md --output DECOMPILATIONS.md
+          python3 tools/build_decompilation_catalog.py --repo-root . --index DECOMPILATIONS.md \
             --output work/decompilation-catalog || {
               echo "::warning::Some historical decompiler rows were rejected; validated function records will still be preserved."
               test -s work/decompilation-catalog/functions.jsonl
@@ -847,10 +847,10 @@ jobs:
             python3 tools/promote_decompiler_results.py \
               --artifacts work/decompiler-artifacts \
               --output . \
-              --report work/promotion-report.json \
+              --report work/promotion-report.md \
               --repo-root . || return $?
-            python3 tools/render_decompilation_index.py --index DECOMPILATIONS.json --output DECOMPILATIONS.md || return $?
-            git add -- 'ags*/decomp/' DECOMPILATIONS.json DECOMPILATIONS.md || return $?
+            python3 tools/render_decompilation_index.py --index DECOMPILATIONS.md --output DECOMPILATIONS.md || return $?
+            git add -- 'ags*/decomp/' DECOMPILATIONS.md || return $?
             if git diff --cached --quiet; then
               return 2
             fi
@@ -927,7 +927,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ags-decompiler-promotion-report-${{ github.run_id }}
-          path: work/promotion-report.json
+          path: work/promotion-report.md
           if-no-files-found: warn
           retention-days: 90
 
