@@ -443,3 +443,70 @@ The path census is a navigation aid, not a completion claim. Every descendant st
 - **Revision 39:** removed extra blank lines at EOF in the 2.06 and 2.07 per-version reports after `git diff --check` caught them. The 2.07 Binutils component-isolation jobs remain in progress; no source or original binary bytes changed.
 - **Revision 40:** 2.07 component isolation completed successfully: assembler-only 2.8.1 = 165/332, linker-only 2.8.1 = 127/332, matching the full-toolchain and 2.7 baselines respectively. Added the result to the 2.07 and matrix reports. Queued five read-only assembler-only controls for 2.00–2.04 to complete the component sweep. Repo-ci 51900351263 passed all gates.
 - **Revision 41:** completed the 2.00–2.04 assembler-only extension (5/5 success); each strict exact count equals full Binutils2.8.1. Combined with 2.05–2.07 component isolation, `as` 2.8.1 + `ld` 2.7 reproduces full Binutils2.8.1 for all eight versions. Retrieved and SHA-256 pinned DJGPP `bnu281s.zip`; verified `diffs.djg` changes GO32 COFF `.align` to `s_align_ptwo` through `USE_ALIGN_PTWO`. Added source fetcher entry, test, and provenance report. This identifies the alignment semantics behind the measured gain; it does not prove every original release used this toolchain.
+
+
+## Revision 42 — 2026-12-26 current-main CI reconciliation
+
+Current main was resolved from GitHub to `f938b8056d348f76ebcaef26f6db7ec72944e35b`
+(commit message: pin DJGPP Binutils 2.8.1 GO32 alignment patch; 2026-12-26
+05:10:42 UTC). The push-triggered `repo-ci` run `51901174023` completed with
+failure; independent security review `51901173949` succeeded. The decompiler
+workflow was not run: `decompiler-required` reports success while its selected
+multi-format inputs job is skipped, so this is not a full-corpus validation.
+
+### Exact current CI failures
+
+- Focused pipeline tests: 528 tests, two failures in
+  `tests/test_djgpp_libc_audit.py`.
+  1. Archive-order expectation was stale: implementation order is
+     `djlsr201.zip, gcc281s.zip, bnu281s.zip, bnu27s.zip`, while the test
+     expected Binutils 2.7 before 2.8.1.
+  2. The test looked for `USE_ALIGN_PTWO` in the archive's human-readable
+     `purpose` field. The field correctly describes the `diffs.djg` GO32
+     COFF power-of-two alignment patch; the literal macro is recorded in the
+     fetcher's provenance note, not in that purpose field.
+- Corrected only these stale metadata assertions on branch
+  `fix/djgpp-audit-metadata-tests-20261226`, commit
+  `17dc6964db9e2bf043412859561842fbde9224f2`. No production behavior,
+  acceptance oracle, source archive hash, or binary was changed.
+- Re-run the exact focused test and full repo-ci on the PR head before merge.
+
+### Independent all-version libc audit failure
+
+Run `51901173989` inspected all 30 discovered AGS engine directories and
+verified 2,962 archive-member/symbol candidates, but correctly exited nonzero
+because automatic external-report generation failed for three inputs:
+`ags230`, `ags251`, and `ags254`; each error is
+`no .text section in .../orig/ac.coff`. Their archive inventories were still
+produced with zero candidates, which is not evidence that these engines have
+no libc references. Do not suppress these resolver failures or label the
+all-version audit fully successful. Next inspect their COFF section tables and
+the resolver's accepted image formats; determine whether these are genuinely
+nonstandard/object-only inputs or a parser defect, then add a narrowly scoped
+format-aware path and regression fixtures if justified. Preserve the unresolved
+status until call-target resolution is actually demonstrated.
+
+### Historical PR reconciliation
+
+PR #42 remains closed/unmerged at expected head
+`836989537301b2e3028dc1c5ce2966459afb7259`; its original run
+`51221724935` has 16/16 decompiler shards failed, while auxiliary checks
+succeeded. PR #51 remains closed/unmerged; original requested SHA
+`42168019b81d02dddae77c16d5fb734ab2d77866` is not its final head (final head
+was `d7405fd0449952d533aacad163c7fe2aaeacad48`). Its run
+`51221965972` had four failed shards and twelve cancelled shards. Neither PR
+is eligible for merge or retargeting. The current repository reports no open
+PRs; only `main` and `agent/recovered-batch-51905243310` are listed as
+branches. Do not delete the latter without inspecting its exact SHA, protection,
+ancestry, and any rescue bundle contents.
+
+### Next executable steps
+
+1. Obtain fresh CI for the test-only correction and require all applicable
+   checks on the exact head.
+2. Diagnose the three no-.text COFF inputs without weakening resolver failure.
+3. Inspect the recovered-batch branch against main and preserve any unique
+   commits before any cleanup decision.
+4. Continue exact bit-match work only with version/toolchain-specific,
+   reproducible baselines; the 2.00–2.07 Binutils assembler result is evidence
+   for those eight versions, not a universal toolchain assumption.
