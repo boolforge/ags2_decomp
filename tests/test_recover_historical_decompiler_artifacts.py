@@ -3,7 +3,7 @@ from pathlib import Path
 from tools.recover_historical_decompiler_artifacts import recover
 class HistoricalRecoveryTests(unittest.TestCase):
     def fixture(self,root,bad_source=False,bad_angr=False):
-        repo=root/"repo"; source=repo/"recovered"/"2.06"/"sample.exe"; source.parent.mkdir(parents=True)
+        repo=root/"repo"; source=repo/"ags206"/"orig"/"builds"/"2.06.054"/"sample.exe"; source.parent.mkdir(parents=True)
         source.write_bytes(b"MZ-test-binary"); digest=hashlib.sha256(source.read_bytes()).hexdigest()
         key=f"2.06.054-{digest[:12]}"; current=root/"current-artifacts"/key
         ghidra=current/"ghidra"; rizin=current/"rizin"
@@ -21,12 +21,12 @@ class HistoricalRecoveryTests(unittest.TestCase):
         (ghidra/"runner.json").write_text(json.dumps({"argv":["analyzeHeadless","project","name","-import",
             f"/tmp/input-{digest[:16]}.exe"],"status":"ok","returncode":0}))
         (rizin/"functions-run.json").write_text(json.dumps({"argv":["rizin","/runner/work/repo/repo/"
-            "work/decompiler-inputs/raw/recovered/2.06/sample.exe"],"status":"ok","returncode":0,
+            "work/decompiler-inputs/raw/ags206/orig/builds/2.06.054/sample.exe"],"status":"ok","returncode":0,
             "stdout":json.dumps([{"offset":4198400,"name":"main"},{"offset":4198416,"name":"broken"}])}))
         for i,address in enumerate((4198400,4198416)):
             (rizin/"function_disassembly"/f"{i:05d}.json").write_text(json.dumps({"status":"ok","returncode":0,
                 "parsed":{"addr":address,"ops":[{"offset":address,"bytes":"c3","disasm":"ret"}]}}))
-        manifest={"schema":1,"version":"2.06","input_key":key,"source_path":"recovered/2.06/sample.exe",
+        manifest={"schema":1,"version":"2.06","input_key":key,"source_path":"ags206/orig/builds/2.06.054/sample.exe",
             "source_sha256":"0"*64 if bad_source else digest,"input_sha256":digest,"input_sha256_after":digest,
             "input_immutable":True,"input_size":source.stat().st_size,"analysis_identity":"a"*64,
             "ghidra_input":{"byte_identical":True,"sha256":digest},
