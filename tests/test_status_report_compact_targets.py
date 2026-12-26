@@ -13,9 +13,9 @@ class CompactTargetSummaryTests(unittest.TestCase):
                 "generated_from": "workflow artifact 51870561094, sweep_gate_207.json",
                 "engine_functions": 332,
                 "matched": 313,
-                "mismatched": 19,
+                "mismatched": 1,
                 "not_in_objects_count": 328,
-                "targets_count": 347,
+                "targets_count": 329,
                 "targets": [
                     {
                         "name": "printchar",
