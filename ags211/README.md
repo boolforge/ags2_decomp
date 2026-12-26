@@ -49,7 +49,7 @@ documented by the delta corpus, so no approximate implementation was written.
 ## Measured sweep (DJGPP 2.8.1 under DOSBox)
 
 - Build: **yes** (10/10 objects compiled, warnings only).
-- Sweep: `tools/sweep.py --version 2.11`, raw output `work/sweep_211.json`.
+- Sweep: `tools/sweep.py --version 2.11`, raw output is ephemeral; promote only hash-bound results into `ags211/match/`.
 
 | metric | value |
 |---|---|
