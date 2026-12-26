@@ -50,7 +50,7 @@ This is commit metadata, not proof that every line was originally written by the
 - **Matching prerequisites present (15):** 2.00, 2.01, 2.02, 2.03, 2.04, 2.05, 2.06, 2.07, 2.10, 2.11, 2.12, 2.20, 2.21, 2.22, 2.50. This is eligibility, not completion.
 - **Binary present, matching prerequisites incomplete (10):** 2.14, 2.15, 2.30, 2.40, 2.54, 2.56, 2.61, 2.70, 2.71, 2.72.
 - **No binary input in this inventory (5):** 2.31, 2.51, 2.52, 2.55, 2.62.
-- The inventory also contains AGS 3.00, 3.01, 3.12, 3.20 and 3.21 samples under `recovered/`; these are outside the 30 AGS 2.x version-directory count and outside the pre-2.50 decompiler input selector.
+- The inventory also contains AGS 3.00, 3.01, 3.12, 3.20 and 3.21 samples under `agsNNN/orig/builds/<build>/`; these are outside the 30 AGS 2.x version-directory count and outside the pre-2.50 decompiler input selector.
 
 ## Multi-engine matrix: exact historical run
 
