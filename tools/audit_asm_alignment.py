@@ -26,7 +26,7 @@ def makefile_variable(path: Path, name: str, default: str) -> str:
 
 
 def makefile_sources(path: Path) -> list[str]:
-    """Read literal SRCS assignments without evaluating Make functions."""
+    """Read literal SRCS assignments, including += and continuation lines."""
     if not path.is_file():
         return []
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -38,18 +38,18 @@ def makefile_sources(path: Path) -> list[str]:
             index += 1
             continue
         value = match.group(1)
-        index += 1
+        parts = []
         while True:
             value = value.split("#", 1)[0].strip()
             continued = value.endswith("\\")
-            value = value[:-1].strip() if continued else value
-            values.extend(token for token in value.split() if token)
-            if not continued or index >= len(lines):
+            parts.append(value[:-1].strip() if continued else value)
+            if not continued or index + 1 >= len(lines):
                 break
-            value += " " + lines[index]
             index += 1
+            value = lines[index]
+        values.extend(" ".join(parts).split())
+        index += 1
     return [item for item in values if item.lower().endswith((".c", ".cc", ".cpp", ".cxx", ".s", ".asm"))]
-
 
 def audit(root: Path):
     files_scanned = 0
