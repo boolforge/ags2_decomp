@@ -12,8 +12,7 @@ Build numbers and compile dates are read from the binary itself. Release labels 
 | Group | Records |
 |---|---:|
 | bin | 45 |
-| builds | 56 |
-| orig | 19 |
+| orig | 75 |
 | unpacked | 29 |
 | unpacked_pe | 11 |
 
