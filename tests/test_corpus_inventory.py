@@ -83,6 +83,7 @@ class CorpusInventoryTests(unittest.TestCase):
         (self.root / "ags214/orig").mkdir(parents=True)
         (self.root / "ags214/orig/ac_symbols.txt").write_text("entry 0x2000")
         (self.root / "ags215/orig").mkdir(parents=True)
+        (self.root / "ags240").mkdir()
         (self.root / "ags215/orig/BUILD.md").write_text("Build provenance only")
         build_root = self.root / "ags214/orig/builds/2.14.118/"
         build_root.mkdir(parents=True)
@@ -117,7 +118,7 @@ class CorpusInventoryTests(unittest.TestCase):
 
     def test_version_owned_original_builds_are_inventoried(self):
         build = self.root / "ags214/orig/builds/2.14.118"
-        build.mkdir(parents=True)
+        build.mkdir(parents=True, exist_ok=True)
         binary = build / "ac-dos.exe"
         binary.write_bytes(b"MZ" + bytes(126))
         data = target.inventory(self.root)
