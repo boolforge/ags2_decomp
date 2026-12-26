@@ -350,7 +350,6 @@ jobs:
             /tools/
             /research/
             /DECOMPILATIONS.md
-            /DECOMPILATIONS.md
             /tools/render_decompilation_index.py
             /${{ matrix.input.row.source_path }}
           sparse-checkout-cone-mode: false
