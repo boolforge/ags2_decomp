@@ -56,7 +56,7 @@ def render(data, root=ROOT):
     ordered = sorted(records, key=lambda x: (str(x.get("build") or ""), str(x.get("path") or "")))
     for item in ordered:
         source_path = str(item.get("path") or "")
-        canonical = "; ".join(sorted(canonical_by_hash.get(item.get("sha256"), set()))) or "not tracked"
+        canonical = "; ".join(sorted(canonical_by_hash.get(item.get("sha256"), set()))) or "not catalogued"
         values = (
             item.get("build"), item.get("release"), item.get("kind"),
             item.get("container"), item.get("file"), canonical, source_path,
