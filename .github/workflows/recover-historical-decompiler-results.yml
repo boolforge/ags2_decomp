@@ -170,7 +170,7 @@ jobs:
             git reset --hard "$current_main"
             git clean -fd -- ags*/decomp/
             python3 tools/promote_decompiler_results.py --artifacts work/recovered \
-              --output decompilations --report work/promotion-report.json --repo-root .
+              --output . --report work/promotion-report.json --repo-root .
           fi
           python3 tools/render_decompilation_index.py --index DECOMPILATIONS.json --output DECOMPILATIONS.md
           git add ags*/decomp/ DECOMPILATIONS.json DECOMPILATIONS.md
