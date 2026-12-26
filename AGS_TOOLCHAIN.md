@@ -25,6 +25,9 @@ For Windows ports, the upstream material identifies MSVC++ 6.0 Professional (com
 Sources:
 - [adm244 build instructions](https://github.com/adm244/ags2_decomp/blob/main/docs/BUILD.MD)
 - [Pinned Binutils 2.7 source archive](https://www.apajalista.net/tiedostot/PC/Ohjelmointi/DOS-ohjelmointi_C_ja_Cplusplus/bnu27s.zip)
+- [Archived DJGPP v2gnu package index](https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu/)
+- [DJGPP FAQ: alignment problems and later fixes](https://delorie.delorie.com/djgpp/v2faq/faq14_3.html)
+- [Linux-hosted DJGPP cross-toolchain notes (Binutils 2.9.1 GO32 patch)](https://www.gedasymbols.org/howto/djgpp/linux-x-djgpp.html)
 
 ## Binutils 2.7 versus 2.8.1
 
