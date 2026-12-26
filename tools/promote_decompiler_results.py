@@ -235,8 +235,31 @@ def promote(artifact_root,output_root,report_path,repo_root=Path.cwd()):
                 entries_by_identity[entry_key]=entry
         except (OSError,ValueError,TypeError,json.JSONDecodeError): continue
     output_root.mkdir(parents=True,exist_ok=True)
-    (output_root/"DECOMPILATIONS.json").write_text(json.dumps({"schema":1,"result_count":len(entries_by_identity),"results":sorted(entries_by_identity.values(),key=lambda item:(str(item["version"]),str(item["key"]),str(item["identity"])))},indent=2,sort_keys=True)+"\n")
-    report_path.parent.mkdir(parents=True,exist_ok=True); report_path.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+    from render_decompilation_index import render as render_index
+    from render_build_numbers import load_markdown_source
+    builds = load_markdown_source(repo_root / "research" / "build_numbers.md")
+    index_data = {"results": sorted(entries_by_identity.values(), key=lambda item: (
+        str(item["version"]), str(item["key"]), str(item["identity"])
+    ))}
+    (output_root / "DECOMPILATIONS.md").write_text(render_index(index_data, builds), encoding="utf-8")
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_lines = [
+        "# Decompiler promotion report", "",
+        f"**Artifacts seen:** {report['artifacts_seen']}  ",
+        f"**Published:** {len(report['published'])}  ",
+        f"**Rejected:** {len(report['rejected'])}  ", "",
+        "## Published records", "",
+        "| Version | Key | Identity SHA-256 | Path | Status |",
+        "|---|---|---|---|---|",
+    ]
+    for item in report["published"]:
+        values = [item.get("version", "—"), item.get("key", "—"), item.get("identity", "—"), item.get("path", "—"), item.get("status", "—")]
+        report_lines.append("| " + " | ".join(str(value).replace("|", "\\|") for value in values) + " |")
+    report_lines += ["", "## Rejected records", "", "| Path | Reason |", "|---|---|"]
+    for item in report["rejected"]:
+        values = [item.get("path", "—"), item.get("reason", "—")]
+        report_lines.append("| " + " | ".join(str(value).replace("|", "\\|") for value in values) + " |")
+    report_path.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
     return report
 
 def main(argv=None):
