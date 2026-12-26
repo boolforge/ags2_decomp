@@ -7,6 +7,15 @@ on:
     paths-ignore:
       - "ags*/decomp/**"
       - "STATUS_MEASURED.md"
+      - "ags*/orig/**/*.md"
+      - "ags*/README.md"
+      - "docs/**/*.md"
+      - "research/**/*.md"
+      - "tools/**/*.md"
+      - "README.md"
+      - "STATUS.md"
+      - "NOW.md"
+      - "EXECUTION_PLAN.md"
       - "research/build_numbers.md"
   workflow_dispatch:
     inputs:
@@ -170,7 +179,7 @@ jobs:
             /research/
             /ags*/
             /STATUS_MEASURED.md
-            /DECOMPILATIONS.json
+            /DECOMPILATIONS.md
             /DECOMPILATIONS.md
           sparse-checkout-cone-mode: false
       - name: Install Markdown parser

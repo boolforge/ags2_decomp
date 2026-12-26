@@ -24,7 +24,6 @@ _serializer = importlib.util.module_from_spec(_serializer_spec)
 _serializer_spec.loader.exec_module(_serializer)
 dump_markdown_data = _serializer.dump_markdown_data
 load_markdown_data = _serializer.load_markdown_data
-load_markdown_data = _serializer.load_markdown_data
 
 SOURCES = {
     "2.14.119": {"archive": "ags_214_sr5.zip", "drive_id": "1S-Z4IqG_MoSBlnCeH1JzV2cziDzm4U94", "sha256": "3491b26b94ec3d0d4fa297727f86139342b9dae89fcae3c3c583735e49aea2f2"},

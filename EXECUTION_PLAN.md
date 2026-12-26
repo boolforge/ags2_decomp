@@ -470,3 +470,16 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 - Removed self-trigger entries from the DJGPP and original-COFF push filters; workflow syntax and semantics remain covered by repo-ci. Explicit workflow_dispatch and scheduled runs are unchanged.
 
 - Migrated the two historical judge symbol-range/alias tables to Markdown. The judge itself has no runtime dependency on these archived JSON filenames; all range and alias entries remain typed and reviewable.
+
+
+### Version-owned build metadata and symbol evidence
+
+- Migrated all 23 version-owned ac_symbols_report.json files to Markdown (354,198 typed path/value rows), retaining every alias, address, range, count, validation result and provenance field.
+- Migrated all 27 version-owned meta.json files to Markdown (364 typed rows), retaining archive URLs, source members, extraction modes, original paths, sizes and raw/saved SHA-256 values.
+- Migrated the two historical judge symbol range/alias tables to Markdown. The active judge code has no dependency on those archived JSON filenames.
+- Updated measured build-catalogue parsing to preserve ISO-8601 PE timestamp evidence as text instead of raising ValueError when a mixed-format timestamp appears.
+
+### Avoid redundant CI on documentation-only migrations
+
+- repo-ci now ignores version-owned original metadata Markdown, research/docs Markdown, version README files and the execution plan. Python/tool/test changes still trigger the full focused checks.
+- Its measured-data checkout now includes DECOMPILATIONS.md rather than the removed DECOMPILATIONS.json.
