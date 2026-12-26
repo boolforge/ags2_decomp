@@ -1,0 +1,204 @@
+{
+  "analysis_identity": "69ffabacb4385ab0c26b58e45eeb902e6546f2e1862fcc8e402995b69689169c",
+  "analysis_lane": "native-pe",
+  "analysis_provenance": {
+    "historical_recovery": {
+      "kind": "workflow-artifact",
+      "source_commit": "0f8eb6a9bc47fd05ed833e3467a0272e2a3392b8",
+      "workflow_run_id": "51249551891"
+    }
+  },
+  "binary_format": "pe",
+  "cache_identity": "69ffabacb4385ab0c26b58e45eeb902e6546f2e1862fcc8e402995b69689169c",
+  "engines": {
+    "angr": {
+      "evidence": {
+        "checkpoint_files": {
+          "cfg_edges.jsonl.gz": {
+            "compressed_size_bytes": 472835,
+            "path": "cfg_edges.jsonl.gz",
+            "sha256": "d9f57e52b10aa9d0d9d3d19e888f9d171ff9b4772c3e45e930da71a6c68def8f",
+            "size_bytes": 5150712
+          },
+          "cfg_snapshot.json.gz": {
+            "compressed_size_bytes": 553933,
+            "path": "cfg_snapshot.json.gz",
+            "sha256": "2b74509a677600beed1804fad418632917edfedff79f17454d01357ee521b2e4",
+            "size_bytes": 8428276
+          }
+        },
+        "checkpoint_identity": {
+          "angr_version": "9.2.147",
+          "architecture": "X86",
+          "binary_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
+          "bits": 32,
+          "cfg_options": {
+            "data_references": true,
+            "normalize": true
+          },
+          "decompiler": "angr.Decompiler",
+          "loader_config": {},
+          "schema": 2
+        },
+        "function_records": 2259,
+        "schema": 1,
+        "source_commit": "903ac2790e727b9f0c657b1389b69855feaae5c7",
+        "source_run_id": "51240587098",
+        "status": "partial"
+      },
+      "provenance": {
+        "source_commit": "903ac2790e727b9f0c657b1389b69855feaae5c7",
+        "workflow_run_id": "51240587098"
+      },
+      "status": "partial"
+    },
+    "ghidra": {
+      "elapsed_seconds": 95.99,
+      "export_validation": {
+        "function_count": 2266,
+        "instruction_count": 202855,
+        "status": "ok",
+        "xref_count": 78410
+      },
+      "exports_present": [
+        "checkpoint",
+        "functions.jsonl",
+        "listing.jsonl",
+        "pseudocode.c",
+        "runner.json",
+        "summary.txt",
+        "xrefs.jsonl"
+      ],
+      "recovery_validation": {
+        "fallback_function_count": 0,
+        "fallback_functions": [],
+        "function_count": 2266,
+        "incomplete_functions": [],
+        "instruction_count": 202855,
+        "pseudocode_nonempty": 2266,
+        "status": "ok",
+        "xref_count": 78410
+      },
+      "returncode": 0,
+      "status": "ok",
+      "stderr_tail": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)\n"
+    },
+    "rizin": {
+      "batch_invocations": 59,
+      "function_count": 1886,
+      "function_disassemblies": 1886,
+      "function_disassembly_failed_or_empty": 0,
+      "individual_fallback_invocations": 0,
+      "metadata_ok": true,
+      "promotion_validation": {
+        "compressed_size_bytes": 20,
+        "format": "jsonl.gz",
+        "function_count": 1886,
+        "invalid_files": [],
+        "record_count": 0,
+        "schema": 1,
+        "sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+        "source_file_count": 0,
+        "status": "partial",
+        "uncompressed_size_bytes": 0
+      },
+      "recovery_validation": {
+        "compressed_size_bytes": 7400998,
+        "format": "jsonl.gz",
+        "function_count": 1886,
+        "invalid_files": [],
+        "record_count": 1886,
+        "schema": 1,
+        "sha256": "f0c5553f27b1b4290c8c18d4033c6c1245d18ba65c80a7042f50281e5eba84e2",
+        "source_file_count": 1886,
+        "status": "partial",
+        "uncompressed_size_bytes": 103193206
+      },
+      "status": "partial",
+      "steps": [
+        {
+          "name": "info",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "sections",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "symbols",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "strings",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "relocations",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        }
+      ]
+    }
+  },
+  "generated_utc": "2026-12-23T04:45:23Z",
+  "ghidra_input": {
+    "byte_identical": true,
+    "original_name": "exile.exe",
+    "sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
+    "source_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
+    "staged_name": "input-e837ec5af8f05351.exe",
+    "status": "ok"
+  },
+  "input": "exile.exe",
+  "input_immutable": true,
+  "input_key": "2.41.350-e837ec5af8f0",
+  "input_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
+  "input_sha256_after": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
+  "input_size": 13421451,
+  "optional_engines": [
+    "angr"
+  ],
+  "recovered_progress": [
+    {
+      "engine": "angr",
+      "source_commit": "903ac2790e727b9f0c657b1389b69855feaae5c7",
+      "status": "partial",
+      "workflow_run_id": "51240587098"
+    }
+  ],
+  "required_engines": [
+    "ghidra",
+    "rizin"
+  ],
+  "schema": 1,
+  "source_path": "recovered/2.41.350/exile.exe",
+  "source_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
+  "tools": {
+    "java": {
+      "path": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64/bin/java",
+      "version_output": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)\n"
+    },
+    "objdump": {
+      "path": "/usr/bin/objdump",
+      "version_output": "GNU objdump (GNU Binutils for Ubuntu) 2.46\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or (at your option) any later version.\nThis program has absolutely no warranty.\n"
+    },
+    "rizin": {
+      "path": "/home/runner/work/_temp/rizin/bin/rizin",
+      "version_output": "rizin 0.9.1 @ linux-x86-64\ncommit: c3a90e9226d977f58f4e9c75f78fa6b07afe13c7\n"
+    },
+    "rz-bin": {
+      "path": "/home/runner/work/_temp/rizin/bin/rz-bin",
+      "version_output": "rz-bin 0.9.1 @ linux-x86-64\ncommit: c3a90e9226d977f58f4e9c75f78fa6b07afe13c7\n"
+    }
+  },
+  "version": "2.41.350"
+}
