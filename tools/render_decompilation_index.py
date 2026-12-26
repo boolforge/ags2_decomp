@@ -107,7 +107,7 @@ def render(data, build_catalogue):
         counts[label] = counts.get(label, 0) + 1
 
     def cell(value):
-        return str(value if value not in (None, "") else "—").replace("|", "\\|").replace("\\n", " ").replace("\\r", " ")
+        return str(value if value not in (None, "") else "—").replace("|", "\\|").replace("\n", " ").replace("\r", " ")
 
     lines = [
         "# Decompilation index", "",
@@ -127,7 +127,7 @@ def render(data, build_catalogue):
         engines = "; ".join(f"{k}={v}" for k, v in sorted((item.get("engines") or {}).items()))
         values = [item.get("version"), item.get("input_sha256"), source_identity(item, by_path), item.get("key"), item.get("identity"), item.get("status"), engines, item.get("path"), item.get("source_path")]
         lines.append("| " + " | ".join(cell(v) for v in values) + " |")
-    return "\\n".join(lines) + "\\n"
+    return "\n".join(lines) + "\n"
 
 
 def main(argv=None):
