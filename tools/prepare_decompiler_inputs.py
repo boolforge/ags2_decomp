@@ -11,7 +11,7 @@ import argparse, hashlib, json, re, shutil
 from pathlib import Path
 
 try:
-    from .corpus_inventory import BINARY_SUFFIXES, build_to_version, detect_format, inventory
+    from .corpus_inventory import BINARY_SUFFIXES, detect_format, inventory
     from .harvest_unpack import unpack_one
     from .fix_coff import fix as fix_coff, prune_sections as prune_coff_sections
     from .coff_i386_to_pe32 import convert as convert_coff_i386_to_pe32, UnsupportedCoff
@@ -40,17 +40,6 @@ def is_pre250_version_dir(version_dir):
 
 def source_files(root):
     found = []
-    recovered = root / "recovered"
-    if recovered.exists():
-        for path in recovered.rglob("*"):
-            if not path.is_file() or path.suffix.lower() not in BINARY_SUFFIXES:
-                continue
-            relative = path.relative_to(recovered)
-            if not relative.parts:
-                continue
-            version_dir = build_to_version(relative.parts[0])
-            if is_pre250_version_dir(version_dir):
-                found.append(path)
     for version in sorted(root.glob("ags[0-9][0-9][0-9]/orig")):
         if not is_pre250_version_dir(version.parent.name):
             continue
@@ -62,18 +51,13 @@ def source_files(root):
 
 def identity(root, path):
     rel = path.relative_to(root)
-    if rel.parts[0] == "recovered":
-        build = rel.parts[1]
+    version_dir = rel.parts[0]
+    if len(rel.parts) >= 4 and rel.parts[1:3] == ("orig", "builds"):
+        build = rel.parts[3]
         version = build
-        version_dir = build_to_version(build)
     else:
-        version_dir = rel.parts[0]
-        if len(rel.parts) >= 4 and rel.parts[1:3] == ("orig", "builds"):
-            build = rel.parts[3]
-            version = build
-        else:
-            version = version_dir
-            build = None
+        version = version_dir
+        build = None
     return version, version_dir, build
 
 
