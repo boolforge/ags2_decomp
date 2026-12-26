@@ -657,7 +657,7 @@ jobs:
       - name: Run resumable Zword sweeps for every supported input
         env:
           ZWORD_WORKERS: ${{ vars.AGS_ZWORD_WORKERS || '2' }}
-          ZWORD_PARALLEL_INPUTS: ${{ vars.AGS_ZWORD_PARALLEL_INPUTS || '2' }}
+          ZWORD_PARALLEL_INPUTS: ${{ vars.AGS_ZWORD_PARALLEL_INPUTS || '1' }}
         run: |
           set -euo pipefail
           [[ "$ZWORD_WORKERS" =~ ^[1-8]$ ]] || { echo "AGS_ZWORD_WORKERS must be 1..8"; exit 2; }
