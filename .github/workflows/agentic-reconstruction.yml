@@ -29,6 +29,8 @@ on:
       - "ags205/orig/**"
       - "ags206/src/**"
       - "ags206/orig/**"
+      - "ags207/src/**"
+      - "ags207/orig/**"
       - "tools/build_decompilation_catalog.py"
       - "tools/provider_scheduler.py"
   schedule:
@@ -60,6 +62,8 @@ jobs:
         include:
           - version: "2.06"
             binutils_variant: "2.8.1"
+          - version: "2.07"
+            binutils_variant: "2.7"
     uses: ./.github/workflows/engine-gate.yml
     with:
       version: ${{ matrix.version }}
