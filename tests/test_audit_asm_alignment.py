@@ -56,7 +56,7 @@ class AssemblyAlignmentAuditTests(unittest.TestCase):
             root = Path(tmp)
             version = root / "ags206"
             version.mkdir()
-            (version / "Makefile").write_text("OBJ_DIR = obj\\n", encoding="utf-8")
+            (version / "Makefile").write_text("OBJ_DIR = obj\n", encoding="utf-8")
             (version / "Makefile.dj").write_text(
                 "SRCS = \\\n  ac.cpp \\\n  clib32.cpp\n",
                 encoding="utf-8",
