@@ -9,7 +9,7 @@ Authentic executables and extracted COFF/PE inputs are immutable evidence. Every
 - Recovery archive/member/hash provenance: adjacent `recovery-provenance.json` or `provenance.md` in each build directory.
 - Deterministic Archive.org verification: [verifier](tools/verify_archive_provenance.py), driven by the fixed-schema source table in [provenance_gaps.md](research/provenance_gaps.md) and [its workflow](.github/workflows/verify-archive-provenance.yml).
 - Current provenance gaps: [31 build directories / 51 binaries still missing per-build manifests](research/provenance_gaps.md).
-- Version-local original COFF anchors remain directly in `agsNNN/orig/`; recovered executable variants are in `agsNNN/orig/builds/`.
+- Version-local original COFF anchors remain directly in `agsNNN/orig/`; shipped executable variants are in `agsNNN/orig/builds/`; original distribution/source archives are in `agsNNN/orig/archives/`.
 
 ## Provenance rules
 
@@ -42,6 +42,7 @@ The 2026-12-26 audit found 86 build directories containing binaries: 55 have a p
 | Artifact | Path |
 |---|---|
 | Original shipped executable | `agsNNN/orig/builds/<build>/<original-name>` |
+| Original source/distribution archive | `agsNNN/orig/archives/<build>/<archive-name>` |
 | Extracted original COFF/PE | `agsNNN/orig/builds/<build>/<extracted-name>` |
 | Provenance | `agsNNN/orig/builds/<build>/recovery-provenance.json` |
 | Version's canonical engine COFF anchor | `agsNNN/orig/ac.coff` |
