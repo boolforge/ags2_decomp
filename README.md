@@ -56,8 +56,8 @@ Never promote normalized instruction equality or padding-tolerant comparisons in
 - Work on `main`; no accumulating long-lived branches or PRs.
 - Follow the first incomplete item in [EXECUTION_PLAN.md](EXECUTION_PLAN.md).
 - Preserve originals and provenance before migration or cleanup.
-- One fact has one authority; generated summaries are never hand-edited.
-- Keep Markdown tables as the human- and machine-readable record where practical. Retain JSONL/binary formats only for high-volume or lossless data with real consumers.
+- One fact has one authority. The report containing the result is that authority; it is not merely generated output.
+- Keep Markdown reports and tables readable and directly editable by humans while preserving stable schemas for scripts. Use structured sidecars only for genuinely high-volume/lossless data, and declare which file is authoritative. Never split the primary facts between an editable report and an opaque machine-only source.
 - Remove generated scratch only after its unique durable findings are promoted into version-owned Markdown; Git history preserves the removed workbench.
 
 Original binary provenance and recovery gaps are tracked in [ORIGINALS.md](ORIGINALS.md), [research/build_numbers.md](research/build_numbers.md) and [research/provenance_gaps.md](research/provenance_gaps.md).
