@@ -39,6 +39,7 @@ If two platforms or distributions contain different bytes for the same numeric b
 | `STRUCTURE.md` | This storage/evidence contract |
 | `EXECUTION_PLAN.md` | Sole resumable task list and checkpoint |
 | `ORIGINALS.md` | Original binary catalogue and provenance rules |
+| `AGS_TOOLCHAIN.md`, `COFF_RELOCATION_MODEL.md` | Historical toolchain provenance and COFF/BFD relocation semantics |
 | `DECOMPILATIONS.md` | Human- and machine-readable index of hash-bound analysis runs |
 | `DECOMPILATIONS.json` | Generated machine cache for decompiler workflows |
 | `QUALITY.md`, `TRAPS.md` | Acceptance rules and verified engineering pitfalls |
