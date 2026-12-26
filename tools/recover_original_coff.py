@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import ctypes
 import hashlib
-import json
 import os
 from pathlib import Path
 import shutil
@@ -223,17 +222,18 @@ def main() -> int:
                 "coff_size": len(coff),
                 "transformed": False,
             }
-            (outdir / "ac.coff.provenance.json").write_text(
-                json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            from render_original_coff_docs import render as render_coff_report
+            (outdir / "ac.coff.provenance.md").write_text(
+                render_coff_report([manifest]), encoding="utf-8")
             results.append(manifest)
             print(f"RECOVERED AGS {dest_tag}: {len(coff)} bytes sha256={sha256(coff)}")
         except Exception as exc:
             results.append({"version": tag, "status": "extraction_failed", "error": str(exc)})
-    report = {"schema": 1, "source": TORRENT_URL, "results": results}
-    report_path = root / "reports" / "original-coff-recovery.json"
+    from render_original_coff_docs import render as render_coff_report
+    report_path = root / "docs" / "ORIGINAL_COFF_CORPUS.md"
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"Wrote {report_path}")
+    report_path.write_text(render_coff_report(results), encoding="utf-8")
+    print(f"Wrote Markdown provenance: {report_path}")
     recovered = sum(x.get("status") == "recovered_from_original_release" for x in results)
     print(f"Recovered {recovered}; not recovered {len(results) - recovered}")
     return 0 if recovered else 1
