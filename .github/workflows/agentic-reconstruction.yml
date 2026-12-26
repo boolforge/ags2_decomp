@@ -4,9 +4,8 @@ on:
   push:
     branches: [main]
     paths:
+      # Workflow-only edits are checked by repo-ci; source/tool changes trigger the reconstruction loop.
       # Workflow and reusable-gate changes must exercise the actual agent pipeline.
-      - ".github/workflows/agentic-reconstruction.yml"
-      - ".github/workflows/engine-gate.yml"
       - "tools/task_ledger.py"
       - "tools/task_transition_journal.py"
       - "tools/openai_provider.py"

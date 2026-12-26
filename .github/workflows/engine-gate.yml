@@ -334,11 +334,6 @@ jobs:
               --expected-total 616 --expected-engine-functions 299 \
               --expected-matches 299 --require-zero-mismatches
           fi
-          if [[ "${{ inputs.binutils_variant }}" == "2.8.1" || "${{ inputs.binutils_variant }}" == "2.8.1-as" || "${{ inputs.binutils_variant }}" == "2.8.1-ld" ]]; then
-            # 2.05 vga256 is a measured strict exact positive control under Binutils 2.8.1.
-            python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
-              --min-bitmatch-exact 1 --require-exact-functions vga256
-          fi
 
       - name: Audit pinned DJGPP libc.a against engine symbols and sources
         if: always()

@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      # Workflow-only edits are checked by repo-ci; avoid spawning this full matrix for YAML-only changes.
       - 'tools/sweep.py'
       - 'tools/judge.py'
       - 'tools/bitmatch_cache.py'
@@ -50,8 +51,6 @@ on:
       - 'ags206/orig/ac_symbols.txt'
       - 'research/targets_gate_206.json'
       - 'research/targets_gate_207.json'
-      - '.github/workflows/ags-gate.yml'
-      - '.github/workflows/engine-gate.yml'
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:

@@ -1,12 +1,8 @@
 {
-  "status": "requested",
-  "source_tree": "df2c20150ba65e3f31ffb8a52f02650e6327beba",
+  "status": "retry-requested",
+  "source_tree": "9e878daf3cc145f03e7d6b343f6d7fa1c74c6c34",
+  "attempt": 2,
   "variants": [
-    {
-      "version": "2.05",
-      "binutils": "2.7",
-      "compiler": "gcc-2.8.1-official"
-    },
     {
       "version": "2.07",
       "binutils": "2.8.1",
@@ -14,5 +10,5 @@
     }
   ],
   "promote_to_main": false,
-  "reason": "Complete the 2.05–2.07 Binutils comparison matrix with two read-only measurements; do not promote source patches or overwrite existing baselines."
+  "reason": "Retry the valid 165/332 strict measurement after removing the erroneous version-blind vga256 requirement. No source promotion."
 }
