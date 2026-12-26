@@ -88,6 +88,7 @@ def encode_jsonl(source: Path, destination: Path, digest: str) -> None:
                         if not line.strip(): continue
                         for row in flatten_nested(json.loads(line), index):
                             output.write("| " + " | ".join(escape_cell(x) for x in row) + " |\n")
+            nested.flush()
             if nested_path.stat().st_size: output.write(nested_path.read_text(encoding="utf-8"))
     finally: nested_path.unlink(missing_ok=True)
 
@@ -102,6 +103,7 @@ def sha256_git_blob(root: Path, blob: str) -> str:
     digest = hashlib.sha256()
     assert process.stdout is not None
     for chunk in iter(lambda: process.stdout.read(1024 * 1024), b""): digest.update(chunk)
+    process.stdout.close()
     if process.wait() != 0: raise RuntimeError(f"cannot read Git blob {blob}")
     return digest.hexdigest()
 
