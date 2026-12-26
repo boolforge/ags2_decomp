@@ -1,3 +1,5 @@
+> **Historical record only (2026-12-19 onward).** The two-session `/workspace` protocol below is obsolete. Current execution is on `main`; the authoritative task order and checkpoint are in [EXECUTION_PLAN.md](EXECUTION_PLAN.md), and the current document map is in [NOW.md](NOW.md). Preserve the entries below as provenance; do not treat their old branches, credentials, lanes or workspace paths as current instructions.
+
 # WORKLOG — shared between the two sessions working on boolforge/ags2_decomp
 
 This file exists because the two agent sessions have SEPARATE /workspace
