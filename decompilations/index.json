@@ -1,5 +1,5 @@
 {
-  "result_count": 414,
+  "result_count": 419,
   "results": [
     {
       "engines": {
@@ -259,6 +259,20 @@
       "input_sha256": "ad6438dd252a0884ef9892b10a4c29075dd256441d232cea9fb4beaaae5c2046",
       "key": "2.07.069-d84ee1d0da96",
       "path": "decompilations/2.07.069/2.07.069-d84ee1d0da96/799844ec961f1bff",
+      "source_path": "recovered/2.07.069/larryvtd.exe",
+      "status": "partial",
+      "version": "2.07.069"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "9809c5071508565882906dc9b5ffbfe5dfa14f0ffacb633f9c916f1c6ff74657",
+      "input_sha256": "d84ee1d0da9683c414dca771336e9bb261bd8c7c5c2c6053ff1245ccb27b2274",
+      "key": "2.07.069-d84ee1d0da96",
+      "path": "decompilations/2.07.069/2.07.069-d84ee1d0da96/9809c50715085658",
       "source_path": "recovered/2.07.069/larryvtd.exe",
       "status": "partial",
       "version": "2.07.069"
@@ -1413,6 +1427,20 @@
     },
     {
       "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "ed237dda03e6cda6948a5e42bafd54f3841ce7df0dd34d2b4af1be1d5338e146",
+      "input_sha256": "50c74834d482c52ecc419bbd3b289b56b21f254aa5ebf21ba58f769194de23b1",
+      "key": "2.21.167-50c74834d482",
+      "path": "decompilations/2.21.167/2.21.167-50c74834d482/ed237dda03e6cda6",
+      "source_path": "recovered/2.21.167/a7892255b1fcd7380566bdbcccbc20d7cbf6791d58b4efc30b8bf4768da4f727.exe",
+      "status": "partial",
+      "version": "2.21.167"
+    },
+    {
+      "engines": {
         "zword": "partial"
       },
       "identity": "1a65fd9062a3070d8cb572c11fcfc0c3fcc9701854f50a679d6f814f34b53764",
@@ -2353,6 +2381,20 @@
       "input_sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
       "key": "2.30.226-f6edb3f9262e",
       "path": "decompilations/2.30.226/2.30.226-f6edb3f9262e/3e2a7ad25788dd5d",
+      "source_path": "recovered/2.30.226/RODEQUEST1.exe",
+      "status": "partial",
+      "version": "2.30.226"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "7c1032ca24302a63f7193ae1773c1dfb106598b0a85a76e0de94efabc8cd4732",
+      "input_sha256": "f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898",
+      "key": "2.30.226-f6edb3f9262e",
+      "path": "decompilations/2.30.226/2.30.226-f6edb3f9262e/7c1032ca24302a63",
       "source_path": "recovered/2.30.226/RODEQUEST1.exe",
       "status": "partial",
       "version": "2.30.226"
@@ -3451,6 +3493,20 @@
       "input_sha256": "6d9853107d6f96a6ce57dca74e0ab739f681dd903764f6bfbd17dc62c26cbbdd",
       "key": "2.40.320-6d9853107d6f",
       "path": "decompilations/2.40.320/2.40.320-6d9853107d6f/4087c388148ff652",
+      "source_path": "recovered/2.40.320/teamwork.exe",
+      "status": "partial",
+      "version": "2.40.320"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "487b12cf9d1db9bcb08b6ba0c7365003cfff0225ae726c29fb94b619f196ebd3",
+      "input_sha256": "6d9853107d6f96a6ce57dca74e0ab739f681dd903764f6bfbd17dc62c26cbbdd",
+      "key": "2.40.320-6d9853107d6f",
+      "path": "decompilations/2.40.320/2.40.320-6d9853107d6f/487b12cf9d1db9bc",
       "source_path": "recovered/2.40.320/teamwork.exe",
       "status": "partial",
       "version": "2.40.320"
@@ -4647,6 +4703,20 @@
       "input_sha256": "7480971410a6d28894dbbecf32b46be279dd65ce70e953d9d9c7568a318517f5",
       "key": "ags207-7480971410a6",
       "path": "decompilations/ags207/ags207-7480971410a6/00caa5dfb5ebb316",
+      "source_path": "ags207/orig/ac.coff",
+      "status": "partial",
+      "version": "ags207"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "414ebe9deeb3ea864a8c06f22c5d30aa60320577f509156677380711debbaa9b",
+      "input_sha256": "7480971410a6d28894dbbecf32b46be279dd65ce70e953d9d9c7568a318517f5",
+      "key": "ags207-7480971410a6",
+      "path": "decompilations/ags207/ags207-7480971410a6/414ebe9deeb3ea86",
       "source_path": "ags207/orig/ac.coff",
       "status": "partial",
       "version": "ags207"
