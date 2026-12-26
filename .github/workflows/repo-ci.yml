@@ -24,6 +24,7 @@ jobs:
       decompiler_changed: ${{ steps.changed.outputs.decompiler_changed }}
       decompiler_full: ${{ steps.changed.outputs.decompiler_full }}
       decompiler_paths: ${{ steps.changed.outputs.decompiler_paths }}
+      decompiler_angr: ${{ steps.changed.outputs.decompiler_angr }}
     steps:
       - name: Checkout with history for change detection
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -33,6 +34,7 @@ jobs:
             /.github/
             /tools/ci_gate_paths.py
             /tools/ci_decompiler_paths.py
+            /research/decompiler-request-*.json
           sparse-checkout-cone-mode: false
 
       - name: Check changed-file whitespace
@@ -234,7 +236,7 @@ jobs:
       version: ${{ matrix.version }}
 
   decompiler-run:
-    name: full multi-format decompiler matrix
+    name: selected multi-format decompiler inputs
     permissions:
       contents: write
       actions: write
@@ -247,6 +249,7 @@ jobs:
       angr_timeout: "1800"
       run_mode: ${{ needs.detect.outputs.decompiler_full == 'true' && 'required' || 'catalogue' }}
       input_paths: ${{ needs.detect.outputs.decompiler_paths }}
+      run_angr: ${{ needs.detect.outputs.decompiler_angr == 'true' }}
 
   decompiler-required:
     name: decompiler-required
@@ -254,7 +257,7 @@ jobs:
     needs: [detect, decompiler-run]
     runs-on: ubuntu-latest
     steps:
-      - name: Require the complete decompiler matrix
+      - name: Require the selected decompiler run
         env:
           DECOMPILER_RUN: ${{ needs.decompiler-run.result }}
           DECOMPILER_REQUIRED: ${{ needs.detect.outputs.decompiler_changed }}
@@ -262,7 +265,7 @@ jobs:
           set -euo pipefail
           if [[ "$DECOMPILER_REQUIRED" == "true" ]]; then
             test "$DECOMPILER_RUN" = success || {
-              echo "Required decompiler matrix failed or was cancelled: $DECOMPILER_RUN"
+              echo "Required decompiler run failed or was cancelled: $DECOMPILER_RUN"
               exit 1
             }
           else
