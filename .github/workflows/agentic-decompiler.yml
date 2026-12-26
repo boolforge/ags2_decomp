@@ -98,7 +98,6 @@ jobs:
           sparse-checkout: |
             /tools/
             /research/
-            /recovered/
             /raw/
             /ags*/orig/
           sparse-checkout-cone-mode: false
@@ -148,7 +147,7 @@ jobs:
           if requested:
               candidates=[Path(item) for item in requested]
           else:
-              roots=[Path("recovered"), *Path(".").glob("ags*/orig")]
+              roots=[*Path(".").glob("ags*/orig")]
               candidates=(path for root in roots if root.exists() for path in root.rglob("*"))
           for path in candidates:
               if not path.is_file() or path.suffix.lower() not in suffixes:
