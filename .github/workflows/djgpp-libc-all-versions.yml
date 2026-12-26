@@ -20,7 +20,7 @@ on:
       - 'ags*/deps/**'
       - 'ags*/orig/**'
       - '!ags*/orig/builds/**'
-      - '.github/workflows/djgpp-libc-all-versions.yml'
+      - '!ags*/orig/**/*.md'
   schedule:
     - cron: '41 5 * * *'
   workflow_dispatch:

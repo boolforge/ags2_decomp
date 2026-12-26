@@ -7,9 +7,9 @@ on:
     paths:
       - "ags*/orig/**"
       - "!ags*/orig/builds/**"
+      - "!ags*/orig/**/*.md"
       - "tools/recover_original_coff.py"
       - "tools/render_original_coff_docs.py"
-      - ".github/workflows/original-coff-corpus.yml"
 
 permissions:
   contents: write
