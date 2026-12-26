@@ -1,0 +1,176 @@
+{
+  "analysis_identity": "ab28fe5627821f148ebf7a3c10cf8c5c7bbe26eb5670e0007dbf778275f18ab5",
+  "analysis_input_path": "normalized/ags212/ac-819221e1a4e6-zword-pe32.exe",
+  "analysis_wrapper": {
+    "analysis_only": true,
+    "architecture": "i386",
+    "entry_va": 4344,
+    "executable": false,
+    "format": "pe",
+    "image_base": 0,
+    "kind": "analysis-only-pe32-wrapper",
+    "machine": 332,
+    "note": "Preserves already-linked section bytes and addresses; not a runnable Windows executable.",
+    "path": "normalized/ags212/ac-819221e1a4e6-zword-pe32.exe",
+    "relocations_applied": 0,
+    "schema": 1,
+    "sections": [
+      {
+        "name": ".text",
+        "raw_size": 753416,
+        "virtual_address": 4344,
+        "virtual_size": 753416
+      },
+      {
+        "name": ".data",
+        "raw_size": 250368,
+        "virtual_address": 757760,
+        "virtual_size": 250368
+      },
+      {
+        "name": ".bss",
+        "raw_size": 0,
+        "virtual_address": 1008128,
+        "virtual_size": 202752
+      }
+    ],
+    "sha256": "da7b73d544037a0f5758abf4ceefb784e0034aef372f19812cb2aa005653a9e3",
+    "status": "converted"
+  },
+  "engines": {
+    "zword": {
+      "command": [
+        "zword",
+        "sweep-export",
+        "work/decompiler-inputs/normalized/ags212/ac-819221e1a4e6-zword-pe32.exe",
+        "--output",
+        "work/zword-artifacts/ags212-819221e1a4e6/zword/sweep.tsv",
+        "--store",
+        "work/zword-store/da7b73d544037a0f5758abf4ceefb784e0034aef372f19812cb2aa005653a9e3",
+        "--workers",
+        "2"
+      ],
+      "elapsed_seconds": 0.314,
+      "exported": 1409,
+      "input_immutable": true,
+      "returncode": 0,
+      "status": "partial",
+      "summary": {
+        "binary_id": "da7b73d544037a0f5758abf4ceefb784e0034aef372f19812cb2aa005653a9e3",
+        "candidate_count": 1409,
+        "export_ms": 185,
+        "exported": 1409,
+        "prepare": {
+          "binary_id": "da7b73d544037a0f5758abf4ceefb784e0034aef372f19812cb2aa005653a9e3",
+          "candidate_count": 1409,
+          "complete": 713,
+          "complete_under_assumptions": 699,
+          "complete_zero_assumptions": 14,
+          "decoded_bytes": 371491,
+          "decoded_instructions": 111304,
+          "discovery_limits": {
+            "max_candidates": 1048576,
+            "max_instructions": 134217728,
+            "max_scan_bytes": 536870912
+          },
+          "discovery_status": "partial",
+          "discovery_warnings": [
+            "control flow enters a previously decoded instruction",
+            "control flow has unresolved successors",
+            "indirect calls have unresolved targets",
+            "instruction overlaps a previously decoded instruction"
+          ],
+          "failed": 0,
+          "function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 8192
+          },
+          "large_pe_x64_function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 16384
+          },
+          "partial": 696,
+          "pending": 0,
+          "scanned_bytes": 753359,
+          "status": "partial",
+          "sweep_id": "d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6",
+          "unexplored_bytes": 381925,
+          "unexplored_range_count": 3986,
+          "unsupported": 0
+        },
+        "prepare_ms": 6,
+        "prepared_pending": 0,
+        "status": "partial",
+        "sweep": {
+          "abandoned_workers": 0,
+          "deadline_expired": 0,
+          "elapsed_ms": 0,
+          "panicked": 0,
+          "progress": {
+            "binary_id": "da7b73d544037a0f5758abf4ceefb784e0034aef372f19812cb2aa005653a9e3",
+            "candidate_count": 1409,
+            "complete": 713,
+            "decoded_bytes": 371491,
+            "decoded_instructions": 111304,
+            "discovery_limits": {
+              "max_candidates": 1048576,
+              "max_instructions": 134217728,
+              "max_scan_bytes": 536870912
+            },
+            "discovery_status": "partial",
+            "discovery_warnings": [
+              "control flow enters a previously decoded instruction",
+              "control flow has unresolved successors",
+              "indirect calls have unresolved targets",
+              "instruction overlaps a previously decoded instruction"
+            ],
+            "failed": 0,
+            "function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 8192
+            },
+            "large_pe_x64_function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 16384
+            },
+            "partial": 696,
+            "pending": 0,
+            "processed_this_call": 0,
+            "scanned_bytes": 753359,
+            "status": "partial",
+            "sweep_id": "d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6",
+            "unexplored_bytes": 381925,
+            "unexplored_range_count": 3986,
+            "unsupported": 0
+          },
+          "published": 0,
+          "retries_exhausted": 0,
+          "stop_reason": "finished",
+          "transient_retries": 0,
+          "workers": 2
+        },
+        "sweep_id": "d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6",
+        "sweep_ms": 0
+      }
+    }
+  },
+  "function_seeds": {
+    "status": "no_exact_binary_match"
+  },
+  "ghidra_function_seeds": {
+    "status": "no_exact_binary_match"
+  },
+  "input_immutable": true,
+  "input_key": "ags212-819221e1a4e6",
+  "input_sha256": "da7b73d544037a0f5758abf4ceefb784e0034aef372f19812cb2aa005653a9e3",
+  "input_sha256_after": "da7b73d544037a0f5758abf4ceefb784e0034aef372f19812cb2aa005653a9e3",
+  "input_size": 1004544,
+  "schema": 1,
+  "source_analysis_sha256": "819221e1a4e64717d1c91ad3e40c882c90db5c5e3e12a7f831b7158d7e16473e",
+  "source_path": "ags212/orig/ac.coff",
+  "source_sha256": "256d024fd0f6f876119a32b8de44efcbf88e9446fdd0e2652036a3044bece9d8",
+  "verified_function_seeds": {
+    "status": "no_exact_binary_match"
+  },
+  "version": "ags212"
+}
