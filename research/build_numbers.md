@@ -5,7 +5,7 @@
 **Unique SHA-256 values:** 139  
 **Generated from:** research/build_numbers.json  
 
-Build numbers and compile dates are read from the binary itself. Release labels are separate historical attributions. The canonical path column points to the current version-owned copy when its hash is present; acquisition paths are historical provenance, not live filesystem paths.
+Build numbers and compile dates are read from the binary itself. Release labels are separate historical attributions. The canonical path column lists every current version-owned copy with the same hash; acquisition paths are historical provenance, not live filesystem paths.
 
 ## Source groups
 
@@ -18,7 +18,7 @@ Build numbers and compile dates are read from the binary itself. Release labels 
 
 ## Binary records
 
-| Build | Release | Kind | Platform/container | File | Canonical path | Acquisition path | Bytes | SHA-256 |
+| Build | Release | Kind | Platform/container | File | Canonical paths | Acquisition path | Bytes | SHA-256 |
 |---|---|---|---|---|---|---|---:|---|
 | 2.00.028 | 2.00 | base release | djp (LZO1X-unpacked DJGPP-COFF) | ac.exe | not tracked | /workspace/bin/ags-200x/ac.exe | 359508 | 7349e4b0855fbbbe18789c6ef2df605369e77aae575b6d4965735a51dc58acbf |
 | 2.00.028 | 2.00 | base release | coff (plain DJGPP image) | ac.coff | not tracked | /workspace/unpacked/ags-200x/ac.coff | 860672 | dee02ef12a7e0ad9bc866f55daee98b1b5e566eee2742dc15b790eae22fb6f60 |
@@ -183,7 +183,7 @@ Build numbers and compile dates are read from the binary itself. Release labels 
 
 ## Interpretation
 
-- Identical hashes are aliases of the same bytes, not separate reconstructed builds.
+- Identical hashes are aliases of the same bytes, not separate reconstructed builds; all version-owned aliases are shown rather than selecting one arbitrarily.
 - Different DOS/Win32 images and different embedded build IDs remain separate even when their source release label is shared.
 - A game-bundled executable is an authentic engine sample, not automatically a standalone release distribution.
 - Missing provenance, missing source and missing original bytes are separate states.
