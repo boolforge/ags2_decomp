@@ -54,3 +54,7 @@ Never promote normalized instruction equality or padding-tolerant comparisons in
 - One fact has one authority; generated summaries are never hand-edited.
 - Keep Markdown tables as the human- and machine-readable record where practical. Retain JSONL/binary formats only for high-volume or lossless data with real consumers.
 - Do not delete historical evidence until its unique information, consumers and replacement have been checked.
+
+<!-- BEGIN AUTO ORIGINAL COFF CORPUS -->
+See the generated original COFF corpus inventory at docs/ORIGINAL_COFF_CORPUS.md and machine-readable provenance at reports/original-coff-recovery.json. Only checksum-verified release payloads are counted as recovered originals.
+<!-- END AUTO ORIGINAL COFF CORPUS -->
