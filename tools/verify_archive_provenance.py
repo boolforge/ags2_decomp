@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
 import time
@@ -92,8 +93,15 @@ def transform(member: bytes, kind: str) -> tuple[bytes, dict]:
     if size - consumed > 1:
         raise ValueError(f"DJP LZO1X stream has {size - consumed} unconsumed bytes")
     return output, {
-        "kind": kind, "tool": "tools/djp_unpack.py + tools/lzo1x.py",
-        "compressed_bytes": size, "consumed_bytes": consumed,
+        "kind": kind,
+        "tool": "tools/djp_unpack.py + tools/lzo1x.py",
+        "command": "blob_location(member_bytes); lzo1x_decompress(member_bytes[data_offset:data_offset+data_size])",
+        "tool_sha256": {
+            "djp_unpack.py": sha256((ROOT / "tools/djp_unpack.py").read_bytes()),
+            "lzo1x.py": sha256((ROOT / "tools/lzo1x.py").read_bytes()),
+        },
+        "compressed_bytes": size,
+        "consumed_bytes": consumed,
     }
 
 
@@ -140,6 +148,7 @@ def verify_rows(rows: list[dict]) -> dict[str, list[dict]]:
                 "path": row["output_path"], "size": len(committed), "sha256": sha256(committed),
             },
             "embedded_version": row["build"],
+            "verifier_revision": os.environ.get("GITHUB_SHA"),
             "verification": [
                 "archive size and SHA-256", "unique exact ZIP member path",
                 "member size and SHA-256", "transformation output size and SHA-256",
@@ -258,7 +267,7 @@ def update_gap_documents(by_build: dict[str, list[dict]], expected_counts: dict[
         originals = ORIGINALS.read_text(encoding="utf-8")
         originals = originals.replace(
             "- Current provenance gaps: [31 build directories / 51 binaries still missing per-build manifests](research/provenance_gaps.md).",
-            f"- Current provenance gaps: [{remaining_dirs} build directories / {remaining_files} binaries unresolved] (10 complete, {len(partial)} partial; see [provenance gaps](research/provenance_gaps.md)).",
+            f"- Current provenance gaps: [{remaining_dirs} build directories / {remaining_files} binaries unresolved] ({len(fully_resolved)} complete, {len(partial)} partial; see [provenance gaps](research/provenance_gaps.md)).",
         )
         originals = originals.replace(
             "The 2026-12-26 audit found 86 build directories containing binaries: 55 have a per-build provenance/metadata record and 31 do not. This is a manifest-coverage count, not a count of unrecovered originals. P05.5 remains open until all 31 gaps are resolved against archive/member/hash evidence.",
