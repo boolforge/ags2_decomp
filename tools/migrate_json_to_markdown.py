@@ -38,7 +38,7 @@ def encode_json(source: Path, destination: Path) -> None:
     from tools.markdown_data import dump_markdown_data
     value = json.loads(source.read_text(encoding="utf-8"))
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(f"<!-- migrated-json-sha256: {sha256_file(source)} -->\\n" + dump_markdown_data(value, title=source.name), encoding="utf-8")
+    destination.write_text(f"<!-- migrated-json-sha256: {sha256_file(source)} -->\n" + dump_markdown_data(value, title=source.name), encoding="utf-8")
 
 def _jsonl_pass(source: Path):
     fields, seen, count, objects = [], set(), 0, True
@@ -104,8 +104,14 @@ def migrate(root: Path, apply: bool):
     for path in paths: groups[(sha256_file(path), path.suffix.lower())].append(path)
     duplicates = {key: values for key, values in groups.items() if len(values) > 1}
     destinations = {path: path.with_suffix(".md") for path in paths}
+    seen_destinations = set()
     for path, dest in destinations.items():
-        if dest.exists() and dest not in paths: raise FileExistsError(f"Markdown destination exists: {dest}")
+        if dest in seen_destinations: raise FileExistsError(f"Multiple structured files map to {dest}")
+        seen_destinations.add(dest)
+        if dest.exists() and dest not in paths:
+            existing = dest.read_text(encoding="utf-8", errors="ignore")
+            if not existing.startswith("<!-- migrated-json-sha256:") and not existing.startswith("<!-- migrated-source-sha256:"):
+                raise FileExistsError(f"Markdown destination exists: {dest}")
     canonical_root = root / ".data" / "sha256"; actions = []
     for (digest, kind), values in sorted(groups.items()):
         if len(values) > 1:
@@ -119,10 +125,15 @@ def migrate(root: Path, apply: bool):
                 canonical, digest = extra
                 relative = os.path.relpath(canonical, dest.parent).replace(os.sep, "/")
                 dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_text(f"# Shared Markdown data\n\n- Canonical data: [{canonical.name}]({relative})\n- Original SHA-256: {digest}\n", encoding="utf-8")
+                expected = f"<!-- migrated-source-sha256: {digest} -->\n# Shared Markdown data\n\n- Canonical data: [{canonical.name}]({relative})\n- Original SHA-256: {digest}\n"
+                if dest.exists():
+                    if dest.read_text(encoding="utf-8", errors="ignore") != expected: raise FileExistsError(dest)
+                else: dest.write_text(expected, encoding="utf-8")
             else:
-                if dest.exists(): raise FileExistsError(dest)
-                if kind == ".json": encode_json(source, dest)
+                if dest.exists():
+                    marker = f"<!-- migrated-json-sha256: {sha256_file(source)} -->"
+                    if not dest.read_text(encoding="utf-8", errors="ignore").startswith(marker): raise FileExistsError(dest)
+                elif kind == ".json": encode_json(source, dest)
                 else: encode_jsonl(source, dest)
         for path in paths: path.unlink()
     return {
