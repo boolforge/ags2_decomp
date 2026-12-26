@@ -349,7 +349,7 @@ jobs:
           sparse-checkout: |
             /tools/
             /research/
-            /decompilations/index.json
+            /DECOMPILATIONS.json
             /DECOMPILATIONS.md
             /tools/render_decompilation_index.py
             /${{ matrix.input.row.source_path }}
@@ -640,7 +640,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/zword
             work/zword-store
-          key: zword-0.2.4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('decompilations/index.json', 'tools/zword_ghidra_seeds.py', 'tools/run_zword_sweep.py') }}
+          key: zword-0.2.4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('DECOMPILATIONS.json', 'tools/zword_ghidra_seeds.py', 'tools/run_zword_sweep.py') }}
           restore-keys: |
             zword-0.2.4-${{ runner.os }}-${{ runner.arch }}-
       - name: Install pinned Rust toolchain and Zword 0.2.4
@@ -809,13 +809,13 @@ jobs:
           mkdir -p work/decompiler-artifacts
           python3 tools/promote_decompiler_results.py \
             --artifacts work/decompiler-artifacts \
-            --output decompilations \
+            --output . \
             --report work/promotion-report.json --repo-root .
       - name: Build function-level reconstruction catalogue from all retained decompiler outputs
         run: |
           set -euo pipefail
-          python3 tools/render_decompilation_index.py --index decompilations/index.json --output DECOMPILATIONS.md
-          python3 tools/build_decompilation_catalog.py --repo-root . --index decompilations/index.json \
+          python3 tools/render_decompilation_index.py --index DECOMPILATIONS.json --output DECOMPILATIONS.md
+          python3 tools/build_decompilation_catalog.py --repo-root . --index DECOMPILATIONS.json \
             --output work/decompilation-catalog || {
               echo "::warning::Some historical decompiler rows were rejected; validated function records will still be preserved."
               test -s work/decompilation-catalog/functions.jsonl
@@ -843,14 +843,14 @@ jobs:
           rebuild_promotion() {
             local base_sha="$1"
             git reset --hard "$base_sha" || return $?
-            git clean -fd decompilations/ || return $?
+            git clean -fd -- 'ags*/decomp/' || return $?
             python3 tools/promote_decompiler_results.py \
               --artifacts work/decompiler-artifacts \
-              --output decompilations \
+              --output . \
               --report work/promotion-report.json \
               --repo-root . || return $?
-            python3 tools/render_decompilation_index.py --index decompilations/index.json --output DECOMPILATIONS.md || return $?
-            git add decompilations/ DECOMPILATIONS.md || return $?
+            python3 tools/render_decompilation_index.py --index DECOMPILATIONS.json --output DECOMPILATIONS.md || return $?
+            git add -- 'ags*/decomp/' decompilations/ DECOMPILATIONS.json DECOMPILATIONS.md || return $?
             if git diff --cached --quiet; then
               return 2
             fi
