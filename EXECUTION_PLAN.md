@@ -38,7 +38,7 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | Original corpus | 233 files moved to version-owned agsNNN/orig/builds/<build>/; Git blob SHAs preserved |
 | Decompiler corpus | 4,658 files in version-owned agsNNN/decomp/; old parallel root retired |
 | Workbench | 448 tracked files (about 50 MB) removed; 9 durable research documents moved to version roots/research |
-| Docs | 17 stale/duplicate files removed; two superseded one-off pipeline/reuse reviews removed; docs/ now has 6 active guides; duplicate angr/Phoenix/task-journal notes were folded or removed |
+| Docs | `docs/` reduced from 6 to 4 concise guides; decompiler contracts merged into one short page; obsolete agentic-pipeline and speculative DOS-backend notes removed; `research/README.md` rewritten as a valid canonical index |
 | Toolchain docs | AGS_TOOLCHAIN.md consolidates adm244's reference and controlled Binutils findings |
 | Relocation docs | COFF_RELOCATION_MODEL.md consolidates the BFD/COFF model |
 | Compilation units | 2.06 and 2.07 each have a 10-unit DOS source-to-object map; regression test compares it with Makefile.dj |
@@ -47,8 +47,8 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | P05.5 evidence | research/provenance_gaps.md lists all 51 binaries in 31 gap directories; 38 hashes are catalogue/Git-blob verified and 13 remain unmeasured. A fixed-schema Markdown manifest now pins 13 Archive.org archive/member/output tuples across 11 builds; the verifier writes exact member paths and per-build provenance. Workflow 51973459763 is pending; no new manifest is counted as verified yet |
 | Build catalogue | research/build_numbers.md regenerated with canonical agsNNN paths; 160 records / 139 unique hashes |
 | Status generator | tools/status_report.py reduced from the oversized duplicate auditor to a compact version-root renderer; STATUS_MEASURED.md has no retired scratch paths |
-| Experimental ledgers | Removed unused Phoenix and transition-journal prototypes; task_ledger.py remains the single task-state primitive |
-| Path consumers | Audited active workflows and recovery/decompiler tools; no active producer or consumer writes to the retired recovered/ or decompilations/ roots |
+| Shared scripts | Moved the only `scripts/` file into `tools/`; updated workflow, tests and sparse-checkout; `scripts/` root removed |\n| Experimental ledgers | Removed unused Phoenix and transition-journal prototypes; task_ledger.py remains the single task-state primitive |
+| Path consumers | Audited active workflows and recovery/decompiler tools; no active producer or consumer writes to retired corpus roots |
 | PRs | #63 and #64 closed as superseded; no open PRs at this checkpoint |
 
 | Inventory correctness | Letter-suffixed `ags240b` family now included in the corpus inventory with a regression test | Fix committed; CI pending |
