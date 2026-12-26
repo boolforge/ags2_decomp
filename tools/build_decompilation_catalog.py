@@ -6,7 +6,10 @@ import argparse
 import hashlib
 import re
 import json
-from render_decompilation_index import load_markdown_index
+try:
+    from .render_decompilation_index import load_markdown_index
+except ImportError:
+    from render_decompilation_index import load_markdown_index
 from pathlib import Path, PurePosixPath
 
 try:
