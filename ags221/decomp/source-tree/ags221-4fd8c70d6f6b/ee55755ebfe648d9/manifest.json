@@ -1,0 +1,157 @@
+{
+  "analysis_identity": "ee55755ebfe648d9160104cfa328c4c0012b2b3580ca1e112c218c1eef4f6b00",
+  "analysis_lane": "native-coff",
+  "analysis_provenance": {
+    "historical_recovery": {
+      "kind": "workflow-artifact",
+      "source_commit": "0f8eb6a9bc47fd05ed833e3467a0272e2a3392b8",
+      "workflow_run_id": "51249551891"
+    }
+  },
+  "binary_format": "coff",
+  "cache_identity": "ee55755ebfe648d9160104cfa328c4c0012b2b3580ca1e112c218c1eef4f6b00",
+  "engines": {
+    "angr": {
+      "reason": "legacy 16-bit format",
+      "status": "not_applicable"
+    },
+    "ghidra": {
+      "elapsed_seconds": 50.437,
+      "export_validation": {
+        "function_count": 1674,
+        "instruction_count": 175291,
+        "status": "ok",
+        "xref_count": 80960
+      },
+      "exports_present": [
+        "checkpoint",
+        "functions.jsonl",
+        "listing.jsonl",
+        "pseudocode.c",
+        "runner.json",
+        "summary.txt",
+        "xrefs.jsonl"
+      ],
+      "recovery_validation": {
+        "fallback_function_count": 0,
+        "fallback_functions": [],
+        "function_count": 1674,
+        "incomplete_functions": [],
+        "instruction_count": 175291,
+        "pseudocode_nonempty": 1674,
+        "status": "ok",
+        "xref_count": 80960
+      },
+      "returncode": 0,
+      "status": "ok",
+      "stderr_tail": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)\n"
+    },
+    "rizin": {
+      "batch_invocations": 40,
+      "function_count": 1263,
+      "function_disassemblies": 1263,
+      "function_disassembly_failed_or_empty": 0,
+      "individual_fallback_invocations": 0,
+      "metadata_ok": true,
+      "promotion_validation": {
+        "compressed_size_bytes": 20,
+        "format": "jsonl.gz",
+        "function_count": 1263,
+        "invalid_files": [],
+        "record_count": 0,
+        "schema": 1,
+        "sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+        "source_file_count": 0,
+        "status": "partial",
+        "uncompressed_size_bytes": 0
+      },
+      "recovery_validation": {
+        "compressed_size_bytes": 5919191,
+        "format": "jsonl.gz",
+        "function_count": 1263,
+        "invalid_files": [],
+        "record_count": 1263,
+        "schema": 1,
+        "sha256": "8161f853deb5700d09698c0882ca801650d619c6a3df3e7d6a59d6c779073df5",
+        "source_file_count": 1263,
+        "status": "partial",
+        "uncompressed_size_bytes": 84584426
+      },
+      "status": "partial",
+      "steps": [
+        {
+          "name": "info",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "sections",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "symbols",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "strings",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "relocations",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        }
+      ]
+    }
+  },
+  "generated_utc": "2026-12-23T04:48:15Z",
+  "ghidra_input": {
+    "byte_identical": true,
+    "original_name": "ac-9ad905b77bf1.coff",
+    "sha256": "4fd8c70d6f6b2fd0d73cd72a25ac3eb9b7c183a55778e52dd6225dd793cb731a",
+    "source_sha256": "4fd8c70d6f6b2fd0d73cd72a25ac3eb9b7c183a55778e52dd6225dd793cb731a",
+    "staged_name": "input-4fd8c70d6f6b2fd0.coff",
+    "status": "ok"
+  },
+  "input": "ac-9ad905b77bf1.coff",
+  "input_immutable": true,
+  "input_key": "ags221-4fd8c70d6f6b",
+  "input_sha256": "4fd8c70d6f6b2fd0d73cd72a25ac3eb9b7c183a55778e52dd6225dd793cb731a",
+  "input_sha256_after": "4fd8c70d6f6b2fd0d73cd72a25ac3eb9b7c183a55778e52dd6225dd793cb731a",
+  "input_size": 1112064,
+  "optional_engines": [],
+  "required_engines": [
+    "ghidra",
+    "rizin"
+  ],
+  "schema": 1,
+  "source_path": "ags221/orig/ac.coff",
+  "source_sha256": "9ad905b77bf13f9ae60633997aff1f71ab4bd80ba5ccaaa733ea363fe205fb31",
+  "tools": {
+    "java": {
+      "path": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64/bin/java",
+      "version_output": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)\n"
+    },
+    "objdump": {
+      "path": "/usr/bin/objdump",
+      "version_output": "GNU objdump (GNU Binutils for Ubuntu) 2.46\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or (at your option) any later version.\nThis program has absolutely no warranty.\n"
+    },
+    "rizin": {
+      "path": "/home/runner/work/_temp/rizin/bin/rizin",
+      "version_output": "rizin 0.9.1 @ linux-x86-64\ncommit: c3a90e9226d977f58f4e9c75f78fa6b07afe13c7\n"
+    },
+    "rz-bin": {
+      "path": "/home/runner/work/_temp/rizin/bin/rz-bin",
+      "version_output": "rz-bin 0.9.1 @ linux-x86-64\ncommit: c3a90e9226d977f58f4e9c75f78fa6b07afe13c7\n"
+    }
+  },
+  "version": "ags221"
+}
