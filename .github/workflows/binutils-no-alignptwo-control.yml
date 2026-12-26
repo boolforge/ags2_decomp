@@ -137,6 +137,7 @@ jobs:
             name="$1"
             source_dir="$2"
             expected_macro="$3"
+            cd "$GITHUB_WORKSPACE"
             build_dir="$GITHUB_WORKSPACE/work/binutils-control/build-$name"
             mkdir -p "$build_dir"
             source_abs="$GITHUB_WORKSPACE/$source_dir"
