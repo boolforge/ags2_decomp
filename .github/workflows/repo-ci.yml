@@ -173,6 +173,8 @@ jobs:
             /DECOMPILATIONS.json
             /DECOMPILATIONS.md
           sparse-checkout-cone-mode: false
+      - name: Install Markdown parser
+        run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5'
       - name: Generate strict all-version and all-format corpus inventory
         run: |
           set -euo pipefail
