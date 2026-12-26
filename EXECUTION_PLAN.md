@@ -1,0 +1,182 @@
+# Repository-wide audit and restructuring plan
+
+**Scope:** every repository path and every AGS engine generation represented here, including pre-2.00 releases and ports, AGS 2.00 through 2.50 inclusive, and supporting cross-version material.
+
+**Execution mode:** resumable, deterministic, evidence-gated. Work proceeds on `main`; no long-lived branches. This file is the sole execution checklist. Update checkboxes only when the stated evidence exists. A checked task must remain reproducible from its recorded commit, paths, commands, tests, or CI run.
+
+## Operating rules
+
+1. Preserve every unique source, binary, measurement, provenance record, research finding, and working capability.
+2. Prefer human-readable Markdown as the primary knowledge and factual-record format. Make its structure stable enough for deterministic parsing (defined headings, field labels, tables, identifiers, units, and explicit unknown values).
+3. Retain native machine formats only when a compiler, tool, protocol, data volume, or lossless representation requires them. Document why each retained format is necessary. Do not keep a second independently maintained copy of facts.
+4. Never turn generated decompiler output, binary content, or high-volume structured evidence into prose if that would lose structure, fidelity, or practical usability. Instead, keep the evidence and provide a human-readable Markdown index or report.
+5. No archive directories, copied documentation, pointer-only documents, parallel status catalogues, or speculative cleanup.
+6. No mass moves, renames, deletions, or format conversions before path/reference/dependency analysis and preservation checks.
+7. Distinguish exact byte identity from normalized, padding-tolerant, instruction-only, or semantic similarity. Never promote one category into another.
+8. Mark a task complete only after its acceptance test passes. Record blockers as open with exact evidence; do not mark them complete to advance the phase.
+9. Every migration must be idempotent, restartable, and safe after interruption. Each unit has a stable task ID and explicit inputs, outputs, validation, and rollback/preservation rule.
+10. Inspect repository contents, not merely filenames. Binary and generated files still count as inspected when their format, hashes, provenance, producer, consumer, and validation are established with appropriate tools.
+
+## Scope boundaries
+
+- Include all historical AGS generations found in source, binary, research, and decompilation records, including pre-2.00 releases and ports.
+- Include AGS 2.00–2.50 inclusive.
+- Include later-version material only when it is a source, comparison point, toolchain reference, recovery lead, or shared infrastructure relevant to the in-scope work. Do not expand reconstruction goals beyond the stated scope without recording why.
+- Include every tracked and untracked repository file, Git LFS pointer/object, generated artifact, workflow, script, test, fixture, dependency, and configuration file. Excluded build/runtime output must be explicitly classified, not ignored.
+
+## Deterministic phase plan
+
+### P00 — Establish a trustworthy baseline
+
+- [ ] P00.1 Record canonical GitHub `main` commit, tree SHA, default branch, and repository metadata.
+- [ ] P00.2 Reconcile local checkout/index/worktree state against canonical `main`; preserve local-only content before any repair.
+- [ ] P00.3 Inventory all tracked paths from the recursive Git tree and all local untracked/ignored paths separately.
+- [ ] P00.4 Record counts by path type, extension, top-level directory, byte size, LFS status, and binary/text classification.
+- [ ] P00.5 Identify submodules, symlinks, LFS pointers, generated outputs, vendored code, and external data sources.
+- [ ] P00.6 Establish a reproducible baseline inventory and verify its path count and tree SHA against GitHub.
+
+**Exit condition:** canonical remote state and local state are separately understood; no unreviewed reset, checkout, clean, or deletion has occurred.
+
+### P01 — Inspect 100% of repository paths
+
+- [ ] P01.1 Inspect every root-level file and directory.
+- [ ] P01.2 Inspect every version directory, including pre-2.00 and all AGS 2.00–2.50 trees.
+- [ ] P01.3 Inspect all source, headers, assembly, resource files, and build files.
+- [ ] P01.4 Inspect every test, fixture, test-data generator, and expected result.
+- [ ] P01.5 Inspect every script and tool, including legacy and generated-tool helpers.
+- [ ] P01.6 Inspect every workflow, action, reusable job, schedule, cache, artifact, permission, and trigger.
+- [ ] P01.7 Inspect every documentation and research file.
+- [ ] P01.8 Inspect every structured-data file (JSON, JSONL, TSV, YAML, TOML, state, claims, manifests, logs, and similar).
+- [ ] P01.9 Inspect every binary, archive, object, COFF, executable, compressed file, and decompiler artifact by format, hash, provenance, producer, consumer, and available parser/validator.
+- [ ] P01.10 Inspect ignored and untracked content; classify it as required local state, generated output, temporary data, or unexplained.
+- [ ] P01.11 Build a complete path-to-purpose/dependency/authority record. Every path must have a disposition; unresolved paths remain explicitly open.
+
+**Exit condition:** every path in the baseline inventory has a recorded classification, inspection method, purpose, authoritative status, consumers, and disposition. No unexplained path is silently excluded.
+
+### P02 — Audit all human-readable documents
+
+- [ ] P02.1 Inspect every tracked Markdown file in full, including version-local READMEs and generated Markdown.
+- [ ] P02.2 Inspect relevant TXT/README/build notes and other human-readable text files.
+- [ ] P02.3 Map factual statements to authoritative evidence and identify stale, unsupported, contradictory, or duplicated claims.
+- [ ] P02.4 Identify the unique purpose and audience of every document.
+- [ ] P02.5 Identify documents suitable for consolidation in place without losing unique information.
+- [ ] P02.6 Define shared Markdown conventions for metadata, version identifiers, paths, hashes, status, unknown values, tables, and machine parsing.
+
+**Exit condition:** every human-readable document has a documented purpose, evidence status, duplication assessment, and proposed treatment.
+
+### P03 — Audit machine-oriented information and generated evidence
+
+- [ ] P03.1 Map every JSON/JSONL/TSV/YAML/TOML/state/claim/log file to its producer and consumers.
+- [ ] P03.2 Identify which files are authoritative inputs, derived caches, transient progress, or generated outputs.
+- [ ] P03.3 Measure duplication by content hash and semantic key; distinguish intentional repeated tool runs from redundant copies.
+- [ ] P03.4 Evaluate Markdown conversion for each information class, including scale, losslessness, parseability, diff quality, and tool compatibility.
+- [ ] P03.5 Record mandatory native-format exceptions with their technical reason and Markdown-facing presentation.
+- [ ] P03.6 Identify generated decompiler data that must remain machine-native and design readable indexes/summaries without discarding raw evidence.
+
+**Exit condition:** every machine-oriented information store has an explicit keep/convert/derive/remove-after-migration decision and preservation test.
+
+### P04 — Trace architecture, dependencies, and execution
+
+- [ ] P04.1 Build source/module dependency and build-target maps.
+- [ ] P04.2 Build script/tool call graphs and identify dead or duplicate implementations.
+- [ ] P04.3 Trace workflow triggers to jobs, scripts, artifacts, and resulting repository changes.
+- [ ] P04.4 Map tests to implementation, data, and CI gates; identify untested critical paths.
+- [ ] P04.5 Map all external tools, compiler/linker versions, libraries, containers, and acquisition methods.
+- [ ] P04.6 Identify bottlenecks, repeated work, non-idempotent operations, race conditions, and failure recovery gaps.
+
+**Exit condition:** each executable component and workflow has known inputs, outputs, dependencies, callers, tests, and failure behaviour.
+
+### P05 — Establish the historical version/build matrix
+
+- [ ] P05.1 Enumerate every pre-2.00 version/build/port represented by evidence.
+- [ ] P05.2 Enumerate every AGS 2.00–2.50 version/build/port, including missing-original cases.
+- [ ] P05.3 Record originals, hashes, source provenance, format, architecture, toolchain evidence, and confidence.
+- [ ] P05.4 Reconcile version names, aliases, build numbers, and duplicate or conflicting identities.
+- [ ] P05.5 Map recovered binaries and game-embedded engines to exact build identities without inventing provenance.
+- [ ] P05.6 Establish per-build compilation, decompilation, symbol, relocation, and matching coverage.
+
+**Exit condition:** every in-scope historical build is represented as evidenced, missing, ambiguous, or not yet investigated, with no fabricated originals.
+
+### P06 — Approve the target Markdown-first structure
+
+- [ ] P06.1 Define the smallest coherent directory structure that preserves code, evidence, and reproducible workflows.
+- [ ] P06.2 Select existing documents as the canonical human-facing records; avoid parallel catalogues.
+- [ ] P06.3 Define stable Markdown schemas that scripts can parse without natural-language guessing.
+- [ ] P06.4 Specify each conversion/move/consolidation as a path-level migration with before/after hashes and reference updates.
+- [ ] P06.5 Specify rollback and interruption recovery for every migration unit.
+- [ ] P06.6 Review all proposed removals against unique-content and dependency checks.
+
+**Exit condition:** a path-by-path migration map exists, with preservation proof and acceptance tests, before structural changes begin.
+
+### P07 — Migrate and simplify incrementally
+
+- [ ] P07.1 Consolidate existing documentation in place, retaining all unique technical content.
+- [ ] P07.2 Convert eligible authoritative inventories and factual records to structured Markdown.
+- [ ] P07.3 Retain required native files and document their necessity in the owning Markdown record.
+- [ ] P07.4 Consolidate redundant directories only after all references and consumers are updated.
+- [ ] P07.5 Remove redundant copies or dead code only after content equivalence and dependency checks pass.
+- [ ] P07.6 Validate every migration batch before committing; keep batches small and independently reversible.
+
+**Exit condition:** each migration batch preserves data and behaviour, all references resolve, and all associated tests pass.
+
+### P08 — Automate documentation maintenance
+
+- [ ] P08.1 Identify existing generators and reuse or simplify them before adding new machinery.
+- [ ] P08.2 Make Markdown the source of truth for eligible factual records; generate derived outputs only when technically required.
+- [ ] P08.3 Add deterministic, idempotent updates to existing documents.
+- [ ] P08.4 Add validation for links, schema, version IDs, hashes, evidence references, and contradictory metrics.
+- [ ] P08.5 Add incremental CI triggers for relevant evidence/code/tool/workflow changes.
+- [ ] P08.6 Add concurrency control, loop prevention, retry/recovery, and no-op behaviour.
+- [ ] P08.7 Add a scheduled full audit without duplicating status documents.
+
+**Exit condition:** documentation updates are reproducible, idempotent, evidence-backed, and CI-enforced.
+
+### P09 — Full regression and reconstruction validation
+
+- [ ] P09.1 Run repository-wide tests and static checks.
+- [ ] P09.2 Run affected historical build gates across pre-2.00 and AGS 2.00–2.50.
+- [ ] P09.3 Validate decompiler pipelines and raw artifact retention.
+- [ ] P09.4 Validate exact-byte, normalized, padding-tolerant, and instruction-level results as separate metrics.
+- [ ] P09.5 Validate workflow execution, caching, artifact provenance, and resumability.
+- [ ] P09.6 Recompute documentation from evidence and confirm a clean no-op second run.
+- [ ] P09.7 Confirm clean `main`, no unintended branches or pending changes, and all required CI checks green.
+
+**Exit condition:** all acceptance tests pass, or remaining blockers are explicitly recorded with exact evidence and do not masquerade as completion.
+
+## Resumability protocol
+
+- Resume at the first unchecked task whose prerequisites are checked.
+- A task is atomic: inspect or change a bounded set of paths, record evidence, validate, then mark it complete.
+- If interrupted, leave the task unchecked and record partial progress under its task ID in the existing `WORKLOG.md`; do not create a second checklist.
+- Before retrying, inspect the task's recorded inputs and current Git state. Reuse valid outputs; never blindly repeat a non-idempotent action.
+- Mark a task `[x]` only with a commit SHA or immutable evidence reference plus the validation command/result.
+- If a completed task's inputs change, reopen that task and its dependent tasks.
+- Do not skip blocked prerequisites. Record the blocker, owner/action needed, and exact path or CI evidence.
+
+## Initial repository baseline (first remote tree inspection)
+
+- Canonical branch inspected: `main`.
+- Recursive Git tree SHA: `ae671d5509e6e1b9536c7ad1944ffc313e5f3ef9`.
+- Tree response: `truncated=false`.
+- Entries: 14,373 total; 12,627 files; 1,746 directories.
+- Tracked Markdown files: 187.
+- Notable machine-oriented counts: 2,643 JSON, 788 JSONL, 222 TSV, 203 GZ, 129 EXE, 22 COFF, 244 Python, 24 YAML.
+- The local KERNEL checkout currently reports 12,446 staged deletions and an empty index while many corresponding files exist in the worktree. This is a separate local-state anomaly; it must be preserved and reconciled before using that checkout for writes. The canonical GitHub tree above is not evidence that the local checkout is clean.
+
+## Current execution state
+
+- [x] Plan established before restructuring.
+- [x] Initial canonical GitHub tree enumerated without truncation.
+- [ ] P00 baseline and local-checkout reconciliation.
+- [ ] P01 complete path inspection.
+- [ ] P02 document audit.
+- [ ] P03 machine-data audit.
+- [ ] P04 architecture/dependency audit.
+- [ ] P05 historical version/build matrix.
+- [ ] P06 target structure and migration map.
+- [ ] P07 incremental migration.
+- [ ] P08 automatic Markdown maintenance.
+- [ ] P09 full validation.
+
+**Last completed task:** initial remote tree enumeration.
+**Next task:** P00.1–P00.6.
