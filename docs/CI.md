@@ -119,7 +119,7 @@ is never exposed to model/provider calls. The PR then enters the normal
 required CI and exact-head auto-merge path. Without that secret, validated
 patches and reports remain workflow artifacts.
 
-A push that changes `decompilations/**` also starts this reconstruction
+A push that changes `ags*/decomp/**` also starts this reconstruction
 workflow. Because the decompiler promotion uses `GITHUB_TOKEN` (whose ordinary
 push events do not fan out), its promotion job explicitly dispatches this
 workflow after a successful new index commit. The decompiler promotion job emits
