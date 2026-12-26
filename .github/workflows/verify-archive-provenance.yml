@@ -51,6 +51,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Record the exact checked-out verifier revision
+        run: echo "AGS_VERIFIER_REVISION=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
       - name: Verify archives, exact ZIP members and committed outputs
         shell: bash
         run: |
@@ -81,4 +84,6 @@ jobs:
             exit 0
           fi
           git commit -m "provenance: verify historical AGS builds against original archives"
+          git fetch origin main
+          git rebase origin/main
           git push origin HEAD:main
