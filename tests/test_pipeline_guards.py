@@ -308,8 +308,12 @@ class CoffSectionHeaderTests(unittest.TestCase):
                 self.assertGreater(vma, 0)
                 self.assertGreater(raw_pointer, 0)
                 self.assertLessEqual(raw_pointer + size, path.stat().st_size)
-                original_bytes = path.read_bytes()
-                self.assertEqual(path.read_bytes(), original_bytes)
+                with patch.object(
+                    symtransfer, "run_objdump",
+                    side_effect=AssertionError("section parsing must not invoke objdump"),
+                ) as run_objdump:
+                    self.assertEqual(symtransfer.sections(path), sections)
+                    run_objdump.assert_not_called()
 
     def test_objdump_nonzero_exit_is_not_silently_reported_as_empty_output(self):
         from subprocess import CompletedProcess
