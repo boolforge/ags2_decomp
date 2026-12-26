@@ -4,7 +4,7 @@
 
 **Execution contract:** deterministic, resumable, evidence-gated. All work is performed on `main`; no long-lived branches. This document is the sole execution checklist and checkpoint. Do not create another status, audit, archive or pointer document to track this work.
 
-**Current plan revision:** 2, based on canonical `main` commit `21050d3bff635625910d6ba8eab39a332b9c87e5` (2026-12-26). The plan itself is the only file changed by this revision.
+**Current plan revision:** 3, based on canonical `main` commit `1caeb417dc426aa08d0b4b6b7353dbf5188b8ff3` (2026-12-26). This revision records the verified local-checkout failure state; no repair or cleanup was performed.
 
 ---
 
@@ -77,7 +77,7 @@ For each task, record in this file:
 - [x] **P00.3** Establish a clean metadata-only audit clone without modifying the stale local checkout. Evidence: clone at `/tmp/ags2-audit` was used for read-only inspection; local checkout was left untouched.
 - [ ] **P00.4** Reconcile local checkout/index/worktree and preserve all local-only and ignored content. Known warning: old KERNEL checkout HEAD `0a8593f72542416c4aa321ed84e49edbc9bffb7b` was 102 commits behind the then-current main, had no `.git/index`, had fewer worktree files than its commit tree, and only 136 MiB free at inspection. It is unsafe for writes. Recheck current state; do not reset or clean it.
 - [x] **P00.5** Capture canonical path census at plan revision 2. Evidence: commit `21050d3bff635625910d6ba8eab39a332b9c87e5`, tree `d373e59d3e2fdfab92c1fdd49e1d652807628b60`, recursive response `truncated=false`, 12,628 files / 1,746 directories / 14,374 entries, 188 Markdown files / 2,655,330 Markdown bytes.
-- [ ] **P00.6** Inventory local untracked/ignored files, Git LFS objects, submodules, symlinks and external mounts. Record any unavailable content as a blocker; do not imply that remote tree inspection covers local-only content.
+- [ ] **P00.6 IN PROGRESS** Inventory local untracked/ignored files, Git LFS objects, submodules, symlinks and external mounts. Current evidence: filesystem-vs-HEAD scan found zero extra physical files outside the stale checkout's own tree; no `.gitattributes` or `.gitmodules` exists in that checkout; no local symlinks were found; `git submodule status` returned no entries; current remote tree has no mode `120000` symlink or `160000` submodule entries. `git-lfs` is not installed. LFS pointer-content scan, ignored content inside `.git`, external mounts and all remote blob content remain unverified. Do not claim this task complete.
 - [ ] **P00.7** Refresh the baseline immediately before each migration batch and confirm its parent commit is still current `main`.
 
 **Exit test:** canonical remote and local state are separately understood; all local-only data is preserved; no unsafe reset/clean has occurred.
@@ -308,7 +308,7 @@ The path census is a navigation aid, not a completion claim. Every descendant st
 
 | Phase | State | Last verified evidence |
 |---|---|---|
-| P00 Baseline | IN PROGRESS | Canonical remote tree recorded; local/untracked/LFS reconciliation open |
+| P00 Baseline | BLOCKED | Remote tree recorded; local checkout unusable (missing index, stale lock, 3,590 absent tracked paths, 120 MiB free); local-only/LFS scan incomplete |
 | P01 Full path inspection | NOT STARTED | Root census only; no descendant group marked inspected |
 | P02 Human-readable docs | IN PROGRESS | All 188 tracked Markdown files read and structurally scanned; semantic review open |
 | P03 Machine data | NOT STARTED | Preliminary counts and selected consumer traces only |
@@ -319,13 +319,14 @@ The path census is a navigation aid, not a completion claim. Every descendant st
 | P08 Automation | NOT STARTED | No documentation automation approved or implemented by this plan |
 | P09 Validation | NOT STARTED | Repository-wide acceptance not run |
 
-**Last verified plan input:** `21050d3bff635625910d6ba8eab39a332b9c87e5`.
+**Last verified plan input:** `1caeb417dc426aa08d0b4b6b7353dbf5188b8ff3`.
 
-**Next safe action:** re-fetch current `main`, verify this plan revision is still current, then complete P00.4 and P00.6. Do not edit project files or start structural migration until P01–P06 provide a complete evidence-backed path and dependency map.
+**Next safe action:** provision a new isolated workspace with sufficient free disk, or continue through read-only GitHub APIs. Do not repair or reuse `/tmp/ags2_decomp`; do not mark P00.4/P00.6 complete until local-only and LFS state is resolved. Continue remote-only read inspection where possible, but do not begin structural migration until P01–P06 provide a complete evidence-backed path and dependency map.
 
 ---
 
 ## 8. Plan revision history
 
 - **Revision 1:** established repository-wide audit and migration phases.
-- **Revision 2:** corrected the source-of-truth policy to Markdown-first where safely parseable; expanded explicit pre-2.00 and 2.50 scope; added a full root path census; separated canonical remote state from the unsafe stale local checkout; added task lifecycle, compare-and-swap writes, writer concurrency/loop prevention, per-file inspection criteria, native-data conversion gates, historical identity checks and a single resumability protocol. No project source, binary, workflow or documentation outside this plan was changed by revision 2.
+- **Revision 2:** corrected the source-of-truth policy to Markdown-first where safely parseable; expanded explicit pre-2.00 and 2.50 scope; added a full root path census; separated canonical remote state from the unsafe stale local checkout; added task lifecycle, compare-and-swap writes, writer concurrency/loop prevention, per-file inspection criteria, native-data conversion gates, historical identity checks and a single resumability protocol. Only this plan changed.
+- **Revision 3:** rechecked the local checkout and documented the missing index, zero-byte lock, 106-commit lag, 3,590 missing worktree files, zero extra physical paths, absent LFS client and no symlink/submodule evidence. Explicitly blocked local reconciliation and prohibited repair of the existing workspace. Only this plan changed.
