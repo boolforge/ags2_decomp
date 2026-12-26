@@ -11,7 +11,8 @@
 | Static analysis | `agentic_decompile.py`, `angr_runner.py`, `run_decompiler_shard.py`, `run_zword_sweep.py` | Hash-bound tool outputs; never accepted source by themselves |
 | COFF semantics | `coff_address_map.py`, `resolve_externals.py`, `coff_relocation_patch.py`, `disasm_coff.py` | Verified sections, symbols, addends and relocation targets |
 | Build and matching | `sweep.py`, `judge.py`, `bitmatch_cache.py`, `candidate_oracle.py` | Separate normalized, strict-byte, object/data/layout and image verdicts |
-| Promotion and reporting | `promote_decompiler_results.py`, `build_decompilation_catalog.py` | Atomic, provenance-preserving version-local evidence |
+| Promotion and reporting | `promote_decompiler_results.py`, `build_decompilation_catalog.py`, `render_decompilation_index.py` | Atomic, provenance-preserving version-local evidence |
+| Inventory and quality reporting | `render_build_numbers.py`, `status_report.py`, `audit_asm_alignment.py` | Readable Markdown inventories and source-alignment audit artifact |
 
 ## Matching contract
 
@@ -34,4 +35,4 @@ Historical DJGPP reference: DJGPP 2.01 + GCC/G++ 2.8.1 + Binutils 2.7. Patched B
 
 ## Canonical storage
 
-Original binaries live under `agsNNN/orig/builds/<build>/`; 226 existing blobs and seven additional PR blobs retain their original Git SHA. All 4,658 decompiler evidence files now live under `agsNNN/decomp/`, with the 429-run index at `DECOMPILATIONS.md` and `DECOMPILATIONS.json`. Historical manifests retain their original `source_path` values, which the catalogue validator resolves to current version-owned paths.
+Original binaries live under `agsNNN/orig/builds/<build>/`; 226 existing blobs and seven additional PR blobs retain their original Git SHA. All 4,658 decompiler evidence files now live under `agsNNN/decomp/`, with the hash-bound index at `DECOMPILATIONS.md` and `DECOMPILATIONS.json`. The build catalogue is rendered from `research/build_numbers.json`; measured status is generated from version-local evidence. Runtime scratch under `work/` is not committed.
