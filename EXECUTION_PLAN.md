@@ -1,97 +1,104 @@
 # Execution plan
 
-**Schema:** `ags2-execution-plan/v3`  
-**Updated:** 2026-12-26  
-**Branch:** `main`  
-**Resume rule:** take the first open task in order. Update this file only after evidence exists. No parallel backlog, worklog or status board.
+**Schema:** ags2-execution-plan/v3  
+**Checkpoint:** 2026-12-26  
+**Branch:** main  
+**Resume rule:** this is the only task checklist. Update it after each verified batch; do not create session logs or duplicate status boards.
 
-## Goal
+## Mission
 
-Reconstruct authentic pre-2.00 releases and AGS 2.00–2.50 builds/ports. The unit of work is the **complete original compilation unit (COFF object)**: code, initialized and zero-fill data, sections, symbols and auxiliary records, relocations, alignment, padding and cross-unit references. Function matching is a diagnostic. Whole-image identity is the final test.
+Reconstruct AGS 2.00–2.50 and pre-2.00 engine releases/ports from authentic evidence, then reproduce complete original compilation units and linked images.
 
-Missing originals stay missing until authentic bytes and provenance are found. Never fabricate binaries or count normalized/padding-tolerant comparisons as exact.
+**Primary unit:** the complete translation unit and its COFF object: code, initialized/uninitialized data, constants, strings, symbols, auxiliary records, relocations, section layout, alignment, padding and cross-unit references. Function matching is a diagnostic, not completion.
 
-## Canonical layout
+## Repository contract
 
-| Path | One responsibility |
+| Location | Responsibility |
 |---|---|
-| `README.md` | Project entry point |
-| `EXECUTION_PLAN.md` | Sole task list and resume point |
-| `STRUCTURE.md` | Storage and evidence rules |
-| `ORIGINALS.md` | Original binary catalogue and provenance |
-| `AGS_TOOLCHAIN.md` | Historical toolchain and controlled variants |
-| `COFF_RELOCATION_MODEL.md` | GO32 COFF/BFD semantics and open relocation cases |
-| `QUALITY.md`, `TRAPS.md` | Acceptance rules and verified pitfalls |
-| `DECOMPILATIONS.md` | Human-readable analysis index |
-| `DECOMPILATIONS.json` | Generated cache only; never edit manually |
-| `agsNNN/` | Version-owned originals, source, builds, decompilation, matching and research |
-| `tools/`, `tests/`, `toolchain/`, `.github/` | Shared implementation, tests, pinned inputs and CI |
+| agsNNN/ | One version family; source, dependencies, original builds and evidence stay together |
+| agsNNN/orig/ | Immutable original images, build-specific binaries and provenance |
+| agsNNN/src/ | Reconstructed source only |
+| agsNNN/build/ | Reproducible object/executable outputs and build manifests |
+| agsNNN/decomp/ | Hash-bound Ghidra/Rizin/angr/Zword evidence |
+| agsNNN/match/ | Object, data, relocation, layout and image comparisons |
+| agsNNN/research/ | Version-specific unresolved findings |
+| agsNNN/COMPILATION_UNITS.md | Fixed-schema source-to-object map, checked against Makefile |
+| tools/, tests/, toolchain/, .github/ | Shared implementation, tests, pinned inputs and CI |
+| EXECUTION_PLAN.md | Sole resumable task list |
+| AGS_TOOLCHAIN.md | Historical provenance and controlled Binutils comparisons |
+| COFF_RELOCATION_MODEL.md | GO32 COFF/BFD parsing and relocation rules |
+| ORIGINALS.md, DECOMPILATIONS.md | Human-readable corpus indexes |
 
-Keep Markdown tables as the human- and machine-readable record wherever practical. Retain JSON/JSONL only for high-volume tool inputs/outputs or generated caches with a real consumer. Do not create a second index for the same facts.
+No committed work/ tree. It is runtime scratch and ignored. Durable findings must be promoted into the owning version directory or a canonical root index. Do not create empty directories or duplicate JSON/Markdown status copies. Keep machine data only where a producer/consumer needs it; make its human-facing view Markdown.
 
-## Verified baseline
+## Verified cleanup checkpoint
 
-| Item | Evidence-backed state |
+| Change | Result |
 |---|---|
-| Branches / PRs | No open PRs at checkpoint; work on `main` |
-| Original corpus | Moved to `agsNNN/orig/builds/<build>/`; old `recovered/` root absent |
-| Decompiler corpus | Moved to `agsNNN/decomp/`; old `decompilations/` root absent |
-| Decompiler index | 429 hash-bound runs in `DECOMPILATIONS.md`; generated machine cache in `DECOMPILATIONS.json` |
-| Harvest | 150 / 3,867 archives in preserved run state; not a completed archive sweep |
-| 2.06 strict bytes | 169 / 299 with patched Binutils 2.8.1; 125 / 299 with Binutils 2.7 |
-| 2.07 strict bytes | 165 / 332 with patched Binutils 2.8.1; 127 / 332 with Binutils 2.7 |
-| 2.00–2.07 aggregate | 1,368 / 2,563 with patched 2.8.1 vs 1,000 / 2,563 with 2.7; function-byte metric only |
-| 2.06 open symbol inventory | 317 symbols without compiled-object counterpart; not 317 proven missing functions |
-| Relocation guesses | Historical count was 16; remeasure against current inputs, do not assume unchanged |
+| Original corpus | 233 files moved to version-owned agsNNN/orig/builds/<build>/; Git blob SHAs preserved |
+| Decompiler corpus | 4,658 files in version-owned agsNNN/decomp/; old parallel root retired |
+| Workbench | 448 tracked files (about 50 MB) removed; 9 durable research documents moved to version roots/research |
+| Docs | 17 stale/duplicate files removed; docs/ reduced to 12 active documents |
+| Toolchain docs | AGS_TOOLCHAIN.md consolidates adm244's reference and controlled Binutils findings |
+| Relocation docs | COFF_RELOCATION_MODEL.md consolidates the BFD/COFF model |
+| Compilation units | 2.06 and 2.07 each have a 10-unit DOS source-to-object map; regression test compares it with Makefile.dj |
+| Alignment inventory | tools/audit_asm_alignment.py and tests added; workflow will publish the first source-directive audit |
+| PRs | #63 and #64 closed as superseded; no open PRs at this checkpoint |
 
-Historical provenance and measured performance are separate. adm244 documents DJGPP 2.01, GCC/G++ 2.8.1 and **Binutils 2.7**, explicitly warning against 2.8.1. Patched 2.8.1's higher byte score does not establish historical use. Its GO32 COFF `.align` patch selects power-of-two alignment via `USE_ALIGN_PTWO`; Binutils 2.7 uses byte alignment. See `AGS_TOOLCHAIN.md` and `research/djgpp-binutils-281-alignment-patch.md`.
+## Current measured baseline
+
+| Build | Binutils 2.7 strict | Patched 2.8.1 strict | Normalized instructions | Qualification |
+|---|---:|---:|---:|---|
+| 2.06.054 SR-1 | 125/299 | 169/299 | 299/299 | 403 unresolved relocation notes across 130 functions in the paired 2.8.1 result |
+| 2.07.073 SR-4 | 127/332 | 165/332 | 313/332 | 309 unresolved relocation notes; 149 affected functions in the recorded baseline |
+
+Strict means exact relocation-applied function bytes with no padding repair. Padding-canonicalized matches, normalized instruction matches and semantic similarity are separate metrics. Neither row proves complete object or executable identity.
+
+2.06 has 317 symbols without compiled-object counterparts: 299 attributed to reference libc archive members, one to AC.O and 17 unresolved. They are not 317 proven missing engine functions. 2.07 has 328 such symbols; its external ownership report remains incomplete.
+
+The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional source files such as compress.cpp, libamp.cpp and mousew32.cpp are not independent DOS units in those makefiles. Do not infer their role or delete them without tracing includes, call sites and platform recipes.
 
 ## Ordered work
 
-| ID | Task | Acceptance evidence | State |
+| ID | Task | Acceptance condition | State |
 |---|---|---|---|
-| S01 | Stabilize current main and validate CI | Current-head CI green; no required job silently skipped; resolve workflow queue/cancellation cause | open |
-| S02 | Finish Binutils 2.8.1 no-`USE_ALIGN_PTWO` source control | Build 2.7, patched 2.8.1 and unpatched 2.8.1 from checksum-pinned source; fixture proves expected section bytes and object metadata; retain artifacts | running |
-| S03 | Compare the three assemblers on real AGS translation units | Same compiler, source, flags and input; vary assembler only; compare every affected section, alignment, padding, symbols and relocations, then strict function bytes | blocked by S02 |
-| S04 | Test more historical toolchain candidates without confounding variables | GCC/G++ 2.7.2.1 and 2.8.0; assembler/linker separately; libraries and dependency versions only when provenance/build graph supports them; each run records exact hashes and argv | open |
-| P05.5 | Resolve COFF/BFD relocations and symbol ownership | Every relocation type present in 2.06/2.07 originals has a BFD differential fixture; exact slot, aux records, section/VMA, addend, target and relocated bytes; unresolved cases enumerated | open |
-| P05.6 | Align full compilation units and data | Per-build object inventory; source-to-object map; section/data/BSS/layout/symbol/relocation manifest; correct archive member and cross-unit owner; reproducible object-level comparison | open |
-| S05 | Consolidate research and documentation | Version facts live under owning `agsNNN/research/`; shared methods have one canonical document; remove dead docs only after reference/consumer audit | open |
-| S06 | Simplify shared dependency and generated-data layout | Identify identical vendored trees and duplicate reports; deduplicate only with hash and build-consumer proof; no evidence loss | open |
-| R01 | Recover pre-2.00 originals and ports | Authentic archive/member, archive hash, binary hash, format and embedded version evidence | open |
-| R02 | Complete 2.00–2.50 originals/build/port inventory | Every known build and platform variant has immutable bytes, provenance and explicit gaps | open |
-| R03 | Reconstruct source-to-object build graph | Original translation units, headers, flags, compiler, assembler, libraries, archive members and link order | open |
-| R04 | Raise strict object/function matching | Exact relocation-applied bytes and full object/data results improve with reproducible reports; no normalization inflation | open |
-| R05 | Reproduce whole executable | Deterministic link matches headers, sections, resources, overlays and every byte | open |
-| R06 | Expand decompiler evidence | Ghidra, Rizin, angr and Zword outputs hash-bound, resumable and independently validated | open |
-| R07 | Make analysis bounded and resumable | One memory-heavy binary per worker, deterministic scheduling, incremental checkpoints and no repeated completed work | open |
+| B01 | Validate current main CI after cleanup, docs and unit-map changes | Repo CI, Python/shell syntax, workflow lint and focused tests green on the current head | pending |
+| B02 | Build Binutils 2.8.1 without USE_ALIGN_PTWO | Source archive hashes verified; patched and unpatched source trees differ only by removal of TDEFINES=-DUSE_ALIGN_PTWO; all three i386-go32 assemblers build | pending |
+| B03 | Compare 2.7, 2.8.1 no-macro and patched 2.8.1 | Same .align fixture produces expected 5/5/17-byte .text; retain objects, assembler hashes, logs and source provenance | pending |
+| B04 | Audit real alignment candidates | AGS_ALIGNMENT_AUDIT.md lists every .align, .p2align, .balign, .even source occurrence in target versions; trace active preprocessed inputs and compiler-generated directives separately | pending |
+| P05.5 | Finish original build provenance | Resolve all 31 binary-bearing build directories lacking per-build provenance; each record includes authentic source/archive, exact member path, original filename, size, SHA-256, container/transform and embedded build identity. Unknowns remain explicit; no inferred provenance | in progress |
+| P05.6 | Join per-build reconstruction evidence | One fixed-schema Markdown row per build joining original hash/provenance, source revision, compiler/assembler/linker/libs/flags, DOS/Windows platform, exact translation-unit/object set, data/section layout, symbols/aux records, relocation coverage, decompiler coverage, strict bytes and whole-image identity | in progress |
+| R01 | Recover pre-2.00 originals and ports | Authentic archive/member and hash; embedded identity checked; no fabricated originals | open |
+| R02 | Complete 2.00–2.50 build/port matrix | Every base/SR/patch build and DOS/Win32 variant represented; missing items remain explicit | open |
+| R03 | Reconstruct source-to-object mapping for every target version | Makefile-derived units, included implementation fragments, compiler flags, headers, dependency archives, library members and link order verified | open |
+| R04 | Differentially validate COFF/BFD relocations | Every relocation type present in originals has a fixture against pinned BFD; exact field bytes and symbol/aux slot ownership agree | open |
+| R05 | Reconstruct data and section layout | .text, .data, .bss, constants, strings, jump tables, vtables, alignment, padding and cross-unit references compared byte-for-byte | open |
+| R06 | Raise strict object/function matching | Reproducible strict counts rise without padding normalization, guessed relocation sections or denominator changes | open |
+| R07 | Reproduce complete objects and final images | Every object section and final executable byte verified; deterministic link order and headers/resources/overlays match | open |
+| R08 | Expand independent analysis coverage | Ghidra, Rizin, angr and Zword outputs hash-bound, resumable and disagreement-aware; RetDec remains optional until validated | open |
+| R09 | Keep CI bounded and reproducible | One memory-heavy binary per worker, bounded IO, deterministic scheduling, resumable checkpoints and no duplicate analyses | open |
 
-## Matching levels — never merge the metrics
+## Immediate execution order
 
-| Level | Required comparison |
-|---|---|
-| Instructions | Named normalization of mnemonic/operand sequences |
-| Function bytes | Exact relocation-applied bytes; explicit function boundaries |
-| Object | Complete COFF headers, sections, data/BSS, symbols, aux records, relocations, alignment and padding |
-| Build graph | All translation units, headers, libraries, archive members and link order |
-| Image | Entire linked executable, including headers, sections, resources and overlays |
+1. Wait for and inspect the Binutils source-control workflow and current repo-ci. Fix failures; do not mark a queued or skipped job as passed.
+2. Use the no-macro result to separate GAS version effects from DJGPP's power-of-two alignment patch. The source-built host assembler probe is not yet a replacement for the DOS as.exe in the full engine gate.
+3. Run the alignment inventory. Select representative real translation units and compare the actual preprocessed assembly and resulting COFF sections under all three assemblers.
+4. Resume P05.5: reconcile the 31 manifest-less builds against the exact archive/member/hash evidence. Keep each platform and build distinct.
+5. Resume P05.6: build the joined per-build evidence table from verified inputs, not hand-entered status claims.
+6. Return to R04: resolve symbol/auxiliary-table indexing, section-symbol offsets, PC-relative addends and data relocations against BFD. Re-run the strict matcher after each independently tested correction.
+7. Only then broaden the same complete-unit/data comparison to the remaining target versions.
 
-Every measurement records build/platform, original SHA-256, source revision, compiler/assembler/linker/library hashes, full flags/argv, object set, section/symbol/relocation counts, data/layout result, strict numerator/denominator, normalizer version, image identity and evidence URL/path.
+## Acceptance rules
 
-## Operating rules
+- A byte-identical Git move does not trigger redundant decompilation; a new binary hash does.
+- Original bytes are immutable. Never synthesize a missing original.
+- Do not infer original object boundaries from a linked image. Prove ownership with symbol, auxiliary-symbol and relocation evidence.
+- Never count padding-canonicalized or normalized matches as strict bytes.
+- partial, unsupported, skipped, unknown and failed are not passed.
+- A successful workflow proves only the checks it actually ran.
+- Record commit SHA, workflow run, exact counts, input hashes and next task after every validated batch.
+- Do not declare the plan complete while B02/B03/B04, P05.5, P05.6 or R04–R07 remain open.
 
-1. Work directly on `main`; no long-lived branches or PR accumulation.
-2. One experiment changes one variable. Keep source, compiler, flags, input and comparator fixed for A/B tests.
-3. Preserve originals; derived/unpacked/normalized files get separate names and hashes.
-4. A source-level alignment fixture proves assembler semantics only; it does not predict the full AGS result.
-5. For relocations, preserve raw symbol-table slot indexes including auxiliary records. Never guess section indexes or ownership.
-6. Build complete engine objects without rebuilding unrelated dependency libraries unless the experiment explicitly tests them.
-7. Do not count normalized instructions, padding canonicalization, or guessed relocations as strict matches.
-8. Do not move/delete evidence until hashes, all producers/consumers, tests, workflows and links are checked.
-9. Keep Markdown as the readable index; generated JSON is a cache, not a second authority.
-10. If a workflow is queued/cancelled, diagnose runner/trigger/concurrency causes; do not report it as passed.
-11. Update this plan only with validated counts, commit SHA and workflow evidence. Keep unfinished P05.5/P05.6 and the Binutils control open.
+## Checkpoint
 
-## Next checkpoint
-
-Complete S02 and save all three source-built assembler artifacts. Then run S03 on representative 2.06/2.07 translation units, inspect relocation and data differences, and resume P05.5/P05.6. Do not mark the project plan complete while any of S02–S04 or P05.5/P05.6 remains open.
+Current code/evidence checkpoint before this plan update: 51e2da5e527f0c899086b882b9c0596479a211de. The Binutils source-control workflow and repo-ci were queued on the preceding cleanup commit 4887b94ffa518306a4a5e79b8a6d9a63b9585515; neither is recorded as passed. There are no open PRs. Resume by inspecting those workflow runs, then re-run CI on the current plan commit.
