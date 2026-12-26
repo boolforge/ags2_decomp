@@ -38,9 +38,9 @@ jobs:
         timeout-minutes: 30
         run: python3 tools/recover_original_coff.py --repo-root .
 
-      - name: Regenerate corpus documents
+      - name: Validate Markdown provenance
         run: |
-          python3 tools/render_original_coff_docs.py
+          python3 tools/render_original_coff_docs.py --check
           python3 -m py_compile tools/recover_original_coff.py tools/render_original_coff_docs.py
           git diff --check
 
@@ -48,7 +48,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add 'ags*/orig/ac.coff' 'ags*/orig/ac.coff.provenance.md' docs/ORIGINAL_COFF_CORPUS.md docs/ORIGINAL_COFF_CORPUS.md README.md 'ags*/README.md'
+          git add 'ags*/orig/ac.coff' 'ags*/orig/ac.coff.provenance.md' docs/ORIGINAL_COFF_CORPUS.md README.md 'ags*/README.md'
           if git diff --cached --quiet; then
             echo "No corpus or documentation changes."
             exit 0
