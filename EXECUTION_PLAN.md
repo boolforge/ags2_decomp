@@ -59,7 +59,7 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 
 ## DOSBox-X migration
 
-DOSBox-X is the target DOS runtime for reproducible DOS-side validation. The repository currently has no DOSBox-X integration in its tracked tree; do not claim migration until a pinned executable actually runs the tests. The official upstream release page currently advertises 2026.12.01, but select and pin the exact Linux CI artifact (or a source build) only after verifying its upstream checksum and executable version. Keep emulator configuration minimal and version-controlled. Prefer command-line startup with an explicit config, fixed mount points and scripted commands; use silent/exit behavior only where the test can still capture a reliable process result. Never treat a successful host-side assembler fixture as proof that DOS-hosted tools run correctly.
+DOSBox-X is the target DOS runtime for reproducible DOS-side validation. The repository currently has no DOSBox-X integration in its tracked tree; do not claim migration until a pinned executable actually runs the tests. The official upstream release page advertises 2026.12.01 (tag commit `9a9f97e98453ffc8fa5f270ad6a30b57c6f0a4fc`). Its published binary assets do not include a Linux build, so CI must build from this pinned source commit (or use a separately verified Linux package); do not pretend a Windows/macOS asset is usable on Ubuntu. Keep emulator configuration minimal and version-controlled. Prefer command-line startup with an explicit config, fixed mount points and scripted commands; use silent/exit behavior only where the test can still capture a reliable process result. Never treat a successful host-side assembler fixture as proof that DOS-hosted tools run correctly.
 
 ## Current measured baseline
 
@@ -103,7 +103,7 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 
 ## Immediate execution order
 
-0. Establish DOSBox-X as the canonical DOS execution target (D01) in parallel with the GAS control. Inspect the official release assets, pin the exact Linux artifact by SHA-256, add one minimal config/version probe, and run a no-op plus a deterministic file/hash round-trip. Do not migrate any existing workflow until this passes.
+0. Establish DOSBox-X as the canonical DOS execution target (D01) in parallel with the GAS control. Inspect the official release assets, pin upstream source commit `9a9f97e98453ffc8fa5f270ad6a30b57c6f0a4fc`, build DOSBox-X on Ubuntu with bounded dependencies/cache, add one minimal config/version probe, and run a no-op plus a deterministic file/hash round-trip. Do not migrate any existing workflow until this passes.
 
 
 1. Run the current sparse-checkout GAS control `51984429138`. The earlier run `51971064629` stalled during full checkout and was cancelled before build; the replacement uses only source/Makefile inputs and includes both fixtures. Do not start duplicates.
