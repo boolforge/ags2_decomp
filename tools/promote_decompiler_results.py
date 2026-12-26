@@ -217,19 +217,23 @@ def promote(artifact_root,output_root,report_path,repo_root=Path.cwd()):
                 "copied_files":copied,"engines":statuses,"status":"complete" if complete else "partial"})
         except (OSError,ValueError,TypeError,json.JSONDecodeError) as exc:
             report["rejected"].append({"path":str(manifest_path),"reason":repr(exc)})
-    entries=[]
+    entries_by_identity={}
     manifest_paths = set(output_root.glob("ags*/decomp/**/manifest.json")) | set(output_root.glob("decompilations/**/manifest.json"))
     for path in sorted(manifest_paths) if output_root.is_dir() else []:
         try:
             manifest=json.loads(path.read_text(encoding="utf-8")); valid,_=_validate(manifest,path.parent,repo_root)
             if not valid: continue
-            entries.append({"version":manifest.get("version"),"key":manifest.get("input_key") or path.parent.parent.name,
+            entry={"version":manifest.get("version"),"key":manifest.get("input_key") or path.parent.parent.name,
                 "identity":_identity(manifest,path),"path":path.parent.as_posix(),"input_sha256":manifest.get("input_sha256"),
                 "source_path":manifest.get("source_path"),"engines":{n:d.get("status") for n,d in manifest.get("engines",{}).items() if isinstance(d,dict)},
-                "status":"complete" if all(d.get("status") in {"ok","not_applicable"} for d in manifest.get("engines",{}).values() if isinstance(d,dict)) else "partial"})
+                "status":"complete" if all(d.get("status") in {"ok","not_applicable"} for d in manifest.get("engines",{}).values() if isinstance(d,dict)) else "partial"}
+            entry_key=(entry["version"],entry["key"],entry["identity"])
+            previous=entries_by_identity.get(entry_key)
+            if previous is None or (previous["path"].startswith("decompilations/") and not entry["path"].startswith("decompilations/")):
+                entries_by_identity[entry_key]=entry
         except (OSError,ValueError,TypeError,json.JSONDecodeError): continue
     output_root.mkdir(parents=True,exist_ok=True)
-    (output_root/"DECOMPILATIONS.json").write_text(json.dumps({"schema":1,"result_count":len(entries),"results":entries},indent=2,sort_keys=True)+"\n")
+    (output_root/"DECOMPILATIONS.json").write_text(json.dumps({"schema":1,"result_count":len(entries_by_identity),"results":sorted(entries_by_identity.values(),key=lambda item:(str(item["version"]),str(item["key"]),str(item["identity"])))},indent=2,sort_keys=True)+"\n")
     report_path.parent.mkdir(parents=True,exist_ok=True); report_path.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
     return report
 
