@@ -9,15 +9,18 @@ from pathlib import Path
 
 DIRECTIVE = re.compile(r"^\s*\.(align|p2align|balign|even)\b(.*)$", re.IGNORECASE)
 SOURCE_SUFFIXES = {".s", ".asm", ".inc"}
+VERSION_ROOT = re.compile(r"^ags(\d{3})([a-z]?)$")
 
 
 def audit(root: Path):
     files_scanned = 0
     hits = []
-    versions = sorted(
-        path for path in root.glob("ags[0-9][0-9][0-9]")
-        if path.is_dir() and int(path.name[3:]) <= 250
-    )
+    versions = []
+    for path in root.iterdir():
+        match = VERSION_ROOT.fullmatch(path.name)
+        if path.is_dir() and match and int(match.group(1)) <= 250:
+            versions.append(path)
+    versions.sort()
     for version_root in versions:
         for path in sorted(version_root.rglob("*")):
             if not path.is_file() or path.suffix.lower() not in SOURCE_SUFFIXES:
