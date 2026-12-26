@@ -39,9 +39,13 @@ def prune_sections(path):
         with mmap.mmap(source.fileno(), 0, access=mmap.ACCESS_WRITE) as data:
             if data[:2] != b"\x4c\x01":
                 return "skip"
+            if len(data) < 20:
+                return "skip (truncated COFF header)"
             nsect = struct.unpack_from("<H", data, 0x02)[0]
             optsz = struct.unpack_from("<H", data, 0x10)[0]
             base = 20 + optsz
+            if base + nsect * 40 > len(data):
+                return "skip (truncated COFF section table)"
             keep = []
             dropped = []
             for i in range(nsect):
@@ -69,8 +73,13 @@ def fix(path):
         with mmap.mmap(source.fileno(), 0, access=mmap.ACCESS_WRITE) as data:
             if data[:2] != b"\x4c\x01":
                 return "skip (not i386 COFF)"
+            if len(data) < 20:
+                return "skip (truncated COFF header)"
             nsect = struct.unpack_from("<H", data, 0x02)[0]
             optsz = struct.unpack_from("<H", data, 0x10)[0]
+            base = 20 + optsz
+            if base + nsect * 40 > len(data):
+                return "skip (truncated COFF section table)"
             sym_off, nsym = struct.unpack_from("<II", data, 0x08)
             chars = struct.unpack_from("<H", data, 0x12)[0]
             changed = []
