@@ -17,6 +17,7 @@ def normalize(root: Path, variant: str) -> list[str]:
                 "config.bfd", "config.host", "config.tgt", "config.gcc",
                 "config.guess", "config.sub", "config.rpath",
             }
+            or path.suffix in {".sed", ".awk"}
         )
     }
     for path in sorted(candidates):
