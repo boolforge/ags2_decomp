@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Stream JSON/JSONL into lossless Markdown tables and deduplicate identical inputs."""
+from __future__ import annotations
+import argparse, hashlib, json, os, subprocess, tempfile
+from collections import defaultdict
+from pathlib import Path
+from typing import Any, Iterable
+
+def escape_cell(value: object) -> str:
+    return str(value).replace("\\", "\\\\").replace("|", r"\|").replace("\r", r"\r").replace("\n", r"\n")
+
+def pointer_segment(value: str) -> str:
+    return value.replace("~", "~0").replace("/", "~1")
+
+def scalar_cell(value: Any) -> str:
+    if value is None: return "z:"
+    if isinstance(value, bool): return "b:true" if value else "b:false"
+    if isinstance(value, int): return "i:" + str(value)
+    if isinstance(value, float): return "f:" + repr(value)
+    if isinstance(value, str): return "s:" + escape_cell(value)
+    raise TypeError(type(value).__name__)
+
+def flatten_nested(value: Any, record: int, path: str = ".") -> Iterable[tuple[int, str, str, str]]:
+    if isinstance(value, dict):
+        yield record, path, "object", str(len(value))
+        for key, child in value.items(): yield from flatten_nested(child, record, path + "/" + pointer_segment(str(key)))
+    elif isinstance(value, list):
+        yield record, path, "array", str(len(value))
+        for index, child in enumerate(value): yield from flatten_nested(child, record, path + "/" + str(index))
+    elif value is None: yield record, path, "null", ""
+    elif isinstance(value, bool): yield record, path, "boolean", "true" if value else "false"
+    elif isinstance(value, int): yield record, path, "integer", str(value)
+    elif isinstance(value, float): yield record, path, "number", repr(value)
+    elif isinstance(value, str): yield record, path, "string", value
+    else: raise TypeError(f"unsupported JSON value: {type(value).__name__}")
+
+def encode_json(source: Path, destination: Path) -> None:
+    from tools.markdown_data import dump_markdown_data
+    value = json.loads(source.read_text(encoding="utf-8"))
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(dump_markdown_data(value, title=source.name), encoding="utf-8")
+
+def _jsonl_pass(source: Path):
+    fields, seen, count, objects = [], set(), 0, True
+    with source.open(encoding="utf-8") as stream:
+        for line_number, line in enumerate(stream, 1):
+            if not line.strip(): continue
+            value = json.loads(line); count += 1
+            if not isinstance(value, dict): objects = False; continue
+            for key in value:
+                if not isinstance(key, str): raise ValueError(f"{source}:{line_number}: non-string key")
+                if key not in seen: seen.add(key); fields.append(key)
+    return fields, count, objects
+
+def encode_jsonl(source: Path, destination: Path) -> None:
+    fields, count, all_objects = _jsonl_pass(source)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    nested = tempfile.NamedTemporaryFile("w", encoding="utf-8", newline="\n", dir=destination.parent, delete=False)
+    nested_path = Path(nested.name)
+    try:
+        with destination.open("w", encoding="utf-8", newline="\n") as output, nested:
+            output.write(f"# {source.name}\n\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
+            if all_objects:
+                headers = ["Record", *fields]
+                output.write("| " + " | ".join(escape_cell(x) for x in headers) + " |\n")
+                output.write("|" + "|".join("---" for _ in headers) + "|\n")
+                nested.write("\n## Nested values\n\n| Record | Path | Type | Value |\n|---:|---|---|---|\n")
+                with source.open(encoding="utf-8") as stream:
+                    for index, line in enumerate(stream):
+                        if not line.strip(): continue
+                        value = json.loads(line); cells = [str(index)]
+                        for field in fields:
+                            if field not in value: cells.append("m:"); continue
+                            item = value[field]
+                            if isinstance(item, (dict, list)):
+                                cells.append(("o:" if isinstance(item, dict) else "a:") + str(len(item)))
+                                for row in flatten_nested(item, index):
+                                    nested.write("| " + " | ".join(escape_cell(x) for x in row) + " |\n")
+                            else: cells.append(scalar_cell(item))
+                        output.write("| " + " | ".join(escape_cell(x) for x in cells) + " |\n")
+            else:
+                output.write("| Record | Path | Type | Value |\n|---:|---|---|---|\n")
+                with source.open(encoding="utf-8") as stream:
+                    for index, line in enumerate(stream):
+                        if not line.strip(): continue
+                        for row in flatten_nested(json.loads(line), index):
+                            output.write("| " + " | ".join(escape_cell(x) for x in row) + " |\n")
+            if nested_path.stat().st_size: output.write(nested_path.read_text(encoding="utf-8"))
+    finally: nested_path.unlink(missing_ok=True)
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""): digest.update(chunk)
+    return digest.hexdigest()
+
+def candidates(root: Path):
+    raw = subprocess.run(["git", "ls-files", "-z"], cwd=root, check=True, stdout=subprocess.PIPE).stdout
+    return sorted(root / os.fsdecode(p) for p in raw.split(b"\0") if p and (root / os.fsdecode(p)).is_file()
+                  and (root / os.fsdecode(p)).suffix.lower() in {".json", ".jsonl"})
+
+def migrate(root: Path, apply: bool):
+    paths = candidates(root); groups = defaultdict(list)
+    for path in paths: groups[(sha256_file(path), path.suffix.lower())].append(path)
+    duplicates = {key: values for key, values in groups.items() if len(values) > 1}
+    destinations = {path: path.with_suffix(".md") for path in paths}
+    for path, dest in destinations.items():
+        if dest.exists() and dest not in paths: raise FileExistsError(f"Markdown destination exists: {dest}")
+    canonical_root = root / ".data" / "sha256"; actions = []
+    for (digest, kind), values in sorted(groups.items()):
+        if len(values) > 1:
+            canonical = canonical_root / f"{digest}{kind}.md"
+            actions.append((values[0], canonical, kind, None))
+            for path in values: actions.append((path, destinations[path], "alias", (canonical, digest)))
+        else: actions.append((values[0], destinations[values[0]], kind, None))
+    if apply:
+        for source, dest, kind, extra in actions:
+            if kind == "alias":
+                canonical, digest = extra
+                relative = os.path.relpath(canonical, dest.parent).replace(os.sep, "/")
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_text(f"# Shared Markdown data\n\n- Canonical data: [{canonical.name}]({relative})\n- Original SHA-256: {digest}\n", encoding="utf-8")
+            else:
+                if dest.exists(): raise FileExistsError(dest)
+                if kind == ".json": encode_json(source, dest)
+                else: encode_jsonl(source, dest)
+        for path in paths: path.unlink()
+    return {
+        "json_paths": sum(p.suffix.lower()==".json" for p in paths),
+        "jsonl_paths": sum(p.suffix.lower()==".jsonl" for p in paths),
+        "duplicate_groups": len(duplicates),
+        "duplicate_paths": sum(len(v) for v in duplicates.values()),
+        "duplicate_aliases": sum(len(v)-1 for v in duplicates.values()),
+        "canonical_duplicate_files": len(duplicates),
+        "planned_markdown_paths": len(paths)+len(duplicates),
+    }
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--apply", action="store_true")
+    args=parser.parse_args()
+    result=migrate(args.root.resolve(), args.apply)
+    for key,value in result.items(): print(f"{key}={value}")
+    print("mode=" + ("applied" if args.apply else "dry-run"))
+    return 0
+if __name__ == "__main__": raise SystemExit(main())
