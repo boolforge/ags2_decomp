@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/verify-archive-provenance.yml
       - tools/verify_archive_provenance.py
+      - tools/markdown_data.py
       - tests/test_verify_archive_provenance.py
   workflow_dispatch:
 
@@ -29,6 +30,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /tools/verify_archive_provenance.py
+            /tools/markdown_data.py
             /tools/djp_unpack.py
             /tools/lzo1x.py
             /research/provenance_gaps.md

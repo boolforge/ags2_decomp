@@ -406,3 +406,5 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 - **CI follow-up:** the second dedicated verification run isolated a second package-import issue: `djp_unpack` was still imported as a top-level module after switching the verifier to package-safe imports. It now imports as `tools.djp_unpack`; verify again on the new head before treating this producer migration as validated.
 
 - **CI correction 2:** package namespace imports still failed in the dedicated runner despite the file being present in the committed tree. Both scripts now load the single serializer module by its exact repository path using `importlib.util`, avoiding ambiguous `tools` namespace resolution; no duplicated serializer implementation was introduced.
+
+- **CI correction 3:** the provenance workflow uses sparse checkout. The serializer was correctly committed but absent from that workflow’s checkout allowlist, causing a file-not-found failure. Added `tools/markdown_data.py` to both the push path filter and sparse-checkout list. The next dedicated run is the first valid test of the migrated writer.
