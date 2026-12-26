@@ -139,11 +139,11 @@ jobs:
                   raise SystemExit("missing recovery report field: " + name)
               return int(match.group(1))
           assert count("Current Artifacts Seen") >= 50
-          assert count("angr Artifacts Seen") == 8
+          assert count("Angr Artifacts Seen") == 8
           assert count("Current Artifacts Recovered") == count("Current Artifacts Seen")
           assert count("Current Artifacts Rejected") == 0
-          assert count("angr Checkpoints Merged") == 8
-          assert count("angr Checkpoints Rejected") == 0
+          assert count("Angr Checkpoints Merged") == 8
+          assert count("Angr Checkpoints Rejected") == 0
           PY
       - name: Promote recovered outputs
         run: |
