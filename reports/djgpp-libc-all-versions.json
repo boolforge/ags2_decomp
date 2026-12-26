@@ -4,6 +4,7 @@
   "notes": [
     "All versions are checked against the same checksum-pinned external reference libc.a; this is not a per-version original-library fingerprint.",
     "Missing per-version external reports yield zero candidates, not an inferred absence of libc use.",
+    "A BUILD.md declaration that an image is only a symbol-map donor prevents the engine-only external resolver from running on that donor image.",
     "Archive attribution is provenance evidence, not proof of final linked-image byte identity.",
     "Source mentions are search hits, not proof of an implementation.",
     "Strict relocation-aware bitmatching remains the authority for function-byte equality."
@@ -60,6 +61,14 @@
       "zip_member_count": 600
     },
     {
+      "name": "bnu281s.zip",
+      "purpose": "DJGPP GNU Binutils 2.8.1 source, including diffs.djg GO32 COFF power-of-two alignment patch",
+      "sha256": "033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2",
+      "size": 2397262,
+      "url": "https://ftp.zx.net.nz/pub/archive/ftp.icm.edu.pl/pub/coast/vendors/djgpp/v2gnu/bnu281s.zip",
+      "zip_member_count": 530
+    },
+    {
       "name": "bnu27s.zip",
       "purpose": "DJGPP GNU Binutils 2.7 source, including BFD/COFF",
       "sha256": "27e79e3f2460d3df4e4433d9ca35a9b21a9bb46aa392b897e1216b867bcef241",
@@ -68,7 +77,7 @@
       "zip_member_count": 683
     }
   ],
-  "source_commit": "6103df30bcb97a720658a7c8d65e5008a3d57fdc",
+  "source_commit": "50517e436b942ca55bf05d4f3686ebeaf28dd2a7",
   "totals": {
     "archive_defined_member_count": 665,
     "archive_defined_symbol_count": 1869,
@@ -264,14 +273,14 @@
       "archive_defined_symbol_count": 1869,
       "archive_member_and_symbol_verified_count": 0,
       "archive_member_count": 665,
-      "coverage_status": "no_original_image_or_symbols",
+      "coverage_status": "symbol_map_donor_only_no_engine_image",
       "exact_and_archive_verified_count": 0,
       "exact_instruction_candidate_count": 0,
-      "external_report_origin": "no_original_image_or_symbols",
+      "external_report_origin": "symbol_map_donor_only_no_engine_image",
       "external_report_target_count": 0,
       "libc_archive_sha256": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
       "libc_candidate_count": 0,
-      "original_image_available": false,
+      "original_image_available": true,
       "original_symbol_map_available": true,
       "version": "214"
     },
@@ -344,14 +353,14 @@
       "archive_defined_symbol_count": 1869,
       "archive_member_and_symbol_verified_count": 0,
       "archive_member_count": 665,
-      "coverage_status": "no_original_image_or_symbols",
+      "coverage_status": "symbol_map_donor_only_no_engine_image",
       "exact_and_archive_verified_count": 0,
       "exact_instruction_candidate_count": 0,
-      "external_report_origin": "no_original_image_or_symbols",
+      "external_report_origin": "symbol_map_donor_only_no_engine_image",
       "external_report_target_count": 0,
       "libc_archive_sha256": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
       "libc_candidate_count": 0,
-      "original_image_available": false,
+      "original_image_available": true,
       "original_symbol_map_available": true,
       "version": "230"
     },
@@ -408,14 +417,14 @@
       "archive_defined_symbol_count": 1869,
       "archive_member_and_symbol_verified_count": 0,
       "archive_member_count": 665,
-      "coverage_status": "no_original_image_or_symbols",
+      "coverage_status": "symbol_map_donor_only_no_engine_image",
       "exact_and_archive_verified_count": 0,
       "exact_instruction_candidate_count": 0,
-      "external_report_origin": "no_original_image_or_symbols",
+      "external_report_origin": "symbol_map_donor_only_no_engine_image",
       "external_report_target_count": 0,
       "libc_archive_sha256": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
       "libc_candidate_count": 0,
-      "original_image_available": false,
+      "original_image_available": true,
       "original_symbol_map_available": true,
       "version": "251"
     },
@@ -440,14 +449,14 @@
       "archive_defined_symbol_count": 1869,
       "archive_member_and_symbol_verified_count": 0,
       "archive_member_count": 665,
-      "coverage_status": "no_original_image_or_symbols",
+      "coverage_status": "symbol_map_donor_only_no_engine_image",
       "exact_and_archive_verified_count": 0,
       "exact_instruction_candidate_count": 0,
-      "external_report_origin": "no_original_image_or_symbols",
+      "external_report_origin": "symbol_map_donor_only_no_engine_image",
       "external_report_target_count": 0,
       "libc_archive_sha256": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
       "libc_candidate_count": 0,
-      "original_image_available": false,
+      "original_image_available": true,
       "original_symbol_map_available": true,
       "version": "254"
     },
@@ -472,14 +481,14 @@
       "archive_defined_symbol_count": 1869,
       "archive_member_and_symbol_verified_count": 0,
       "archive_member_count": 665,
-      "coverage_status": "no_original_image_or_symbols",
+      "coverage_status": "symbol_map_donor_only_no_engine_image",
       "exact_and_archive_verified_count": 0,
       "exact_instruction_candidate_count": 0,
-      "external_report_origin": "no_original_image_or_symbols",
+      "external_report_origin": "symbol_map_donor_only_no_engine_image",
       "external_report_target_count": 0,
       "libc_archive_sha256": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
       "libc_candidate_count": 0,
-      "original_image_available": false,
+      "original_image_available": true,
       "original_symbol_map_available": true,
       "version": "256"
     },
@@ -504,14 +513,14 @@
       "archive_defined_symbol_count": 1869,
       "archive_member_and_symbol_verified_count": 0,
       "archive_member_count": 665,
-      "coverage_status": "no_original_image_or_symbols",
+      "coverage_status": "symbol_map_donor_only_no_engine_image",
       "exact_and_archive_verified_count": 0,
       "exact_instruction_candidate_count": 0,
-      "external_report_origin": "no_original_image_or_symbols",
+      "external_report_origin": "symbol_map_donor_only_no_engine_image",
       "external_report_target_count": 0,
       "libc_archive_sha256": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
       "libc_candidate_count": 0,
-      "original_image_available": false,
+      "original_image_available": true,
       "original_symbol_map_available": true,
       "version": "262"
     },
@@ -564,5 +573,5 @@
       "version": "272"
     }
   ],
-  "workflow_run_id": "51741732129"
+  "workflow_run_id": "51950750070"
 }

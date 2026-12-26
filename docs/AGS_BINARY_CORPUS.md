@@ -3,8 +3,8 @@
 > Automatically generated from the repository. This inventory does not assert that checked-in files are historical originals.
 
 - Version directories inspected: **30**.
-- ac.coff files present: **15/30**.
-- Structurally valid i386 COFF headers and section bounds: **1**.
+- ac.coff files present: **21/30**.
+- Structurally valid i386 COFF headers and section bounds: **3**.
 - Checked-in libc.a archive copies found inside AGS version trees: **0**; distinct SHA-256 values: **0**.
 - Historical source, release provenance and whether a file was generated are **unverified** unless independently documented.
 - Missing files are not synthesized. Reconstructed outputs must be stored separately and labelled as reconstructed.
@@ -22,22 +22,22 @@
 | 210 | present; format validation failed | 1001472 | 6a51a8a245db8226 | 0 | unverified_repository_artifact |
 | 211 | present; format validation failed | 1001472 | 33da0b6847b6699c | 0 | unverified_repository_artifact |
 | 212 | present; format validation failed | 1004032 | 256d024fd0f6f876 | 0 | unverified_repository_artifact |
-| 214 | missing | — | — | 0 | not_present_in_repository |
+| 214 | present; format validation failed | 1139200 | dd25981109f92c11 | 0 | unverified_repository_artifact |
 | 215 | missing | — | — | 0 | not_present_in_repository |
 | 220 | present; format validation failed | 1099264 | 665138c294352b1a | 0 | unverified_repository_artifact |
 | 221 | present; format validation failed | 1112064 | 9ad905b77bf13f9a | 0 | unverified_repository_artifact |
 | 222 | present; format validation failed | 1158144 | 652a1ffc9b8d11c2 | 0 | unverified_repository_artifact |
-| 230 | missing | — | — | 0 | not_present_in_repository |
+| 230 | present; format validation failed | 1533952 | c00edef5e387db45 | 0 | unverified_repository_artifact |
 | 231 | missing | — | — | 0 | not_present_in_repository |
 | 240 | missing | — | — | 0 | not_present_in_repository |
 | 250 | valid i386 COFF | 2044928 | 2c75c099b86eae4d | 0 | unverified_repository_artifact |
-| 251 | missing | — | — | 0 | not_present_in_repository |
+| 251 | present; format validation failed | 2058240 | ba35668dba05a628 | 0 | unverified_repository_artifact |
 | 252 | missing | — | — | 0 | not_present_in_repository |
-| 254 | missing | — | — | 0 | not_present_in_repository |
+| 254 | present; format validation failed | 2179584 | 8763df6d135edfcd | 0 | unverified_repository_artifact |
 | 255 | missing | — | — | 0 | not_present_in_repository |
-| 256 | missing | — | — | 0 | not_present_in_repository |
+| 256 | valid i386 COFF | 1732608 | 5b579e4e480bbe9b | 0 | unverified_repository_artifact |
 | 261 | missing | — | — | 0 | not_present_in_repository |
-| 262 | missing | — | — | 0 | not_present_in_repository |
+| 262 | valid i386 COFF | 1715200 | e9a323099cd6190f | 0 | unverified_repository_artifact |
 | 270 | missing | — | — | 0 | not_present_in_repository |
 | 271 | missing | — | — | 0 | not_present_in_repository |
 | 272 | missing | — | — | 0 | not_present_in_repository |

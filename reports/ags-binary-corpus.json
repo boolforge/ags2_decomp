@@ -1,11 +1,11 @@
 {
-  "ac_coff_present_count": 15,
+  "ac_coff_present_count": 21,
   "distinct_libc_archive_sha256": [],
   "libc_archive_copy_count": 0,
   "provenance_policy": "Repository presence and valid COFF structure do not prove historical origin or non-generation. No artifact is marked original without independent provenance.",
   "schema_version": 1,
   "scope": "checked-in AGS version orig directories",
-  "valid_i386_coff_count": 1,
+  "valid_i386_coff_count": 3,
   "version_count": 30,
   "versions": [
     {
@@ -540,16 +540,34 @@
       "version": "212"
     },
     {
-      "ac_coff_present": false,
-      "coff_images": [],
+      "ac_coff_present": true,
+      "coff_images": [
+        {
+          "path": "ags214/orig/ac.coff",
+          "sha256": "dd25981109f92c111b4fd29fb9dbe92bb3fc410f276914f66010c2e51ff13a57",
+          "size_bytes": 1139200
+        }
+      ],
       "directory_present": true,
       "libc_archives": [],
+      "machine": 332,
       "orig_directory_present": true,
       "orig_files": [
         {
           "path": "ags214/orig/BUILD.md",
           "size_bytes": 636,
           "suffix": ".md"
+        },
+        {
+          "path": "ags214/orig/ac.coff",
+          "sha256": "dd25981109f92c111b4fd29fb9dbe92bb3fc410f276914f66010c2e51ff13a57",
+          "size_bytes": 1139200,
+          "suffix": ".coff"
+        },
+        {
+          "path": "ags214/orig/ac.coff.provenance.json",
+          "size_bytes": 823,
+          "suffix": ".json"
         },
         {
           "path": "ags214/orig/ac_symbols.txt",
@@ -562,7 +580,12 @@
           "suffix": ".json"
         }
       ],
-      "provenance_status": "not_present_in_repository",
+      "path": "ags214/orig/ac.coff",
+      "provenance_status": "unverified_repository_artifact",
+      "sha256": "dd25981109f92c111b4fd29fb9dbe92bb3fc410f276914f66010c2e51ff13a57",
+      "size_bytes": 1139200,
+      "valid_i386_coff": false,
+      "validation": "section_data_out_of_bounds",
       "version": "214"
     },
     {
@@ -760,16 +783,34 @@
       "version": "222"
     },
     {
-      "ac_coff_present": false,
-      "coff_images": [],
+      "ac_coff_present": true,
+      "coff_images": [
+        {
+          "path": "ags230/orig/ac.coff",
+          "sha256": "c00edef5e387db4564533545aa63634cd65b4d384adb8390a761b28e4077b02c",
+          "size_bytes": 1533952
+        }
+      ],
       "directory_present": true,
       "libc_archives": [],
+      "machine": 332,
       "orig_directory_present": true,
       "orig_files": [
         {
           "path": "ags230/orig/BUILD.md",
           "size_bytes": 627,
           "suffix": ".md"
+        },
+        {
+          "path": "ags230/orig/ac.coff",
+          "sha256": "c00edef5e387db4564533545aa63634cd65b4d384adb8390a761b28e4077b02c",
+          "size_bytes": 1533952,
+          "suffix": ".coff"
+        },
+        {
+          "path": "ags230/orig/ac.coff.provenance.json",
+          "size_bytes": 818,
+          "suffix": ".json"
         },
         {
           "path": "ags230/orig/ac_symbols.txt",
@@ -782,7 +823,12 @@
           "suffix": ".json"
         }
       ],
-      "provenance_status": "not_present_in_repository",
+      "path": "ags230/orig/ac.coff",
+      "provenance_status": "unverified_repository_artifact",
+      "sha256": "c00edef5e387db4564533545aa63634cd65b4d384adb8390a761b28e4077b02c",
+      "size_bytes": 1533952,
+      "valid_i386_coff": false,
+      "validation": "section_data_out_of_bounds",
       "version": "230"
     },
     {
@@ -924,16 +970,34 @@
       "version": "250"
     },
     {
-      "ac_coff_present": false,
-      "coff_images": [],
+      "ac_coff_present": true,
+      "coff_images": [
+        {
+          "path": "ags251/orig/ac.coff",
+          "sha256": "ba35668dba05a62869c25aa483a922f95b13e95357ab7beaddfef00203a39662",
+          "size_bytes": 2058240
+        }
+      ],
       "directory_present": true,
       "libc_archives": [],
+      "machine": 332,
       "orig_directory_present": true,
       "orig_files": [
         {
           "path": "ags251/orig/BUILD.md",
           "size_bytes": 729,
           "suffix": ".md"
+        },
+        {
+          "path": "ags251/orig/ac.coff",
+          "sha256": "ba35668dba05a62869c25aa483a922f95b13e95357ab7beaddfef00203a39662",
+          "size_bytes": 2058240,
+          "suffix": ".coff"
+        },
+        {
+          "path": "ags251/orig/ac.coff.provenance.json",
+          "size_bytes": 837,
+          "suffix": ".json"
         },
         {
           "path": "ags251/orig/ac_symbols.txt",
@@ -946,7 +1010,12 @@
           "suffix": ".json"
         }
       ],
-      "provenance_status": "not_present_in_repository",
+      "path": "ags251/orig/ac.coff",
+      "provenance_status": "unverified_repository_artifact",
+      "sha256": "ba35668dba05a62869c25aa483a922f95b13e95357ab7beaddfef00203a39662",
+      "size_bytes": 2058240,
+      "valid_i386_coff": false,
+      "validation": "section_data_out_of_bounds",
       "version": "251"
     },
     {
@@ -976,16 +1045,34 @@
       "version": "252"
     },
     {
-      "ac_coff_present": false,
-      "coff_images": [],
+      "ac_coff_present": true,
+      "coff_images": [
+        {
+          "path": "ags254/orig/ac.coff",
+          "sha256": "8763df6d135edfcda31d54282fbeae976761f8460088ff463e7405fa46016e40",
+          "size_bytes": 2179584
+        }
+      ],
       "directory_present": true,
       "libc_archives": [],
+      "machine": 332,
       "orig_directory_present": true,
       "orig_files": [
         {
           "path": "ags254/orig/BUILD.md",
           "size_bytes": 628,
           "suffix": ".md"
+        },
+        {
+          "path": "ags254/orig/ac.coff",
+          "sha256": "8763df6d135edfcda31d54282fbeae976761f8460088ff463e7405fa46016e40",
+          "size_bytes": 2179584,
+          "suffix": ".coff"
+        },
+        {
+          "path": "ags254/orig/ac.coff.provenance.json",
+          "size_bytes": 836,
+          "suffix": ".json"
         },
         {
           "path": "ags254/orig/ac_symbols.txt",
@@ -998,7 +1085,12 @@
           "suffix": ".json"
         }
       ],
-      "provenance_status": "not_present_in_repository",
+      "path": "ags254/orig/ac.coff",
+      "provenance_status": "unverified_repository_artifact",
+      "sha256": "8763df6d135edfcda31d54282fbeae976761f8460088ff463e7405fa46016e40",
+      "size_bytes": 2179584,
+      "valid_i386_coff": false,
+      "validation": "section_data_out_of_bounds",
       "version": "254"
     },
     {
@@ -1028,16 +1120,34 @@
       "version": "255"
     },
     {
-      "ac_coff_present": false,
-      "coff_images": [],
+      "ac_coff_present": true,
+      "coff_images": [
+        {
+          "path": "ags256/orig/ac.coff",
+          "sha256": "5b579e4e480bbe9b6e7c006b6dca30b9930324f679bf8c110d7d31a540bc8bae",
+          "size_bytes": 1732608
+        }
+      ],
       "directory_present": true,
       "libc_archives": [],
+      "machine": 332,
       "orig_directory_present": true,
       "orig_files": [
         {
           "path": "ags256/orig/BUILD.md",
           "size_bytes": 705,
           "suffix": ".md"
+        },
+        {
+          "path": "ags256/orig/ac.coff",
+          "sha256": "5b579e4e480bbe9b6e7c006b6dca30b9930324f679bf8c110d7d31a540bc8bae",
+          "size_bytes": 1732608,
+          "suffix": ".coff"
+        },
+        {
+          "path": "ags256/orig/ac.coff.provenance.json",
+          "size_bytes": 837,
+          "suffix": ".json"
         },
         {
           "path": "ags256/orig/ac_symbols.txt",
@@ -1050,7 +1160,33 @@
           "suffix": ".json"
         }
       ],
-      "provenance_status": "not_present_in_repository",
+      "path": "ags256/orig/ac.coff",
+      "provenance_status": "unverified_repository_artifact",
+      "section_count": 3,
+      "sections": [
+        {
+          "flags": 32,
+          "name": ".text",
+          "relocations": 0,
+          "size": 1420632
+        },
+        {
+          "flags": 64,
+          "name": ".data",
+          "relocations": 0,
+          "size": 311808
+        },
+        {
+          "flags": 128,
+          "name": ".bss",
+          "relocations": 0,
+          "size": 1023488
+        }
+      ],
+      "sha256": "5b579e4e480bbe9b6e7c006b6dca30b9930324f679bf8c110d7d31a540bc8bae",
+      "size_bytes": 1732608,
+      "valid_i386_coff": true,
+      "validation": "header_and_section_bounds_valid",
       "version": "256"
     },
     {
@@ -1080,16 +1216,34 @@
       "version": "261"
     },
     {
-      "ac_coff_present": false,
-      "coff_images": [],
+      "ac_coff_present": true,
+      "coff_images": [
+        {
+          "path": "ags262/orig/ac.coff",
+          "sha256": "e9a323099cd6190fafb575fe0344f40397d3e3c0f4d6860c6356945811a366a2",
+          "size_bytes": 1715200
+        }
+      ],
       "directory_present": true,
       "libc_archives": [],
+      "machine": 332,
       "orig_directory_present": true,
       "orig_files": [
         {
           "path": "ags262/orig/BUILD.md",
           "size_bytes": 628,
           "suffix": ".md"
+        },
+        {
+          "path": "ags262/orig/ac.coff",
+          "sha256": "e9a323099cd6190fafb575fe0344f40397d3e3c0f4d6860c6356945811a366a2",
+          "size_bytes": 1715200,
+          "suffix": ".coff"
+        },
+        {
+          "path": "ags262/orig/ac.coff.provenance.json",
+          "size_bytes": 836,
+          "suffix": ".json"
         },
         {
           "path": "ags262/orig/ac_symbols.txt",
@@ -1102,7 +1256,33 @@
           "suffix": ".json"
         }
       ],
-      "provenance_status": "not_present_in_repository",
+      "path": "ags262/orig/ac.coff",
+      "provenance_status": "unverified_repository_artifact",
+      "section_count": 3,
+      "sections": [
+        {
+          "flags": 32,
+          "name": ".text",
+          "relocations": 0,
+          "size": 1471832
+        },
+        {
+          "flags": 64,
+          "name": ".data",
+          "relocations": 0,
+          "size": 243200
+        },
+        {
+          "flags": 128,
+          "name": ".bss",
+          "relocations": 0,
+          "size": 1463808
+        }
+      ],
+      "sha256": "e9a323099cd6190fafb575fe0344f40397d3e3c0f4d6860c6356945811a366a2",
+      "size_bytes": 1715200,
+      "valid_i386_coff": true,
+      "validation": "header_and_section_bounds_valid",
       "version": "262"
     },
     {

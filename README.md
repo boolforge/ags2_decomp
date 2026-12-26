@@ -43,3 +43,27 @@ Pipeline and evidence boundaries: [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md)
 - **Whole-image match**: complete executable bytes exactly equal.
 
 Never report one as another. In particular, the \`matched\` column in \`STATUS_MEASURED.md\` is a normalized instruction result, not a strict bit-match count.
+
+<!-- BEGIN AUTO BFD COFF -->
+
+## BFD/COFF source reference
+
+**Historical COFF source reference:** checksum-pinned GNU Binutils 2.7 BFD/COFF source index generated. This indexes the source; it does not claim that relocation semantics have been fully reproduced. [Open the source index](docs/BFD_COFF_SOURCE_INDEX.md).
+
+<!-- END AUTO BFD COFF -->
+
+<!-- BEGIN AUTO BINARY CORPUS -->
+
+## Automated binary corpus
+
+**Automated binary corpus inventory:** 21/30 AGS version trees contain ac.coff; 3 pass basic i386 COFF structural checks; 0 libc.a copies are checked in version trees. Historical provenance is unverified. [See the complete inventory](docs/AGS_BINARY_CORPUS.md) and [machine-readable hashes](reports/ags-binary-corpus.json).
+
+<!-- END AUTO BINARY CORPUS -->
+
+<!-- BEGIN AUTO DJGPP AUDIT -->
+
+## Automated DJGPP provenance
+
+**Latest automated DJGPP audit:** 21/30 version directories had original images; 0 report failures and 0 resolver failures. All versions were compared against one pinned reference libc.a; original per-version libc.a provenance is not yet established. This is not bit-identity proof. See [the generated audit](docs/DJGPP_TOOLCHAIN_AUDIT.md) and [machine-readable summary](reports/djgpp-libc-all-versions.json).
+
+<!-- END AUTO DJGPP AUDIT -->
