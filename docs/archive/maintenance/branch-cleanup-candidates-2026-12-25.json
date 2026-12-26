@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "policy": "Exact-SHA allowlist for merged branch heads. Cleanup revalidates exact head, merged PR proof, protection and open PR references before deletion.",
+  "candidates": {
+    "agent/recovered-batch-51735609333": {
+      "expected_sha": "d4149045f7d5c6061d9a95da326dcaac794262eb",
+      "mode": "merged_pr",
+      "reason": "PR #60 merged; recovered batch 0–49 (50 archives, 105 executable candidates)."
+    },
+    "agent/recovered-batch-51838973873": {
+      "expected_sha": "d1b959ae703b9938b6d3a6daa6bf4eff29c41cb0",
+      "mode": "merged_pr",
+      "reason": "PR #61 merged; recovered batch 50–99 (50 archives, 114 executable candidates)."
+    },
+    "test/optional-angr-core-selection-20261223": {
+      "expected_sha": "bb25947f73f5e253f7a911f73e1a31b94fc35193",
+      "mode": "merged_pr",
+      "reason": "PR #62 merged; cleanup automation and exact audited candidate manifest are integrated."
+    }
+  }
+}
