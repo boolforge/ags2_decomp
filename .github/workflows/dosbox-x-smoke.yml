@@ -136,6 +136,20 @@ jobs:
           test -s /opt/djgpp/bin/bash.exe
           cp /opt/djgpp/bin/bash.exe /opt/djgpp/bin/sh.exe
           test -s /opt/djgpp/bin/sh.exe
+          curl --retry 3 --connect-timeout 15 -fSsL "$MIRROR/sed118b.zip" -o "$ARCHIVES/sed118b.zip"
+          test "$(stat -c '%s' "$ARCHIVES/sed118b.zip")" = "42141"
+          unzip -tqq "$ARCHIVES/sed118b.zip"
+          unzip -oq "$ARCHIVES/sed118b.zip" -d /opt/djgpp
+          test -s /opt/djgpp/bin/sed.exe
+          find /opt/djgpp/bin -maxdepth 1 -type f -printf '%f\n' | sort \
+            > "$GITHUB_WORKSPACE/djgpp-bin-tools.txt"
+          {
+            sha256sum "$ARCHIVES/bsh1147b.zip" "$ARCHIVES/sed118b.zip"
+            sha256sum "$ARCHIVES/djgpp281-toolchain.tar.gz"
+            sha256sum "$ARCHIVES/gcc281b.zip" "$ARCHIVES/gpp281b.zip" "$ARCHIVES/lgp2811b.zip"
+            sha256sum "$ARCHIVES/bnu281s.zip" "$ARCHIVES/bnu281b.zip"
+            md5sum "$GITHUB_WORKSPACE/work/official281/bin/as.exe" "$GITHUB_WORKSPACE/work/official281/bin/ld.exe"
+          } > "$GITHUB_WORKSPACE/djgpp-toolchain-provenance.txt"
           fetch bnu281s.zip \
             033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2 \
             "$MIRROR/bnu281s.zip"
@@ -153,14 +167,9 @@ jobs:
           for tool in gcc.exe g++.exe make.exe sh.exe sed.exe cp.exe as.exe ld.exe; do
             test -f "/opt/djgpp/bin/$tool" || { echo "missing DJGPP tool: $tool" >&2; exit 1; }
           done
-          find /opt/djgpp/bin -maxdepth 1 -type f -printf '%f\n' | sort \
-            > "$GITHUB_WORKSPACE/djgpp-bin-tools.txt"
-          {
-            sha256sum "$ARCHIVES/djgpp281-toolchain.tar.gz"
-            sha256sum "$ARCHIVES/gcc281b.zip" "$ARCHIVES/gpp281b.zip" "$ARCHIVES/lgp2811b.zip"
-            sha256sum "$ARCHIVES/bnu281s.zip" "$ARCHIVES/bnu281b.zip" "$ARCHIVES/bsh1147b.zip"
-            md5sum "$GITHUB_WORKSPACE/work/official281/bin/as.exe" "$GITHUB_WORKSPACE/work/official281/bin/ld.exe"
-          } > "$GITHUB_WORKSPACE/djgpp-toolchain-provenance.txt"
+          for tool in gcc.exe g++.exe make.exe sh.exe sed.exe cp.exe as.exe ld.exe; do
+            test -f "/opt/djgpp/bin/$tool" || { echo "missing DJGPP tool: $tool" >&2; exit 1; }
+          done
 
       - name: Prepare patched and no-macro DOS source trees and fixtures
         shell: bash
