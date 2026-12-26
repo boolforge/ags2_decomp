@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inventory AGS engine versions, recovered game binaries and source ports.
+"""Inventory AGS engine versions, version-owned original binaries and source ports.
 
 Inventory is not decompilation. Native PE/ELF, DOS MZ and COFF remain
 separate formats. Unknown executable inputs are retained and reported.
@@ -9,7 +9,6 @@ import argparse, hashlib, json, re, struct
 from pathlib import Path
 
 VERSION_DIR = re.compile(r"^ags(?P<digits>\d{3})$")
-BUILD_DIR = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d{1,2})\.(?P<build>\d+)$")
 BINARY_SUFFIXES = {".exe", ".com", ".dll", ".so", ".dylib", ".elf", ".macho", ".o", ".obj", ".coff", ".bin"}
 PORT_NAMES = {"dos", "djgpp", "linux", "win", "win32", "windows", "beos",
               "unix", "x", "i386", "mac", "macos", "os2", "qnx", "svga"}
@@ -79,11 +78,6 @@ def required_engines(binary_format):
         return ("ghidra",)
     return ()
 
-def build_to_version(dirname):
-    m = BUILD_DIR.fullmatch(dirname)
-    if not m: return None
-    return f"ags{int(m.group('major'))}{int(m.group('minor')):02d}"
-
 def files_under(path):
     if not path.exists(): return []
     return sorted(p for p in path.rglob("*") if p.is_file() and not p.is_symlink())
@@ -93,8 +87,6 @@ def inventory(root):
     version_dirs = sorted((p for p in root.iterdir()
         if p.is_dir() and VERSION_DIR.fullmatch(p.name)), key=lambda p:int(p.name[3:]))
     binaries = []
-    for path in files_under(root / "recovered"):
-        if path.suffix.lower() in BINARY_SUFFIXES: binaries.append(path)
     for version_dir in version_dirs:
         for path in files_under(version_dir / "orig"):
             if path.suffix.lower() in BINARY_SUFFIXES: binaries.append(path)
@@ -108,11 +100,7 @@ def inventory(root):
             aliases.append(row)
         else: hashes[row["sha256"]] = row["path"]
         relative = path.relative_to(root)
-        if relative.parts[0] == "recovered":
-            # Transitional compatibility while old checkouts are migrated.
-            row["build_directory"] = relative.parts[1]
-            row["version_directory"] = build_to_version(relative.parts[1])
-        elif len(relative.parts) >= 4 and relative.parts[1:3] == ("orig", "builds"):
+        if len(relative.parts) >= 4 and relative.parts[1:3] == ("orig", "builds"):
             row["build_directory"] = relative.parts[3]
             row["version_directory"] = relative.parts[0]
         else:
@@ -139,14 +127,14 @@ def inventory(root):
         coff, symbols = orig / "ac.coff", orig / "ac_symbols.txt"
         matching = src.is_dir() and coff.is_file() and symbols.is_file()
         related = [r for r in binary_rows if r["version_directory"] == code]
-        recovered = [r for r in related if "/orig/builds/" in r["path"] or r["path"].startswith("recovered/")]
+        build_variants = [r for r in related if "/orig/builds/" in r["path"]]
         versions.append({
             "version_directory":code, "version_label":f"{code[3]}.{code[4:]}",
             "source_present":src.is_dir(), "readme_present":(vdir/"README.md").is_file(),
             "build_docs_present":(orig/"BUILD.md").is_file(),
             "original_coff_present":coff.is_file(), "anchored_symbols_present":symbols.is_file(),
             "source_matching_eligible":matching, "binary_input_count":len(related),
-            "recovered_binary_count":len(recovered),
+            "version_build_binary_count":len(build_variants),
             "binary_formats":sorted({r["format"] for r in related}),
             "platform_source_roots":sorted({p["source_root"] for p in ports
                 if p["version_directory"] == code}),
@@ -158,7 +146,7 @@ def inventory(root):
     catalog_path = root / "research" / "build_numbers.json"
     if catalog_path.is_file():
         catalog_rows = json.loads(catalog_path.read_text(encoding="utf-8")).get("binaries", [])
-        source_groups = {"bin", "orig", "recovered"}
+        source_groups = {"bin", "orig"}
         expected = [r for r in catalog_rows if r.get("group") in source_groups]
         present_hashes = {r["sha256"] for r in binary_rows}
         missing = []
@@ -186,7 +174,7 @@ def inventory(root):
             },
             "missing_source_records": missing,
         }
-    return {"schema":1, "scope":"repository version directories and recovered executable/object files",
+    return {"schema":2, "scope":"version-rooted original executable/object files and source ports",
         "counts":{"version_directories":len(versions), "binary_files":len(binary_rows),
             "unique_binary_hashes":len(hashes), "duplicate_binary_aliases":len(aliases),
             "unclassified_binary_files":len(unclassified),
