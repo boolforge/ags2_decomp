@@ -1,6 +1,6 @@
-import json, tempfile, unittest
+import json, subprocess, tempfile, unittest
 from pathlib import Path
-from tools.migrate_json_to_markdown import encode_jsonl, escape_cell, flatten_nested
+from tools.migrate_json_to_markdown import encode_jsonl, escape_cell, flatten_nested, migrate
 from tools.markdown_records import load_markdown_records
 
 class MarkdownMigrationTests(unittest.TestCase):
@@ -16,14 +16,38 @@ class MarkdownMigrationTests(unittest.TestCase):
             expected=[{"address":"00401000","bytes":"8a|44\\\\x","ops":[{"mnemonic":"MOV"}],"empty":[]},
                       {"address":"00401001","bytes":"c3","flag":True,"none":None}]
             source.write_text("".join(json.dumps(x)+"\n" for x in expected),encoding="utf-8")
-            encode_jsonl(source,dest)
+            encode_jsonl(source,dest,"source-sha")
             self.assertEqual(load_markdown_records(dest),expected)
     def test_streams_large_flat_jsonl(self):
         with tempfile.TemporaryDirectory() as temp:
             source=Path(temp)/"in.jsonl"; dest=Path(temp)/"out.md"
             with source.open("w",encoding="utf-8") as stream:
                 for i in range(5000): stream.write(json.dumps({"address":f"{i:08x}","mnemonic":"NOP"})+"\n")
-            encode_jsonl(source,dest)
+            encode_jsonl(source,dest,"source-sha")
             self.assertEqual(sum(line.startswith("| ") for line in dest.read_text().splitlines()),5001)
+    def test_deduplicates_by_git_blob_and_migrates_all_files(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            (root/"a.json").write_text('{"value":7}\n',encoding="utf-8")
+            (root/"b.json").write_text('{"value":7}\n',encoding="utf-8")
+            (root/"rows.jsonl").write_text('{"address":"00401000"}\n',encoding="utf-8")
+            subprocess.run(["git","init","-q"],cwd=root,check=True)
+            subprocess.run(["git","config","user.email","test@example.invalid"],cwd=root,check=True)
+            subprocess.run(["git","config","user.name","Migration test"],cwd=root,check=True)
+            subprocess.run(["git","add","."],cwd=root,check=True)
+            subprocess.run(["git","commit","-qm","fixture"],cwd=root,check=True)
+            measured=migrate(root,False)
+            self.assertEqual(measured["duplicate_groups"],1)
+            self.assertEqual(measured["duplicate_paths"],2)
+            self.assertEqual(measured["json_paths"],2)
+            self.assertEqual(measured["jsonl_paths"],1)
+            migrated=migrate(root,True)
+            self.assertFalse((root/"a.json").exists())
+            self.assertFalse((root/"b.json").exists())
+            self.assertFalse((root/"rows.jsonl").exists())
+            self.assertEqual(load_markdown_records(root/"a.md"),{"value":7})
+            self.assertEqual(load_markdown_records(root/"b.md"),{"value":7})
+            self.assertEqual(load_markdown_records(root/"rows.md"),[{"address":"00401000"}])
+            self.assertEqual(migrated["duplicate_groups"],1)
 
 if __name__=="__main__": unittest.main()

@@ -124,7 +124,7 @@ def migrate(root: Path, apply: bool):
     canonical_root = root / ".data" / "sha256"; actions = []
     for (blob, kind), entries in sorted(groups.items()):
         values = [path for path, _ in entries]
-        digest = sha256_file(values[0])
+        digest = sha256_file(values[0]) if apply else ""
         if len(values) > 1:
             canonical = canonical_root / f"{blob}{kind}.md"
             actions.append((values[0], canonical, kind, digest))
@@ -155,18 +155,21 @@ def migrate(root: Path, apply: bool):
         "duplicate_paths": sum(len(v) for v in duplicates.values()),
         "duplicate_bytes": sum(size for values in duplicates.values() for _, size in values[1:]),
         "structured_bytes": sum(size for _, _, size in tracked),
-        "duplicate_aliases": sum(len(v)-1 for v in duplicates.values()),
-        "canonical_duplicate_files": len(duplicates),
-        "planned_markdown_paths": len(paths)+len(duplicates),
+        "duplicate_aliases": sum(len(v)-1 for v in groups.values() if len(v) > 1),
+        "canonical_duplicate_files": sum(1 for v in groups.values() if len(v) > 1),
+        "planned_markdown_paths": len(paths)+sum(1 for v in groups.values() if len(v) > 1),
     }
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--apply", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--apply", action="store_true")
+    mode.add_argument("--check", action="store_true", help="fail if tracked JSON/JSONL files remain")
     args=parser.parse_args()
     result=migrate(args.root.resolve(), args.apply)
     for key,value in result.items(): print(f"{key}={value}")
-    print("mode=" + ("applied" if args.apply else "dry-run"))
+    print("mode=" + ("applied" if args.apply else "check" if args.check else "dry-run"))
+    if args.check and (result["json_paths"] or result["jsonl_paths"]): return 1
     return 0
 if __name__ == "__main__": raise SystemExit(main())
