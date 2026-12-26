@@ -129,19 +129,10 @@ def build_seed_index(repo_root: Path) -> dict[str, list[dict]]:
     index: dict[str, list[dict]] = {}
     if not root.is_dir():
         return index
-    manifests = set(root.glob("ags*/decomp/**/manifest.json"))
-    manifests.update((root / "decompilations").glob("**/manifest.json"))
-    versioned_manifest_hashes = set()
-    for manifest_path in sorted(manifests):
+    manifests = sorted(root.glob("ags*/decomp/**/manifest.json"))
+    for manifest_path in manifests:
         try:
-            manifest_bytes = manifest_path.read_bytes()
-            manifest_hash = hashlib.sha256(manifest_bytes).hexdigest()
-            legacy_path = manifest_path.relative_to(root).parts[0] == "decompilations"
-            if legacy_path and manifest_hash in versioned_manifest_hashes:
-                continue
-            if not legacy_path:
-                versioned_manifest_hashes.add(manifest_hash)
-            manifest = json.loads(manifest_bytes)
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             rizin_sections = _read_rizin_section_layout(manifest_path, manifest)
             ghidra_all = _read_ghidra(manifest_path, manifest)
             if rizin_sections:
