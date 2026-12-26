@@ -9,7 +9,7 @@ This is the single navigation index for published releases and version workspace
 ## How to read the tables
 
 - `Build ID` is the recorded build for that release slot; it is not inferred from a directory name.
-- `Original in family` means at least one original engine input exists for the version family. It does not prove that the exact release package or every port is present.
+- `Release build recorded` means an original build attributed to that exact release slot is recorded. A demo, neighboring service release or another port does not fill a missing slot.
 - `Source tree` means a source directory exists. It does not mean the reconstruction is complete.
 - `Decomp runs` is a family-level count; it repeats for service releases and must not be summed across rows.
 - `Strict function bytes` is shown only for the exact tested build. It is not object identity or whole-executable identity.
@@ -17,7 +17,7 @@ This is the single navigation index for published releases and version workspace
 
 ## Releases 2.00 to 2.07
 
-| Release → workspace | Published | Build ID | Original in family | Source tree | Decomp runs¹ | Strict function bytes² |
+| Release → workspace | Published | Build ID | Release build recorded | Source tree | Decomp runs¹ | Strict function bytes² |
 |---|---|---|---|---|---:|---:|
 | [2.00 (2.00x)](ags200/README.md) | 1999-09-18 | 2.00.028 | yes | yes | 6 | 2.00.028: 169/315 |
 | [2.01](ags201/README.md) | 1999-09-26 | 2.01.031 | yes | yes | 6 | 2.01.031: 168/316 |
@@ -80,39 +80,25 @@ This is the single navigation index for published releases and version workspace
 
 These roots are present in the repository but are not separate rows in the published 2.00–2.50 chronology above. The 2.41 family remains inside the pre-2.50 reconstruction scope.
 
-| Version family | Embedded builds held | Original | Source | Unit map | Decomp runs |
+| Version family | Build directories² | Original input | Source tree | Unit map | Decomp runs |
 |---|---|---|---|---|---:|
-| [2.41](ags241/) | 2.41.332, 2.41.350 | yes | no | — | 15 |
+
 
 ## Post-2.50 donor and reference builds
 
 These are forensic donors and corpus references, not completed reconstruction targets.
 
-| Version family | Embedded builds held | Original | Source | Unit map | Decomp runs |
+| Version family | Build directories² | Original input | Source tree | Unit map | Decomp runs |
 |---|---|---|---|---|---:|
-| [2.51](ags251/) | — | yes | no | — | 0 |
-| [2.52](ags252/) | — | yes | no | — | 0 |
-| [2.53](ags253/) | 2.53.466 | yes | no | — | 0 |
-| [2.54](ags254/) | 2.54.498, 2.54.513 | yes | no | — | 0 |
-| [2.55](ags255/) | — | yes | no | — | 0 |
-| [2.56](ags256/) | 2.56.627 | yes | no | — | 0 |
-| [2.57](ags257/) | — | yes | no | — | 0 |
-| [2.60](ags260/) | 2.60.694 | yes | no | — | 0 |
-| [2.61](ags261/) | 2.61.747 | yes | no | — | 0 |
-| [2.62](ags262/) | — | yes | no | — | 0 |
-| [2.70](ags270/) | 2.70.845, 2.70.864 | yes | no | — | 0 |
-| [2.71](ags271/) | 2.71.872, 2.71.894 | yes | no | — | 0 |
-| [2.72](ags272/) | 2.72.915 | yes | no | — | 0 |
+
 
 ## AGS 3.x reference builds
 
-| Version family | Embedded builds held | Original | Source | Unit map | Decomp runs |
+| Version family | Build directories² | Original input | Source tree | Unit map | Decomp runs |
 |---|---|---|---|---|---:|
-| [3.00](ags300/) | 3.00.1000 | yes | no | — | 0 |
-| [3.01](ags301/) | 3.01.1018 | yes | no | — | 0 |
-| [3.12](ags312/) | 3.12.1074 | yes | no | — | 0 |
-| [3.20](ags320/) | 3.20.1110 | yes | no | — | 0 |
-| [3.21](ags321/) | 3.21.1115 | yes | no | — | 0 |
+
+
+² Build-directory labels are path identities, not release attributions. Use [the measured binary catalogue](research/build_numbers.md) for embedded IDs, platform, hashes and acquisition paths.
 
 ## Known release variants and unresolved slots
 
