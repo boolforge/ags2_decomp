@@ -7,6 +7,7 @@ on:
       - ".github/workflows/binutils-no-alignptwo-control.yml"
       - "tools/audit_asm_alignment.py"
       - "tools/normalize_djgpp_patch.py"
+      - "tools/build_binutils27_gas.py"
       - "ags*/deps/**/*.s"
       - "ags*/deps/**/*.asm"
       - "ags*/deps/**/*.inc"
@@ -37,6 +38,7 @@ jobs:
           sparse-checkout: |
             /tools/audit_asm_alignment.py
             /tools/normalize_djgpp_patch.py
+            /tools/build_binutils27_gas.py
             /ags*/Makefile
             /ags*/Makefile.dj
             /ags*/src/
@@ -113,7 +115,7 @@ jobs:
           PY
           {
             echo "bnu27s_sha256=9abc2639e2e465c76dc82df91f7894e47bcd327a2e9e789c9b3bdf2db5c005eb (ftp.zx mirror copy)"
-            echo "bnu27s_bytes=$(stat -c %s bnu27s.zip)"
+            echo "bnu27s_bytes=$(stat -c %s "$GITHUB_WORKSPACE/work/binutils-control/bnu27s.zip")"
             echo "bnu281s_sha256=033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2"
             echo "diffs_djg_sha256=$(sha256sum "$PATCH" | cut -d' ' -f1)"
             echo "patched_target_macro=USE_ALIGN_PTWO"
@@ -145,7 +147,11 @@ jobs:
             gas/as-new --version | head -n 2
             sha256sum gas/as-new > "$GITHUB_WORKSPACE/work/binutils-control/$name-as-new.sha256"
           }
-          build_one binutils-2.7 work/binutils-control/src27/gnu/binutl-2.7 absent
+          ROOT27="$GITHUB_WORKSPACE/work/binutils-control/src27/gnu/binutl-2.7"
+          python3 tools/build_binutils27_gas.py --source "$ROOT27" --provenance "$GITHUB_WORKSPACE/work/binutils-control/provenance-27" --jobs 2
+          test -x "$ROOT27/gas/as-new"
+          sha256sum "$ROOT27/gas/as-new" > "$GITHUB_WORKSPACE/work/binutils-control/binutils-2.7-as-new.sha256"
+          cat "$GITHUB_WORKSPACE/work/binutils-control/provenance-27/binutils27-build.json" >> "$GITHUB_WORKSPACE/work/binutils-control/control-provenance.txt"
           build_one binutils-2.8.1-patched work/binutils-control/src281/gnu/binutl-2.81 present
           build_one binutils-2.8.1-no-align work/binutils-control/src281-no-align absent
 
