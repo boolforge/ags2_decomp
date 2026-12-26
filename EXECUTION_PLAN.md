@@ -57,6 +57,10 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | Inventory correctness | Letter-suffixed `ags240b` family now included in the corpus inventory with a regression test | Fix committed; CI pending |
 | CI queue | `repo-ci` concurrency no longer keys by commit SHA; current repo CI/security checks are pending without assigned jobs. The GAS workflow cancels superseded runs and uses sparse checkout | Current runs `51984495678` / `51984495647` pending; GAS run `51984429138` queued |
 
+## DOSBox-X migration
+
+DOSBox-X is the target DOS runtime for reproducible DOS-side validation. The repository currently has no DOSBox-X integration in its tracked tree; do not claim migration until a pinned executable actually runs the tests. The official upstream release page currently advertises 2026.12.01, but select and pin the exact Linux CI artifact (or a source build) only after verifying its upstream checksum and executable version. Keep emulator configuration minimal and version-controlled. Prefer command-line startup with an explicit config, fixed mount points and scripted commands; use silent/exit behavior only where the test can still capture a reliable process result. Never treat a successful host-side assembler fixture as proof that DOS-hosted tools run correctly.
+
 ## Current measured baseline
 
 | Build | Binutils 2.7 strict | Patched 2.8.1 strict | Normalized instructions | Qualification |
@@ -92,8 +96,15 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 | R07 | Reproduce complete objects and final images | Every object section and final executable byte verified; deterministic link order and headers/resources/overlays match | open |
 | R08 | Expand independent analysis coverage | Ghidra, Rizin, angr and Zword outputs hash-bound, resumable and disagreement-aware; RetDec remains optional until validated | open |
 | R09 | Keep CI bounded and reproducible | One memory-heavy binary per worker, bounded IO, deterministic scheduling, resumable checkpoints and no duplicate analyses | open |
+| D01 | Introduce DOSBox-X as the canonical DOS runtime | Pin an official release/source revision and verified artifact SHA-256; commit a minimal deterministic config and version probe; record CPU/machine/memory settings | queued |
+| D02 | Run authentic DOS toolchain and AGS smoke tests in DOSBox-X | Execute the real DOS-hosted DJGPP tools and selected original/rebuilt AGS binaries; capture exit status, stdout/stderr, DOSBox-X version and input/output hashes | queued; depends D01 |
+| D03 | Move DOS validation workflows from legacy emulator assumptions to DOSBox-X | Replace only after parity tests; preserve an explicit compatibility fallback until all required DOS workloads pass; no silent emulator mixing | queued; depends D02 |
+| D04 | Make DOSBox-X evidence reusable across versions | One versioned config plus small per-test overrides; bounded logs/artifacts; no duplicated emulator wrappers or per-version config copies | queued; depends D01–D03 |
 
 ## Immediate execution order
+
+0. Establish DOSBox-X as the canonical DOS execution target (D01) in parallel with the GAS control. Inspect the official release assets, pin the exact Linux artifact by SHA-256, add one minimal config/version probe, and run a no-op plus a deterministic file/hash round-trip. Do not migrate any existing workflow until this passes.
+
 
 1. Run the current sparse-checkout GAS control `51984429138`. The earlier run `51971064629` stalled during full checkout and was cancelled before build; the replacement uses only source/Makefile inputs and includes both fixtures. Do not start duplicates.
 2. Verify the three assembler builds and both fixtures: boundary lengths 5/5/17, then NOP fill 8d36 versus 89f6. Host `as-new` validates GAS semantics but cannot substitute for DOS `as.exe`; build the DOS-hosted assembler before B05.
@@ -116,4 +127,4 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 
 ## Checkpoint
 
-Current main checkpoint: `61f7f14ed43178a4b2290976dcd50ce963a4720e`. Repo CI `51984756290` and security review `51984756309` are pending without assigned jobs. GAS control `51984429138` and Archive.org provenance `51984756345` are queued on current main; both now cancel superseded runs. The previous full-checkout GAS attempt and stale archive attempt were cancelled. No open PRs; two stale branch refs remain listed above. Continue with the GAS control, then P05.5/P05.6 and COFF relocation/data ownership.
+Current main checkpoint: `61f7f14ed43178a4b2290976dcd50ce963a4720e`. Repo CI `51984756290` and security review `51984756309` are pending without assigned jobs. GAS control `51984429138` and Archive.org provenance `51984756345` are queued on current main; both now cancel superseded runs. The previous full-checkout GAS attempt and stale archive attempt were cancelled. PR #65 is newly open (`resilience/agent-attempt-checkpoints-20261226`, head `b261e8b81d15f0b4070d52cddd6498ac57bfb730`); Codex review hit its usage limit and no CI validation is recorded here. Do not merge without tests. Three non-main refs currently exist: `agent/recovered-batch-51905243310`, `fix/djgpp-audit-metadata-tests-20261226`, and the PR #65 head; reconcile or remove after preserving useful commits. Continue with the GAS control, then P05.5/P05.6 and COFF relocation/data ownership.
