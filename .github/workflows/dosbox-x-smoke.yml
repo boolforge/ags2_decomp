@@ -63,7 +63,16 @@ jobs:
           printf 'DOSBox-X source commit: %s\n' "$actual" | tee "$GITHUB_WORKSPACE/dosboxx-build.txt"
           ./build-debug-sdl2 --disable-debug
           test -x src/dosbox-x
-          src/dosbox-x --version 2>&1 | tee -a "$GITHUB_WORKSPACE/dosboxx-build.txt"
+          set +e
+          src/dosbox-x --version > "$GITHUB_WORKSPACE/dosboxx-version.txt" 2>&1
+          version_status=$?
+          set -e
+          cat "$GITHUB_WORKSPACE/dosboxx-version.txt" | tee -a "$GITHUB_WORKSPACE/dosboxx-build.txt"
+          grep -F "DOSBox-X version 2026.12.01 SDL2" "$GITHUB_WORKSPACE/dosboxx-version.txt"
+          if [ "$version_status" -gt 1 ]; then
+            echo "DOSBox-X --version failed with status $version_status" >&2
+            exit "$version_status"
+          fi
           sha256sum src/dosbox-x | tee "$GITHUB_WORKSPACE/dosboxx-binary.sha256"
 
       - name: Run headless DOS command and deterministic file round-trip
@@ -92,6 +101,7 @@ jobs:
           name: dosbox-x-smoke-evidence
           path: |
             dosboxx-build.txt
+            dosboxx-version.txt
             dosboxx-binary.sha256
             dosboxx-smoke.log
             dosboxx-roundtrip.sha256
