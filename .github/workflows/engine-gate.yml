@@ -67,7 +67,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION_TAG="${AGS_VERSION//./}"
-          git sparse-checkout add "/ags${VERSION_TAG}/" "/ags${VERSION_TAG}/decomp/" "/decompilations/ags${VERSION_TAG}/" \
+          git sparse-checkout add "/ags${VERSION_TAG}/" \
             "/ags200/orig/" "/ags201/orig/" "/ags202/orig/" \
             "/ags203/orig/" "/ags204/orig/" "/ags205/orig/"
           test -d "ags${VERSION_TAG}/src"
