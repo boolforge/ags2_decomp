@@ -143,6 +143,26 @@ jobs:
               echo "$name config.guess_sha256=$(sha256sum "$source_abs/config.guess" | cut -d' ' -f1)"
               echo "$name config.sub_sha256=$(sha256sum "$source_abs/config.sub" | cut -d' ' -f1)"
             } >> "$GITHUB_WORKSPACE/work/binutils-control/control-provenance.txt"
+            python3 - "$source_abs" "$name" <<'PY' >> "$GITHUB_WORKSPACE/work/binutils-control/control-provenance.txt"
+            from pathlib import Path
+            import hashlib
+            import sys
+
+            root = Path(sys.argv[1])
+            variant = sys.argv[2]
+            for relative in ("bfd/config.bfd", "gas/configure.tgt", "ld/configure.tgt",
+                             "bfd/configure", "gas/configure", "opcodes/configure"):
+                path = root / relative
+                if not path.is_file():
+                    continue
+                original = path.read_bytes()
+                normalized = original.replace(b"\\r\\n", b"\\n")
+                if normalized != original:
+                    path.write_bytes(normalized)
+                    old_sha = hashlib.sha256(original).hexdigest()
+                    new_sha = hashlib.sha256(normalized).hexdigest()
+                    print(f"{variant} {relative} CRLF-to-LF original_sha256={old_sha} normalized_sha256={new_sha}")
+            PY
             cd "$build_dir"
             bash "$source_abs/configure" \
               --target=i386-go32 --disable-nls --disable-werror --disable-shared
