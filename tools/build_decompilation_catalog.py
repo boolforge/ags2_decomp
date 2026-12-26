@@ -156,53 +156,53 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
                             if not isinstance(function, dict):
                                 raise ValueError("function record is not an object")
                             name, entry = function.get("name"), function.get("entry")
-                        pseudocode = function.get("pseudocode")
-                        if not isinstance(name, str) or not name:
-                            raise ValueError("function name missing")
-                        if not isinstance(entry, str) or not entry:
-                            raise ValueError("function entry missing")
-                        if not isinstance(pseudocode, str):
-                            pseudocode = ""
-                        if not pseudocode.strip():
-                            summary["functions_without_pseudocode"] += 1
-                            continue
-                        key = (input_sha, entry.lower())
-                        if key in seen:
-                            summary["duplicate_function_keys"] += 1
-                            continue
-                        seen.add(key)
-                        complete = function.get("decompile_completed") is True
-                        address_verified = int(entry, 16) in verified_entries
-                        summary["functions_address_mapped" if address_verified else "functions_address_unmapped"] += 1
-                        record = {
-                            "schema": 1, "version": version,
-                            "input_sha256": input_sha,
-                            "source_sha256": source_sha,
-                            "address_mapping_verified": address_verified,
-                            "address_mapping_method": address_map.get("method", ""),
-                            "analysis_identity": identity,
-                            "source_path": source_path,
-                            "function": name, "entry": entry,
-                            "body_min": function.get("body_min"),
-                            "body_max": function.get("body_max"),
-                            "signature": function.get("signature", ""),
-                            "pseudocode": pseudocode,
-                            "decompilation_status": "complete" if complete else "partial",
-                            "decompile_error": function.get("decompile_error", ""),
-                            "evidence": {
-                                "functions": str(functions_path.relative_to(root)),
-                                "pseudocode": str((result_dir / "ghidra" / "pseudocode.c").relative_to(root)),
-                                "manifest": str(manifest_path.relative_to(root)),
-                            },
-                        }
-                        sink.write(json.dumps(record, sort_keys=True) + "\n")
-                        summary["functions_with_pseudocode"] += 1
-                        summary["functions_complete" if complete else "functions_partial"] += 1
-                    except (ValueError, TypeError, json.JSONDecodeError) as exc:
-                        summary["rejected"].append({
-                            "path": str(functions_path.relative_to(root)),
-                            "line": line_number, "reason": str(exc),
-                        })
+                            pseudocode = function.get("pseudocode")
+                            if not isinstance(name, str) or not name:
+                                raise ValueError("function name missing")
+                            if not isinstance(entry, str) or not entry:
+                                raise ValueError("function entry missing")
+                            if not isinstance(pseudocode, str):
+                                pseudocode = ""
+                            if not pseudocode.strip():
+                                summary["functions_without_pseudocode"] += 1
+                                continue
+                            key = (input_sha, entry.lower())
+                            if key in seen:
+                                summary["duplicate_function_keys"] += 1
+                                continue
+                            seen.add(key)
+                            complete = function.get("decompile_completed") is True
+                            address_verified = int(entry, 16) in verified_entries
+                            summary["functions_address_mapped" if address_verified else "functions_address_unmapped"] += 1
+                            record = {
+                                "schema": 1, "version": version,
+                                "input_sha256": input_sha,
+                                "source_sha256": source_sha,
+                                "address_mapping_verified": address_verified,
+                                "address_mapping_method": address_map.get("method", ""),
+                                "analysis_identity": identity,
+                                "source_path": source_path,
+                                "function": name, "entry": entry,
+                                "body_min": function.get("body_min"),
+                                "body_max": function.get("body_max"),
+                                "signature": function.get("signature", ""),
+                                "pseudocode": pseudocode,
+                                "decompilation_status": "complete" if complete else "partial",
+                                "decompile_error": function.get("decompile_error", ""),
+                                "evidence": {
+                                    "functions": str(functions_path.relative_to(root)),
+                                    "pseudocode": str((result_dir / "ghidra" / "pseudocode.c").relative_to(root)),
+                                    "manifest": str(manifest_path.relative_to(root)),
+                                },
+                            }
+                            sink.write(json.dumps(record, sort_keys=True) + "\n")
+                            summary["functions_with_pseudocode"] += 1
+                            summary["functions_complete" if complete else "functions_partial"] += 1
+                        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+                            summary["rejected"].append({
+                                "path": str(functions_path.relative_to(root)),
+                                "line": line_number, "reason": str(exc),
+                            })
             except (KeyError, OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
                 summary["binary_results_rejected"] += 1
                 summary["rejected"].append({
