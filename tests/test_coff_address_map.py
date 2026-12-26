@@ -67,6 +67,25 @@ class CoffAddressMapTests(unittest.TestCase):
             self.assertEqual(result["verified_entries"], ["1010"])
             self.assertEqual(result["unmapped_entries"], ["5000"])
 
+    def test_large_retained_section_is_compared_in_bounded_chunks(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "large.coff"
+            payload = bytearray(synthetic_coff())
+            raw_size = (1 << 20) + 123
+            struct.pack_into("<I", payload, 20 + 16, raw_size)
+            required_size = 100 + raw_size
+            if len(payload) < required_size:
+                payload.extend(bytes(required_size - len(payload)))
+            source.write_bytes(payload)
+            normalized = Path(temp) / "normalized.coff"
+            normalized.write_bytes(payload)
+            fix_coff.fix(str(normalized))
+            fix_coff.prune_sections(str(normalized))
+            expected = hashlib.sha256(normalized.read_bytes()).hexdigest()
+            result = verify_address_map(source, expected, ["1010"])
+            self.assertTrue(result["verified"])
+            self.assertEqual(result["verified_entries"], ["1010"])
+
     def test_byte_identical_inputs_need_no_normalizer(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "input.bin"
