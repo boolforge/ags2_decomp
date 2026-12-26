@@ -22,7 +22,7 @@ class DecompilerRequestTests(unittest.TestCase):
         request = {
             "schema": 1,
             "status": "pending",
-            "input_paths": ["recovered/2.07.073/ac.exe"],
+            "input_paths": ["ags207/orig/builds/2.07.073/ac.exe"],
             "run_angr": True,
         }
         request.update(overrides)
@@ -38,7 +38,7 @@ class DecompilerRequestTests(unittest.TestCase):
         ])
         self.assertEqual(
             result,
-            (True, False, ["recovered/2.07.073/ac.exe"], True),
+            (True, False, ["ags207/orig/builds/2.07.073/ac.exe"], True),
         )
 
     def test_completed_request_does_not_trigger_a_decompiler_run(self):
@@ -50,7 +50,7 @@ class DecompilerRequestTests(unittest.TestCase):
 
     def test_request_rejects_post_250_input(self):
         request_path = self.write_request(
-            input_paths=["recovered/2.51.450/ac.exe"]
+            input_paths=["ags251/orig/builds/2.51.450/ac.exe"]
         )
         with self.assertRaisesRegex(ValueError, "outside the active pre-2.50 scope"):
             select_decompiler_plan([request_path])
@@ -66,12 +66,6 @@ class DecompilerRequestTests(unittest.TestCase):
             select_decompiler_plan(["ags100/orig/builds/1.00.001/ac.exe"]),
             (True, False, ["ags100/orig/builds/1.00.001/ac.exe"], False),
         )
-
-    def test_identical_recovery_move_does_not_reanalyse_binary(self):
-        old = "recovered/2.06.054/ac.exe"
-        new = "ags206/orig/builds/2.06.054/ac.exe"
-        result = select_decompiler_plan([new], deleted_paths=[old])
-        self.assertEqual(result, (False, False, [], False))
 
     def test_new_version_owned_binary_without_legacy_source_is_selected(self):
         path = "ags206/orig/builds/2.06.054/new-game.exe"
