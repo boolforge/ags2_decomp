@@ -109,7 +109,7 @@ class DecompilationCatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             index = self.fixture(root)
-            result_dir = next((root / "decompilations" / "2.06").glob("sample/*"))
+            result_dir = next((root / "ags206" / "decomp" / "2.06").glob("sample/*"))
             rows_path = result_dir / "ghidra" / "functions.jsonl"
             rows_path.write_text('{"name":"ok","entry":"00401000","pseudocode":"int ok;"}\n{bad json}\n')
             summary = build_catalog(root, index, root / "catalog")
