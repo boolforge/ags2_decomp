@@ -7,7 +7,6 @@ on:
       # Workflow-only edits are checked by repo-ci; source/tool changes trigger the reconstruction loop.
       # Workflow and reusable-gate changes must exercise the actual agent pipeline.
       - "tools/task_ledger.py"
-      - "tools/task_transition_journal.py"
       - "tools/openai_provider.py"
       - "tools/agent_loop.py"
       - "tools/parasite_ci.py"
