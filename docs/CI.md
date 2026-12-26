@@ -1,152 +1,43 @@
-# CI and bounded drafting
+# CI and measured acceptance
 
-## Required pull-request checks
+## Required workflow
 
-`.github/workflows/repo-ci.yml` runs for pull requests and pushes to `main`.
-The stable aggregate check is **`repo-ci / required`**. It requires the static
-checks, actionlint workflow validation, focused pipeline tests, measured-data
-consistency validation, and—when any eligible version's source, dependencies, symbols, or shared
-matching-oracle inputs change—the applicable DOSBox instruction gates. The affected-path policy lives in `tools/ci_gate_paths.py` and is unit-tested.
-It selects every version with all three required ground-truth inputs
-(`src/`, `orig/ac.coff`, and `orig/ac_symbols.txt`) when shared oracle or
-tooling changes, and selects only the affected version for version-local source
-or evidence changes. Version-specific target reports and judge symbol maps are
-included. Directories without source plus original COFF are not silently treated
-as passing: they are currently outside executable matching coverage and must be
-reported as unavailable until their inputs are recovered. The 2.06 baseline
-remains independently pinned at 299/299 with zero mismatches; other versions
-are structurally validated but are not yet protected by immutable per-version
-regression baselines. A change to the detector itself selects all eligible
-versions.
-These checks run as independent Actions jobs; the aggregate job fails unless
-each applicable job succeeds.
+The required aggregate check is repo-ci / required. It runs static checks, Python tests, shell/YAML validation, actionlint, measured-report consistency and applicable DOSBox engine gates.
 
-The separate manual `worker-lane` workflow runs only when dispatched from
-`main` and publishes only to `worker/<lane>`, with a 40-draft cap. The cap is
-validated without arithmetic overflow, and the worker branch name is checked
-with Git's ref validator. Its checkout does not persist Git credentials;
-provider secrets and the write token are available only to the worker script
-step, not checkout, Python setup, or package installation.
+The path selector lives in tools/ci_gate_paths.py. An executable matching gate is eligible only when its version has source, an original COFF anchor and an anchored symbol baseline. A version without those inputs is unavailable, not passing. The source-to-object map is being added as a required reconstruction-quality gate; it is not yet a substitute for original object evidence.
 
-The DOSBox gates use checksum-pinned DJGPP 2.8.1 and DOSBox-Staging assets.
-The 2.06 gate retains its immutable 616-symbol baseline: 299 engine functions,
-299 matches, zero mismatches, and 317 symbols absent from the object set.
-Other eligible versions currently receive full build/sweep execution and
-structural report validation; their known mismatches are not treated as
-successfully solved, and immutable per-version regression baselines remain a
-separate required improvement. Version directories lacking source, original
-COFF, or anchored symbols are explicitly not executable-gate eligible.
+## What the current numbers mean
 
-Repository metadata reports `allow_auto_merge=true`. The repository now
-contains `.github/workflows/automerge.yml`, which listens only for successful
-`repo-ci` workflow runs triggered by `pull_request`. It rejects cancelled,
-failed, non-PR, fork-originated, stale-head, draft, non-main-target, and
-ambiguous PR runs. Immediately before merge it re-fetches the PR and submits
-the exact tested head SHA to GitHub's merge API. It does not execute PR code
-and deletes only the merged same-repository head branch. The workflow itself
-must continue to be validated through real PR runs; a skipped push-triggered
-run is not evidence that the PR path has been exercised.
+| Build | Normalized instruction result | Strict function bytes, Binutils 2.7 | Strict function bytes, patched 2.8.1 |
+|---|---:|---:|---:|
+| 2.06.054 SR-1 | 299/299 | 125/299 | 169/299 |
+| 2.07.073 SR-4 | 313/332 | 127/332 | 165/332 |
 
-## Scheduled provider drafting
+Normalized instruction equality is not byte identity. Strict function bytes are relocation-applied exact spans; they still do not prove complete COFF-object, data-layout or whole-image identity. The current 2.06 symbol audit has 317 symbols without compiled-object counterparts; most are attributed to the reference libc archive, not missing engine functions.
 
-`.github/workflows/scheduled-drafts.yml` runs once daily on `main` and can be
-started manually from `main`. It uses `tools/select_draft_task.py` to
-intersect the multi-version queue with the latest committed per-version sweep
-report. A queue item is eligible only when that report still marks the exact
-(name, start, end) identity as a mismatch; stale matches, unmeasured symbols,
-and missing reports are rejected. Selection rotates deterministically by
-workflow run number across all currently measured mismatches. An empty current
-queue is a successful no-op. Each run is capped at one function, one worker,
-one provider attempt per provider, and 15 minutes of drafting time.
+## Toolchain controls
 
-The provider keys are exposed only to the drafting step. Pull-request checks,
-the DOSBox build, artifact upload, and other steps do not receive them. The
-job uses read-only repository permissions, writes drafts only under the
-runner's temporary directory, and uploads them as a 14-day artifact. Drafts
-are untrusted suggestions: they are not added to the repository, compiled,
-opened as pull requests, or merged. No provider key is copied into the artifact
-intentionally; nevertheless, GitHub secrets are available to the process while
-that step runs, and repository writers can change workflow code. Rotate any
-key that has previously been exposed outside GitHub.
+The Binutils source-control workflow builds three independent i386-go32 assemblers:
 
-If no configured provider key exists, the drafting step fails explicitly.
-Provider errors and low-quality or nonmatching output do not change source
-files or the task queue. The scheduled job does not claim that a draft is
-correct.
+1. Historical Binutils 2.7.
+2. DJGPP Binutils 2.8.1 with only TDEFINES=-DUSE_ALIGN_PTWO removed.
+3. Patched DJGPP Binutils 2.8.1 with the macro intact.
 
-## Autonomous PR merge
+It verifies the exact source patch hash, checks the generated GAS Makefile receives the expected macro, and compares one .align fixture. Expected .text sizes are 5, 5 and 17 bytes respectively. This isolates the DJGPP alignment patch from the Binutils release change; it does not establish historical provenance for 2.8.1.
 
-Repository metadata reports `allow_auto_merge=true`. The current
-`.github/workflows/automerge.yml` implementation listens only for successful
-`repo-ci` workflow runs triggered by `pull_request`. It rejects failed,
-cancelled, non-PR, fork-originated, stale-head, draft, non-main-target, and
-ambiguous PR runs. It re-fetches the PR immediately before merging and submits
-the exact tested head SHA to GitHub. It deletes only the merged same-repository
-head branch. It does not execute PR code. Because pushes made with
-`GITHUB_TOKEN` do not trigger ordinary downstream workflows, the merge job
-explicitly dispatches post-merge `repo-ci` and conditionally dispatches the
-agentic reconstruction and release-harvest workflows when their files change.
-These dispatches are separate from PR eligibility: only a successful
-`pull_request` run can merge.
+## Evidence and generated reports
 
-## Agentic reconstruction
+- STATUS_MEASURED.md is generated from version-owned original/build records, DECOMPILATIONS.json and per-version binary_matching.txt. Do not hand-edit it.
+- research/build_numbers.md is rendered from research/build_numbers.json.
+- DECOMPILATIONS.md is rendered from DECOMPILATIONS.json.
+- Detailed joined build/toolchain/relocation evidence belongs in research/build_evidence.md and the owning version's match/research directory.
+- Runtime scratch is under work/ and is never committed.
 
-`.github/workflows/agentic-reconstruction.yml` runs weekly and on manual
-dispatch across the 15 versions with source, original COFF, and anchored
-symbols. Each version is built and swept by the same pinned DOSBox/DJGPP gate.
-`tools/agent_queue.py` selects only valid measured mismatches; it never asks a
-model to select its own work. `tools/agent_loop.py` uses a bounded multi-provider feedback loop, including keyless/free endpoints when available. Model output remains
-untrusted.
+## Workflow rules
 
-`tools/agent_loop.py` supplies release-specific prompt context (the 2.06
-global map is never reused for other versions), tries independent free/keyed
-providers, and feeds compiler/oracle failures to the next provider.
-`tools/validate_agent_candidates.py` stages a single function replacement in
-a disposable version tree. `tools/candidate_oracle.py` performs the target
-instruction comparison and a full-tree sweep; previously matched functions
-must remain byte-count/instruction-count stable, and no other mismatch may
-regress. The process is repeated in a second clean DOSBox workspace. Only a
-repeatable exact match with no full-tree regressions is applied to the
-workflow checkout.
-
-The acceptance record binds the parent commit, source/candidate hashes,
-original COFF and symbol-table hashes, compiler/DOSBox binary fingerprints,
-oracle-script hashes, and the repeated verdict. A passing candidate is
-submitted as a PR only when the optional `AGS_AUTOMATION_TOKEN` repository
-secret is configured with Contents (read/write) and Pull requests (read/write)
-permissions. The token is used only by the post-validation promotion step and
-is never exposed to model/provider calls. The PR then enters the normal
-required CI and exact-head auto-merge path. Without that secret, validated
-patches and reports remain workflow artifacts.
-
-A push that changes `ags*/decomp/**` also starts this reconstruction
-workflow. Because the decompiler promotion uses `GITHUB_TOKEN` (whose ordinary
-push events do not fan out), its promotion job explicitly dispatches this
-workflow after a successful new index commit. The decompiler promotion job emits
-a hash-bound Ghidra function catalogue; the per-version gate joins pseudocode only when AGS version, original
-COFF SHA-256, analysed-input SHA-256 and function entry address match exactly.
-If Ghidra analysed a normalized image whose hash differs from the original COFF,
-the catalogue replays the exact `fix_coff`/section-pruning transform, checks its
-resulting SHA-256, matches retained section headers and raw bytes, and verifies
-each function entry against a unique retained section VMA. Only individually
-mapped functions are passed to reconstruction; all others are withheld.
-This is untrusted prompt evidence: it does not change queue eligibility or
-weaken the repeated compiler and instruction-oracle checks. Conflicting
-catalogue records are discarded.
-
-RetDec v5.0 is a separate experimental engine in
-`.github/workflows/retdec-experiment.yml`, with one representative AGS 2.06
-COFF run weekly or on manual dispatch. Changes to its runner, tests or workflow
-also trigger validation. Its installation is checksum-pinned and cached;
-result reuse is keyed by the exact input hash. C output, logs and input/output
-hashes are retained as a 90-day artifact. This isolated workflow does not hold
-up the 15-pass-per-day Ghidra/Rizin/angr workflow. RetDec output is not promoted
-as accepted source and cannot bypass the matching oracle. The measured AGS 2.06
-baseline produced 2,392 C function definitions but only 24 exact entry overlaps
-with 1,578 mapped Ghidra functions (1.5209%) and failed GCC syntax validation
-with 895 errors; its assessment is partial, not verified source.
-
-The 2.06 legacy accept loop remains hard-coded to its original workspace.
-Weekly release harvesting now downloads originals and extracts validated COFF
-artifacts, but chained symbol transfer, source recovery, and immutable
-baselines for newly discovered versions remain future work.
+- Work on main; reconcile short-lived PRs immediately. Do not accumulate long-lived branches.
+- Never weaken a required gate to make a run green.
+- skipped, unsupported, partial and unavailable are not passed.
+- A workflow result proves only the checks it actually ran.
+- Record the input hash, source revision, toolchain identities, workflow run and exact result counts.
+- Do not use normalized instruction results as strict byte-match claims.
