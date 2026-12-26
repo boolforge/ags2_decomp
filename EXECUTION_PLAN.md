@@ -64,7 +64,7 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 
 Strict means exact relocation-applied function bytes with no padding repair. Padding-canonicalized matches, normalized instruction matches and semantic similarity are separate metrics. Neither row proves complete object or executable identity.
 
-**Assembler isolation is already demonstrated across all eight versions 2.00–2.07:** `as` 2.8.1 with `ld` 2.7 reproduces the full Binutils 2.8.1 strict result; `ld` 2.8.1 with `as` 2.7 reproduces the Binutils 2.7 baseline. Stop treating linker changes as the main experiment. The remaining control is 2.8.1 GAS without `USE_ALIGN_PTWO`, to isolate the DJGPP `.align` patch from other GAS-version changes.
+**Assembler isolation is already demonstrated across all eight versions 2.00–2.07:** `as` 2.8.1 with `ld` 2.7 reproduces the full Binutils 2.8.1 strict result; `ld` 2.8.1 with `as` 2.7 reproduces the Binutils 2.7 baseline. Stop treating linker changes as the main experiment. The remaining control is 2.8.1 GAS without `USE_ALIGN_PTWO`, to isolate the DJGPP `.align` boundary patch from other GAS-version changes. Keep the 2-byte NOP fill table as a separate GAS-version effect (`8d 36` in 2.7; `89 f6` in 2.8.1).
 
 2.06 has 317 symbols without compiled-object counterparts: 299 attributed to reference libc archive members, one to AC.O and 17 unresolved. They are not 317 proven missing engine functions. 2.07 has 328 such symbols; its external ownership report remains incomplete.
 
@@ -76,7 +76,7 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 |---|---|---|---|
 | B01 | Validate current main CI after cleanup, docs and unit-map changes | Repo CI, Python/shell syntax, workflow lint and focused tests green on the current head | pending |
 | B02 | Build Binutils 2.8.1 without USE_ALIGN_PTWO | Source archive and exact patch hashes verified; generated GAS Makefiles prove macro presence/absence; patched and unpatched trees differ only by TDEFINES=-DUSE_ALIGN_PTWO removal; all three i386-go32 GAS assemblers build | queued (run 51971064629) |
-| B03 | Compare 2.7, 2.8.1 no-macro and patched 2.8.1 | Same fixture produces expected 5/5/17-byte `.text`; retain objects, assembler hashes, logs and source provenance | blocked on B02 |
+| B03 | Compare 2.7, 2.8.1 no-macro and patched 2.8.1 | Boundary fixture produces 5/5/17-byte `.text`; separate NOP-fill fixture proves 2.7 `8d 36` versus 2.8.1 no-macro `89 f6`; retain objects, assembler hashes, logs and source provenance | blocked on B02 |
 | B04 | Audit real alignment candidates | Source audit and Makefile-unit inventory implemented; still must capture compiler-generated assembly and compare section bytes, symbols, alignment and relocations for active units | in progress (await CI) |
 | B05 | Apply the no-macro GAS to real DOS engine builds | Produce a DOS `as.exe` from the controlled source and run same-input assembler-only gates for 2.00–2.07; report whether no-macro matches 2.7, patched 2.8.1, or neither. Host `as-new` fixture results do not satisfy this task | blocked on B02/B03 |
 | P05.5 | Finish original build provenance | Resolve all 31 binary-bearing build directories lacking per-build provenance; each record includes authentic source/archive, exact member path, original filename, size, SHA-256, container/transform and embedded build identity. Unknowns remain explicit; no inferred provenance | in progress |
@@ -94,7 +94,7 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 ## Immediate execution order
 
 1. Resolve the stuck no-`USE_ALIGN_PTWO` run `51971064629` (still queued since 15:52Z); its earlier attempt `51969556157` was cancelled. The latest repo CI and security review runs are pending on current main. Do not start duplicate long builds while the control is queued.
-2. Build the three GAS variants and run the multi-directive fixture. The current workflow produces host `as-new`; this validates GAS semantics but cannot yet substitute for DOS `as.exe` in the full engine gate. Build a DOS-hosted assembler before B05.
+2. Build the three GAS variants and run both boundary and NOP-fill fixtures. The current workflow produces host `as-new`; this validates GAS semantics but cannot yet substitute for DOS `as.exe` in the full engine gate. Build a DOS-hosted assembler before B05.
 3. Audit active alignment candidates. Use the actual 2.06/2.07 Makefile unit lists first, then broaden to all target versions. Compare generated assembly and resulting COFF sections under all three assemblers; linker-only experiments are not on the critical path.
 4. Resume P05.5: inspect the 13-row Archive.org verification run. If it passes, 10 directories should become fully verified and 2.14.110 remain partial (1/2 files); then reconcile the remaining 20 manifest-less directories and the one partial file. Keep each platform and build distinct.
 5. Resume P05.6: build the joined per-build evidence table from verified inputs, not hand-entered status claims.
