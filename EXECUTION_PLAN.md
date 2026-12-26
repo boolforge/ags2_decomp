@@ -108,9 +108,9 @@ The main tree currently contains 14,546 entries (not truncated), 153 files under
 | C03 | Audit 28 workflows | One owner per job purpose; remove dead triggers, duplicate gates and obsolete emulator assumptions; preserve concurrency, permissions and artifacts | in progress: branch cleanup is manual-only; sweep206-only trigger removed; measured-data CI is now read-only (no concurrent push); DOSBox-X dependency failure corrected; full workflow matrix audit remains |
 | C04 | Audit test suite structure | Shared fixtures/helpers where duplication is proven; retain independent regression coverage and exact expected bytes | open |
 | C05 | Reconcile three non-main refs | Verify every changed blob/commit is preserved at a canonical path or superseded by a stronger main change; delete only via a verified explicit mechanism | **completed** — dry-run #426, deletion #427, post-cleanup branch listing contains only `main` |
-| C06 | Remove committed scratch and dead generated trees | No active workflow/tool consumer; no unique evidence; exact inventory diff and tests pass | open |
+| C06 | Remove committed scratch and dead generated trees | No active workflow/tool consumer; no unique evidence; exact inventory diff and tests pass | in progress — retired the obsolete external worker-lane prototype (27 tracked files, 189,678 bytes); remaining scratch candidates still require the same consumer/evidence audit |
 | C07 | Make primary reports the editable source of truth | See the report-first migration specification below. The Markdown report owns every durable fact; scripts parse it directly. JSON may remain only as a reproducible cache/export, never as a parallel editable authority. Complete round-trip, stale-cache and consumer tests before deleting an old source | in progress — policy and migration targets committed; data/schema migration not yet done |
-| C08 | Measure simplification | Track removed tracked bytes/files, reduced workflow/job count, duplicate code eliminated, tests preserved and runtime/CI time; do not optimize line count alone | open |
+| C08 | Measure simplification | Track removed tracked bytes/files, reduced workflow/job count, duplicate code eliminated, tests preserved and runtime/CI time; do not optimize line count alone | in progress — first measured retirement: 27 tracked files / 189,678 bytes removed, including 44,198-byte duplicate judge and 11,504-byte duplicate sweep; toolchain/compiler workflows unchanged |
 
 ## Current measured baseline
 
@@ -348,6 +348,20 @@ Run factorial/bisect experiments only after one-factor controls; cache toolchain
 
 **Non-goals:** no fabricated originals; no treating PE as missing DOS COFF; no guessed historical compiler tuple; no promoting normalized/semantic matches to strict bit matching; no unbounded RetDec build/CI job without a useful result; no parallel JSON/Markdown editable copies.
 
+
+## Retired legacy external worker lanes (2026-12-26)
+
+The former `tools/lanes/` subsystem and its manual `worker-lane.yml` workflow are retired. This is not a compiler/toolchain pipeline; all historical assembler/compiler comparison workflows remain intact.
+
+Evidence and reason:
+- The only workflow checked out branch `pre250`, then pushed `worker/<lane>`; the current repository branch inventory contains only `main`. Its worker path also invokes `work/parasite/draft_shard.py`, which is not tracked.
+- The last recorded fallback run, [#50488194362](https://github.com/boolforge/ags2_decomp/actions/runs/50488194362), returned HTTP 204 / workflow success but explicitly skipped both sweep and drafting: no `engine-objs-ags206` artifact and no configured model secrets. It produced no bit-match evidence.
+- GCP ADC refresh returned 200 but only had Drive scope; Compute, Resource Manager, Service Usage, Generative Language, API Keys and Cloud Run probes returned 403 insufficient-scope errors. Device-code authorization returned 401 `invalid_client`.
+- OCI token/API-key console pages and Fly token-management page returned 200, but no OCI instance, Fly machine, SSH connection or worker execution was demonstrated. These are unproven, not successful compute lanes.
+- The old README linked to missing `UNLOCK_LANES.md`. `judge_local.py` (44,198 bytes) and `sweep_worker.py` (11,504 bytes) duplicated the canonical `tools/judge.py` and `tools/sweep.py`; the dedicated worker test covered only this obsolete script.
+- Raw probe source was `tools/lanes/measurements.json` at commit `780d382552d23c4da720434ce4bda14d31d10f82`; its useful results are summarized in [research/compute_lanes.md](research/compute_lanes.md). Git history retains the original files and scripts.
+
+The retirement removes 25 files under `tools/lanes/`, the manual workflow and its dedicated test: **27 files / 189,678 bytes**. It does not remove `research/lanes.json` or `research/provider_catalog_additions.rs`; those are separate provider metadata and remain subject to C07 consumer/authority review. Reintroduction requires a verified external runner using canonical `tools/sweep.py`, a real object artifact, no worker-branch push, and a measured strict bit-match result.
 
 ## Small correctness cleanup — 2026-12-26
 
