@@ -125,11 +125,11 @@ def _read_rizin(manifest_path: Path, manifest: dict):
 
 def build_seed_index(repo_root: Path) -> dict[str, list[dict]]:
     """Index verified function starts by hashes of the exact analyzed/source bytes."""
-    root = Path(repo_root) / "decompilations"
+    root = Path(repo_root)
     index: dict[str, list[dict]] = {}
     if not root.is_dir():
         return index
-    for manifest_path in sorted(root.glob("**/manifest.json")):
+    for manifest_path in sorted(root.glob("ags*/decomp/**/manifest.json")):
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             rizin_sections = _read_rizin_section_layout(manifest_path, manifest)
