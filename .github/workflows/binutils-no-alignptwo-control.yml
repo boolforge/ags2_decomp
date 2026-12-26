@@ -156,7 +156,7 @@ jobs:
                 if not path.is_file():
                     continue
                 original = path.read_bytes()
-                normalized = original.replace(b"\\r\\n", b"\\n")
+                normalized = original.replace(b"\r\n", b"\n")
                 if normalized != original:
                     path.write_bytes(normalized)
                     old_sha = hashlib.sha256(original).hexdigest()
