@@ -129,6 +129,13 @@ jobs:
             fetch "$name" "$sha" "$MIRROR/$name"
             unzip -oq "$ARCHIVES/$name" -d /opt/djgpp
           done
+          curl --retry 3 --connect-timeout 15 -fSsL "$MIRROR/bsh1147b.zip" -o "$ARCHIVES/bsh1147b.zip"
+          test -s "$ARCHIVES/bsh1147b.zip"
+          unzip -tqq "$ARCHIVES/bsh1147b.zip"
+          unzip -oq "$ARCHIVES/bsh1147b.zip" -d /opt/djgpp
+          test -s /opt/djgpp/bin/bash.exe
+          cp /opt/djgpp/bin/bash.exe /opt/djgpp/bin/sh.exe
+          test -s /opt/djgpp/bin/sh.exe
           fetch bnu281s.zip \
             033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2 \
             "$MIRROR/bnu281s.zip"
@@ -151,7 +158,7 @@ jobs:
           {
             sha256sum "$ARCHIVES/djgpp281-toolchain.tar.gz"
             sha256sum "$ARCHIVES/gcc281b.zip" "$ARCHIVES/gpp281b.zip" "$ARCHIVES/lgp2811b.zip"
-            sha256sum "$ARCHIVES/bnu281s.zip" "$ARCHIVES/bnu281b.zip"
+            sha256sum "$ARCHIVES/bnu281s.zip" "$ARCHIVES/bnu281b.zip" "$ARCHIVES/bsh1147b.zip"
             md5sum "$GITHUB_WORKSPACE/work/official281/bin/as.exe" "$GITHUB_WORKSPACE/work/official281/bin/ld.exe"
           } > "$GITHUB_WORKSPACE/djgpp-toolchain-provenance.txt"
 

@@ -22,7 +22,7 @@ def render(data, root=ROOT):
         raise ValueError("binaries must be a list")
     root = Path(root)
     canonical_by_hash = {}
-    for path in root.glob("ags[0-9][0-9][0-9]/orig/**/*"):
+    for path in root.glob("ags*/orig/**/*"):
         if not path.is_file() or path.suffix.lower() not in BINARY_SUFFIXES:
             continue
         digest = hashlib.sha256(path.read_bytes()).hexdigest()

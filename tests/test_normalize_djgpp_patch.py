@@ -17,8 +17,8 @@ class NormalizeDjgppPatchTests(unittest.TestCase):
             )
             result, count, added = normalize_patch(patch, root)
             self.assertEqual((count, added), (2, 0))
-            self.assertIn(b"--- lf.c\n+++ lf.c\n", result)
-            self.assertIn(b"--- crlf.c\r\n+++ crlf.c\r\n", result)
+            self.assertIn(b"--- lf.c\told\n+++ lf.c\tnew\n", result)
+            self.assertIn(b"--- crlf.c\told\r\n+++ crlf.c\tnew\r\n", result)
 
     def test_new_file_hunk_uses_dev_null(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -29,7 +29,7 @@ class NormalizeDjgppPatchTests(unittest.TestCase):
             )
             result, count, added = normalize_patch(patch, root)
             self.assertEqual((count, added), (1, 1))
-            self.assertTrue(result.startswith(b"--- /dev/null\r\n+++ new.c\r\n"))
+            self.assertTrue(result.startswith(b"--- /dev/null\r\n+++ new.c\tnew\r\n"))
 
     def test_path_traversal_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -41,6 +41,19 @@ class RenderBuildNumbersTests(unittest.TestCase):
             ]}, root=root)
             self.assertIn("ags206/orig/ac.coff; ags207/orig/ac.coff", output)
 
+    def test_includes_letter_suffixed_version_roots(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            payload = b"letter-suffixed original image"
+            digest = hashlib.sha256(payload).hexdigest()
+            target = root / "ags240b" / "orig" / "ac.coff"
+            target.parent.mkdir(parents=True)
+            target.write_bytes(payload)
+            output = render({"binaries": [
+                {"build": "2.40.325", "path": "/workspace/bin/ags-24b/ac.exe", "sha256": digest},
+            ]}, root=root)
+            self.assertIn("ags240b/orig/ac.coff", output)
+
     def test_untracked_record_is_explicit(self):
         with tempfile.TemporaryDirectory() as temp:
             output = render({"binaries": [{"build": "2.07.064", "path": "/workspace/bin/ac.exe"}]}, root=Path(temp))
