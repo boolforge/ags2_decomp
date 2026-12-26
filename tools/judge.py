@@ -299,7 +299,7 @@ def build_engine(force=False, verbose=False):
 
     note = repo_dirty_note()
     if note:
-        sys.stderr.write('[judge] NOTE: ' + note + '\\n')
+        sys.stderr.write('[judge] NOTE: ' + note + '\n')
     log_path = os.path.join(DOSWORK, 'JBUILD.LOG')
     if os.path.exists(log_path):
         os.remove(log_path)
@@ -325,7 +325,7 @@ def build_engine(force=False, verbose=False):
 
     clear_caches()
     if verbose:
-        sys.stderr.write('[build %.1fs, log %d bytes]\\n' % (elapsed, len(log)))
+        sys.stderr.write('[build %.1fs, log %d bytes]\n' % (elapsed, len(log)))
     return True, log
 
 
