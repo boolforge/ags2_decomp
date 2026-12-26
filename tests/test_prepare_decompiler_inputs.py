@@ -65,8 +65,8 @@ class PrepareNativeInputsTests(unittest.TestCase):
         (self.root / "ags206/orig/ac.coff").write_bytes(
             struct.pack("<H", 0x014C) + bytes(126))
         (self.root / "ags206/orig/acwin.exe").write_bytes(make_pe())
-        (self.root / "recovered/2.14.118").mkdir(parents=True)
-        (self.root / "recovered/2.14.118/ac-dos.exe").write_bytes(make_dos_coff())
+        (self.root / "ags214/orig/builds/2.14.118/").mkdir(parents=True)
+        (self.root / "ags214/orig/builds/2.14.118/ac-dos.exe").write_bytes(make_dos_coff())
         self.output = self.base / "staged"
 
     def tearDown(self):
@@ -92,11 +92,11 @@ class PrepareNativeInputsTests(unittest.TestCase):
         found = {path.relative_to(self.root).as_posix()
                  for path in target.source_files(self.root)}
         self.assertIn("ags249/orig/ac.exe", found)
-        self.assertIn("recovered/2.49.999/ac.exe", found)
+        self.assertIn("ags249/orig/builds/2.49.999/ac.exe", found)
         for excluded in (
             "ags250/orig/ac.exe", "ags251/orig/ac.exe", "ags300/orig/ac.exe",
-            "recovered/2.50.390/ac.exe", "recovered/2.51.440/ac.exe",
-            "recovered/3.00.000/ac.exe",
+            "ags250/orig/builds/2.50.390/ac.exe", "ags251/orig/builds/2.51.440/ac.exe",
+            "ags300/orig/builds/3.00.000/ac.exe",
         ):
             self.assertNotIn(excluded, found)
 
@@ -124,7 +124,7 @@ class PrepareNativeInputsTests(unittest.TestCase):
         self.assertIn("dos-mz-normalized-coff", lanes)
         self.assertEqual(data["quarantined_source_files"], 0)
         self.assertEqual(data["staged_source_files"], 3)
-        self.assertTrue((self.output / "raw/recovered/2.14.118/ac-dos.exe").is_file())
+        self.assertTrue((self.output / "raw/ags214/orig/builds/2.14.118/ac-dos.exe").is_file())
 
     def test_malformed_native_coff_is_repaired_only_in_derived_copy(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -210,8 +210,8 @@ class PrepareNativeInputsTests(unittest.TestCase):
     def test_native_dos_com_enters_ghidra_lane(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "repo"
-            (root / "recovered/2.14.118").mkdir(parents=True)
-            (root / "recovered/2.14.118/game.com").write_bytes(b"\x90\x90\xc3")
+            (root / "ags214/orig/builds/2.14.118/").mkdir(parents=True)
+            (root / "ags214/orig/builds/2.14.118/game.com").write_bytes(b"\x90\x90\xc3")
             out = Path(tmp) / "out"
             self.assertEqual(target.main(["--repo-root", str(root), "--output", str(out)]), 0)
             manifest = json.loads((out / "inputs.json").read_text())
@@ -222,9 +222,9 @@ class PrepareNativeInputsTests(unittest.TestCase):
     def test_native_macho_is_preserved_and_enters_its_own_analysis_lane(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "repo"
-            (root / "recovered/2.14.118").mkdir(parents=True)
+            (root / "ags214/orig/builds/2.14.118/").mkdir(parents=True)
             macho = bytes((0xFE, 0xED, 0xFA, 0xCE)) + bytes(64)
-            (root / "recovered/2.14.118/game.bin").write_bytes(macho)
+            (root / "ags214/orig/builds/2.14.118/game.bin").write_bytes(macho)
             out = Path(tmp) / "out"
             self.assertEqual(target.main(["--repo-root", str(root), "--output", str(out)]), 0)
             manifest = json.loads((out / "inputs.json").read_text())
@@ -234,12 +234,12 @@ class PrepareNativeInputsTests(unittest.TestCase):
             self.assertEqual(manifest["quarantined_source_files"], 0)
 
     def test_unknown_executable_is_quarantined_and_fails_closed(self):
-        (self.root / "recovered/2.14.118/broken.exe").write_bytes(b"not-an-image")
+        (self.root / "ags214/orig/builds/2.14.118/broken.exe").write_bytes(b"not-an-image")
         self.assertEqual(self.run_prepare(), 2)
         data = json.loads((self.output / "inputs.json").read_text())
         self.assertEqual(data["quarantined_source_files"], 1)
         self.assertEqual(data["quarantined"][0]["source_path"],
-                         "recovered/2.14.118/broken.exe")
+                         "ags214/orig/builds/2.14.118/broken.exe")
 
 
     def test_incremental_selection_stages_only_requested_binary(self):
