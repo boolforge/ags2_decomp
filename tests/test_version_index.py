@@ -45,7 +45,7 @@ class VersionIndexTests(unittest.TestCase):
 
     def test_readme_links_to_every_release_section(self):
         text = (ROOT / 'README.md').read_text(encoding='utf-8')
-        for anchor in ('releases-200-to-207', 'releases-210-to-215', 'releases-220-to-250', 'other-measured-2x-families', 'post-250-donor-and-reference-builds', 'ags-3x-reference-builds', 'pre-200'):
+        for anchor in ('releases-200-to-207', 'releases-210-to-215', 'releases-220-to-250', 'other-measured-2x-families', 'post-250-donor-and-reference-builds', 'ags-3x-reference-builds', 'pre-200-engines'):
             self.assertIn('VERSIONS.md#' + anchor, text)
 
     def test_root_readme_and_version_index_internal_links_resolve(self):
