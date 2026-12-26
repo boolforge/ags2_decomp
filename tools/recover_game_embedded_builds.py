@@ -72,7 +72,9 @@ def main() -> int:
         if not binary.startswith(b"MZ") or version_marker not in binary:
             raise SystemExit(f"{build}: PE signature or embedded ACI version marker missing")
 
-        output = ROOT / "recovered" / build
+        major, minor = build.split(".")[:2]
+        version_dir = f"ags{int(major)}{int(minor):02d}"
+        output = ROOT / version_dir / "orig" / "builds" / build
         output.mkdir(parents=True, exist_ok=True)
         (output / item["filename"]).write_bytes(binary)
         meta = {
