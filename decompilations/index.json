@@ -1,5 +1,5 @@
 {
-  "result_count": 396,
+  "result_count": 397,
   "results": [
     {
       "engines": {
@@ -1077,6 +1077,20 @@
       "input_sha256": "222b9c535e2e04b0dfe7cdef044d326cb77c2fff53a2a150496d419445e0f0a7",
       "key": "2.15.132-48673ff73b14",
       "path": "decompilations/2.15.132/2.15.132-48673ff73b14/8b7e9a172bf5793c",
+      "source_path": "recovered/2.15.132/acdos.exe",
+      "status": "partial",
+      "version": "2.15.132"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "d406a4b4f9680f3660382a2b6618b593b3a9886b4d210fa360fe3f89e08efb89",
+      "input_sha256": "48673ff73b14bddeec7e7284b8403e54c65b81cc16ed04797398b54d64d9dc10",
+      "key": "2.15.132-48673ff73b14",
+      "path": "decompilations/2.15.132/2.15.132-48673ff73b14/d406a4b4f9680f36",
       "source_path": "recovered/2.15.132/acdos.exe",
       "status": "partial",
       "version": "2.15.132"
