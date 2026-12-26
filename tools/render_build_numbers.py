@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -77,21 +78,36 @@ def render(data, root=ROOT):
     return "\n".join(lines)
 
 
+def load_markdown_source(path):
+    """Load the lossless catalogue embedded in the authoritative Markdown report."""
+    text = Path(path).read_text(encoding="utf-8")
+    match = re.search(r"<!-- build-catalogue-source:v1 -->\\s*```json\\s*(.*?)\\s*```", text, re.DOTALL)
+    if not match:
+        raise ValueError(f"{path} has no build-catalogue-source:v1 block")
+    data = json.loads(match.group(1))
+    required = {"binaries", "corrections", "generated", "roots", "tool", "version_builds", "versions"}
+    missing = required.difference(data)
+    if missing:
+        raise ValueError("catalogue source is missing fields: " + ", ".join(sorted(missing)))
+    if not isinstance(data["binaries"], list):
+        raise ValueError("catalogue binaries must be a list")
+    return data
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=Path("research/build_numbers.json"))
+    parser.add_argument("--input", type=Path, default=Path("research/build_numbers.md"))
     parser.add_argument("--output", type=Path, default=Path("research/build_numbers.md"))
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args(argv)
-    data = json.loads(args.input.read_text(encoding="utf-8"))
+    data = load_markdown_source(args.input) if args.input.suffix.lower() == ".md" else json.loads(args.input.read_text(encoding="utf-8"))
     rendered = render(data)
     if args.check:
         if not args.output.is_file() or args.output.read_text(encoding="utf-8") != rendered:
             raise SystemExit(f"{args.output} differs from generated Markdown")
         print("OK")
         return 0
-    args.output.write_text(rendered, encoding="utf-8")
-    print(f"rendered {len(data.get('binaries', []))} binary records to {args.output}")
+    args.output.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"exported {len(data.get('binaries', []))} binary records to {args.output}")
     return 0
 
 
