@@ -77,40 +77,7 @@ dkms.conf
 __pycache__/
 *.pyc
 
-# Research / work scratch and run logs (never committed)
-*.log
-work/accept_run*.log
-work/t_*.txt
-work/targets_*.local.json
+# Runtime scratch is never committed; durable evidence belongs in version roots.
+/work/
+/local-tools/
 research/tmp/
-work/val/
-work/sym/
-work/ci_verify/
-work/sim2/
-work/resolve_cache/
-work/scitech_extract/
-work/parasite_check/
-work/symtransfer_new/
-work/ags205/
-work/ags206_dump.txt
-work/ags205_functions.json
-
-
-# Runtime-only decompiler scratch. Historical evidence already tracked under work/ remains tracked.
-local-tools/
-work/angr-venv/
-work/local-decompiler*/
-work/ghidra-validation/
-work/zword-target/
-work/retdec-build/
-work/zword-install*.log
-work/zword-install*.pid
-work/zword-install*.exit
-work/decompiler/
-work/decompiler-inputs/
-work/decompiler-artifacts/
-work/historical-artifacts/
-work/cached-export/
-work/recovered/
-work/promotion-report.json
-work/recovery-report.json
