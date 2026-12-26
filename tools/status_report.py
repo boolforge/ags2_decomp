@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import argparse
-import json
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUS_PATH = ROOT / "STATUS_MEASURED.md"
-BUILD_DATA_PATH = ROOT / "research" / "build_numbers.json"
-DECOMP_INDEX_PATH = ROOT / "DECOMPILATIONS.json"
+BUILD_DATA_PATH = ROOT / "research" / "build_numbers.md"
+DECOMP_INDEX_PATH = ROOT / "DECOMPILATIONS.md"
 
 # Used by tools/gen_build_numbers.py for published archive labels.
 VERSIONS = (
@@ -32,13 +31,6 @@ VERSIONS = (
 )
 
 
-def load_json(path, default):
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return default
-
-
 def version_root(version):
     if re.fullmatch(r"ags\d{3}", version):
         return version
@@ -49,44 +41,47 @@ def version_root(version):
 
 
 def read_evidence():
-    build_data = load_json(BUILD_DATA_PATH, {})
-    decomp_data = load_json(DECOMP_INDEX_PATH, {})
+    from render_build_numbers import load_markdown_source
+
+    build_data = load_markdown_source(BUILD_DATA_PATH)
     builds_by_root = {}
-    for item in build_data.get("binaries", []):
-        path = str(item.get("path") or "")
-        match = re.match(r"^(ags\d{3})/orig/", path)
-        if match and item.get("build"):
-            builds_by_root.setdefault(match.group(1), set()).add(item["build"])
+    for item in build_data.get('binaries', []):
+        path = str(item.get('path') or '')
+        match = re.match(r'^(ags\\d{3})/orig/', path)
+        if match and item.get('build'):
+            builds_by_root.setdefault(match.group(1), set()).add(item['build'])
 
     decomp_by_root = {}
-    for item in decomp_data.get("results", []):
-        root = version_root(str(item.get("version") or ""))
-        if root:
-            decomp_by_root[root] = decomp_by_root.get(root, 0) + 1
+    lines = DECOMP_INDEX_PATH.read_text(encoding='utf-8').splitlines()
+    try:
+        table_start = next(i for i, line in enumerate(lines) if line.startswith('| Version | Input SHA-256 |'))
+    except StopIteration as exc:
+        raise ValueError('DECOMPILATIONS.md has no run-record table') from exc
+    for line in lines[table_start + 2:]:
+        if not line.startswith('|'):
+            break
+        fields = [part.strip() for part in line.strip('|').split('|')]
+        if fields:
+            root = version_root(fields[0])
+            if root:
+                decomp_by_root[root] = decomp_by_root.get(root, 0) + 1
 
-    roots = sorted(
-        (path for path in ROOT.glob("ags[0-9][0-9][0-9]") if path.is_dir()),
-        key=lambda path: int(path.name[3:]),
-    )
+    roots = sorted((path for path in ROOT.glob('ags[0-9][0-9][0-9]') if path.is_dir()), key=lambda path: int(path.name[3:]))
     rows = []
     for path in roots:
         root = path.name
-        original = (path / "orig" / "ac.coff").is_file() or any(
-            item.is_file() for item in (path / "orig" / "builds").rglob("*")
-        )
-        source = (path / "src").is_dir() and any((path / "src").rglob("*"))
+        original = (path / 'orig' / 'ac.coff').is_file() or any(item.is_file() for item in (path / 'orig' / 'builds').rglob('*'))
+        source = (path / 'src').is_dir() and any((path / 'src').rglob('*'))
         builds = sorted(builds_by_root.get(root, set()))
         rows.append({
-            "version": f"{root[3]}.{root[4:]}",
-            "root": root,
-            "builds": ", ".join(builds) if builds else "—",
-            "original": "yes" if original else "no",
-            "source": "yes" if source else "no",
-            "units": "yes" if (path / "COMPILATION_UNITS.md").is_file() else "—",
-            "decomp": str(decomp_by_root.get(root, 0)),
+            'version': f'{root[3]}.{root[4:]}', 'root': root,
+            'builds': ', '.join(builds) if builds else '—',
+            'original': 'yes' if original else 'no',
+            'source': 'yes' if source else 'no',
+            'units': 'yes' if (path / 'COMPILATION_UNITS.md').is_file() else '—',
+            'decomp': str(decomp_by_root.get(root, 0)),
         })
     return rows
-
 
 def render(rows):
     lines = [
@@ -113,7 +108,7 @@ def render(rows):
         "",
         "- Original means a version-local original COFF anchor or a binary under orig/builds. It does not prove complete release provenance.",
         "- Unit map means the version has a Makefile-checked source-to-object Markdown inventory. It does not prove original object boundaries.",
-        "- Decompiler run counts are hash-bound records in DECOMPILATIONS.json; partial runs are still partial.",
+        "- Decompiler run counts are hash-bound records in DECOMPILATIONS.md; partial runs are still partial.",
         "- Strict function-byte results, normalized instruction matches and component-level Binutils comparisons have one numerical source of truth: research/binutils-variant-matrix-20261226.md.",
         "- Object-only pipeline coverage and its limits are documented in research/bitmatch_object_only_20261226.md.",
         "",
