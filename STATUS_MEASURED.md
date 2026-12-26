@@ -42,7 +42,8 @@ reproduced here.
   `yes — objects built (no build transcript)` when the only evidence is the
   object symbols in a sweep; `— (not measured)` otherwise.
 - **engine fns**: engine functions found in the built objects.
-- **matched / mismatched**: instruction-matched / differing engine functions.
+- **normalized matched / normalized mismatched**: functions with equal/different normalized instruction sequences.
+  This is not strict byte identity, relocation-complete identity or whole-image identity.
 - **not-in-objects**: named symbols with no compiled counterpart (unmeasured,
   not matched).
 - **targets**: entries of the version target list (mismatched + not-in-objects);
