@@ -18,7 +18,13 @@ BUILD_EVIDENCE = ROOT / "research/build_evidence.md"
 ORIGINALS = ROOT / "ORIGINALS.md"
 sys.path.insert(0, str(ROOT))
 from tools.djp_unpack import blob_location, lzo1x_decompress  # noqa: E402
-from tools.markdown_data import dump_markdown_data  # noqa: E402
+import importlib.util
+
+_serializer_spec = importlib.util.spec_from_file_location("ags_markdown_data", ROOT / "tools/markdown_data.py")
+_serializer = importlib.util.module_from_spec(_serializer_spec)
+_serializer_spec.loader.exec_module(_serializer)
+dump_markdown_data = _serializer.dump_markdown_data
+
 
 
 def sha256(data: bytes) -> str:
