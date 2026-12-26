@@ -41,7 +41,10 @@ def version_root(version):
 
 
 def read_evidence():
-    from render_build_numbers import load_markdown_source
+    try:
+        from .render_build_numbers import load_markdown_source
+    except ImportError:
+        from render_build_numbers import load_markdown_source
 
     build_data = load_markdown_source(BUILD_DATA_PATH)
     builds_by_root = {}
