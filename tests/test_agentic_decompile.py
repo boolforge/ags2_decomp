@@ -1,6 +1,8 @@
 import json, tempfile, unittest
+from unittest.mock import patch
 from pathlib import Path
 from tools.agentic_decompile import validate_ghidra_exports, select_required_engines
+import tools.agentic_decompile as decompile_module
 
 class GhidraExportContractTests(unittest.TestCase):
     def setUp(self): self.temp=tempfile.TemporaryDirectory(); self.directory=Path(self.temp.name)
@@ -76,5 +78,52 @@ class RequiredEngineSelectionTests(unittest.TestCase):
     def test_legacy_dos_lane_remains_ghidra_only(self):
         self.assertEqual(select_required_engines("dos-mz", False), ("ghidra",))
         self.assertEqual(select_required_engines("dos-com", True), ("ghidra",))
+
+
+class RizinStreamingExportTests(unittest.TestCase):
+    def test_function_disassemblies_are_persisted_from_bounded_batches(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            binary = root / "sample.exe"
+            binary.write_bytes(b"MZsample")
+            output = root / "out"
+            functions = [
+                {"offset": 0x401000, "name": "main"},
+                {"offset": 0x401010, "name": "helper"},
+            ]
+            disassemblies = [
+                {"addr": fn["offset"], "ops": [
+                    {"offset": fn["offset"], "bytes": "c3", "disasm": "ret"}
+                ]} for fn in functions
+            ]
+
+            def fake_run(argv, timeout):
+                if "-Ij" in argv:
+                    stdout = '{"format":"PE"}'
+                elif "-Sj" in argv:
+                    stdout = '[{"name":".text"}]'
+                elif "-sj" in argv or "-zj" in argv or "-Rj" in argv:
+                    stdout = "[]"
+                elif "aflj" in argv:
+                    stdout = json.dumps(functions)
+                elif "pdfj" in argv:
+                    stdout = "".join(json.dumps(item) for item in disassemblies)
+                else:
+                    raise AssertionError(f"unexpected Rizin invocation: {argv}")
+                return {"argv": argv, "returncode": 0, "stdout": stdout, "stderr": "",
+                        "elapsed_seconds": 0.01, "status": "ok"}
+
+            with patch.object(decompile_module.shutil, "which", return_value="/usr/bin/rizin"), \
+                 patch.object(decompile_module, "run", side_effect=fake_run):
+                result = decompile_module.rizin(binary, output, 60)
+
+            self.assertEqual(result["status"], "ok")
+            self.assertEqual(result["function_disassemblies"], 2)
+            self.assertEqual(result["batch_invocations"], 1)
+            self.assertEqual(result["individual_fallback_invocations"], 0)
+            exported = sorted((output / "rizin" / "function_disassembly").glob("*.json"))
+            self.assertEqual(len(exported), 2)
+            self.assertEqual([json.loads(path.read_text())["parsed"]["addr"] for path in exported],
+                             [0x401000, 0x401010])
 
 if __name__=="__main__": unittest.main()
