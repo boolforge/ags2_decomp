@@ -41,19 +41,6 @@ def version_root(version):
 
 
 def read_evidence():
-    try:
-        from .render_build_numbers import load_markdown_source
-    except ImportError:
-        from render_build_numbers import load_markdown_source
-
-    build_data = load_markdown_source(BUILD_DATA_PATH)
-    builds_by_root = {}
-    for item in build_data.get('binaries', []):
-        path = str(item.get('path') or '')
-        match = re.match(r'^(ags\\d{3})/orig/', path)
-        if match and item.get('build'):
-            builds_by_root.setdefault(match.group(1), set()).add(item['build'])
-
     decomp_by_root = {}
     lines = DECOMP_INDEX_PATH.read_text(encoding='utf-8').splitlines()
     try:
@@ -75,10 +62,8 @@ def read_evidence():
         root = path.name
         original = (path / 'orig' / 'ac.coff').is_file() or any(item.is_file() for item in (path / 'orig' / 'builds').rglob('*'))
         source = (path / 'src').is_dir() and any((path / 'src').rglob('*'))
-        builds = sorted(builds_by_root.get(root, set()))
         rows.append({
             'version': f'{root[3]}.{root[4:]}', 'root': root,
-            'builds': ', '.join(builds) if builds else '—',
             'original': 'yes' if original else 'no',
             'source': 'yes' if source else 'no',
             'units': 'yes' if (path / 'COMPILATION_UNITS.md').is_file() else '—',
@@ -86,41 +71,40 @@ def read_evidence():
         })
     return rows
 
-def render(rows):
-    lines = [
-        "# Measured repository status",
-        "",
-        "**Schema:** ags-measured-status/v3  ",
-        f"**Version roots:** {len(rows)}  ",
-        "**Source:** build catalogue, decompiler index and version-owned repository files.",
-        "",
-        "This is a compact inventory, not a task list. The execution plan is the only checklist. A dash means not measured or not present; it never means zero. Version roots after 2.50 are retained as donors/forensic evidence, not completed target releases.",
-        "",
-        "| Version | Embedded builds held | Original | Source | Unit map | Decomp runs |",
-        "|---|---|---|---|---|---:|",
-    ]
-    for row in rows:
-        values = (
-            row["version"], row["builds"], row["original"], row["source"],
-            row["units"], row["decomp"],
-        )
-        lines.append("| " + " | ".join(str(value).replace("|", "\\|") for value in values) + " |")
-    lines += [
-        "",
-        "## Measurement rules",
-        "",
-        "- Original means a version-local original COFF anchor or a binary under orig/builds. It does not prove complete release provenance.",
-        "- Unit map means the version has a Makefile-checked source-to-object Markdown inventory. It does not prove original object boundaries.",
-        "- Decompiler run counts are hash-bound records in DECOMPILATIONS.md; partial runs are still partial.",
-        "- Strict function-byte results, normalized instruction matches and component-level Binutils comparisons have one numerical source of truth: research/binutils-variant-matrix-20261226.md.",
-        "- Object-only pipeline coverage and its limits are documented in research/bitmatch_object_only_20261226.md.",
-        "",
-        "Regenerate with: python3 tools/status_report.py",
-        "Verify with: python3 tools/status_report.py --check",
-        "",
-    ]
-    return "\n".join(lines)
 
+def render(rows):
+    roots = len(rows)
+    original = sum(row['original'] == 'yes' for row in rows)
+    source = sum(row['source'] == 'yes' for row in rows)
+    unit_maps = sum(row['units'] == 'yes' for row in rows)
+    decomp_runs = sum(int(row['decomp']) for row in rows)
+    target_roots = sum(float(row['version']) <= 2.50 for row in rows)
+    donor_roots = roots - target_roots
+    lines = [
+        '# Measured repository snapshot',
+        '',
+        '**Schema:** ags-measured-summary/v1  ',
+        f'**Version roots:** {roots}  ',
+        '**Source:** version-owned files and the decompilation index.',
+        '',
+        '| Measure | Count |',
+        '|---|---:|',
+        f'| Target roots (2.00–2.50) | {target_roots} |',
+        f'| Donor/reference roots (after 2.50) | {donor_roots} |',
+        f'| Roots with original input evidence | {original} |',
+        f'| Roots with source trees | {source} |',
+        f'| Makefile-checked compilation-unit maps | {unit_maps} |',
+        f'| Recorded decompiler runs | {decomp_runs} |',
+        '',
+        'This is an aggregate only. The release-by-release and version-root tables live in [VERSIONS.md](VERSIONS.md); run identities and input hashes live in [DECOMPILATIONS.md](DECOMPILATIONS.md).',
+        '',
+        'Original means a version-local COFF anchor or a binary under `orig/builds/`; it does not prove complete release provenance. A compilation-unit map does not prove original object boundaries. Decompiler runs include partial and historical inputs.',
+        '',
+        'Regenerate: `python3 tools/status_report.py`  ',
+        'Check: `python3 tools/status_report.py --check`',
+        '',
+    ]
+    return '\n'.join(lines)
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
