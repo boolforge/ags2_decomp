@@ -1,4 +1,4 @@
-# Joined build evidence — initial measured rows
+# Joined build evidence
 
 **Schema:** ags-build-evidence/v1  
 **Purpose:** P05.6 working table. A row is a build identity, not a version family. This table is intentionally incomplete; blank or unknown fields are not passes.
