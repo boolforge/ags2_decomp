@@ -97,7 +97,7 @@ jobs:
           digest=hashlib.sha256(binary.read_bytes()).hexdigest()
           if digest!=row["sha256"] or row["source_sha256"]!=source_sha:
               raise SystemExit("normalized input/source hash verification failed")
-          index=json.loads(Path("decompilations/index.json").read_text())
+          index=json.loads(Path("DECOMPILATIONS.json").read_text())
           matches=[r for r in index["results"] if r["version"]=="ags206" and r["source_path"]=="ags206/orig/ac.coff"]
           if len(matches)!=1 or matches[0]["input_sha256"]!=digest:
               raise SystemExit("normalized RetDec input is not byte-identical to the indexed Ghidra input")
@@ -134,7 +134,7 @@ jobs:
           set -euo pipefail
           python3 -m unittest discover -s tests -p 'test_evaluate_retdec_output.py' -v
           python3 tools/evaluate_retdec_output.py --repo-root . \
-            --index decompilations/index.json \
+            --index DECOMPILATIONS.json \
             --version ags206 --source-path ags206/orig/ac.coff \
             --binary "$RETDEC_NORMALIZED_INPUT" \
             --retdec-dir work/retdec/ags206 \
