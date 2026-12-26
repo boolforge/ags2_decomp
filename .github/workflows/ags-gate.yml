@@ -8,7 +8,6 @@ on:
       - 'tools/bitmatch_cache.py'
       - 'tools/ci_tree.py'
       - 'tools/audit_djgpp_libc.py'
-      - 'tests/**'
       - 'ags200/src/**'
       - 'ags200/deps/**'
       - 'ags200/Makefile*'
