@@ -96,7 +96,7 @@ class DecompilationCatalogTests(unittest.TestCase):
                         "decompile_completed": number % 2 == 0,
                         "pseudocode": "int generated_function(void) { return 7; }",
                     }
-                    sink.write(json.dumps(row) + "\\n")
+                    sink.write(json.dumps(row) + "\n")
             summary = build_catalog(root, index, root / "catalog")
             self.assertEqual(summary["functions_seen"], count)
             self.assertEqual(summary["functions_with_pseudocode"], count)
@@ -111,7 +111,7 @@ class DecompilationCatalogTests(unittest.TestCase):
             index = self.fixture(root)
             result_dir = next((root / "decompilations" / "2.06").glob("sample/*"))
             rows_path = result_dir / "ghidra" / "functions.jsonl"
-            rows_path.write_text('{"name":"ok","entry":"00401000","pseudocode":"int ok;"}\\n{bad json}\\n')
+            rows_path.write_text('{"name":"ok","entry":"00401000","pseudocode":"int ok;"}\n{bad json}\n')
             summary = build_catalog(root, index, root / "catalog")
             malformed = [row for row in summary["rejected"] if row.get("line") == 2]
             self.assertEqual(len(malformed), 1)
