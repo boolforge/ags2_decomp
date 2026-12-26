@@ -1,0 +1,10 @@
+program=input-5e3c810b521048a8.coff
+language=x86:LE:32:default
+compiler_spec=gcc
+functions=1706
+functions_total=1706
+function_manager_total=1706
+pseudocode_nonempty=1706
+checkpoint_reused=0
+instructions=178054
+cancelled=false

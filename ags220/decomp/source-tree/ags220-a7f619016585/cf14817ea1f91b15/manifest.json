@@ -1,0 +1,174 @@
+{
+  "analysis_identity": "cf14817ea1f91b15847b9e71a7c334e3c3d92e8e9c25929c9997ba7d0c056659",
+  "analysis_lane": "native-pe",
+  "analysis_provenance": {
+    "historical_recovery": {
+      "kind": "workflow-artifact",
+      "source_commit": "0f8eb6a9bc47fd05ed833e3467a0272e2a3392b8",
+      "workflow_run_id": "51249551891"
+    }
+  },
+  "binary_format": "pe",
+  "engines": {
+    "angr": {
+      "reason": "legacy 16-bit format",
+      "status": "not_applicable"
+    },
+    "ghidra": {
+      "elapsed_seconds": 34.489,
+      "export_validation": {
+        "incomplete_functions": [
+          {
+            "body_max": "004813aa",
+            "body_min": "004795b2",
+            "decompile_cancelled": false,
+            "decompile_error": "Low-level Error: Overlapping input varnodes",
+            "decompile_failed_to_start": false,
+            "decompile_timed_out": false,
+            "entry": "004795b2",
+            "name": "FUN_004795b2",
+            "signature": "undefined1[10] FUN_004795b2(int param_1, uint param_2, int param_3, uint param_4)"
+          }
+        ],
+        "reason": "1/1777 functions lack complete pseudocode",
+        "status": "failed"
+      },
+      "exports_present": [
+        "checkpoint",
+        "functions.jsonl",
+        "listing.jsonl",
+        "pseudocode.c",
+        "runner.json",
+        "summary.txt",
+        "xrefs.jsonl"
+      ],
+      "recovery_validation": {
+        "fallback_function_count": 0,
+        "fallback_functions": [],
+        "function_count": 1777,
+        "incomplete_functions": [
+          {
+            "entry": "004795b2",
+            "error": "Low-level Error: Overlapping input varnodes",
+            "name": "FUN_004795b2"
+          }
+        ],
+        "instruction_count": 156511,
+        "pseudocode_nonempty": 1776,
+        "reason": "1 function(s) lack complete pseudocode",
+        "status": "partial",
+        "xref_count": 64692
+      },
+      "returncode": 0,
+      "status": "partial",
+      "stderr_tail": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)\n"
+    },
+    "rizin": {
+      "batch_invocations": 48,
+      "function_count": 1515,
+      "function_disassemblies": 1515,
+      "function_disassembly_failed_or_empty": 0,
+      "individual_fallback_invocations": 0,
+      "metadata_ok": true,
+      "promotion_validation": {
+        "compressed_size_bytes": 20,
+        "format": "jsonl.gz",
+        "function_count": 1515,
+        "invalid_files": [],
+        "record_count": 0,
+        "schema": 1,
+        "sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+        "source_file_count": 0,
+        "status": "partial",
+        "uncompressed_size_bytes": 0
+      },
+      "recovery_validation": {
+        "compressed_size_bytes": 5942036,
+        "format": "jsonl.gz",
+        "function_count": 1515,
+        "invalid_files": [],
+        "record_count": 1515,
+        "schema": 1,
+        "sha256": "7dd568c88f1ad492621aaf6963dfdbeae3bc753d89255cbb25b030155f08f496",
+        "source_file_count": 1515,
+        "status": "partial",
+        "uncompressed_size_bytes": 83103679
+      },
+      "status": "partial",
+      "steps": [
+        {
+          "name": "info",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "sections",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "symbols",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "strings",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "relocations",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        }
+      ]
+    }
+  },
+  "generated_utc": "2026-12-23T04:54:32Z",
+  "ghidra_input": {
+    "byte_identical": true,
+    "original_name": "acwin.exe",
+    "sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
+    "source_sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
+    "staged_name": "input-a7f619016585213f.exe",
+    "status": "ok"
+  },
+  "input": "acwin.exe",
+  "input_immutable": true,
+  "input_key": "ags220-a7f619016585",
+  "input_sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
+  "input_sha256_after": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
+  "input_size": 651264,
+  "optional_engines": [],
+  "required_engines": [
+    "ghidra",
+    "rizin"
+  ],
+  "schema": 1,
+  "source_path": "ags220/orig/acwin.exe",
+  "source_sha256": "a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d",
+  "tools": {
+    "java": {
+      "path": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64/bin/java",
+      "version_output": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)\n"
+    },
+    "objdump": {
+      "path": "/usr/bin/objdump",
+      "version_output": "GNU objdump (GNU Binutils for Ubuntu) 2.46\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or (at your option) any later version.\nThis program has absolutely no warranty.\n"
+    },
+    "rizin": {
+      "path": "/home/runner/work/_temp/rizin/bin/rizin",
+      "version_output": "rizin 0.9.1 @ linux-x86-64\ncommit: c3a90e9226d977f58f4e9c75f78fa6b07afe13c7\n"
+    },
+    "rz-bin": {
+      "path": "/home/runner/work/_temp/rizin/bin/rz-bin",
+      "version_output": "rz-bin 0.9.1 @ linux-x86-64\ncommit: c3a90e9226d977f58f4e9c75f78fa6b07afe13c7\n"
+    }
+  },
+  "version": "ags220"
+}
