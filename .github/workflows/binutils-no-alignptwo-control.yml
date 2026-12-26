@@ -170,6 +170,8 @@ jobs:
               .byte 0x22
               .align 4
               .byte 0x33
+          .globl alignend
+          alignend:
           ASM
           cat > "$ROOT/fixture/nop2.s" <<'ASM'
           .text
@@ -178,6 +180,8 @@ jobs:
               .byte 0x11, 0x22
               .align 4,0x90
               .byte 0x33
+          .globl nop2end
+          nop2end:
           ASM
           for variant in binutils-2.7 binutils-2.8.1-no-align binutils-2.8.1-patched; do
             "$ROOT/build-$variant/gas/as-new" \
@@ -194,33 +198,57 @@ jobs:
 
           root = Path("work/binutils-control/fixture")
 
-          def text_section(path):
+          def text_section(path, label):
               data = path.read_bytes()
               if len(data) < 60:
                   raise SystemExit(f"{path}: truncated COFF")
               section_count = struct.unpack_from("<H", data, 2)[0]
               symbol_ptr = struct.unpack_from("<I", data, 8)[0]
+              symbol_count = struct.unpack_from("<I", data, 12)[0]
               opt_size = struct.unpack_from("<H", data, 16)[0]
               section_table = 20 + opt_size
+              text = None
               for index in range(section_count):
                   off = section_table + index * 40
                   if off + 40 > len(data):
                       raise SystemExit(f"{path}: truncated section table")
-                  name = data[off:off + 8].split(b"\0", 1)[0]
+                  name = data[off:off + 8].split(b"\\0", 1)[0]
                   size = struct.unpack_from("<I", data, off + 16)[0]
                   raw_ptr = struct.unpack_from("<I", data, off + 20)[0]
                   if name == b".text":
                       if raw_ptr + size > len(data):
                           raise SystemExit(f"{path}: .text exceeds file")
-                      return data[raw_ptr:raw_ptr + size], symbol_ptr, section_count
-              raise SystemExit(f"{path}: no .text section")
+                      text = data[raw_ptr:raw_ptr + size]
+                      break
+              if text is None:
+                  raise SystemExit(f"{path}: no .text section")
+              if not symbol_ptr or symbol_ptr + symbol_count * 18 > len(data):
+                  raise SystemExit(f"{path}: invalid COFF symbol table")
+              wanted = label.encode("ascii")
+              label_value = None
+              index = 0
+              while index < symbol_count:
+                  off = symbol_ptr + index * 18
+                  entry = data[off:off + 18]
+                  name = entry[:8].split(b"\\0", 1)[0]
+                  value = struct.unpack_from("<I", entry, 8)[0]
+                  section_number = struct.unpack_from("<h", entry, 12)[0]
+                  auxiliary = entry[17]
+                  if name == wanted and section_number == 1:
+                      label_value = value
+                      break
+                  index += 1 + auxiliary
+              if label_value is None or label_value > len(text):
+                  raise SystemExit(f"{path}: symbol {label} not found in .text")
+              return text, label_value, section_count
 
           rows = {}
           for variant in ("binutils-2.7", "binutils-2.8.1-no-align", "binutils-2.8.1-patched"):
               path = root / f"{variant}.o"
-              body, symbol_ptr, sections = text_section(path)
+              raw, end_offset, sections = text_section(path, "alignend")
+              body = raw[:end_offset]
               rows[variant] = body
-              print(f"{variant}: .text={len(body)} bytes sha256={hashlib.sha256(body).hexdigest()} sections={sections} symbol_ptr={symbol_ptr}")
+              print(f"{variant}: meaningful .text={len(body)} bytes sha256={hashlib.sha256(body).hexdigest()} sections={sections}")
               print(f"  .text bytes: {body.hex(' ')}")
           expected = {
               "binutils-2.7": 5,
@@ -239,9 +267,10 @@ jobs:
           # The same two-byte gap is encoded differently by the two GAS releases.
           nop2 = {}
           for variant in expected:
-              body, _, _ = text_section(root / f"{variant}-nop2.o")
+              raw, end_offset, _ = text_section(root / f"{variant}-nop2.o", "nop2end")
+              body = raw[:end_offset]
               nop2[variant] = body
-              print(f"{variant} NOP2 fixture: .text={len(body)} bytes bytes={body.hex(' ')}")
+              print(f"{variant} NOP2 fixture: meaningful .text={len(body)} bytes bytes={body.hex(' ')}")
           if nop2["binutils-2.7"] != bytes.fromhex("11 22 8d 36 33"):
               raise SystemExit(f"Binutils 2.7 NOP2 fill changed: {nop2['binutils-2.7'].hex(' ')}")
           if nop2["binutils-2.8.1-no-align"] != bytes.fromhex("11 22 89 f6 33"):
