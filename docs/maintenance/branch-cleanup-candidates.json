@@ -1,5 +1,0 @@
-{
-  "schema_version": 1,
-  "policy": "Exact-SHA allowlist for merged branch heads. Cleanup revalidates exact head, merged PR proof, protection and open PR references before deletion.",
-  "candidates": {}
-}
