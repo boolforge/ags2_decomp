@@ -56,6 +56,30 @@ class FixCoffTests(unittest.TestCase):
             fix_coff.prune_sections(str(path))
             self.assertEqual(path.read_bytes(), bytes(expected))
 
+    def test_prune_noop_preserves_a_valid_coff_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "valid.coff"
+            payload = bytearray(coff_fixture())
+            struct.pack_into("<I", payload, 20 + 40 + 20, 100)
+            path.write_bytes(payload)
+            before = path.read_bytes()
+            self.assertEqual(fix_coff.prune_sections(str(path)), "nothing to prune")
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_intact_symbol_table_keeps_header_unchanged(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "symbols.coff"
+            payload = bytearray(coff_fixture())
+            struct.pack_into("<I", payload, 8, 100)
+            struct.pack_into("<I", payload, 12, 0)
+            before = bytes(payload)
+            path.write_bytes(before)
+            self.assertEqual(
+                fix_coff.fix(str(path)),
+                "symbol table intact (0 syms) - left alone",
+            )
+            self.assertEqual(path.read_bytes(), before)
+
     def test_noop_and_non_coff_inputs_remain_byte_identical(self):
         with tempfile.TemporaryDirectory() as temp:
             for name, payload in (
