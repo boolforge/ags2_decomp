@@ -77,18 +77,18 @@ jobs:
           python3 tools/promote_decompiler_results.py \
             --artifacts work/decompiler-artifacts \
             --output . \
-            --report work/promotion-report.json \
+            --report work/promotion-report.md \
             --repo-root .
           python3 - <<'PY'
           import json
-          report=json.load(open("work/promotion-report.json", encoding="utf-8"))
+          report=json.load(open("work/promotion-report.md", encoding="utf-8"))
           print(json.dumps({k:report.get(k) for k in ("artifacts_seen","published","rejected")}, sort_keys=True))
           if len(report.get("published", [])) < 100:
               raise SystemExit("Recovery did not publish the expected validated corpus.")
           PY
 
       - name: Render the human-readable decompilation index
-        run: python3 tools/render_decompilation_index.py --index DECOMPILATIONS.json --output DECOMPILATIONS.md
+        run: python3 tools/render_decompilation_index.py --index DECOMPILATIONS.md --output DECOMPILATIONS.md
 
       - name: Commit recovered outputs safely to main
         id: commit
@@ -99,7 +99,7 @@ jobs:
           git config user.name "ags-decomp-agent"
           git config user.email "ags-decomp-agent@users.noreply.github.com"
 
-          git add ags*/decomp/ DECOMPILATIONS.json DECOMPILATIONS.md
+          git add ags*/decomp/ DECOMPILATIONS.md
           if git diff --cached --quiet; then
             echo "Recovered outputs are already present on main."
             echo "promoted=false" >> "$GITHUB_OUTPUT"
@@ -143,7 +143,7 @@ jobs:
         with:
           name: recovered-decompiler-corpus-${{ steps.source.outputs.run_id }}
           path: |
-            work/promotion-report.json
+            work/promotion-report.md
             work/catalog/
             work/timing/
           if-no-files-found: warn
