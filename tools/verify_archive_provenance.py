@@ -15,6 +15,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "research/provenance_gaps.md"
 BUILD_EVIDENCE = ROOT / "research/build_evidence.md"
+ORIGINALS = ROOT / "ORIGINALS.md"
 sys.path.insert(0, str(ROOT / "tools"))
 from djp_unpack import blob_location, lzo1x_decompress  # noqa: E402
 
@@ -150,7 +151,7 @@ def verify_rows(rows: list[dict]) -> dict[str, list[dict]]:
     return by_build
 
 
-def write_manifests(by_build: dict[str, list[dict]]) -> None:
+def write_manifests(by_build: dict[str, list[dict]], expected_counts: dict[str, int]) -> None:
     for build, records in sorted(by_build.items()):
         version = re.fullmatch(r"(\d+)\.(\d{2})\.(\d+)", build)
         if not version:
@@ -158,10 +159,13 @@ def write_manifests(by_build: dict[str, list[dict]]) -> None:
         root = f"ags{int(version.group(1))}{int(version.group(2)):02d}"
         directory = ROOT / root / "orig" / "builds" / build
         path = directory / "recovery-provenance.json"
+        expected = expected_counts[build]
+        complete = len(records) >= expected
         payload = {
             "schema": "ags-recovery-provenance/v1",
             "build_directory": build,
-            "status": "verified",
+            "status": "verified" if complete else "partial",
+            "coverage": {"verified_files": len(records), "total_files": expected, "complete": complete},
             "files": records,
         }
         encoded = json.dumps(payload, indent=2, sort_keys=True) + "\n"
@@ -170,36 +174,49 @@ def write_manifests(by_build: dict[str, list[dict]]) -> None:
         print(f"wrote {path.relative_to(ROOT)} ({len(records)} verified archive members)")
 
 
-def update_gap_documents(by_build: dict[str, list[dict]]) -> None:
-    resolved = set(by_build)
+def expected_gap_counts(text: str) -> dict[str, int]:
+    counts = {}
+    for line in text.splitlines():
+        if line.startswith("| ags") and line.count("|") == 5:
+            fields = [part.strip() for part in line.strip().strip("|").split("|")]
+            if len(fields) == 4:
+                counts[fields[0].rstrip("/").split("/")[-1]] = int(fields[2])
+    return counts
+
+
+def update_gap_documents(by_build: dict[str, list[dict]], expected_counts: dict[str, int]) -> None:
+    resolved_files = sum(min(len(records), expected_counts[build]) for build, records in by_build.items())
+    fully_resolved = {build for build, count in expected_counts.items() if len(by_build.get(build, [])) >= count}
+    partial = {build for build, count in expected_counts.items() if 0 < len(by_build.get(build, [])) < count}
+    total_files = sum(expected_counts.values())
+    remaining_dirs = len(expected_counts) - len(fully_resolved)
+    remaining_files = total_files - resolved_files
     lines = DOC.read_text(encoding="utf-8").splitlines()
-    total_files = 0
-    resolved_files = 0
     new_lines = []
     for line in lines:
         if line.startswith("| ags") and line.count("|") == 5:
             fields = [part.strip() for part in line.strip().strip("|").split("|")]
             if len(fields) == 4:
                 build = fields[0].rstrip("/").split("/")[-1]
-                count = int(fields[2])
-                total_files += count
-                if build in resolved:
+                count = expected_counts[build]
+                verified = len(by_build.get(build, []))
+                if verified >= count:
                     fields[3] = "verified archive/member/hash"
-                    resolved_files += count
+                elif verified:
+                    fields[3] = f"partial ({verified}/{count} files verified)"
                 else:
                     fields[3] = "missing"
                 line = "| " + " | ".join(fields) + " |"
         new_lines.append(line)
-    remaining_dirs = 31 - len(resolved)
-    remaining_files = total_files - resolved_files
+    metadata_count = 55 + len(by_build)
     updated = "\n".join(new_lines) + "\n"
     updated = updated.replace(
         "The repository audit found 86 build directories containing binaries. 55 have at least one per-build provenance or metadata record; **31 directories containing 51 binary files have none**. This is a manifest gap, not proof that no provenance exists elsewhere in the research notes. P05.5 stays open until each row is reconciled.",
-        f"The repository audit found 86 build directories containing binaries. {55 + len(resolved)} have at least one per-build provenance or metadata record; **{remaining_dirs} directories containing {remaining_files} binary files remain unresolved**. {len(resolved)} directories covering {resolved_files} binaries now have verified archive/member/hash provenance. P05.5 stays open until every remaining row is reconciled.",
+        f"The repository audit found 86 build directories containing binaries. {metadata_count} have at least one per-build provenance or metadata record ({len(fully_resolved)} complete, {len(partial)} partial); **{remaining_dirs} directories containing {remaining_files} binary files remain unresolved**. {resolved_files} files now have verified archive/member/hash provenance. P05.5 stays open until every row is reconciled.",
     )
     updated = updated.replace(
-        "The original 31 gap directories contained 51 executable files. This table separates catalogue-measured SHA-256 values from filenames that merely resemble hashes. A 64-hex filename is **not** accepted as a digest until file bytes are independently hashed.",
-        f"The original 31 gap directories contained {total_files} executable files. {len(resolved)} directories covering {resolved_files} files now have verified provenance; {remaining_dirs} directories covering {remaining_files} files remain open. This table separates measured hashes from filenames that merely resemble hashes.",
+        "The 31 directories contain 51 executable files. This table separates catalogue-measured SHA-256 values from filenames that merely resemble hashes. A 64-hex filename is **not** accepted as a digest until file bytes are independently hashed.",
+        f"The original {len(expected_counts)} gap directories contained {total_files} executable files. {len(fully_resolved)} directories covering {sum(expected_counts[b] for b in fully_resolved)} files are fully verified; {len(partial)} directories are partial; {remaining_dirs} directories covering {remaining_files} files remain open. This table separates measured hashes from filenames that merely resemble hashes.",
     )
     for record in [item for records in by_build.values() for item in records]:
         output = record["committed_output"]
@@ -213,21 +230,50 @@ def update_gap_documents(by_build: dict[str, list[dict]]) -> None:
     DOC.write_text(updated, encoding="utf-8")
     if BUILD_EVIDENCE.exists():
         evidence_lines = BUILD_EVIDENCE.read_text(encoding="utf-8").splitlines()
-        for build in sorted(resolved):
+        for build in sorted(fully_resolved):
             prefix = f"| {build} |"
             evidence_lines = [
                 line.replace("missing per-build manifest", "archive/member/hash verified")
                 if line.startswith(prefix) else line
                 for line in evidence_lines
             ]
+        for build in sorted(partial):
+            prefix = f"| {build} |"
+            evidence_lines = [
+                line.replace("missing per-build manifest", f"archive/member/hash partial ({len(by_build[build])}/{expected_counts[build]} files)")
+                if line.startswith(prefix) else line
+                for line in evidence_lines
+            ]
+        for build in sorted(fully_resolved | partial):
+            prefix = f"| {build} |"
+            evidence_lines = [
+                line.replace(
+                    "6c145eb036617b84c1c0db1114efea695374fbad876b065ab638d27774df41b4.exe [filename equals candidate SHA-256 6c145eb036617b84c1c0db1114efea695374fbad876b065ab638d27774df41b4; bytes not independently measured]",
+                    "6c145eb036617b84c1c0db1114efea695374fbad876b065ab638d27774df41b4.exe [pe (win32); SHA-256 verified against archive member]",
+                ) if line.startswith(prefix) else line
+                for line in evidence_lines
+            ]
         BUILD_EVIDENCE.write_text("\n".join(evidence_lines) + "\n", encoding="utf-8")
+    if ORIGINALS.exists():
+        originals = ORIGINALS.read_text(encoding="utf-8")
+        originals = originals.replace(
+            "- Current provenance gaps: [31 build directories / 51 binaries still missing per-build manifests](research/provenance_gaps.md).",
+            f"- Current provenance gaps: [{remaining_dirs} build directories / {remaining_files} binaries unresolved] (10 complete, {len(partial)} partial; see [provenance gaps](research/provenance_gaps.md)).",
+        )
+        originals = originals.replace(
+            "The 2026-12-26 audit found 86 build directories containing binaries: 55 have a per-build provenance/metadata record and 31 do not. This is a manifest-coverage count, not a count of unrecovered originals. P05.5 remains open until all 31 gaps are resolved against archive/member/hash evidence.",
+            f"The 2026-12-26 audit found 86 build directories containing binaries: {metadata_count} have some per-build provenance/metadata record, {len(fully_resolved)} are fully verified, {len(partial)} are partial and {len(expected_counts) - len(by_build)} have no per-build manifest. {remaining_dirs} directories / {remaining_files} files remain unresolved at per-file granularity. P05.5 remains open.",
+        )
+        ORIGINALS.write_text(originals, encoding="utf-8")
 
 
 def main() -> int:
-    rows = parse_manifest(DOC.read_text(encoding="utf-8"))
+    document = DOC.read_text(encoding="utf-8")
+    rows = parse_manifest(document)
+    expected_counts = expected_gap_counts(document)
     by_build = verify_rows(rows)
-    write_manifests(by_build)
-    update_gap_documents(by_build)
+    write_manifests(by_build, expected_counts)
+    update_gap_documents(by_build, expected_counts)
     print(f"verified {sum(len(v) for v in by_build.values())} archive members across {len(by_build)} build directories")
     return 0
 
