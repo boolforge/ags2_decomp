@@ -9,7 +9,7 @@ Downloads are in /workspace/dl/missing2/; working data in /workspace/scratch/hun
 `games/2000`–`games/2003` archive folders recovered ten more game-bundled engine builds
 (2.51.409, 2.51.450, 2.53.491, 2.55.547, 2.55.555, 2.55.561, 2.56.598, 2.57.645,
 2.57.650 and 2.60.684). The nine 2003 builds are now committed as actual executable files
-under `recovered/<build>/`; their hashes were rechecked from GitHub `main`. See §9 and
+under `agsNNN/orig/builds/<build>/`; their hashes were rechecked from GitHub `main`. See §9 and
 `research/game_embedded_engine_recoveries.md`. These are game-bundled PE engine samples,
 not standalone release packages. The 2.13 family remains unresolved, not confirmed absent.
 
@@ -295,8 +295,8 @@ Verdict of the second sweep: no 2.13, no 2.4/2.4a, no 2.5a/2.5b and no pre-2.54 
   every build number/compile date in the tables above reproduce (the 2.4x/2.5x/2.53 compile times
   resolve to the second: 2.40.311 00:36:43, 2.40.321 17:21:45, 2.50.395 13:17:51, 2.53.466 21:03:18;
   2.14.118 is 15:23:53 Win32 / 15:26:30 DOS).
-- Committed: 12 binary files under `recovered/` (11 distinct builds, 27,030,633 bytes total; none over
-  50 MB, so nothing was skipped) plus `recovered/README.md` with the per-file sha256 and provenance.
+- Committed: 12 binary files under `agsNNN/orig/builds/<build>/` (11 distinct builds, 27,030,633 bytes total; none over
+  50 MB, so nothing was skipped) plus `ORIGINALS.md` with the per-file sha256 and provenance.
   Held builds: 2.07.064, 2.07.069, 2.07.070, 2.14.110, 2.14.118 (DOS + Win32), 2.15.124, 2.15.130,
   2.40.311, 2.40.321, 2.50.395, 2.53.466.
 - The inventory in `research/version_inventory.md` now carries the held/missing split per version.
@@ -325,7 +325,7 @@ standalone distributions.
   Nine previously unrepresented build IDs were found: 2.51.409, 2.53.491,
   2.55.547, 2.55.555, 2.55.561, 2.56.598, 2.57.645, 2.57.650 and 2.60.684.
 
-The ten newly preserved game executables are committed under `recovered/` with
+The ten newly preserved game executables are committed under `agsNNN/orig/builds/<build>/` with
 full SHA-256, source Drive ID, archive SHA-256, member path, size and embedded
 ACI build marker in each build's `meta.json` and `recovery-provenance.json`.
 The exact values are pinned in `tools/recover_game_embedded_builds.py`;
