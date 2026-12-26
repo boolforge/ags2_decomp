@@ -91,7 +91,11 @@ def transform(member: bytes, kind: str) -> tuple[bytes, dict]:
     _coff, _sections, start, size = blob_location(member)
     output, consumed = lzo1x_decompress(member[start:start + size])
     if size - consumed > 1:
-        raise ValueError(f"DJP LZO1X stream has {size - consumed} unconsumed bytes")
+        trailing = member[start + consumed:start + size]
+        raise ValueError(
+            f"DJP LZO1X stream has {len(trailing)} unconsumed bytes "
+            f"(trailing hex: {trailing.hex()})"
+        )
     return output, {
         "kind": kind,
         "tool": "tools/djp_unpack.py + tools/lzo1x.py",
@@ -120,7 +124,10 @@ def verify_rows(rows: list[dict]) -> dict[str, list[dict]]:
             member = zf.read(member_path)
         if len(member) != row["member_size"] or sha256(member) != row["member_sha256"]:
             raise ValueError(f"{row['build']}: member size/SHA-256 mismatch: {member_path}")
-        output, transform_info = transform(member, row["transform"])
+        try:
+            output, transform_info = transform(member, row["transform"])
+        except ValueError as exc:
+            raise ValueError(f"{row['build']}: {member_path}: {exc}") from exc
         if len(output) != row["output_size"] or sha256(output) != row["output_sha256"]:
             raise ValueError(f"{row['build']}: transformed output size/SHA-256 mismatch for {member_path}")
         marker = f"ACI version {row['build']}".encode("ascii")
