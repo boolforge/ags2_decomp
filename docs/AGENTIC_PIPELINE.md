@@ -13,7 +13,7 @@ The autonomous loop is:
    original executable, unpacked image, extracted COFF, symbol table, hashes,
    provenance URL/Drive ID, tool versions, and acquisition log. Never overwrite
    an existing original. Store each release in the repository's established
-   `agsNNN/{src,orig}` layout.
+   `agsNNN/{src,orig,decomp,match,research}` layout.
 2. **Build a measured baseline.** Compile with the release's historically
    correct compiler/flags and run the canonical instruction oracle. Emit JSON
    and TSV reports. A version is eligible only when source, original COFF, and
