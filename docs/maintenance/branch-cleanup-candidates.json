@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "policy": "Manual-only allowlist. Empty until each candidate has exact proof that all unique commits and blobs are preserved on main. Never auto-delete after CI.",
+  "candidates": {}
+}
