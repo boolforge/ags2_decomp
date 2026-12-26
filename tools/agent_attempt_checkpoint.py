@@ -9,7 +9,7 @@ MAX_FEEDBACK_ITEMS = 9
 MAX_FEEDBACK_CHARS = 3500
 MAX_USAGE_FIELDS = 12
 _ALLOWED_STATUSES = {
-    "no_code", "provider_error", "rejected_or_inconclusive",
+    "provider_started", "no_code", "provider_error", "rejected_or_inconclusive",
     "repeatable_exact_match",
 }
 _HASH = re.compile(r"^[0-9a-f]{64}$")
