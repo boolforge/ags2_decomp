@@ -943,7 +943,9 @@ def render(a):
     add(f"  {bt}yes — objects built (no build transcript){bt} when the only evidence is the")
     add(f"  object symbols in a sweep; {bt}{NOT_MEASURED}{bt} otherwise.")
     add("- **engine fns**: engine functions found in the built objects.")
-    add("- **matched / mismatched**: instruction-matched / differing engine functions.")
+    add("- **normalized matched / normalized mismatched**: functions with equal/different normalized instruction sequences.")
+    add("  This is not strict byte identity, relocation-complete identity or whole-image identity.")
+
     add("- **not-in-objects**: named symbols with no compiled counterpart (unmeasured,")
     add("  not matched).")
     add("- **targets**: entries of the version target list (mismatched + not-in-objects);")
@@ -962,8 +964,8 @@ def render(a):
     add("## Per-version table")
     add("")
     add(
-        "| Version | build | binaries | tree | builds | engine fns | matched "
-        "| mismatched | not-in-objects | targets | numbers source | build source |"
+        "| Version | build | binaries | tree | builds | engine fns | normalized matched "
+        "| normalized mismatched | not-in-objects | targets | numbers source | build source |"
     )
     add("|---|---|---|---|---|---|---|---|---|---|---|---|")
 
