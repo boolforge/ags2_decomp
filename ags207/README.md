@@ -1,5 +1,7 @@
 # Adventure Game Studio 2.07
 
+[Project home](../README.md) · [Release table and sibling versions](../VERSIONS.md#releases-200-to-207)
+
 ## Basic information
 
 April 2000 (2.07); SR-1..SR-4 May 2000 (see `DOCS/CHANGES.TXT` in the 2.07 archive)
@@ -17,6 +19,13 @@ Observation while disassembling: the 2.07 image is coded in MSVC 6 idioms
 `lea esi,[esi+0x0]` alignment padding, `setle`/`setg` + `movzx` 0/1
 materialisation). This matters when instruction matching is attempted -
 GCC 2.8 output will not line up with it.
+
+## Current measured result (2026-12-26)
+
+- Strict function-byte equality: **165/332 (49.70%)** for build 2.07.073.
+- Normalized instructions: 313/332 functions; raw object equality: 33/332.
+- Whole-executable identity: **not established**.
+- Full controlled evidence: [Binutils variant matrix](../research/binutils-variant-matrix-20261226.md).
 
 ## Reverse engineering status
 

@@ -1,5 +1,7 @@
 # Adventure Game Studio 250
 
+[Project home](../README.md) · [Release table and sibling versions](../VERSIONS.md#releases-220-to-250)
+
 ## Basic information
 
 September 2002

@@ -1,5 +1,7 @@
 # Adventure Game Studio 2.10
 
+[Project home](../README.md) · [Release table and sibling versions](../VERSIONS.md#releases-210-to-215)
+
 ## Basic information
 
 July 2000 (changelog header: "VERSION 2.1, July 2000")

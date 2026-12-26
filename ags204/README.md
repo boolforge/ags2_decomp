@@ -1,5 +1,7 @@
 # Adventure Game Studio 2.04
 
+[Project home](../README.md) · [Release table and sibling versions](../VERSIONS.md#releases-200-to-207)
+
 ## Basic information
 
 January 2000

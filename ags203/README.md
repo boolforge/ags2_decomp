@@ -1,5 +1,7 @@
 # Adventure Game Studio 2.03
 
+[Project home](../README.md) · [Release table and sibling versions](../VERSIONS.md#releases-200-to-207)
+
 This is the first version to include Windows binaries.\
 Switched to SeeR 0.94a. Windows build is using Allegro 3.9.27.
 

@@ -1,5 +1,7 @@
 # Adventure Game Studio 220
 
+[Project home](../README.md) · [Release table and sibling versions](../VERSIONS.md#releases-220-to-250)
+
 ## Basic information
 
 May 2001 (build string in the binary: **2.20.154**, compiled 27 May 2001)

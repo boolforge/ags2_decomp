@@ -1,5 +1,7 @@
 # Adventure Game Studio 2.06
 
+[Project home](../README.md) · [Release table and sibling versions](../VERSIONS.md#releases-200-to-207)
+
 ## Release identity
 
 - Published version line: **2.06**
@@ -52,7 +54,16 @@ used to imply that this DOS-only reference has a corresponding original Win32
 binary. In particular, `make diff TOOLCHAIN=msvc` is expected to stop with a
 clear missing-reference error.
 
-## Reconstruction and matching status
+## Current measured result (2026-12-26)
+
+- Strict function-byte equality: **169/299 (56.52%)** for the 2.06 SR-1 reference build, using the controlled Binutils 2.8.1 assembler variant.
+- Symbols without a compiled-object counterpart: **317**.
+- Exact complete-object and whole-executable identity: **not established**.
+- Canonical cross-version measurement: [Binutils variant matrix](../research/binutils-variant-matrix-20261226.md).
+
+The dated measurements below are historical diagnostics, not the current strict-byte result.
+
+## Historical reconstruction and matching notes
 
 <aside>
 **Status correction (2026-12-25): 100% normalized instruction matching is NOT 100% bit matching.**
@@ -205,7 +216,7 @@ Remaining relocation buckets: .data-0x1a7b8 (178 notes), .text (100),
 .data-0x13f8 relocations, then the still-unmapped .data-0x1a7b8
 offsets. No whole-executable identity is claimed.
 
-### Latest controlled toolchain A/B (2026-12-25)
+### Previous controlled toolchain A/B (2026-12-25; superseded)
 
 The latest reproducible A/B comparison built the same 2.06 source tree twice,
 changing only DJGPP Binutils from 2.7 to 2.8.1. Both runs retained 299/299

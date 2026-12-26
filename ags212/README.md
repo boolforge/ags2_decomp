@@ -1,5 +1,7 @@
 # Adventure Game Studio 2.12
 
+[Project home](../README.md) · [Release table and sibling versions](../VERSIONS.md#releases-210-to-215)
+
 ## Basic information
 
 August 2000

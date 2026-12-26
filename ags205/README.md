@@ -1,5 +1,7 @@
 # Adventure Game Studio 2.05
 
+[Project home](../README.md) · [Release table and sibling versions](../VERSIONS.md#releases-200-to-207)
+
 This version includes old 2.04 Windows binary.
 
 ## Basic information

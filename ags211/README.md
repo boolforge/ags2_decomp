@@ -1,5 +1,7 @@
 # Adventure Game Studio 2.11
 
+[Project home](../README.md) · [Release table and sibling versions](../VERSIONS.md#releases-210-to-215)
+
 ## Basic information
 
 July 2000 (2.11; SR-1 and SR-2 same month)

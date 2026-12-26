@@ -1,5 +1,7 @@
 # Adventure Game Studio 2.00
 
+[Project home](../README.md) · [Release table and sibling versions](../VERSIONS.md#releases-200-to-207)
+
 Build: 2.00.028\
 Date: 17 September 1999 at 15:38:58
 
