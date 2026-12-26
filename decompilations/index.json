@@ -1,5 +1,5 @@
 {
-  "result_count": 424,
+  "result_count": 429,
   "results": [
     {
       "engines": {
@@ -467,6 +467,20 @@
       "input_sha256": "cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a",
       "key": "2.10.087-cfff5384ebbc",
       "path": "decompilations/2.10.087/2.10.087-cfff5384ebbc/c4fad585faf4d435",
+      "source_path": "recovered/2.10.087/ACWIN.EXE",
+      "status": "partial",
+      "version": "2.10.087"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "e7b45e48185d83a4956013ec938f95d3d1d8b01ff4dea1c9202db6cc5915f464",
+      "input_sha256": "cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a",
+      "key": "2.10.087-cfff5384ebbc",
+      "path": "decompilations/2.10.087/2.10.087-cfff5384ebbc/e7b45e48185d83a4",
       "source_path": "recovered/2.10.087/ACWIN.EXE",
       "status": "partial",
       "version": "2.10.087"
@@ -1573,6 +1587,20 @@
     },
     {
       "engines": {
+        "angr": "not_applicable",
+        "ghidra": "partial",
+        "rizin": "partial"
+      },
+      "identity": "57b53f6608b2ad95dcd034d70c1c176be65f8c7ca65ba4d691162bc10a3ba9e1",
+      "input_sha256": "c2f14ae46968abce7723e08b5ae9dbc684b820a6b8d5b7c9b6b55b7371c235ee",
+      "key": "2.21.168-c2f14ae46968",
+      "path": "decompilations/2.21.168/2.21.168-c2f14ae46968/57b53f6608b2ad95",
+      "source_path": "recovered/2.21.168/c2f14ae46968abce7723e08b5ae9dbc684b820a6b8d5b7c9b6b55b7371c235ee.exe",
+      "status": "partial",
+      "version": "2.21.168"
+    },
+    {
+      "engines": {
         "zword": "partial"
       },
       "identity": "e27229e5baff7b00d92bf1eca47c9fc7998deabd3a8cc6521357a8aa31d9528e",
@@ -2499,6 +2527,20 @@
       "input_sha256": "b8ddc91face7148d5fc56e793df6e1fc084c2ddd465a27f8fc30c3576f37ebd7",
       "key": "2.31.246-b8ddc91face7",
       "path": "decompilations/2.31.246/2.31.246-b8ddc91face7/450354b09f946c56",
+      "source_path": "recovered/2.31.246/acwin.exe",
+      "status": "partial",
+      "version": "2.31.246"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "d00c8c460f9475b3dd5dbfc0a30eebe3f7e5b86a6964866e92c37fe1d5e8c5f8",
+      "input_sha256": "b8ddc91face7148d5fc56e793df6e1fc084c2ddd465a27f8fc30c3576f37ebd7",
+      "key": "2.31.246-b8ddc91face7",
+      "path": "decompilations/2.31.246/2.31.246-b8ddc91face7/d00c8c460f9475b3",
       "source_path": "recovered/2.31.246/acwin.exe",
       "status": "partial",
       "version": "2.31.246"
@@ -3729,6 +3771,20 @@
       "input_sha256": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
       "key": "2.40.325-1fb452d2fe4b",
       "path": "decompilations/2.40.325/2.40.325-1fb452d2fe4b/bb9e698a4a029e5c",
+      "source_path": "recovered/2.40.325/acwin.exe",
+      "status": "partial",
+      "version": "2.40.325"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "f22967c7de9431aa6bff9bbe26b50fa26363fc3fd050a073cc7e31f17f76f2e9",
+      "input_sha256": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+      "key": "2.40.325-1fb452d2fe4b",
+      "path": "decompilations/2.40.325/2.40.325-1fb452d2fe4b/f22967c7de9431aa",
       "source_path": "recovered/2.40.325/acwin.exe",
       "status": "partial",
       "version": "2.40.325"
@@ -4985,6 +5041,20 @@
       "input_sha256": "837b047ced6555ed96b10424570442f42f1dc97fa817ce4d587ae65ea131942d",
       "key": "ags211-837b047ced65",
       "path": "decompilations/ags211/ags211-837b047ced65/43128abb5a173bd9",
+      "source_path": "ags211/orig/ac.coff",
+      "status": "partial",
+      "version": "ags211"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "b0623117a76e417cbadf29b83bda368b1aa155dec109dd9ee8a95c422035f94e",
+      "input_sha256": "837b047ced6555ed96b10424570442f42f1dc97fa817ce4d587ae65ea131942d",
+      "key": "ags211-837b047ced65",
+      "path": "decompilations/ags211/ags211-837b047ced65/b0623117a76e417c",
       "source_path": "ags211/orig/ac.coff",
       "status": "partial",
       "version": "ags211"
