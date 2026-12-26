@@ -13,35 +13,26 @@ The previous CI path rebuilt and linked Allegro, libamp, JGMOD and SeeR even tho
 
 The resulting build logs for the completed jobs show no dependency build and no linker step. The matcher compiled the engine translation units and completed its strict function sweep. This is a pipeline correctness/coverage improvement; it is **not** a claim that source bodies were newly reconstructed in this commit.
 
-## Completed strict results
+## Normalized instruction coverage
 
-| Version | Strict exact functions | Normalized instruction matches | Job |
-|---|---:|---:|---|
-| 2.00 | 169/315 (53.65%) | 313/315 (99.37%) | [2.00 Binutils 2.8.1](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
-| 2.01 | 168/316 (53.16%) | 314/316 (99.37%) | [2.01 Binutils 2.8.1](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
-| 2.02 | 173/320 (54.06%) | 317/320 (99.06%) | [2.02 Binutils 2.8.1](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
-| 2.03 | 171/323 (52.94%) | 320/323 (99.07%) | [2.03 Binutils 2.8.1](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
-| 2.04 | 177/327 (54.13%) | 324/327 (99.08%) | [2.04 Binutils 2.8.1](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
-| 2.05 | 176/331 (53.17%) | 328/331 (99.09%) | [2.05 Binutils 2.8.1](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
-| 2.06 | **169/299 (56.52%)** | **299/299 (100.00%)** | [2.06 primary strict gate](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
-| 2.07 (Binutils 2.7) | 127/332 (38.25%) | 313/332 (94.28%) | [2.07 gate](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
+| Version | Normalized instruction matches | Job |
+|---|---:|---|
+| 2.00 | 313/315 (99.37%) | [2.00 gate](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
+| 2.01 | 314/316 (99.37%) | [2.01 gate](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
+| 2.02 | 317/320 (99.06%) | [2.02 gate](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
+| 2.03 | 320/323 (99.07%) | [2.03 gate](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
+| 2.04 | 324/327 (99.08%) | [2.04 gate](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
+| 2.05 | 328/331 (99.09%) | [2.05 gate](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
+| 2.06 | 299/299 (100.00%) | [2.06 gate](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
+| 2.07 | 313/332 (94.28%) | [2.07 gate](https://github.com/boolforge/ags2_decomp/actions/runs/51870561094) |
 
-All listed jobs completed successfully. For 2.07, the strict count is 127/332; 164/332 is the diagnostic result after recognized-padding canonicalization and must not be reported as strict exact.
-
-## Controlled Binutils 2.7 comparisons on the same run
-
-| Version | Binutils 2.7 strict | Binutils 2.8.1 strict | Difference |
-|---|---:|---:|---:|
-| 2.05 | 124/331 | 176/331 | +52 |
-| 2.06 | 125/299 | 169/299 | +44 |
-
-The 2.06 result improves the previous best controlled 2.8.1 result of 167/299 by **2 functions**. The 2.05 result improves its previous controlled 2.8.1 result of 172/331 by **4 functions**. Results are not extrapolated to other versions.
+Strict relocation-applied function-byte counts and the controlled Binutils 2.7/2.8.1 matrix are maintained only in [research/binutils-variant-matrix-20261226.md](binutils-variant-matrix-20261226.md). Do not duplicate those counts here.
 
 ## Important boundaries
 
-- 299/299 for 2.06 is normalized instruction matching. Strict exactness is 169/299.
+- Normalized instruction coverage is not byte identity. Strict function-byte counts are maintained in the linked Binutils matrix.
 - 317 symbols without compiled object counterparts remain separately inventoried. They are not 317 proven missing engine functions.
-- 2.06's strict exact count does not prove whole-executable identity.
+- Function-byte equality does not prove complete object or whole-executable identity.
 - No padding-canonicalized count is reported as strict exact.
 - These measurements are for the tested commit above. The later documentation-only commits on `main` do not alter the source/toolchain inputs, but any later source, matcher or build-pipeline change requires a fresh measurement.
 
@@ -49,6 +40,6 @@ The 2.06 result improves the previous best controlled 2.8.1 result of 167/299 by
 
 1. Preserve the object-only build as the default for function matching.
 2. Finish the 2.02 and 2.07 evidence capture and update this report only from completed job logs/artifacts.
-3. Improve 2.06 strict exactness by resolving COFF relocation targets and correcting function boundaries; the current result is 169/299, not completion.
+3. Improve 2.06 strict exactness by resolving COFF relocation targets and correcting function/data boundaries; consult the canonical matrix for the current count.
 4. Use the same deterministic object-only path to remeasure 2.00–2.07 without rebuilding unrelated dependency libraries.
 5. Continue reconstruction on pre-2.50 versions only.
