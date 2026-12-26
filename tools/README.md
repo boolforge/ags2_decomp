@@ -34,4 +34,4 @@ Historical DJGPP reference: DJGPP 2.01 + GCC/G++ 2.8.1 + Binutils 2.7. Patched B
 
 ## Current migration note
 
-Original binaries have moved to `agsNNN/orig/builds/<build>/`; 226 existing blobs and seven additional PR blobs retain their original Git SHA. A compatibility reader remains for old `recovered/` manifests. Decompiler outputs still use the former `decompilations/` root and are the next migration target.
+Original binaries live under `agsNNN/orig/builds/<build>/`; 226 existing blobs and seven additional PR blobs retain their original Git SHA. All 4,658 decompiler evidence files now live under `agsNNN/decomp/`, with the 429-run index at `DECOMPILATIONS.md` and `DECOMPILATIONS.json`. Historical manifests retain their original `source_path` values, which the catalogue validator resolves to current version-owned paths.
