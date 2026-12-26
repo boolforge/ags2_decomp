@@ -220,7 +220,7 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
-    parser.add_argument("--index", type=Path, default=Path("decompilations/index.json"))
+    parser.add_argument("--index", type=Path, default=Path("DECOMPILATIONS.json"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--version", default="", help="restrict catalogue and address-map verification to one AGS version")
     args = parser.parse_args(argv)
