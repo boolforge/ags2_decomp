@@ -45,6 +45,9 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | Alignment inventory | tools/audit_asm_alignment.py and tests added; source-control workflow is queued, not yet validated |
 | Build evidence | research/build_evidence.md now has 86 fixed-schema build rows covering 132 executable/object files; 41 build IDs join to decompiler runs by exact path/hash, while 83/429 runs remain unassigned and 2.06/2.07 version-root runs are explicitly unjoined |
 | P05.5 evidence | research/provenance_gaps.md now lists all 51 binaries in the 31 gap directories, with 34 catalogue hashes, 17 unmeasured files, and 11 archive/build leads; archive/member hashes are recorded where known, but exact ZIP member paths remain open || Build catalogue | research/build_numbers.md regenerated as a fixed-schema Markdown table with canonical version-owned paths; 160 records / 139 unique hashes |
+| Status generator | tools/status_report.py reduced from the oversized duplicate auditor to a compact version-root renderer; STATUS_MEASURED.md has no retired scratch paths |
+| Experimental ledgers | Removed unused Phoenix and transition-journal prototypes; task_ledger.py remains the single task-state primitive |
+| Path consumers | Audited active workflows and recovery/decompiler tools; no active producer or consumer writes to the retired recovered/ or decompilations/ roots |
 | PRs | #63 and #64 closed as superseded; no open PRs at this checkpoint |
 
 | Inventory correctness | Letter-suffixed `ags240b` family now included in the corpus inventory with a regression test | Fix committed; CI pending |
