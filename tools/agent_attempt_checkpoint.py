@@ -37,7 +37,7 @@ def _clean_attempt(item):
     provider, model, status = item.get("provider"), item.get("model"), item.get("status")
     if (not isinstance(provider, str) or not provider or len(provider) > 128
             or not isinstance(model, str) or not model or len(model) > 128
-            or status not in _ALLOWED_STATUSES):
+            or not isinstance(status, str) or status not in _ALLOWED_STATUSES):
         raise ValueError("invalid checkpoint attempt identity/status")
     accepted = item.get("accepted_by_oracle")
     if accepted is not None and type(accepted) is not bool:
