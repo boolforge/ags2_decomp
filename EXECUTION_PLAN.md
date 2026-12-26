@@ -28,7 +28,7 @@
 
 ### P00 — Establish a trustworthy baseline
 
-- [ ] P00.1 Record canonical GitHub `main` commit, tree SHA, default branch, and repository metadata.
+- [x] P00.1 Record canonical GitHub `main` commit, tree SHA, default branch, and repository metadata. Evidence: commit `f4259f72437adaae5d9f9bb32cdd033166b7f52d`, tree `9b9eed66a595a3928b2e32829c97f1847e007505`, default branch `main`; repository `boolforge/ags2_decomp` is public and a fork.
 - [ ] P00.2 Reconcile local checkout/index/worktree state against canonical `main`; preserve local-only content before any repair.
 - [ ] P00.3 Inventory all tracked paths from the recursive Git tree and all local untracked/ignored paths separately.
 - [ ] P00.4 Record counts by path type, extension, top-level directory, byte size, LFS status, and binary/text classification.
@@ -153,7 +153,7 @@
 - If a completed task's inputs change, reopen that task and its dependent tasks.
 - Do not skip blocked prerequisites. Record the blocker, owner/action needed, and exact path or CI evidence.
 
-## Initial repository baseline (first remote tree inspection)
+## Initial repository baseline (canonical main after plan commit)
 
 - Canonical branch inspected: `main`.
 - Recursive Git tree SHA: `ae671d5509e6e1b9536c7ad1944ffc313e5f3ef9`.
@@ -161,7 +161,7 @@
 - Entries: 14,373 total; 12,627 files; 1,746 directories.
 - Tracked Markdown files: 187.
 - Notable machine-oriented counts: 2,643 JSON, 788 JSONL, 222 TSV, 203 GZ, 129 EXE, 22 COFF, 244 Python, 24 YAML.
-- The local KERNEL checkout currently reports 12,446 staged deletions and an empty index while many corresponding files exist in the worktree. This is a separate local-state anomaly; it must be preserved and reconciled before using that checkout for writes. The canonical GitHub tree above is not evidence that the local checkout is clean.
+- Local KERNEL checkout: HEAD `0a8593f72542416c4aa321ed84e49edbc9bffb7b`, 102 commits behind canonical `main` by GitHub compare; its commit tree has 12,446 files, the physical worktree has 8,856 files, and `.git/index` is absent. Disk has only 136 MiB free. It is unsafe/incomplete and must not be reset, cleaned, fetched, or used for writes. Its local-only/untracked contents are not yet fully inventoried.\n- Remote branch listing contains only `main`. At the time of inspection, `repo-ci` for the plan commit was queued and `independent-security-review` was in progress; the prior `agentic-reconstruction` run on parent `ae671d5` succeeded. These are observations, not final validation.
 
 ## Current execution state
 
