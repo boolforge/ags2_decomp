@@ -6,7 +6,8 @@ Authentic executables and extracted COFF/PE inputs are immutable evidence. Every
 
 - Per-binary build number, compile stamp, release attribution, byte size and SHA-256: [measured build catalogue](research/build_numbers.md).
 - Machine-readable source: [research/build_numbers.json](research/build_numbers.json).
-- Recovery archive/member/hash provenance: adjacent `recovery-provenance.json` or `provenance.md` in each build directory.\n- Deterministic Archive.org verification: [verifier](tools/verify_archive_provenance.py), driven by the fixed-schema source table in [provenance_gaps.md](research/provenance_gaps.md) and [its workflow](.github/workflows/verify-archive-provenance.yml).
+- Recovery archive/member/hash provenance: adjacent `recovery-provenance.json` or `provenance.md` in each build directory.
+- Deterministic Archive.org verification: [verifier](tools/verify_archive_provenance.py), driven by the fixed-schema source table in [provenance_gaps.md](research/provenance_gaps.md) and [its workflow](.github/workflows/verify-archive-provenance.yml).
 - Current provenance gaps: [31 build directories / 51 binaries still missing per-build manifests](research/provenance_gaps.md).
 - Version-local original COFF anchors remain directly in `agsNNN/orig/`; recovered executable variants are in `agsNNN/orig/builds/`.
 
