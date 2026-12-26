@@ -84,7 +84,7 @@ class CorpusInventoryTests(unittest.TestCase):
         (self.root / "ags214/orig/ac_symbols.txt").write_text("entry 0x2000")
         (self.root / "ags215/orig").mkdir(parents=True)
         (self.root / "ags215/orig/BUILD.md").write_text("Build provenance only")
-        recovered = self.root / "recovered/2.14.118"
+        recovered = self.root / "ags214/orig/builds/2.14.118/"
         recovered.mkdir(parents=True)
         (recovered / "ac-dos.exe").write_bytes(b"MZ" + bytes(126))
         (recovered / "acwin.exe").write_bytes(make_pe())
@@ -103,7 +103,7 @@ class CorpusInventoryTests(unittest.TestCase):
 
     def test_dos_and_windows_game_binaries_are_both_counted(self):
         data = target.inventory(self.root)
-        recovered = [row for row in data["binaries"] if row["path"].startswith("recovered/")]
+        recovered = [row for row in data["binaries"] if "/orig/builds/" in row["path"]]
         self.assertEqual(len(recovered), 3)
         self.assertEqual({row["format"] for row in recovered}, {"dos-mz", "pe"})
         self.assertTrue(all(row["version_directory"] == "ags214" for row in recovered))
@@ -125,7 +125,7 @@ class CorpusInventoryTests(unittest.TestCase):
         self.assertEqual(row["build_directory"], "2.14.118")
         self.assertEqual(row["version_directory"], "ags214")
         version = next(item for item in data["versions"] if item["version_directory"] == "ags214")
-        self.assertEqual(version["recovered_binary_count"], 1)
+        self.assertEqual(version["version_build_binary_count"], 1)
 
     def test_port_source_directories_are_inventoried(self):
         data = target.inventory(self.root)
@@ -134,13 +134,13 @@ class CorpusInventoryTests(unittest.TestCase):
         self.assertEqual(data["platform_sources"][0]["source_files"], 1)
 
     def test_unclassified_executable_is_never_silently_ignored(self):
-        bad = self.root / "recovered/2.14.118/unknown.exe"
+        bad = self.root / "ags214/orig/builds/2.14.118/unknown.exe"
         bad.write_bytes(b"not an executable")
         data = target.inventory(self.root)
-        self.assertIn("recovered/2.14.118/unknown.exe", data["unclassified"])
+        self.assertIn("ags214/orig/builds/2.14.118/unknown.exe", data["unclassified"])
 
     def test_native_elf_and_macho_library_suffixes_are_inventoried(self):
-        recovered = self.root / "recovered/2.14.118"
+        recovered = self.root / "ags214/orig/builds/2.14.118/"
         (recovered / "engine.elf").write_bytes(
             b"\x7fELF" + bytes(12) + struct.pack("<H", 3) + bytes(64)
         )
@@ -151,17 +151,17 @@ class CorpusInventoryTests(unittest.TestCase):
             bytes((0xFE, 0xED, 0xFA, 0xCE)) + bytes(64)
         )
         data = target.inventory(self.root)
-        rows = [row for row in data["binaries"] if row["path"].startswith("recovered/")]
+        rows = [row for row in data["binaries"] if "/orig/builds/" in row["path"]]
         self.assertIn("elf", {row["format"] for row in rows})
         self.assertEqual(sum(row["format"] == "mach-o" for row in rows), 2)
 
     def test_measured_catalog_exposes_missing_pre250_binary_sources(self):
-        recovered = self.root / "recovered/2.14.118/ac-dos.exe"
+        recovered = self.root / "ags214/orig/builds/2.14.118/ac-dos.exe"
         research = self.root / "research"
         research.mkdir()
         catalog = {
             "binaries": [
-                {"group": "recovered", "build": "2.14.118",
+                {"group": "orig", "build": "2.14.118",
                  "sha256": target.sha256(recovered), "release": "2.14 SR-4"},
                 {"group": "bin", "build": "2.06.054", "sha256": "a" * 64,
                  "release": "2.06 SR-1", "file": "ac.exe"},
