@@ -454,3 +454,6 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 
 
 - Migrated five archived decompiler request and source-classification records to typed Markdown (111 rows). Active build inputs and hash-bound decompiler outputs were not altered.
+
+
+- Migrated three archived binary-harvest batch records and the historical decompiler matrix snapshot to typed Markdown (3023 rows). Hashes, paths, statuses and nested evidence remain intact.
