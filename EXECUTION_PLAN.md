@@ -468,3 +468,5 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 
 - Excluded Markdown-only version-owned provenance, symbol reports and recovery manifests from the expensive agentic reconstruction, DJGPP all-version audit and original-COFF recovery push triggers. These workflows should run for source/binary/tool changes, not documentation-only migrations.
 - Removed self-trigger entries from the DJGPP and original-COFF push filters; workflow syntax and semantics remain covered by repo-ci. Explicit workflow_dispatch and scheduled runs are unchanged.
+
+- Migrated the two historical judge symbol-range/alias tables to Markdown. The judge itself has no runtime dependency on these archived JSON filenames; all range and alias entries remain typed and reviewable.
