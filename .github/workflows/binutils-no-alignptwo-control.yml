@@ -6,11 +6,15 @@ on:
     paths:
       - ".github/workflows/binutils-no-alignptwo-control.yml"
       - "tools/audit_asm_alignment.py"
-      - "tests/test_audit_asm_alignment.py"
       - "ags*/deps/**/*.s"
       - "ags*/deps/**/*.asm"
+      - "ags*/deps/**/*.inc"
+      - "ags*/deps/**/*.S"
       - "ags*/src/**/*.s"
       - "ags*/src/**/*.asm"
+      - "ags*/src/**/*.inc"
+      - "ags*/src/**/*.S"
+      - "ags*/inc/**/*.inc"
   workflow_dispatch:
 
 permissions:
