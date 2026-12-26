@@ -1,8 +1,6 @@
-name: Recover hash-verified AGS originals from shared archive
+name: Refresh hash-verified AGS original provenance
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -10,65 +8,64 @@ permissions:
 
 concurrency:
   group: recover-drive-archives-main
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   recover:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'ci:')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Check out main
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
           ref: main
           fetch-depth: 1
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /tools/recover_drive_archives.py
-            /recovered/2.14.119/
-            /recovered/2.15.132/
-            /recovered/2.20.154/
-            /recovered/2.21.168/
-            /recovered/2.22.181/
-            /recovered/2.30.221/
-            /recovered/2.31.246/
-            /recovered/2.40.325/
-            /recovered/2.06.054/
-            /recovered/2.07.073/
-            /recovered/2.10.088/
-            /recovered/2.11.089/
-            /recovered/2.12.097/
-            /recovered/2.50.390/
-            /recovered/2.51.440/
-            /recovered/2.52.455/
-            /recovered/2.54.522/
-            /recovered/2.55.560/
-            /recovered/2.56.627/
-            /recovered/2.61.747/
-            /recovered/2.62.772/
-            /recovered/2.70.864/
-            /recovered/2.71.894/
-            /recovered/2.72.920/
+            /ags214/orig/builds/2.14.119/
+            /ags215/orig/builds/2.15.132/
+            /ags220/orig/builds/2.20.154/
+            /ags221/orig/builds/2.21.168/
+            /ags222/orig/builds/2.22.181/
+            /ags230/orig/builds/2.30.221/
+            /ags231/orig/builds/2.31.246/
+            /ags240/orig/builds/2.40.325/
+            /ags206/orig/builds/2.06.054/
+            /ags207/orig/builds/2.07.073/
+            /ags210/orig/builds/2.10.088/
+            /ags211/orig/builds/2.11.089/
+            /ags212/orig/builds/2.12.097/
+            /ags250/orig/builds/2.50.390/
+            /ags251/orig/builds/2.51.440/
+            /ags252/orig/builds/2.52.455/
+            /ags254/orig/builds/2.54.522/
+            /ags255/orig/builds/2.55.560/
+            /ags256/orig/builds/2.56.627/
+            /ags261/orig/builds/2.61.747/
+            /ags262/orig/builds/2.62.772/
+            /ags270/orig/builds/2.70.864/
+            /ags271/orig/builds/2.71.894/
+            /ags272/orig/builds/2.72.920/
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Download, identify and hash-verify original executables
+      - name: Verify archives, members and original binary hashes
         run: python3 tools/recover_drive_archives.py
 
-      - name: Commit recovered originals and provenance to main
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Commit only version-owned provenance changes
+        shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add recovered/2.14.119 recovered/2.15.132 recovered/2.20.154 recovered/2.21.168 recovered/2.22.181 recovered/2.30.221 recovered/2.31.246 recovered/2.40.325 recovered/2.06.054 recovered/2.07.073 recovered/2.10.088 recovered/2.11.089 recovered/2.12.097 recovered/2.50.390 recovered/2.51.440 recovered/2.52.455 recovered/2.54.522 recovered/2.55.560 recovered/2.56.627 recovered/2.61.747 recovered/2.62.772 recovered/2.70.864 recovered/2.71.894 recovered/2.72.920
+          git add ags214/orig/builds/2.14.119 ags215/orig/builds/2.15.132 ags220/orig/builds/2.20.154 ags221/orig/builds/2.21.168 ags222/orig/builds/2.22.181 ags230/orig/builds/2.30.221 ags231/orig/builds/2.31.246 ags240/orig/builds/2.40.325 ags206/orig/builds/2.06.054 ags207/orig/builds/2.07.073 ags210/orig/builds/2.10.088 ags211/orig/builds/2.11.089 ags212/orig/builds/2.12.097 ags250/orig/builds/2.50.390 ags251/orig/builds/2.51.440 ags252/orig/builds/2.52.455 ags254/orig/builds/2.54.522 ags255/orig/builds/2.55.560 ags256/orig/builds/2.56.627 ags261/orig/builds/2.61.747 ags262/orig/builds/2.62.772 ags270/orig/builds/2.70.864 ags271/orig/builds/2.71.894 ags272/orig/builds/2.72.920
           if git diff --cached --quiet; then
-            echo "No new exact-hash recoveries."
+            echo "No provenance or binary changes."
             exit 0
           fi
-          git commit -m "recovery: restore hash-verified AGS 2.14–2.40 originals"
+          git commit -m "recovery: refresh hash-verified AGS original provenance"
           git push origin HEAD:main
