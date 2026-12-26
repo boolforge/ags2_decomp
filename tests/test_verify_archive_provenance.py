@@ -38,7 +38,21 @@ class ArchiveProvenanceTests(unittest.TestCase):
         self.assertEqual(output, payload)
         self.assertEqual(metadata["kind"], "identity")
 
-    def test_djp_lzo_accepts_only_the_four_byte_04_tail_padding(self):
+    def test_djp_lzo_accepts_repeated_length_padding(self):
+        for padding in (b"\\x02" * 2, b"\\x04" * 4):
+            with self.subTest(padding=padding.hex()):
+                member = b"XXCOMP" + padding
+                with patch(
+                    "tools.verify_archive_provenance.blob_location",
+                    return_value=(0, [], 2, len(member) - 2),
+                ), patch(
+                    "tools.verify_archive_provenance.lzo1x_decompress",
+                    return_value=(b"MZengine", 4),
+                ):
+                    output, metadata = transform(member, "djp-lzo1x")
+                self.assertEqual(output, b"MZengine")
+                self.assertEqual(metadata["trailing_padding_hex"], padding.hex())
+
         member = b"XXCOMP" + b"\x04" * 4
         with patch("tools.verify_archive_provenance.blob_location", return_value=(0, [], 2, 8)), patch(
             "tools.verify_archive_provenance.lzo1x_decompress",
