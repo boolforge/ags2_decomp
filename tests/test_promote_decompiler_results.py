@@ -4,7 +4,7 @@ from tools.promote_decompiler_results import promote
 
 class PromoteDecompilerResultsTests(unittest.TestCase):
     def make_artifact(self,root,angr_status="timeout",bad_source=False):
-        repo=root/"repo"; source=repo/"recovered"/"sample.exe"; source.parent.mkdir(parents=True)
+        repo=root/"repo"; source=repo/"ags206"/"orig"/"builds"/"2.06.054"/"sample.exe"; source.parent.mkdir(parents=True)
         source.write_bytes(b"MZ-sample"); digest=hashlib.sha256(source.read_bytes()).hexdigest()
         key=f"2.06.054-{digest[:12]}"; artifact=root/"artifacts"/key
         for engine in ("ghidra","rizin","angr"): (artifact/engine).mkdir(parents=True,exist_ok=True)
@@ -21,7 +21,7 @@ class PromoteDecompilerResultsTests(unittest.TestCase):
         (artifact/"rizin"/"info.json").write_text("{}\n")
         (artifact/"angr"/"checkpoint").mkdir()
         (artifact/"angr"/"checkpoint"/"functions.jsonl").write_text("{}\n")
-        manifest={"schema":1,"version":"2.06","input_key":key,"source_path":"recovered/sample.exe",
+        manifest={"schema":1,"version":"2.06.054","input_key":key,"source_path":"ags206/orig/builds/2.06.054/sample.exe",
             "source_sha256":"0"*64 if bad_source else digest,"input_sha256":digest,"input_sha256_after":digest,
             "input_immutable":True,"input_size":len(source.read_bytes()),"analysis_identity":"a"*64,
             "ghidra_input":{"byte_identical":True,"sha256":digest},
@@ -31,14 +31,14 @@ class PromoteDecompilerResultsTests(unittest.TestCase):
     def test_promotes_partial_results_and_compresses_rizin_function_records(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); repo,artifacts,key=self.make_artifact(root)
-            report=promote(artifacts,root/"decompilations",root/"report.json",repo)
-            self.assertEqual(len(report["published"]),1); dest=root/"decompilations"/"2.06"/key/("a"*16)
+            report=promote(artifacts,repo,root/"report.json",repo)
+            self.assertEqual(len(report["published"]),1); dest=repo/"ags206"/"decomp"/"2.06.054"/key/("a"*16)
             self.assertTrue((dest/"ghidra"/"pseudocode.c").is_file())
             compressed=dest/"rizin"/"function_disassembly.jsonl.gz"; self.assertTrue(compressed.is_file())
             with gzip.open(compressed,"rt") as stream: self.assertEqual(len(stream.readlines()),1)
             meta=json.loads((dest/"rizin"/"function_disassembly.manifest.json").read_text())
             self.assertEqual(meta["status"],"ok"); self.assertFalse((dest/"angr"/"checkpoint").exists())
-            self.assertEqual(json.loads((root/"decompilations"/"index.json").read_text())["result_count"],1)
+            self.assertEqual(json.loads((repo/"DECOMPILATIONS.json").read_text())["result_count"],1)
 
     def test_empty_rizin_function_list_is_preserved_as_valid_empty_export(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -58,11 +58,11 @@ class PromoteDecompilerResultsTests(unittest.TestCase):
 
     def test_does_not_replace_more_complete_existing_output(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp); repo,artifacts,key=self.make_artifact(root,angr_status="ok"); output=root/"decompilations"
-            promote(artifacts,output,root/"first.json",repo)
+            root=Path(tmp); repo,artifacts,key=self.make_artifact(root,angr_status="ok"); output=repo
+            promote(artifacts,repo,root/"first.json",repo)
             path=artifacts/key/"manifest.json"; manifest=json.loads(path.read_text())
             manifest["engines"]["angr"]["status"]="timeout"; path.write_text(json.dumps(manifest))
-            report=promote(artifacts,output,root/"second.json",repo)
+            report=promote(artifacts,repo,root/"second.json",repo)
             self.assertEqual(report["published"][0]["status"],"kept-more-complete-existing")
     def test_rejects_artifact_when_current_source_hash_differs(self):
         with tempfile.TemporaryDirectory() as tmp:
