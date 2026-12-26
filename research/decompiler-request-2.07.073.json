@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "status": "pending",
+  "version": "2.07.073",
+  "input_paths": [
+    "recovered/2.07.073/ac.exe"
+  ],
+  "run_angr": true,
+  "reason": "Run the pinned Ghidra, Rizin, angr and Zword analysis lanes on the exact recovered pre-2.50 AGS 2.07.073 original executable."
+}
