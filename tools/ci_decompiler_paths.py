@@ -51,12 +51,12 @@ def valid_pre250_input_path(path):
     if match:
         minor = int(match.group(1))
     else:
-        match = re.match(r"^ags2(\d{2})/orig/", normalized)
+        match = re.match(r"^ags(\d+)(\d{2})/orig/", normalized)
         if not match:
             raise ValueError("targeted decompiler inputs must be recovered binaries or versioned orig images")
-        minor = int(match.group(1))
-    if minor >= 50:
-        raise ValueError("targeted decompiler request is outside the active pre-2.50 scope")
+        major, minor = int(match.group(1)), int(match.group(2))
+        if major >= 2 and minor >= 50:
+            raise ValueError("targeted decompiler request is outside the active pre-2.50 scope")
     return normalized
 
 
