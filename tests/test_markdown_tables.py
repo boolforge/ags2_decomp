@@ -56,7 +56,7 @@ class MarkdownTableReaderTests(unittest.TestCase):
 
     def test_large_table_keeps_all_rows(self):
         rows = [f"| {i} | value-{i} |" for i in range(25000)]
-        source = "| Index | Value |\n|---:|---|\n" + "\\n".join(rows)
+        source = "| Index | Value |\n|---:|---|\n" + "\n".join(rows)
         tables = list(iter_tables(source))
         self.assertEqual(len(tables[0][1]), 25000)
         self.assertEqual(tables[0][1][-1], ["24999", "value-24999"])
