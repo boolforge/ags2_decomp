@@ -85,21 +85,21 @@ The 31 directories contain 51 executable files. This table separates catalogue-m
 | `ags222/orig/builds/2.22.171/9e6edbae11f94135695c43229a44ce45bbf65144b650a3a4bc9fe6309c4197df.exe` | unknown | unknown | hash-shaped filename only; not verified |
 | `ags222/orig/builds/2.22.171/ACWIN.EXE` | `a640fb8775f12807dd57d17859d105e3c7f4e7b5763c5ce2bdd9cdb2230feed0` | pe (win32) | measured catalogue record |
 | `ags222/orig/builds/2.22.171/Hermit.exe` | `8495d97d37361383c53624520da722613eb762757333adec2a8cf0638628c54e` | coff (plain DJGPP image) | measured catalogue record |
-| `ags222/orig/builds/2.22.171/a640fb8775f12807dd57d17859d105e3c7f4e7b5763c5ce2bdd9cdb2230feed0.exe` | unknown | unknown | hash-shaped filename only; not verified |
+| `ags222/orig/builds/2.22.171/a640fb8775f12807dd57d17859d105e3c7f4e7b5763c5ce2bdd9cdb2230feed0.exe` | `a640fb8775f12807dd57d17859d105e3c7f4e7b5763c5ce2bdd9cdb2230feed0` | pe (win32) | verified identical Git blob to `ACWIN.EXE` |
 | `ags222/orig/builds/2.22.174/COFFEEBREAK.exe` | `dd4af55191f2e8bcb4186f465b2dc37130ceed9515a1e496a712f95b062214f8` | coff (plain DJGPP image) | measured catalogue record |
 | `ags230/orig/builds/2.30.216/081f4721696fd753369d4b892d885d284d5e9d45e07182cec98a0c6688e4965a.exe` | unknown | unknown | hash-shaped filename only; not verified |
-| `ags230/orig/builds/2.30.216/26fe3cf1313d4ce33f8300c4cddb8ead33dee357e493d5fd34e20d1516041bd9.exe` | unknown | unknown | hash-shaped filename only; not verified |
+| `ags230/orig/builds/2.30.216/26fe3cf1313d4ce33f8300c4cddb8ead33dee357e493d5fd34e20d1516041bd9.exe` | `26fe3cf1313d4ce33f8300c4cddb8ead33dee357e493d5fd34e20d1516041bd9` | pe (win32) | verified identical Git blob to `acwin.exe` |
 | `ags230/orig/builds/2.30.216/acdos.exe` | `07da42636f85fc32ae410d5ee315aa979f0858bae63095e9c67d994ad497e562` | coff (plain DJGPP image) | measured catalogue record |
 | `ags230/orig/builds/2.30.216/acwin.exe` | `26fe3cf1313d4ce33f8300c4cddb8ead33dee357e493d5fd34e20d1516041bd9` | pe (win32) | measured catalogue record |
 | `ags230/orig/builds/2.30.216/eab44a9afcb4590163b61880d6ab1be967ec379fc1454d86b82717dbcd6b97f4.exe` | unknown | unknown | hash-shaped filename only; not verified |
 | `ags230/orig/builds/2.30.225/ACWIN.EXE` | `e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7` | pe (win32) | measured catalogue record |
-| `ags230/orig/builds/2.30.225/e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7.exe` | unknown | unknown | hash-shaped filename only; not verified |
+| `ags230/orig/builds/2.30.225/e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7.exe` | `e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7` | pe (win32) | verified identical Git blob to `ACWIN.EXE` |
 | `ags230/orig/builds/2.30.226/5882843bb13f959bc293c04898ba4da136e2994bb6a118dc49f247d644eb18fb.exe` | unknown | unknown | hash-shaped filename only; not verified |
 | `ags230/orig/builds/2.30.226/7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5.exe` | unknown | unknown | hash-shaped filename only; not verified |
 | `ags230/orig/builds/2.30.226/RODEQUEST1.exe` | `f6edb3f9262e3a30d6e0fe7c5bff0742b12b439a64c9833e75c4efe0f9e22898` | pe (win32) | measured catalogue record |
 | `ags240/orig/builds/2.40.261/13fc91cf752596b00befeb06a36ae8f92a0b985492c681869dd93d55072dc1eb.exe` | unknown | unknown | hash-shaped filename only; not verified |
 | `ags240/orig/builds/2.40.261/1e38ca185db05afcc9b4ca8cd9411f245d8b36b4088b200499d1b9da70e98f50.exe` | unknown | unknown | hash-shaped filename only; not verified |
-| `ags240/orig/builds/2.40.261/3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f.exe` | unknown | unknown | hash-shaped filename only; not verified |
+| `ags240/orig/builds/2.40.261/3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f.exe` | `3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f` | pe (win32) | verified identical Git blob to `Fart.exe` |
 | `ags240/orig/builds/2.40.261/Fart.exe` | `3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f` | pe (win32) | measured catalogue record |
 | `ags240/orig/builds/2.40.265/9ef224886b189b40ae8652308b7321426f6bb3fb6ab8dfb0e902205207aabbaa.exe` | unknown | unknown | hash-shaped filename only; not verified |
 | `ags240/orig/builds/2.40.265/superdisk.exe` | `10002a286c27e052e22192b592551d837085b0926fbb688b6e4a7120e897da0b` | pe (win32) | measured catalogue record |
