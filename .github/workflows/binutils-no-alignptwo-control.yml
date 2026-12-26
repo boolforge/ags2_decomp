@@ -97,13 +97,13 @@ jobs:
           source, destination = map(Path, sys.argv[1:])
           expected = b"TDEFINES=-DUSE_ALIGN_PTWO"
           source_lines = source.read_bytes().splitlines(keepends=True)
-          matches = [line for line in source_lines if line.rstrip(b"\\r\\n") == expected]
+          matches = [line for line in source_lines if line.rstrip(b"\r\n") == expected]
           if len(matches) != 1:
               raise SystemExit(
                   f"expected one exact GO32 alignment macro line, found {len(matches)}"
               )
           target_lines = destination.read_bytes().splitlines(keepends=True)
-          remaining = [line for line in target_lines if line.rstrip(b"\\r\\n") != expected]
+          remaining = [line for line in target_lines if line.rstrip(b"\r\n") != expected]
           if len(remaining) != len(target_lines) - 1:
               raise SystemExit("could not remove exactly one GO32 alignment macro line")
           destination.write_bytes(b"".join(remaining))
