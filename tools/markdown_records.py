@@ -93,6 +93,11 @@ def _resolve(path: Path, depth: int = 0) -> Path:
     if not match: return path
     target = (path.parent / unquote(match.group(1))).resolve()
     if not target.is_file(): raise FileNotFoundError(target)
+    expected = re.search(r"^- Original SHA-256: ([0-9a-f]{64})$", source, re.MULTILINE)
+    canonical = target.read_text(encoding="utf-8")
+    marker = re.match(r"<!-- migrated-json-sha256: ([0-9a-f]{64}) -->", canonical)
+    if not expected or not marker or expected.group(1) != marker.group(1):
+        raise ValueError(f"Markdown alias digest mismatch: {path}")
     return _resolve(target, depth + 1)
 
 

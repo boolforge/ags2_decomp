@@ -92,10 +92,17 @@ def encode_jsonl(source: Path, destination: Path, digest: str) -> None:
             if nested_path.stat().st_size: output.write(nested_path.read_text(encoding="utf-8"))
     finally: nested_path.unlink(missing_ok=True)
 
-def sha256_file(path: Path) -> str:
+def sha256_file(path: Path, expected_git_blob: str | None = None) -> str:
     digest = hashlib.sha256()
+    git_digest = hashlib.sha1()
+    size = path.stat().st_size
+    git_digest.update(f"blob {size}\\0".encode("ascii"))
     with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""): digest.update(chunk)
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+            git_digest.update(chunk)
+    if expected_git_blob and git_digest.hexdigest() != expected_git_blob:
+        raise ValueError(f"working-tree source differs from committed Git blob: {path}")
     return digest.hexdigest()
 
 def sha256_git_blob(root: Path, blob: str) -> str:
@@ -137,7 +144,7 @@ def migrate(root: Path, apply: bool):
     canonical_root = root / ".data" / "sha256"; actions = []
     for (blob, kind), entries in sorted(groups.items()):
         values = [path for path, _ in entries]
-        digest = (sha256_file(values[0]) if values[0].is_file() else sha256_git_blob(root, blob)) if apply else ""
+        digest = (sha256_file(values[0], blob) if values[0].is_file() else sha256_git_blob(root, blob)) if apply else ""
         if len(values) > 1:
             canonical_suffix = "records" if kind == ".jsonl" else "document"
             canonical = canonical_root / f"{blob}-{canonical_suffix}.md"

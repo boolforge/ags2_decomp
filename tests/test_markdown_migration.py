@@ -27,6 +27,20 @@ class MarkdownMigrationTests(unittest.TestCase):
             record_rows = [line for line in dest.read_text().splitlines()
                            if line.startswith("| ") and line.split("|")[1].strip().isdigit()]
             self.assertEqual(len(record_rows), 5000)
+    def test_refuses_modified_working_tree_source(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            source=root/"source.json"
+            source.write_text('{"value":1}\\n',encoding="utf-8")
+            subprocess.run(["git","init","-q"],cwd=root,check=True)
+            subprocess.run(["git","config","user.email","test@example.invalid"],cwd=root,check=True)
+            subprocess.run(["git","config","user.name","Migration test"],cwd=root,check=True)
+            subprocess.run(["git","add","."],cwd=root,check=True)
+            subprocess.run(["git","commit","-qm","fixture"],cwd=root,check=True)
+            source.write_text('{"value":2}\\n',encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"differs from committed Git blob"):
+                migrate(root,True)
+
     def test_deduplicates_by_git_blob_and_migrates_all_files(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
