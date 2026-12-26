@@ -1,7 +1,12 @@
-# VERSION INVENTORY — what we have, what the owner provided, what the repositories have
+# Historical version inventory snapshot
 
-Generated 2026-12-19 from the filesystem, the owner's Drive tree and the reference
-repositories. No claim here is from memory.
+<sup>Snapshot generated 2026-12-19 and corrected through 2026-12-20. This is not the current release or binary inventory.</sup>
+
+Use [VERSIONS.md](../VERSIONS.md) for current release dates, version workspaces and measured coverage. Use [build_numbers.md](build_numbers.md) for the current binary catalogue and [provenance_gaps.md](provenance_gaps.md) for acquisition evidence.
+
+The material below is retained as historical evidence of the Drive/repository comparison performed on 2026-12-19. Its filesystem paths, counts, recovery totals and collection recommendations are time-bound and must not be repeated as current facts without remeasurement.
+
+---
 
 ## 1. The owner's Drive folder (`ags-engines`, 42 top-level folders, 560 files)
 
@@ -101,3 +106,4 @@ under `recovered/` in this repo (provenance, hashes and method: `research/missin
 The missing list in full: **2.05 base, 2.05 SR-1, 2.06 base package, 2.07 SR-1, 2.11 SR-1, 2.14 SR-1, 2.14 SR-2, 2.15 SR-1, 2.5a, 2.6 SP1**, and **2.13 (base + SR-1..SR-3), not recovered by the documented sweep (official releases existed)**. The 2.06.053 Win32 demo executable is recovered, but the complete 2.06 base package is not.
 
 Counts at the 2026-12-25 update: **86 recovered build directories and 125 executable files**. This includes the ten game-bundled samples listed above, which are kept separate from the 45-row standalone binary catalog in `research/build_numbers.json` (44 of those catalogued files are present in `recovered/`; 2.20.154/acwin.exe remains missing). The largest game-bundled sample is 2.57.645/bts.exe at 60,246,329 bytes; GitHub accepted it with a warning because it exceeds 50 MB. Full hashes and provenance for the ten game-bundled samples are in `research/game_embedded_engine_recoveries.md`. Every build number in the table above was read from the executable's embedded ACI version marker; release labels are kept separate where the binary does not state the sub-release name.
+
