@@ -850,7 +850,7 @@ jobs:
               --report work/promotion-report.json \
               --repo-root . || return $?
             python3 tools/render_decompilation_index.py --index DECOMPILATIONS.json --output DECOMPILATIONS.md || return $?
-            git add -- 'ags*/decomp/' decompilations/ DECOMPILATIONS.json DECOMPILATIONS.md || return $?
+            git add -- 'ags*/decomp/' DECOMPILATIONS.json DECOMPILATIONS.md || return $?
             if git diff --cached --quiet; then
               return 2
             fi
