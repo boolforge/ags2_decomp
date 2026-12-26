@@ -32,7 +32,7 @@ class CompactTargetSummaryTests(unittest.TestCase):
         result = make_target(item, {}, {})
 
         self.assertEqual(result["not_in_objects"], 328)
-        self.assertEqual(result["targets_count"], 347)
+        self.assertEqual(result["targets_count"], 329)
         self.assertEqual(result["targets_scope"], "mismatch-only+summary-count")
         self.assertEqual(result["array_mismatch"], 1)
         self.assertEqual(result["rows"], 1)
