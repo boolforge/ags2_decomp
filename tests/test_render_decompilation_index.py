@@ -19,6 +19,10 @@ class RenderDecompilationIndexTests(unittest.TestCase):
                  "input_sha256": "3" * 64, "status": "partial",
                  "engines": {"ghidra": "ok"},
                  "path": "ags200/decomp/2.00.028/run", "source_path": "ags200/orig/ac.coff"},
+                {"version": "2.08.080", "key": "d", "identity": "d" * 64,
+                 "input_sha256": "4" * 64, "status": "partial",
+                 "engines": {"rizin": "partial"},
+                 "path": "ags208/decomp/2.08.080/run", "source_path": "ags208/orig/builds/2.08.080/ac.exe"},
             ]
         }
         builds = {"binaries": [
@@ -26,12 +30,23 @@ class RenderDecompilationIndexTests(unittest.TestCase):
             {"path": "ags207/orig/builds/2.07.064/ac.exe", "sha256": "9" * 64},
         ]}
         output = render(data, builds)
-        self.assertIn("**Records:** 3", output)
+        self.assertIn("**Records:** 4", output)
         self.assertLess(output.index("2.00.028"), output.index("2.06.053"))
         self.assertIn("exact original hash", output)
         self.assertIn("stale hash for current path", output)
         self.assertIn("version-level anchor; no build join", output)
+        self.assertIn("path absent from build catalogue", output)
         self.assertIn("ghidra=ok; rizin=partial", output)
+
+    def test_multiple_catalogue_hashes_for_one_path_are_supported(self):
+        data = {"results": [{"version": "2.06.053", "key": "a", "identity": "x",
+            "input_sha256": "2" * 64, "status": "partial", "engines": {},
+            "path": "ags206/decomp/run", "source_path": "ags206/orig/builds/2.06.053/ac.exe"}]}
+        builds = {"binaries": [
+            {"path": "ags206/orig/builds/2.06.053/ac.exe", "sha256": "1" * 64},
+            {"path": "ags206/orig/builds/2.06.053/ac.exe", "sha256": "2" * 64},
+        ]}
+        self.assertIn("exact original hash", render(data, builds))
 
     def test_pipe_characters_are_escaped(self):
         data = {"results": [{"version": "2.06", "key": "a|b", "identity": "x",
