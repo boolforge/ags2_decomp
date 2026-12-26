@@ -86,6 +86,17 @@ The eight-version matrix establishes that assembler selection, not linker select
 
 The archived DJGPP v2gnu index lists Binutils 2.7 and 2.8.1 source/binary packages, but no 2.9.1 DJGPP package in that index. Treat 2.9.1 as a separately sourced experimental GAS candidate, not an archived DJGPP package or historical AGS toolchain. The DJGPP FAQ says alignment problems were resolved in the 2.9.1 port and GCC 2.95; that statement does not isolate which component fixed which behavior.
 
+## Separate GAS NOP-fill effect
+
+The old 2.05 single-translation-unit probe found a second assembler difference independent of the `.align` boundary rule. GCC 2.8.1 emits `.align 2,0x90`; for a two-byte code-padding gap, the Binutils 2.7 assembler emitted `8d 36` (`lea esi,[esi]`), while the 2.8.1 assembler emitted `89 f6` (`mov esi,esi`). The 2.8.1 source-control tree without `USE_ALIGN_PTWO` retains the 2.8.1 NOP-fill table, so it is expected to keep `89 f6` while reverting `.align` to byte-boundary semantics.
+
+Do not collapse these into one result:
+
+- **Boundary semantics:** where the next label/section starts (`.align` byte count versus power-of-two exponent).
+- **Fill encoding:** which bytes GAS emits into the gap (including the 2-byte NOP choice).
+
+The controlled source workflow now includes two fixtures: a boundary fixture expecting `.text` lengths 5/5/17, and a NOP-fill fixture expecting the same 2-byte gap to encode as `8d 36` under 2.7 and `89 f6` under 2.8.1 without the macro. This avoids attributing every 2.8.1 byte difference to `USE_ALIGN_PTWO`.
+
 ## Alignment test matrix
 
 Do not stop at one `.align` fixture. Keep one small, readable assembly corpus covering `.align`, `.p2align`, `.balign`, `.even`, code/data section switches, labels before/after padding, zero-fill and explicit fill values. Record emitted section bytes, section alignment, symbol values and relocations for each assembler. Then compare compiler-generated assembly from the actual DOS Makefile translation units; source-text grep alone is not an active-build proof.
