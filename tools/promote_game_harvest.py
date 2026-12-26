@@ -20,6 +20,29 @@ ALLOWED_SUFFIXES = {".exe", ".dll", ".com", ".bin", ".elf", ".so",
 MAX_BINARY_BYTES = 50 * 1024 * 1024
 
 
+def canonical_binary_suffix(source_suffix: str, binary_format: str) -> str:
+    """Choose a repository suffix from verified native format, not a game's data filename."""
+    suffix = source_suffix.lower() or ".bin"
+    if suffix in ALLOWED_SUFFIXES:
+        return suffix
+    format_suffix = {
+        "pe": ".exe",
+        "dos-mz": ".exe",
+        "dos-com": ".com",
+        "ne": ".exe",
+        "le": ".exe",
+        "lx": ".exe",
+        "elf": ".elf",
+        "mach-o": ".macho",
+        "coff": ".coff",
+    }.get(binary_format)
+    if format_suffix is None:
+        raise ValueError(
+            f"unsupported raw suffix {suffix!r} for detected format {binary_format!r}"
+        )
+    return format_suffix
+
+
 def digest(path: Path) -> str:
     value = hashlib.sha256()
     with path.open("rb") as stream:
@@ -176,9 +199,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
             detected = detect_format(source)
             if detected["format"] != item.get("raw_format"):
                 raise ValueError("raw format mismatch: " + raw_rel)
-            suffix = source.suffix.lower() or ".bin"
-            if suffix not in ALLOWED_SUFFIXES:
-                raise ValueError("unsupported raw suffix: " + suffix)
+            suffix = canonical_binary_suffix(source.suffix, detected["format"])
 
             analysis_hash = item.get("normalized_sha256") or actual_hash
             analysis_row = analyzed.get(analysis_hash)
