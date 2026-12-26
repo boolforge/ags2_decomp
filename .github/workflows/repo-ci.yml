@@ -6,6 +6,7 @@ on:
       - main
     paths-ignore:
       - "decompilations/**"
+      - "ags*/decomp/**"
       - "STATUS_MEASURED.md"
   workflow_dispatch:
 permissions:
@@ -48,7 +49,7 @@ jobs:
             # Inspect the PR head, not GitHub's synthetic merge SHA. Generated
             # decompiler pseudocode is deliberately excluded: it is preserved
             # output, not authored source, and often carries formatter whitespace.
-            git diff --check "$BASE_SHA...$PR_HEAD_SHA" -- . ':!decompilations/**'
+            git diff --check "$BASE_SHA...$PR_HEAD_SHA" -- . ':!decompilations/**' ':!ags*/decomp/**'
           elif [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             BASE_SHA="$(git merge-base origin/main "$GITHUB_SHA")"
             git diff --check "$BASE_SHA...$GITHUB_SHA"
@@ -142,49 +143,6 @@ jobs:
             /research/
             /scripts/
             /ags*/
-            /recovered/*/missing-binaries.json
-            /recovered/2.00.028/
-            /recovered/2.01.031/
-            /recovered/2.02.035/
-            /recovered/2.03.039/
-            /recovered/2.04.042/
-            /recovered/2.05.046/
-            /recovered/2.06.054/
-            /recovered/2.07.073/
-            /recovered/2.10.088/
-            /recovered/2.11.089/
-            /recovered/2.11.090/
-            /recovered/2.12.097/
-            /recovered/2.14.119/
-            /recovered/2.15.132/
-            /recovered/2.20.154/
-            /recovered/2.21.168/
-            /recovered/2.22.181/
-            /recovered/2.30.221/
-            /recovered/2.31.246/
-            /recovered/2.40.320/
-            /recovered/2.40.325/
-            /recovered/2.51.409/
-            /recovered/2.51.450/
-            /recovered/2.53.491/
-            /recovered/2.55.547/
-            /recovered/2.55.555/
-            /recovered/2.55.561/
-            /recovered/2.56.598/
-            /recovered/2.57.645/
-            /recovered/2.57.650/
-            /recovered/2.60.684/
-            /recovered/2.50.390/
-            /recovered/2.51.440/
-            /recovered/2.52.455/
-            /recovered/2.54.522/
-            /recovered/2.55.560/
-            /recovered/2.56.627/
-            /recovered/2.61.747/
-            /recovered/2.62.772/
-            /recovered/2.70.864/
-            /recovered/2.71.894/
-            /recovered/2.72.920/
           sparse-checkout-cone-mode: false
       - name: Run pipeline guard tests
         run: python3 -m unittest discover -s tests -v
@@ -202,7 +160,6 @@ jobs:
             /tools/
             /work/
             /research/
-            /recovered/
             /ags*/
             /STATUS_MEASURED.md
           sparse-checkout-cone-mode: false
