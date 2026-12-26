@@ -127,12 +127,12 @@ jobs:
           python3 tools/recover_historical_decompiler_artifacts.py \
             --current-artifacts work/historical-artifacts/current \
             --angr-artifacts work/historical-artifacts/angr \
-            --repo-root . --output work/recovered --report work/recovery-report.json \
+            --repo-root . --output work/recovered --report work/recovery-report.md \
             --current-run-id 51249551891 --current-source-commit "$CURRENT_SHA" \
             --angr-run-id 51240587098 --angr-source-commit "$ANGR_SHA"
           python3 - <<'PY'
           import json
-          r=json.load(open("work/recovery-report.json"))
+          r=json.load(open("work/recovery-report.md"))
           assert r["current_artifacts_seen"] >= 50, r
           assert len(r["recovered"]) == r["current_artifacts_seen"], r
           assert not r["rejected"], r["rejected"]
@@ -145,17 +145,17 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/promote_decompiler_results.py --artifacts work/recovered \
-            --output . --report work/promotion-report.json --repo-root .
+            --output . --report work/promotion-report.md --repo-root .
           python3 - <<'PY'
           import json
-          r=json.load(open("work/promotion-report.json"))
+          r=json.load(open("work/promotion-report.md"))
           assert r["artifacts_seen"] >= 50, r
           assert len(r["published"]) == r["artifacts_seen"], r
           assert not r["rejected"], r["rejected"]
           print("promoted",len(r["published"]),"hash-verified binary results")
           PY
       - name: Render the human-readable decompilation index
-        run: python3 tools/render_decompilation_index.py --index DECOMPILATIONS.json --output DECOMPILATIONS.md
+        run: python3 tools/render_decompilation_index.py --index DECOMPILATIONS.md --output DECOMPILATIONS.md
       - name: Commit recovered results on latest main
         env:
           TESTED_SHA: ${{ github.sha }}
@@ -170,10 +170,10 @@ jobs:
             git reset --hard "$current_main"
             git clean -fd -- ags*/decomp/
             python3 tools/promote_decompiler_results.py --artifacts work/recovered \
-              --output . --report work/promotion-report.json --repo-root .
+              --output . --report work/promotion-report.md --repo-root .
           fi
-          python3 tools/render_decompilation_index.py --index DECOMPILATIONS.json --output DECOMPILATIONS.md
-          git add ags*/decomp/ DECOMPILATIONS.json DECOMPILATIONS.md
+          python3 tools/render_decompilation_index.py --index DECOMPILATIONS.md --output DECOMPILATIONS.md
+          git add ags*/decomp/ DECOMPILATIONS.md
           if git diff --cached --quiet; then
             echo "No new historical outputs to commit."
             exit 0
@@ -191,7 +191,7 @@ jobs:
         with:
           name: ags2-historical-recovery-${{ github.run_id }}
           path: |
-            work/recovery-report.json
-            work/promotion-report.json
+            work/recovery-report.md
+            work/promotion-report.md
           if-no-files-found: ignore
           retention-days: 30
