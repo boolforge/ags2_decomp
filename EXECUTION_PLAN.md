@@ -48,7 +48,7 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | P05.5 evidence | research/provenance_gaps.md lists all 51 binaries in 31 gap directories; 38 hashes are catalogue/Git-blob verified and 13 remain unmeasured. A fixed-schema Markdown manifest now pins 13 Archive.org archive/member/output tuples across 11 builds; the verifier writes exact member paths and per-build provenance. Workflow 51973459763 is pending; no new manifest is counted as verified yet |
 | Build catalogue | research/build_numbers.md regenerated with canonical agsNNN paths; 160 records / 139 unique hashes |
 | Status generator | tools/status_report.py reduced from the oversized duplicate auditor to a compact version-root renderer; STATUS_MEASURED.md has no retired scratch paths |
-| Shared root cleanup | Moved the only `scripts/` file into `tools/`; moved the 2.51.450 source archive under `ags251/orig/archives/`; updated workflows/tests and removed both legacy top-level roots |
+| Shared root cleanup | Moved the only `scripts/` file into `tools/`; moved the 2.51.450 source archive under `ags251/orig/archives/`; added a layout regression test; removed both legacy top-level roots |
 | Experimental ledgers | Removed unused Phoenix and transition-journal prototypes; task_ledger.py remains the single task-state primitive |
 | Path consumers | Audited active workflows and recovery/decompiler tools; no active producer or consumer writes to retired corpus roots |
 | PRs | #63 and #64 closed as superseded; no open PRs at this checkpoint |
