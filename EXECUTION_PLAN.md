@@ -448,3 +448,6 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 - **Validation:** the shared serializer now has a Markdown-it-backed reader and round-trip tests for nested objects/arrays, empty containers, booleans, integers, floats, Unicode, escaped pipes, backslashes and newlines. CI must validate this batch.
 
 - **CI correction 4:** the dedicated provenance workflow also needs markdown-it-py at runtime (the repo-ci dependency installation does not apply to separate workflows). Added an explicit bounded parser install before tests and verification. Previous failures were dependency setup omissions, not archive/hash mismatches; the successful verification run before adding the generic loader remains valid for the earlier serializer version, while the current parser needs a fresh green run.
+
+
+- Migrated five inactive Binutils request and stale-run checkpoint records from JSON to typed Markdown (45 rows). These are archived request/operation records, not active pipeline configuration.
