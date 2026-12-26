@@ -1,6 +1,7 @@
 import io
 import unittest
 import zipfile
+from unittest.mock import patch
 
 from tools.verify_archive_provenance import DOC, expected_gap_counts, parse_manifest, transform, unique_member
 
@@ -36,6 +37,25 @@ class ArchiveProvenanceTests(unittest.TestCase):
         output, metadata = transform(payload, "identity")
         self.assertEqual(output, payload)
         self.assertEqual(metadata["kind"], "identity")
+
+    def test_djp_lzo_accepts_only_the_four_byte_04_tail_padding(self):
+        member = b"XXCOMP" + b"\\x04" * 4
+        with patch("tools.verify_archive_provenance.blob_location", return_value=(0, [], 2, 8)), patch(
+            "tools.verify_archive_provenance.lzo1x_decompress",
+            return_value=(b"MZengine", 4),
+        ):
+            output, metadata = transform(member, "djp-lzo1x")
+        self.assertEqual(output, b"MZengine")
+        self.assertEqual(metadata["trailing_padding_hex"], "04040404")
+
+    def test_djp_lzo_rejects_unknown_multi_byte_tail(self):
+        member = b"XXCOMP" + b"\\x04\\x04\\x04\\x05"
+        with patch("tools.verify_archive_provenance.blob_location", return_value=(0, [], 2, 8)), patch(
+            "tools.verify_archive_provenance.lzo1x_decompress",
+            return_value=(b"MZengine", 4),
+        ):
+            with self.assertRaisesRegex(ValueError, "04040405"):
+                transform(member, "djp-lzo1x")
 
 
 if __name__ == "__main__":
