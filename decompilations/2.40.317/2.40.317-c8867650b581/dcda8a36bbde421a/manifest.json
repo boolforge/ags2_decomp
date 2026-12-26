@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.424,
+      "elapsed_seconds": 0.407,
       "exported": 2360,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
         "candidate_count": 2360,
-        "export_ms": 299,
+        "export_ms": 292,
         "exported": 2360,
         "prepare": {
           "binary_id": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",

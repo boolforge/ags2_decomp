@@ -1,5 +1,5 @@
 {
-  "result_count": 404,
+  "result_count": 409,
   "results": [
     {
       "engines": {
@@ -101,6 +101,20 @@
       "input_sha256": "4ffcb1356c49459926b5869be14cd963f96c407f408e6da411ac0ef070d29562",
       "key": "2.06.053-4ffcb1356c49",
       "path": "decompilations/2.06.053/2.06.053-4ffcb1356c49/c7a187bbdce02607",
+      "source_path": "recovered/2.06.053/ACWIN.EXE",
+      "status": "partial",
+      "version": "2.06.053"
+    },
+    {
+      "engines": {
+        "angr": "partial",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "f4f5d9a01645ae6a5a4aae3c808250eb7c63632c6427d293ed62f5210ec15b02",
+      "input_sha256": "4ffcb1356c49459926b5869be14cd963f96c407f408e6da411ac0ef070d29562",
+      "key": "2.06.053-4ffcb1356c49",
+      "path": "decompilations/2.06.053/2.06.053-4ffcb1356c49/f4f5d9a01645ae6a",
       "source_path": "recovered/2.06.053/ACWIN.EXE",
       "status": "partial",
       "version": "2.06.053"
@@ -1201,6 +1215,20 @@
     },
     {
       "engines": {
+        "angr": "timeout",
+        "ghidra": "partial",
+        "rizin": "partial"
+      },
+      "identity": "a0f1ff169e1d6e4c8caf651182464cef7635509c5f1be6d01655b63f5df359f3",
+      "input_sha256": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
+      "key": "2.21.158-0735beda9d79",
+      "path": "decompilations/2.21.158/2.21.158-0735beda9d79/a0f1ff169e1d6e4c",
+      "source_path": "recovered/2.21.158/Calsoon.exe",
+      "status": "partial",
+      "version": "2.21.158"
+    },
+    {
+      "engines": {
         "zword": "partial"
       },
       "identity": "c3c2fa8678d5fd694201bc2e5b1af53f933193e549d94ef2ace936f229919956",
@@ -2139,6 +2167,20 @@
       "input_sha256": "5882843bb13f959bc293c04898ba4da136e2994bb6a118dc49f247d644eb18fb",
       "key": "2.30.226-5882843bb13f",
       "path": "decompilations/2.30.226/2.30.226-5882843bb13f/277174dcddd787af",
+      "source_path": "recovered/2.30.226/5882843bb13f959bc293c04898ba4da136e2994bb6a118dc49f247d644eb18fb.exe",
+      "status": "partial",
+      "version": "2.30.226"
+    },
+    {
+      "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "338053d0e0db2475391f310f24bbfabd713b302fe5de1d9f2d0b5f42b4820918",
+      "input_sha256": "5882843bb13f959bc293c04898ba4da136e2994bb6a118dc49f247d644eb18fb",
+      "key": "2.30.226-5882843bb13f",
+      "path": "decompilations/2.30.226/2.30.226-5882843bb13f/338053d0e0db2475",
       "source_path": "recovered/2.30.226/5882843bb13f959bc293c04898ba4da136e2994bb6a118dc49f247d644eb18fb.exe",
       "status": "partial",
       "version": "2.30.226"
@@ -3108,6 +3150,20 @@
       "source_path": "recovered/2.40.311/peninsula.exe",
       "status": "partial",
       "version": "2.40.311"
+    },
+    {
+      "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "10f984a9672a85f98d5cb8d7eeded949790e79ca955afc84c7d8e923bcc093ca",
+      "input_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
+      "key": "2.40.317-c8867650b581",
+      "path": "decompilations/2.40.317/2.40.317-c8867650b581/10f984a9672a85f9",
+      "source_path": "recovered/2.40.317/Java Jo's Koffee Stand!.exe",
+      "status": "partial",
+      "version": "2.40.317"
     },
     {
       "engines": {
@@ -4415,6 +4471,20 @@
       "input_sha256": "bd4fe1fdb5374213cc470dbb2a7d150854d87c3bffea34c37c9d3c2aca073a76",
       "key": "ags205-bd4fe1fdb537",
       "path": "decompilations/ags205/ags205-bd4fe1fdb537/cb3e7d1ea02dd365",
+      "source_path": "ags205/orig/ac.coff",
+      "status": "partial",
+      "version": "ags205"
+    },
+    {
+      "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "db49aefe9282c564850e6ccc4f759b29d0e43fcd0a44e75129add17131019f56",
+      "input_sha256": "bd4fe1fdb5374213cc470dbb2a7d150854d87c3bffea34c37c9d3c2aca073a76",
+      "key": "ags205-bd4fe1fdb537",
+      "path": "decompilations/ags205/ags205-bd4fe1fdb537/db49aefe9282c564",
       "source_path": "ags205/orig/ac.coff",
       "status": "partial",
       "version": "ags205"
