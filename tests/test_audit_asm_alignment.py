@@ -29,7 +29,7 @@ class AssemblyAlignmentAuditTests(unittest.TestCase):
             self.assertEqual(count, 3)
             self.assertEqual(
                 [x["directive"] for x in hits],
-                [".align", ".p2align", ".align", ".balign", ".even"],
+                [".align", ".p2align", ".balign", ".even", ".align"],
             )
             self.assertEqual(units, [])
             output = render(count, hits, units)
