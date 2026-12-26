@@ -44,7 +44,7 @@ class RenderBuildNumbersTests(unittest.TestCase):
     def test_untracked_record_is_explicit(self):
         with tempfile.TemporaryDirectory() as temp:
             output = render({"binaries": [{"build": "2.07.064", "path": "/workspace/bin/ac.exe"}]}, root=Path(temp))
-        self.assertIn("not tracked", output)
+        self.assertIn("not catalogued", output)
 
 
 if __name__ == "__main__":
