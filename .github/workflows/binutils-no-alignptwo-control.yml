@@ -163,6 +163,8 @@ jobs:
           ROOT27="$GITHUB_WORKSPACE/work/binutils-control/src27/gnu/binutl-2.7"
           python3 tools/build_binutils27_gas.py --source "$ROOT27" --provenance "$GITHUB_WORKSPACE/work/binutils-control/provenance-27" --jobs 2
           test -x "$ROOT27/gas/as-new"
+          mkdir -p "$GITHUB_WORKSPACE/work/binutils-control/build-binutils-2.7/gas"
+          cp "$ROOT27/gas/as-new" "$GITHUB_WORKSPACE/work/binutils-control/build-binutils-2.7/gas/as-new"
           sha256sum "$ROOT27/gas/as-new" > "$GITHUB_WORKSPACE/work/binutils-control/binutils-2.7-as-new.sha256"
           cat "$GITHUB_WORKSPACE/work/binutils-control/provenance-27/binutils27-build.json" >> "$GITHUB_WORKSPACE/work/binutils-control/control-provenance.txt"
           build_one binutils-2.8.1-patched work/binutils-control/src281/gnu/binutl-2.81 present
