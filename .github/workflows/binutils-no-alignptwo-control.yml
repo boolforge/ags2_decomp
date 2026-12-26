@@ -125,7 +125,7 @@ jobs:
             echo "no_align_edit=remove only TDEFINES=-DUSE_ALIGN_PTWO from gas/config/coffgo32.mt"
           } > work/binutils-control/control-provenance.txt
 
-      - name: Build all three i386-go32 assemblers from source
+      - name: Build all three GO32 COFF assemblers from source
         shell: bash
         run: |
           set -euo pipefail
@@ -148,7 +148,7 @@ jobs:
             python3 tools/normalize_djgpp_config.py --root "$source_abs" --variant "$name" --output "$GITHUB_WORKSPACE/work/binutils-control/control-provenance.txt"
             cd "$build_dir"
             bash "$source_abs/configure" \
-              --target=i386-go32 --disable-nls --disable-werror --disable-shared
+              --target=i386-pc-msdosdjgpp --disable-nls --disable-werror --disable-shared
             if [ "$expected_macro" = present ]; then
               grep -F -- "-DUSE_ALIGN_PTWO" gas/Makefile
             elif grep -F -- "USE_ALIGN_PTWO" gas/Makefile; then
