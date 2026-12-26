@@ -179,6 +179,8 @@ jobs:
         run: python3 tools/status_report.py
       - name: Validate measured report data
         run: python3 tools/status_report.py --check
+      - name: Validate human-readable build catalogue
+        run: python3 tools/render_build_numbers.py --check
       - name: Commit refreshed status report to main
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         run: |
