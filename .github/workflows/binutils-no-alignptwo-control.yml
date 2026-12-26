@@ -22,7 +22,7 @@ permissions:
 
 concurrency:
   group: binutils-no-alignptwo-control
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   source-build-and-align-probe:
