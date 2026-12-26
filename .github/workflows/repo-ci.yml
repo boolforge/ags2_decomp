@@ -143,6 +143,8 @@ jobs:
             /research/
             /scripts/
             /ags*/
+            !/ags*/decomp/
+            !/ags*/decomp/**
           sparse-checkout-cone-mode: false
       - name: Run pipeline guard tests
         run: python3 -m unittest discover -s tests -v
