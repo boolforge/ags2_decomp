@@ -8,10 +8,11 @@ Recover, understand and reconstruct historical Adventure Game Studio engine buil
 
 1. [Structure and evidence model](STRUCTURE.md) — where each version's source, original binaries, builds and analysis live.
 2. [Execution plan](EXECUTION_PLAN.md) — the only task checklist and resume point.
-3. [Build and compare](docs/BUILD.MD) — historical toolchains and reproducible commands.
-4. [Original corpus](ORIGINALS.md) — immutable binaries and provenance.
-5. [Decompilation index](DECOMPILATIONS.md) — hash-bound analysis runs.
-6. [Quality rules](QUALITY.md) — exact acceptance contract.
+3. [Historical toolchains](AGS_TOOLCHAIN.md) — adm244 provenance and controlled Binutils variants.
+4. [COFF relocation model](COFF_RELOCATION_MODEL.md) — GO32 COFF/BFD semantics and differential requirements.
+5. [Original corpus](ORIGINALS.md) — immutable binaries and provenance.
+6. [Decompilation index](DECOMPILATIONS.md) — hash-bound analysis runs.
+7. [Quality rules](QUALITY.md) — exact acceptance contract.
 
 ## Repository layout
 
