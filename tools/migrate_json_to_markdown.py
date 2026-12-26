@@ -38,7 +38,7 @@ def encode_json(source: Path, destination: Path, digest: str) -> None:
     from tools.markdown_data import dump_markdown_data
     value = json.loads(source.read_text(encoding="utf-8"))
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(f"<!-- migrated-json-sha256: {digest} -->\\n" + dump_markdown_data(value, title=source.name), encoding="utf-8")
+    destination.write_text(f"<!-- migrated-json-sha256: {digest} -->\n" + dump_markdown_data(value, title=source.name), encoding="utf-8")
 
 def _jsonl_pass(source: Path):
     fields, seen, count, objects = [], set(), 0, True
@@ -59,7 +59,7 @@ def encode_jsonl(source: Path, destination: Path, digest: str) -> None:
     nested_path = Path(nested.name)
     try:
         with destination.open("w", encoding="utf-8", newline="\n") as output, nested:
-            output.write(f"<!-- migrated-json-sha256: {digest} -->\\n# {source.name}\\n\\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
+            output.write(f"<!-- migrated-json-sha256: {digest} -->\n# {source.name}\\n\\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
             if all_objects:
                 headers = ["Record", *fields]
                 output.write("| " + " | ".join(escape_cell(x) for x in headers) + " |\n")
@@ -97,9 +97,9 @@ def sha256_file(path: Path) -> str:
 def candidates(root: Path):
     raw = subprocess.run(["git", "ls-tree", "-r", "-z", "HEAD"], cwd=root, check=True, stdout=subprocess.PIPE).stdout
     result = []
-    for item in raw.split(b"\\0"):
+    for item in raw.split(b"\0"):
         if not item: continue
-        metadata, raw_path = item.split(b"\\t", 1)
+        metadata, raw_path = item.split(b"\t", 1)
         mode, kind, blob = metadata.split()
         path = root / os.fsdecode(raw_path)
         if kind == b"blob" and path.suffix.lower() in {".json", ".jsonl"} and path.is_file():
