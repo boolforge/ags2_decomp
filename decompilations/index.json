@@ -1,5 +1,5 @@
 {
-  "result_count": 398,
+  "result_count": 400,
   "results": [
     {
       "engines": {
@@ -1101,10 +1101,36 @@
         "ghidra": "partial",
         "rizin": "partial"
       },
+      "identity": "071e21f694ca87bc07fd6ec3ed9a43dd514c192ffb250a1c34a16bccd8291597",
+      "input_sha256": "e4329ff2be04072b0e39b1bc6ff60d53986a1f182ed627e5f6d58a9dcbbd0992",
+      "key": "2.15.132-e4329ff2be04",
+      "path": "decompilations/2.15.132/2.15.132-e4329ff2be04/071e21f694ca87bc",
+      "source_path": "recovered/2.15.132/acwin.exe",
+      "status": "partial",
+      "version": "2.15.132"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "partial",
+        "rizin": "partial"
+      },
       "identity": "467ee787e4e2af70ead1661ee639eaec67f5921e654a0ad09c0853cae57af429",
       "input_sha256": "e4329ff2be04072b0e39b1bc6ff60d53986a1f182ed627e5f6d58a9dcbbd0992",
       "key": "2.15.132-e4329ff2be04",
       "path": "decompilations/2.15.132/2.15.132-e4329ff2be04/467ee787e4e2af70",
+      "source_path": "recovered/2.15.132/acwin.exe",
+      "status": "partial",
+      "version": "2.15.132"
+    },
+    {
+      "engines": {
+        "zword": "partial"
+      },
+      "identity": "4c6e0f392fed69b4794f1a2aecd74e7637ba52fe257aaa4f3e7aa73def622563",
+      "input_sha256": "e4329ff2be04072b0e39b1bc6ff60d53986a1f182ed627e5f6d58a9dcbbd0992",
+      "key": "2.15.132-e4329ff2be04",
+      "path": "decompilations/2.15.132/2.15.132-e4329ff2be04/4c6e0f392fed69b4",
       "source_path": "recovered/2.15.132/acwin.exe",
       "status": "partial",
       "version": "2.15.132"
