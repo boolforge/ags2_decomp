@@ -131,15 +131,19 @@ jobs:
             --current-run-id 51249551891 --current-source-commit "$CURRENT_SHA" \
             --angr-run-id 51240587098 --angr-source-commit "$ANGR_SHA"
           python3 - <<'PY'
-          import json
-          r=json.load(open("work/recovery-report.md"))
-          assert r["current_artifacts_seen"] >= 50, r
-          assert len(r["recovered"]) == r["current_artifacts_seen"], r
-          assert not r["rejected"], r["rejected"]
-          assert r["angr_artifacts_seen"] == 8, r
-          assert len(r["angr_merged"]) == 8, r
-          assert not r["angr_rejected"], r["angr_rejected"]
-          print("recovered",len(r["recovered"]),"current outputs; merged",len(r["angr_merged"]),"angr checkpoints")
+          import re
+          report = open("work/recovery-report.md", encoding="utf-8").read()
+          def count(name):
+              match = re.search(r"^\\*\\*" + re.escape(name) + r":\\*\\* (\\d+)", report, re.M)
+              if not match:
+                  raise SystemExit("missing recovery report field: " + name)
+              return int(match.group(1))
+          assert count("Current Artifacts Seen") >= 50
+          assert count("angr Artifacts Seen") == 8
+          assert count("Current Artifacts Recovered") == count("Current Artifacts Seen")
+          assert count("Current Artifacts Rejected") == 0
+          assert count("angr Checkpoints Merged") == 8
+          assert count("angr Checkpoints Rejected") == 0
           PY
       - name: Promote recovered outputs
         run: |
