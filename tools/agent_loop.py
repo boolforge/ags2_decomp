@@ -443,6 +443,18 @@ def main(argv=None):
             prompt_bytes = len(prompt.encode("utf-8"))
             prompt_hash = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
             attempt_started = time.monotonic()
+            attempt_record = {
+                "provider": pid, "model": model, "status": "provider_started",
+                "accepted_by_oracle": None, "verification_status": "provider_call_in_progress",
+                "elapsed_seconds": 0.0, "usage": {},
+                "prompt_sha256": prompt_hash, "prompt_bytes": prompt_bytes,
+            }
+            attempts.append(attempt_record)
+            attempted_provider_ids.add(pid)
+            attempt_index = len(attempts) - 1
+            # Persist before making the billable external request. If the worker
+            # disappears mid-call, the provider is not called a second time.
+            save_attempt_checkpoint()
             usage = {}
             ledger_recorded = False
             try:
@@ -459,11 +471,9 @@ def main(argv=None):
                     ledger_recorded = True
                     breaker.note(pid, False)
                     feedback.append("Provider returned no complete C code fence.")
-                    attempts.append({
-                        "provider": pid, "model": model, "status": "no_code",
-                        "accepted_by_oracle": None, "verification_status": "not_run",
+                    attempt_record.update({
+                        "status": "no_code", "verification_status": "not_run",
                         "elapsed_seconds": elapsed, "usage": usage,
-                        "prompt_sha256": prompt_hash, "prompt_bytes": prompt_bytes,
                     })
                     save_attempt_checkpoint()
                     continue
@@ -475,12 +485,10 @@ def main(argv=None):
                 candidate.write_text(code.rstrip() + "\n", encoding="latin-1")
                 candidate_sha = hashlib.sha256(candidate.read_bytes()).hexdigest()
                 record_path = a.out / "accepted" / (name + ".json")
-                attempt_record = {
-                    "provider": pid, "model": model,
+                attempt_record.update({
                     "elapsed_seconds": elapsed, "usage": usage,
-                    "prompt_sha256": prompt_hash, "prompt_bytes": prompt_bytes,
                     "candidate_sha256": candidate_sha,
-                }
+                })
                 try:
                     oracle_attempted = True
                     validate_one(a.repo_root.resolve(), a.version,
@@ -494,7 +502,6 @@ def main(argv=None):
                         "verification_status": "accepted_repeatable_compiler_and_binary_match",
                         "acceptance_record": str(record_path),
                     })
-                    attempts.append(attempt_record)
                     save_attempt_checkpoint()
                     break
                 except Exception as exc:
@@ -508,7 +515,6 @@ def main(argv=None):
                         "verification_status": "not_accepted_by_compiler_and_binary_oracle",
                         "reason": reason,
                     })
-                    attempts.append(attempt_record)
                     save_attempt_checkpoint()
             except Exception as exc:
                 elapsed = time.monotonic() - attempt_started
@@ -517,12 +523,10 @@ def main(argv=None):
                 breaker.note(pid, False)
                 reason = "%s: %s" % (type(exc).__name__, str(exc)[:500])
                 feedback.append("Provider/runtime failure: " + reason)
-                attempts.append({
-                    "provider": pid, "model": model, "status": "provider_error",
-                    "accepted_by_oracle": None, "verification_status": "not_run",
-                    "elapsed_seconds": elapsed, "usage": usage,
-                    "reason": reason, "prompt_sha256": prompt_hash,
-                    "prompt_bytes": prompt_bytes,
+                attempt_record.update({
+                    "status": "provider_error", "accepted_by_oracle": None,
+                    "verification_status": "not_run", "elapsed_seconds": elapsed,
+                    "usage": usage, "reason": reason,
                 })
                 save_attempt_checkpoint()
         task_report = {
