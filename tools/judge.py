@@ -69,55 +69,6 @@ DEFAULT_TOOLCHAIN = '/workspace/toolchain/djgpp'
 DEFAULT_DOSBOX = '/workspace/toolchain/dosbox/dosbox-staging-linux-x86_64-0.83.1-8888e/dosbox'
 DEFAULT_DOS_CONF = '/workspace/dosroot/dosbox.conf'
 
-LINK_REQUIRED_VERSIONS = {
-    'ags200', 'ags201', 'ags202', 'ags203',
-    'ags204', 'ags205', 'ags206', 'ags207',
-}
-
-DEPENDENCY_BUILDS = {
-    'allegro': 'liballeg.a',
-    'libamp': 'libamp.a',
-    'jgmod': 'libjgmod.a',
-    'seer': 'libseer.a',
-}
-
-
-def _dependency_make_args(dependency, version):
-    """Use each version's checked-in wrapper Makefile and its historical defaults."""
-    args = ['CC=gcc']
-    if dependency == 'allegro':
-        args.extend(['CXX=g++', 'DJDIR=c:/djgpp'])
-    if dependency in ('jgmod', 'seer') and version in ('ags203', 'ags204', 'ags205', 'ags206', 'ags207'):
-        args.append('TOOLCHAIN=djgpp')
-    return ' '.join(args)
-
-
-def _find_dependency_archive(dependency_dir, archive_name):
-    lib_dir = os.path.join(dependency_dir, 'lib')
-    if not os.path.isdir(lib_dir):
-        return None
-    for name in os.listdir(lib_dir):
-        if name.lower() == archive_name.lower():
-            return os.path.join(lib_dir, name)
-    return None
-
-
-def _dependency_sources_newer(dependency_dir, archive_path):
-    if not archive_path or not os.path.isfile(archive_path):
-        return True
-    archive_mtime = os.path.getmtime(archive_path)
-    for root, dirs, files in os.walk(dependency_dir):
-        dirs[:] = [name for name in dirs if name.lower() not in ('obj', 'lib')]
-        for name in files:
-            if name.lower().startswith('makefile') or name.lower().endswith(
-                ('.c', '.h', '.s', '.asm', '.inc')
-            ):
-                path = os.path.join(root, name)
-                if os.path.getmtime(path) > archive_mtime:
-                    return True
-    return False
-
-
 def norm_version(v):
     """'2.06' / '206' / 'ags206' -> 'ags206' (the repo tree name)."""
     v = (v or '').strip()
@@ -336,82 +287,45 @@ def repo_dirty_note():
 
 
 def build_engine(force=False, verbose=False):
-    """Sync sources and run make in DOSBox when needed. Returns (ran, log)."""
+    """Compile the engine translation units only; matching consumes objects, not a linked EXE."""
     _sync_sources()
     if force:
-        # a forced rebuild removes the objects (build.mk has no clean target)
-        for f in os.listdir(BUILD_SRC):
-            if f.lower().endswith('.o'):
-                os.remove(os.path.join(BUILD_SRC, f))
+        for name in os.listdir(BUILD_SRC):
+            if name.lower().endswith('.o'):
+                os.remove(os.path.join(BUILD_SRC, name))
     stale, missing = _build_state()
-    deps_root = os.path.join(BUILD_TREE, 'deps')
-    executable = os.path.join(DOSWORK, 'ac.exe')
-    requires_link = VER in LINK_REQUIRED_VERSIONS
-    dependencies_to_build = []
-    if requires_link:
-        for dependency, archive_name in DEPENDENCY_BUILDS.items():
-            dependency_dir = os.path.join(deps_root, dependency)
-            if not os.path.isdir(dependency_dir):
-                raise RuntimeError('required %s dependency source tree is missing' % dependency)
-            archive_path = _find_dependency_archive(dependency_dir, archive_name)
-            if _dependency_sources_newer(dependency_dir, archive_path):
-                dependencies_to_build.append(dependency)
-    needs_link = requires_link and not os.path.isfile(executable)
-    if not force and not stale and not missing and not dependencies_to_build and not needs_link:
+    if not force and not stale and not missing:
         return False, ''
+
     note = repo_dirty_note()
     if note:
-        sys.stderr.write('[judge] NOTE: ' + note + '\n')
-    logp = os.path.join(DOSWORK, 'JBUILD.LOG')
-    if os.path.exists(logp):
-        os.remove(logp)
-    # -k keeps compiling independent engine objects after a failing file.
-    # Each dependency submake runs from its own directory (old DJGPP make
-    # has no reliable -C support), then the engine make links a fresh ac.exe.
-    # run2.exe captures stdout+stderr in the corresponding DOS log files.
-    if requires_link and os.path.exists(executable):
-        os.remove(executable)
+        sys.stderr.write('[judge] NOTE: ' + note + '\\n')
+    log_path = os.path.join(DOSWORK, 'JBUILD.LOG')
+    if os.path.exists(log_path):
+        os.remove(log_path)
+
+    # The judge compares original function bytes with rebuilt object bytes.
+    # Linking an executable is irrelevant to that comparison and needlessly
+    # rebuilds Allegro/libamp/JGMOD/SeeR, including large legacy assembly units.
+    # Keep compiling independent engine objects after an individual source fails.
     has_run2 = os.path.exists(os.path.join(DOSWORK, 'run2.exe'))
     if has_run2:
-        build = 'run2 d:\\jbuild.log make -k -f ..\\build.mk'
+        build = 'run2 d:\\\\jbuild.log make -k -f ..\\\\build.mk objects'
     else:
-        build = 'make -k -f ..\\build.mk > d:\\jbuild.log'
-    dos_lines = []
-    for dependency in dependencies_to_build:
-        variables = _dependency_make_args(dependency, VER)
-        dos_lines.extend([
-            'cd d:\\%s\\deps\\%s' % (VER, dependency),
-            'run2 d:\\%s.log make %s' % (dependency, variables)
-                if has_run2 else
-            'make %s > d:\\%s.log' % (variables, dependency),
-        ])
-    dos_lines.extend(['cd d:\\%s\\src' % VER, build])
-    t = _run_dosbox(dos_lines, timeout=1800.0)
-    logs = []
-    for dependency in dependencies_to_build:
-        p = os.path.join(DOSWORK, dependency.upper() + '.LOG')
-        if not os.path.exists(p):
-            p = os.path.join(DOSWORK, dependency + '.log')
-        content = open(p, errors='replace').read() if os.path.exists(p) else ''
-        logs.append('[%s build]\\n%s' % (dependency, content))
-        if re.search(r'(?im)make\\.exe: \\*\\*\\*|\\berror\\b|undefined reference', content):
-            raise RuntimeError('%s dependency build failed\\n%s' % (dependency, content[-4000:]))
-        archive_name = DEPENDENCY_BUILDS[dependency]
-        archive_path = _find_dependency_archive(os.path.join(deps_root, dependency), archive_name)
-        if not archive_path:
-            raise RuntimeError('%s build did not produce %s\\n%s' % (dependency, archive_name, content[-4000:]))
-    for cand in ('JBUILD.LOG', 'jbuild.log'):
-        p = os.path.join(DOSWORK, cand)
-        if os.path.exists(p):
-            logs.append('[engine build]\\n' + open(p, errors='replace').read())
+        build = 'make -k -f ..\\\\build.mk objects > d:\\\\jbuild.log'
+    dos_lines = ['cd d:\\\\%s\\\\src' % VER, build]
+    elapsed = _run_dosbox(dos_lines, timeout=1800.0)
+
+    log = ''
+    for candidate in ('JBUILD.LOG', 'jbuild.log'):
+        path = os.path.join(DOSWORK, candidate)
+        if os.path.exists(path):
+            log = open(path, errors='replace').read()
             break
-    log = '\\n'.join(logs)
-    if requires_link and not os.path.isfile(executable):
-        raise RuntimeError('DJGPP link did not produce %s\\n%s' % (executable, log[-4000:]))
-    # object symbol tables are cached per path: a rebuilt .O must be re-read
+
     clear_caches()
     if verbose:
-        sys.stderr.write('[build %.1fs, log %d bytes]\n' % (t, len(log)))
+        sys.stderr.write('[build %.1fs, log %d bytes]\\n' % (elapsed, len(log)))
     return True, log
 
 
