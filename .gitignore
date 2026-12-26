@@ -44,6 +44,13 @@ compile_commands.json
 
 # Executables
 *.exe
+# Authentic historical executables are version-owned immutable evidence.
+!ags*/orig/builds/**/*.exe
+!ags*/orig/builds/**/*.dll
+!ags*/orig/builds/**/*.so
+!ags*/orig/builds/**/*.o
+!ags*/orig/builds/**/*.obj
+!ags*/orig/builds/**/*.elf
 *.out
 *.app
 *.i*86
