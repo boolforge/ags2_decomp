@@ -229,7 +229,7 @@ def promote(artifact_root,output_root,report_path,repo_root=Path.cwd()):
                 "status":"complete" if all(d.get("status") in {"ok","not_applicable"} for d in manifest.get("engines",{}).values() if isinstance(d,dict)) else "partial"}
             entry_key=(entry["version"],entry["key"],entry["identity"])
             previous=entries_by_identity.get(entry_key)
-            if previous is None or (previous["path"].startswith("decompilations/") and not entry["path"].startswith("decompilations/")):
+            if previous is None or (previous["path"].startswith("decompilations/") and entry["path"].startswith("ags") and "/decomp/" in entry["path"]):
                 entries_by_identity[entry_key]=entry
         except (OSError,ValueError,TypeError,json.JSONDecodeError): continue
     output_root.mkdir(parents=True,exist_ok=True)
