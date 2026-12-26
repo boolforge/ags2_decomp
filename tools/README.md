@@ -1,93 +1,37 @@
-# Methodology kit
+# Shared reconstruction tools
 
-## Where to start
+`tools/` contains reusable parsers, recovery/build drivers, decompiler adapters, matching oracles and CI entry points. Version-specific source and evidence belong in `agsNNN/`; shared code must not own a second copy of version data.
 
-* **The gate**: `judge.py` is the canonical judge (normalisation, extraction,
-  comparison). It is merged into the sweep drivers; do not replace it with a
-  copy from outside the repository.
-* **The sweep**: `sweep.py` (and `sweep206.py`, `sweep207.py`) runs the full
-  tree of a version through the judge and writes the per-symbol verdicts.
-* **Traps**: `TRAPS.md` is the measured failure log - read it before acting.
-* **Per-version status**: `../STATUS.md` is generated from the measured JSON by
-  `status_report.py` (`python3 tools/status_report.py --check` guards it against
-  drift); `../STATUS_MEASURED.md` and `../work/README.md` carry the long-form audit.
-* **Research outputs**: `../research/README.md` (export chain, deltas, hidden bodies).
-* **Deduplication and accept loop**: `accept_loop.py`, `second_pass.py`,
-  `resolve_externals.py`, `parasite.py` / `parasite_bulk.py`.
-* **DOSBox-free COFF disassembler**: `disasm_coff.py` wraps `llvm-objdump`
-  on a temporary pruned copy of `<version>/orig/ac.coff` (never mutates
-  originals), annotates calls and `.data` strings, flags duplicate symbols
-  (`--duplicates`), and diffs normalized instructions across versions (`--diff`).
-* **CI / fleet**: `ci_tree.py`, `harvest_ci.py`, `merge_ci.py`, `lanes/`
-  (`build_queue.py`, `queue_runner.py`, `gate_draft.py`, `provision_all.sh`,
-  `install_megadaemon.sh`, `fleet/`).
+## Core pipeline
 
-## Pipeline
+| Stage | Main entry points | Output/acceptance |
+|---|---|---|
+| Inventory and identity | `corpus_inventory.py`, `binary_formats.py` | Format, architecture, build family, size and SHA-256 |
+| Original recovery | `djp_unpack.py`, `harvest_unpack.py`, `fix_coff.py` | Immutable shipped binary plus separately hashed extracted COFF/PE |
+| Static analysis | `agentic_decompile.py`, `angr_runner.py`, `run_decompiler_shard.py`, `run_zword_sweep.py` | Hash-bound tool outputs; never accepted source by themselves |
+| COFF semantics | `coff_address_map.py`, `resolve_externals.py`, `coff_relocation_patch.py`, `disasm_coff.py` | Verified sections, symbols, addends and relocation targets |
+| Build and matching | `sweep.py`, `judge.py`, `bitmatch_cache.py`, `candidate_oracle.py` | Separate normalized, strict-byte, object/data/layout and image verdicts |
+| Promotion and reporting | `promote_decompiler_results.py`, `build_decompilation_catalog.py` | Atomic, provenance-preserving version-local evidence |
 
-These scripts reproduce the pipeline used to bring a new AGS 2.x version into
-the project: acquire the original engine, recover a usable image from it, and
-recover function identity from the previous version.
+## Matching contract
 
-## 1. Acquire the originals
+The authoritative comparison unit is the original compilation unit/object file. Compare the full COFF/PE structure, every section and its bytes, data/BSS, symbols and auxiliary records, relocations and addends, alignment/padding, and cross-unit references. Function-only matching is a sub-gate. Whole-image identity is the final gate.
 
-    python3 tools/drive_crawl.py <folder_id> 2          # map a public Drive folder
-    python3 tools/drive_fetch_engines.py                # download every engine .exe
+Never call normalized instruction matching bit matching. Never count padding-canonicalized results as strict. Every result must name the original hash, source commit, full toolchain identity, flags, object set and comparator.
 
-## 2. Recover a usable image
+## Toolchain
 
-DOS engines ship packed; the shipped file is not the image the project matches
-against.
+Historical DJGPP reference: DJGPP 2.01 + GCC/G++ 2.8.1 + Binutils 2.7. Patched Binutils 2.8.1 is an experimental assembler variant, not the historical baseline. Keep DOS/DJGPP and Windows/MSVC objects and comparison lanes separate.
 
-* **2.00 - 2.4b** are packed with **djp 1.07** (ML1050, LZO 1.04).  The file is
-  `go32stub` + a small DJGPP loader whose `.data` holds the LZO1X stream.
-  `lzo1x.py` implements the decompressor; `djp_unpack.py` locates the blob and
-  writes the image.
-* **2.50+** are packed with **UPX** (`upx -d`).
-* `extract_coff.py` strips the DOS stub from an unpacked executable.
-* `fix_coff.py` normalises the header (djp/UPX drop the symbol table and the
-  line-number data, and long section names need the removed string table).
-  With `--prune` it also drops section headers whose data is past EOF.
+## Engineering rules
 
-Validation: the images produced for 2.00-2.05 are **byte-identical** to the
-`orig/ac.coff` files already committed upstream.
+- Stream large binaries and JSONL where possible; hash in bounded chunks.
+- Bound concurrency per memory-heavy binary and make each task resumable.
+- Never mutate an original input; derived COFF files have separate paths and hashes.
+- Treat unknown or unsupported formats explicitly; do not silently skip them.
+- Update tests and workflow path filters when changing the version-local artifact layout.
+- Follow [STRUCTURE.md](../STRUCTURE.md) for storage and evidence rules and [EXECUTION_PLAN.md](../EXECUTION_PLAN.md) for task order.
 
-    python3 tools/unpack_all.py        # unpack everything under ../bin
-    python3 tools/fix_coff.py --prune unpacked/*/*.coff
+## Current migration note
 
-## 3. Recover function identity
-
-`symtransfer.py` disassembles two builds with objdump and normalises every
-instruction, so layout differences do not defeat matching:
-
-* an address inside `.text` becomes `T` (code reference)
-* an address outside `.text` becomes `G` (global)
-* immediates below 0x1000 are kept verbatim
-
-Each function of the base symbol list (`name;start;end`) is located in the
-target as a contiguous run of normalised instructions.  Unmatched functions
-are re-probed with a short prefix and scored by similarity, which pairs
-*modified* functions with their new counterpart.
-
-`finalize_symbols.py` resolves address collisions and writes the symbol list.
-`chain_transfer.py` / `chain_resume.py` run the transfer across a whole range
-of versions, feeding each result into the next.
-
-## 4. Export tables
-
-`export_table.py` recovers the order of the script-export names from the
-image: `setup_script_exports()` registers each name with a string literal, and
-the compiler emits those literals in source order.
-
-## 5. Instruction matching
-
-Unchanged: `diff_symbol.sh` plus `make diff OBJECT=... SYMBOL=...`, which
-compares the original image against the recompiled object function by
-function.  It needs the original compiler (DJGPP GCC 2.8.1 for DOS, MSVC for
-Windows) - see `docs/BUILD.MD`.
-
-
-## Maintenance boundaries
-
-The tools directory contains version-specific exporters, CI entry points, analysis helpers, and research utilities. A missing direct text reference is not sufficient proof that a script is unused: workflows, dynamic imports, subprocess calls, and version-specific invocations must be checked before retirement.
-
-The old coordination-board helper now lives in `tools/legacy/coord.py`; it is archival and is not part of the decompiler CI. New runtime tooling belongs in the relevant subdirectory and should have a focused test or an explicit workflow contract.
+The current code still contains compatibility paths for the former top-level `recovered/` and `decompilations/` roots. The migration to `agsNNN/orig/builds/` and `agsNNN/decomp/` is not complete; do not remove compatibility handling until the path-consumer audit and hash-preserving tree migration pass.
