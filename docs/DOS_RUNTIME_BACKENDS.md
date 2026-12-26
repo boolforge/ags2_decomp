@@ -23,7 +23,7 @@ Recommended use: run selected 16-bit compiler/assembler/interpreter corpus tests
 
 ## Why the existing DJGPP gate is different
 
-The current `.github/workflows/engine-gate.yml` downloads checksum-pinned DJGPP 2.8.1 and DOSBox-Staging 0.83.1, builds the selected AGS version, and executes the matching sweep. The current 2.06 baseline is independently guarded at 299 engine functions, 299 exact instruction matches, and zero mismatches.
+The current `.github/workflows/engine-gate.yml` downloads checksum-pinned DJGPP 2.8.1 and DOSBox-Staging 0.83.1, builds the selected AGS version, and executes the matching sweep. The current 2.06 normalized instruction gate covers 299/299 engine functions with zero instruction-sequence mismatches. This is not strict byte identity: the measured strict relocation-applied function-byte result is 169/299 with patched Binutils 2.8.1 and 125/299 with Binutils 2.7.
 
 DJGPP documentation distinguishes its DOS-facing interface from its 32-bit protected-mode execution model. DJGPP v2 uses DPMI; a DPMI host services protected-mode memory and descriptor operations and transitions to real-mode DOS/BIOS services. The host therefore needs to provide more than a lightweight 16-bit instruction interpreter.
 
