@@ -141,7 +141,7 @@ DisplayMessage (+4 bytes). Padding canonicalization is diagnostic only;
 raw-object equality is measured before relocations. No whole-executable
 byte-for-byte identity is established.
 
- 
+
 ## Controlled Binutils 2.8.1 variant — 2026-12-26
 
 Run [51897387112](https://github.com/boolforge/ags2_decomp/actions/runs/51897387112), job 160452633820, used checksum-pinned Binutils 2.8.1 and official GCC/G++ 2.8.1 against the same original 2.06.054 SR-1 COFF input (SHA-256 `dc3bfde4efcb05cae3c46e229037de306b21688e1276f1153a851cdac3e0bb07`).
