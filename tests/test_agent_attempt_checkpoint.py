@@ -29,6 +29,13 @@ class AgentAttemptCheckpointTests(unittest.TestCase):
         self.assertEqual(attempts[0]["candidate_sha256"], "b" * 64)
         self.assertNotIn("acceptance_record", attempts[0])
 
+    def test_in_flight_provider_call_is_a_persisted_non_repeatable_attempt(self):
+        pending = dict(attempt(), status="provider_started", verification_status="provider_call_in_progress")
+        value = make_attempt_checkpoint([pending], [], False)
+        attempts, _, oracle = restore_attempt_state(value)
+        self.assertEqual(attempts[0]["status"], "provider_started")
+        self.assertFalse(oracle)
+
     def test_restart_without_checkpoint_starts_clean(self):
         self.assertEqual(restore_attempt_state(None), ([], [], False))
 
