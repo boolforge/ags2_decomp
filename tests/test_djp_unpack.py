@@ -29,7 +29,7 @@ def coff_raw_sections(data):
 
 class DJPOriginalRecoveryTests(unittest.TestCase):
     def test_206_distribution_wrapper_decompresses_to_reference_code_and_data(self):
-        packed_path = ROOT / "recovered/2.06.054/ac.exe"
+        packed_path = ROOT / "ags206/orig/builds/2.06.054/ac.exe"
         reference_path = ROOT / "ags206/orig/ac.coff"
         self.assertTrue(packed_path.is_file())
         self.assertTrue(reference_path.is_file())
