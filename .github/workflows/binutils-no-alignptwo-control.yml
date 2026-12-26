@@ -35,6 +35,7 @@ jobs:
           fetch-depth: 1
           sparse-checkout: |
             /tools/audit_asm_alignment.py
+            /tools/normalize_djgpp_patch.py
             /ags*/Makefile
             /ags*/Makefile.dj
             /ags*/src/
@@ -76,25 +77,13 @@ jobs:
           PATCH="$ROOT/gnu/binutl-2.81/diffs.djg"
           test -s "$PATCH"
           echo "8e118d4fbceb3c7b37dc771f0de99fe93332a30d1785c48d18b424183583e57b  $PATCH" | sha256sum -c -
-          first_path="$(awk '/^--- / {print $2; exit}' "$PATCH" | sed 's/[[:space:]].*$//')"
-          case "$first_path" in
-            gnu/*)
-              patch --dry-run -p0 -d "$ROOT" < "$PATCH"
-              patch -p0 -d "$ROOT" < "$PATCH"
-              ;;
-            binutl-2.81/*)
-              patch --dry-run -p0 -d "$ROOT/gnu" < "$PATCH"
-              patch -p0 -d "$ROOT/gnu" < "$PATCH"
-              ;;
-            gas/*)
-              patch --dry-run -p0 -d "$ROOT/gnu/binutl-2.81" < "$PATCH"
-              patch -p0 -d "$ROOT/gnu/binutl-2.81" < "$PATCH"
-              ;;
-            *)
-              echo "Unexpected first patch path: $first_path" >&2
-              exit 2
-              ;;
-          esac
+          PATCH_NORMALIZED="$GITHUB_WORKSPACE/work/binutils-control/diffs.normalized"
+          python3 tools/normalize_djgpp_patch.py \
+            --patch "$PATCH" \
+            --root "$ROOT/gnu/binutl-2.81" \
+            --output "$PATCH_NORMALIZED"
+          patch --dry-run --binary -p0 -d "$ROOT/gnu/binutl-2.81" < "$PATCH_NORMALIZED"
+          patch --binary -p0 -d "$ROOT/gnu/binutl-2.81" < "$PATCH_NORMALIZED"
           SRC="$ROOT/gnu/binutl-2.81"
           test -s "$SRC/gas/config/coffgo32.mt"
           grep -Fx 'TDEFINES=-DUSE_ALIGN_PTWO' "$SRC/gas/config/coffgo32.mt"
@@ -108,7 +97,8 @@ jobs:
             exit 1
           fi
           {
-            echo "bnu27s_sha256=27e79e3f2460d3df4e4433d9ca35a9b21a9bb46aa392b897e1216b867bcef241"
+            echo "bnu27s_sha256=9abc2639e2e465c76dc82df91f7894e47bcd327a2e9e789c9b3bdf2db5c005eb (ftp.zx mirror copy)"
+            echo "bnu27s_bytes=$(stat -c %s bnu27s.zip)"
             echo "bnu281s_sha256=033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2"
             echo "diffs_djg_sha256=$(sha256sum "$PATCH" | cut -d' ' -f1)"
             echo "patched_target_macro=USE_ALIGN_PTWO"
