@@ -60,6 +60,7 @@ class FixCoffTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "valid.coff"
             payload = bytearray(coff_fixture())
+            struct.pack_into("<I", payload, 20 + 40 + 16, 16)
             struct.pack_into("<I", payload, 20 + 40 + 20, 100)
             path.write_bytes(payload)
             before = path.read_bytes()
