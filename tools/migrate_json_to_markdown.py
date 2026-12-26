@@ -95,21 +95,23 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 def candidates(root: Path):
-    raw = subprocess.run(["git", "ls-tree", "-r", "-z", "HEAD"], cwd=root, check=True, stdout=subprocess.PIPE).stdout
+    raw = subprocess.run(["git", "ls-tree", "-r", "-l", "-z", "HEAD"], cwd=root, check=True, stdout=subprocess.PIPE).stdout
     result = []
     for item in raw.split(b"\0"):
         if not item: continue
         metadata, raw_path = item.split(b"\t", 1)
-        mode, kind, blob = metadata.split()
+        mode, kind, blob, size = metadata.split()
         path = root / os.fsdecode(raw_path)
         if kind == b"blob" and path.suffix.lower() in {".json", ".jsonl"} and path.is_file():
-            result.append((path, blob.decode("ascii")))
+            result.append((path, blob.decode("ascii"), int(size)))
     return sorted(result, key=lambda item: item[0].as_posix())
 
 def migrate(root: Path, apply: bool):
-    tracked = candidates(root); paths = [path for path, _ in tracked]; groups = defaultdict(list)
-    for path, blob in tracked: groups[(blob, path.suffix.lower())].append(path)
-    duplicates = {key: values for key, values in groups.items() if len(values) > 1}
+    tracked = candidates(root); paths = [path for path, _, _ in tracked]; groups = defaultdict(list); blob_groups = defaultdict(list)
+    for path, blob, size in tracked:
+        groups[(blob, path.suffix.lower())].append((path, size))
+        blob_groups[blob].append((path, size))
+    duplicates = {key: values for key, values in blob_groups.items() if len(values) > 1}
     destinations = {path: path.with_suffix(".md") for path in paths}
     seen_destinations = set()
     for path, dest in destinations.items():
@@ -120,7 +122,8 @@ def migrate(root: Path, apply: bool):
             if not existing.startswith("<!-- migrated-json-sha256:") and not existing.startswith("<!-- migrated-source-sha256:"):
                 raise FileExistsError(f"Markdown destination exists: {dest}")
     canonical_root = root / ".data" / "sha256"; actions = []
-    for (blob, kind), values in sorted(groups.items()):
+    for (blob, kind), entries in sorted(groups.items()):
+        values = [path for path, _ in entries]
         digest = sha256_file(values[0])
         if len(values) > 1:
             canonical = canonical_root / f"{blob}{kind}.md"
@@ -150,6 +153,8 @@ def migrate(root: Path, apply: bool):
         "jsonl_paths": sum(p.suffix.lower()==".jsonl" for p in paths),
         "duplicate_groups": len(duplicates),
         "duplicate_paths": sum(len(v) for v in duplicates.values()),
+        "duplicate_bytes": sum(size for values in duplicates.values() for _, size in values[1:]),
+        "structured_bytes": sum(size for _, _, size in tracked),
         "duplicate_aliases": sum(len(v)-1 for v in duplicates.values()),
         "canonical_duplicate_files": len(duplicates),
         "planned_markdown_paths": len(paths)+len(duplicates),
