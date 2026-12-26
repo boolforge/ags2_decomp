@@ -6,14 +6,11 @@ The required aggregate check is repo-ci / required. It runs static checks, Pytho
 
 The path selector lives in tools/ci_gate_paths.py. An executable matching gate is eligible only when its version has source, an original COFF anchor and an anchored symbol baseline. A version without those inputs is unavailable, not passing. The source-to-object map is being added as a required reconstruction-quality gate; it is not yet a substitute for original object evidence.
 
-## What the current numbers mean
+## What the measurements mean
 
-| Build | Normalized instruction result | Strict function bytes, Binutils 2.7 | Strict function bytes, patched 2.8.1 |
-|---|---:|---:|---:|
-| 2.06.054 SR-1 | 299/299 | 125/299 | 169/299 |
-| 2.07.073 SR-4 | 313/332 | 127/332 | 165/332 |
+Normalized instruction equality is not byte identity. Strict relocation-applied function bytes are still not complete COFF-object, data-layout or whole-image identity.
 
-Normalized instruction equality is not byte identity. Strict function bytes are relocation-applied exact spans; they still do not prove complete COFF-object, data-layout or whole-image identity. The current 2.06 symbol audit has 317 symbols without compiled-object counterparts; most are attributed to the reference libc archive, not missing engine functions.
+The single numerical source of truth for strict and normalized Binutils comparisons across AGS 2.00–2.07 is [research/binutils-variant-matrix-20261226.md](../research/binutils-variant-matrix-20261226.md). The object-only pipeline and its limitations are recorded in [research/bitmatch_object_only_20261226.md](../research/bitmatch_object_only_20261226.md). Do not copy per-version matching counts into this guide or STATUS_MEASURED.md.
 
 ## Toolchain controls
 
