@@ -35,7 +35,10 @@ def flatten_nested(value: Any, record: int, path: str = ".") -> Iterable[tuple[i
     else: raise TypeError(f"unsupported JSON value: {type(value).__name__}")
 
 def encode_json(source: Path, destination: Path, digest: str) -> None:
-    from tools.markdown_data import dump_markdown_data
+    try:
+        from .markdown_data import dump_markdown_data
+    except ImportError:
+        from markdown_data import dump_markdown_data
     value = json.loads(source.read_text(encoding="utf-8"))
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(f"<!-- migrated-json-sha256: {digest} -->\n" + dump_markdown_data(value, title=source.stem), encoding="utf-8")
