@@ -55,3 +55,16 @@ The initial artifact from [run 51898726595](https://github.com/boolforge/ags2_de
 | Normalized instruction streams | 313/332; 18,234/24,462 (74.54%) | 313/332; 18,234/24,462 (74.54%) |
 
 Gain: **38 strict exact functions (+11.45 pp)**. Original input SHA-256 is unchanged: `166e84ed5307bac63430cfe8b8f806cd39825c9e75ccffe8f9b50eecf76e6d66`. The retry proves the earlier red status was solely the gate-policy bug. No source patch or original binary bytes changed. The 2.07 assembler-only and linker-only component controls are queued separately.
+
+## 2.07 assembler/linker component isolation — passed
+
+Read-only component matrix [51900146644](https://github.com/boolforge/ags2_decomp/actions/runs/51900146644) completed both jobs successfully:
+
+| Variant | Strict relocation-applied exact |
+|---|---:|
+| Full Binutils 2.7 | 127/332 |
+| Full Binutils 2.8.1 | 165/332 |
+| `as` 2.8.1 with `ld` 2.7 | **165/332** |
+| `ld` 2.8.1 with `as` 2.7 | 127/332 |
+
+Assembler-only exactly reproduces the full 2.8.1 result; linker-only exactly reproduces the 2.7 baseline. This independently confirms on 2.07 that the gain comes from the assembler, not the linker. Jobs: assembler-only 160461465374; linker-only 160461465093.

@@ -1,34 +1,28 @@
-name: AGS 2.07 Binutils component isolation
+name: AGS 2.00–2.04 Binutils 2.8.1 assembler-only extension
 
 on:
   push:
     branches: [main]
     paths:
-      - "research/binutils-207-components-request-20261226.json"
+      - "research/binutils-200-204-as-request-20261226.json"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  ags207-as281:
-    name: AGS 2.07 — Binutils 2.8.1 assembler only
+  assembler-only:
+    name: AGS ${{ matrix.version }} — Binutils 2.8.1 assembler only
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        version: ["2.00", "2.01", "2.02", "2.03", "2.04"]
     uses: ./.github/workflows/engine-gate.yml
     with:
-      version: "2.07"
+      version: ${{ matrix.version }}
       agent_drafts: false
       promote_to_main: false
       binutils_variant: "2.8.1-as"
-      compiler_variant: "gcc-2.8.1-official"
-    secrets: inherit
-
-  ags207-ld281:
-    name: AGS 2.07 — Binutils 2.8.1 linker only
-    uses: ./.github/workflows/engine-gate.yml
-    with:
-      version: "2.07"
-      agent_drafts: false
-      promote_to_main: false
-      binutils_variant: "2.8.1-ld"
       compiler_variant: "gcc-2.8.1-official"
     secrets: inherit

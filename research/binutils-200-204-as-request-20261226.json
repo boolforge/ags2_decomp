@@ -1,0 +1,16 @@
+{
+  "status": "requested",
+  "source_tree": "e31458bfad81e90a368f1a10842464a489b27b9a",
+  "versions": [
+    "2.00",
+    "2.01",
+    "2.02",
+    "2.03",
+    "2.04"
+  ],
+  "binutils_variant": "2.8.1-as",
+  "compiler_variant": "gcc-2.8.1-official",
+  "max_parallel": 5,
+  "promote_to_main": false,
+  "reason": "Extend the demonstrated assembler-only effect from 2.05–2.07 to 2.00–2.04. Read-only, no source promotion."
+}
