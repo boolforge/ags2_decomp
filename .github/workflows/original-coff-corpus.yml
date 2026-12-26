@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "ags*/orig/**"
+      - "!ags*/orig/builds/**"
       - "tools/recover_original_coff.py"
       - "tools/render_original_coff_docs.py"
       - ".github/workflows/original-coff-corpus.yml"
