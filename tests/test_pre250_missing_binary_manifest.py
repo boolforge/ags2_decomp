@@ -40,7 +40,7 @@ class Pre250BinaryRecoveryManifestTests(unittest.TestCase):
             and int(match.group(1)) == 2 and int(match.group(2)) < 50
         }
         self.assertEqual(actual, set(self.expected))
-        self.assertEqual(len(actual), 19)
+        self.assertEqual(len(actual), 21)
         self.assertEqual(sum(map(len, self.expected.values())), 28)
 
     def test_manifests_and_committed_files_match_exact_catalog_hashes(self):
