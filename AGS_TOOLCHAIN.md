@@ -89,7 +89,7 @@ See `ags206/research/build-environment-notes.md` for measured DOSBox details and
 
 ## Open experiment
 
-`binutils-no-alignptwo-control.yml` builds three host-native cross-assemblers from the pinned source archives (`i386-go32` target): Binutils 2.7, patched DJGPP 2.8.1 and DJGPP 2.8.1 with only `TDEFINES=-DUSE_ALIGN_PTWO` removed. It assembles the same `.align` fixture and verifies the expected `.text` lengths and bytes.
+`binutils-no-alignptwo-control.yml` is designed to build three host-native cross-assemblers from the pinned source archives (`i386-go32` target): Binutils 2.7, patched DJGPP 2.8.1 and DJGPP 2.8.1 with only `TDEFINES=-DUSE_ALIGN_PTWO` removed. It assembles the same `.align` fixture and verifies the expected `.text` lengths and bytes.
 
 This is a source-level semantic control. It does not yet replace the DOS `as.exe` in the full AGS engine gate. After its result is verified:
 1. audit every source `.align`, `.p2align`, `.balign` and `.even` directive in the DOS translation-unit/dependency set;
