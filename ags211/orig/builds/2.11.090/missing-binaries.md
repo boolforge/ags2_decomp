@@ -1,6 +1,6 @@
-# Missing original binaries — 2.11.090
+# Missing binary recovery manifest
 
-> Lossless build recovery manifest. Typed paths preserve all original metadata and expected-file records.
+> Lossless structured metadata. Path uses JSON-Pointer escaping; Type preserves scalar and container types.
 
 | Path | Type | Value |
 |---|---|---|
@@ -9,9 +9,9 @@
 | ./build_directory | string | 2.11.090 |
 | ./engine_version_directory | string | ags211 |
 | ./status | string | original-located-and-hash-verified |
-| ./source_catalog | string | research/build_numbers.json |
+| ./source_catalog | string | research/build_numbers.md |
 | ./catalog_group | string | recovered |
-| ./note | string | The original engine was recovered from Dark Sects.rar by unpacking its DJP/ML1050 LZO1X-compressed ac.exe member with tools/djp_unpack.py and tools/lzo1x.py. The output SHA-256 exactly matches the catalogue and committed executable. See recovery-provenance.json. |
+| ./note | string | The original engine was recovered from Dark Sects.rar by unpacking its DJP/ML1050 LZO1X-compressed ac.exe member with tools/djp_unpack.py and tools/lzo1x.py. The output SHA-256 exactly matches the catalogue and committed executable. See recovery-provenance.md. |
 | ./expected_files | array | 1 |
 | ./expected_files/0 | object | 6 |
 | ./expected_files/0/filename | string | ac.exe |

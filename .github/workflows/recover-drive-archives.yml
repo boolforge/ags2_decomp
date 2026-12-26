@@ -23,6 +23,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /tools/recover_drive_archives.py
+            /tools/markdown_data.py
             /ags214/orig/builds/2.14.119/
             /ags215/orig/builds/2.15.132/
             /ags220/orig/builds/2.20.154/
@@ -52,6 +53,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Install Markdown parser
+        run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5'
 
       - name: Verify archives, members and original binary hashes
         run: python3 tools/recover_drive_archives.py

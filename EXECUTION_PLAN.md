@@ -441,10 +441,8 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 - Converted five additional version-owned `missing-binaries.json` manifests (AGS 2.21–2.40.320) to typed Markdown, retaining 116 path/value records and every expected-file hash.
 
 
-- Converted five additional version-owned `missing-binaries.json` manifests (AGS 2.40.325–2.54.522) to typed Markdown, retaining 125 path/value records and every expected-file hash.
+### Per-build missing-binary manifests
 
-
-- Converted five additional version-owned `missing-binaries.json` manifests (AGS 2.55.560–2.71.894) to typed Markdown, retaining 109 path/value records and every expected-file hash.
-
-
-- Finished the 32-file version-owned missing-binary manifest migration: the final two AGS 2.71.894 and 2.72.920 manifests are now typed Markdown (34 rows in this batch). No `missing-binaries.json` source remains. The recovery reader/writer now targets Markdown exclusively.
+- **Completed:** 32 missing-binaries JSON manifests migrated to typed Markdown tables, including expected filenames, source/catalog references, archive/member details, statuses and SHA-256 values. The source-catalog and provenance links now target their Markdown canonical paths.
+- **Completed:** recover_drive_archives.py now reads and writes those Markdown manifests, emits Markdown provenance, and no longer writes JSON command output. Its workflow installs the shared Markdown parser and checks out the serializer explicitly.
+- **Validation:** the shared serializer now has a Markdown-it-backed reader and round-trip tests for nested objects/arrays, empty containers, booleans, integers, floats, Unicode, escaped pipes, backslashes and newlines. CI must validate this batch.

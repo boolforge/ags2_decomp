@@ -80,3 +80,18 @@ def test_markdown_data_round_trip_preserves_nested_values():
     }
     rendered = dump_markdown_data(value, title="Round-trip fixture")
     assert load_markdown_data(rendered) == value
+
+
+def test_markdown_data_round_trips_nested_values_without_loss():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    from markdown_data import dump_markdown_data, load_markdown_data
+
+    original = {
+        "pipe|key": ["a|b", None, True, 7, 1.25, {"line": "one\\ntwo", "literal": r"\\n"}],
+        "slash/key~part": {"empty_list": [], "empty_object": {}},
+        "unicode": "Málaga — café",
+    }
+    encoded = dump_markdown_data(original, title="Round-trip fixture")
+    assert load_markdown_data(encoded) == original

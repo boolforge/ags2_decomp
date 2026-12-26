@@ -1,6 +1,6 @@
-# Missing original binaries — 2.70.864
+# Missing binary recovery manifest
 
-> Lossless build recovery manifest. Typed paths preserve all original metadata and expected-file records.
+> Lossless structured metadata. Path uses JSON-Pointer escaping; Type preserves scalar and container types.
 
 | Path | Type | Value |
 |---|---|---|
@@ -9,9 +9,9 @@
 | ./build_directory | string | 2.70.864 |
 | ./engine_version_directory | string | ags270 |
 | ./status | string | original-located-and-hash-verified |
-| ./source_catalog | string | research/build_numbers.json |
+| ./source_catalog | string | research/build_numbers.md |
 | ./catalog_group | string | bin |
-| ./note | string | All expected original binaries were extracted from ags_27.zip and matched their catalogued SHA-256 values exactly. See recovery-provenance.json. |
+| ./note | string | All expected original binaries were extracted from ags_27.zip and matched their catalogued SHA-256 values exactly. See recovery-provenance.md. |
 | ./expected_files | array | 1 |
 | ./expected_files/0 | object | 7 |
 | ./expected_files/0/filename | string | acwin.exe |
