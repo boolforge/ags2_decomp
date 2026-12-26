@@ -33,6 +33,7 @@ jobs:
             /research/provenance_gaps.md
             /research/build_evidence.md
             /ORIGINALS.md
+            /tests/test_verify_archive_provenance.py
             /ags207/orig/builds/2.07.064/
             /ags207/orig/builds/2.07.069/
             /ags207/orig/builds/2.07.070/
