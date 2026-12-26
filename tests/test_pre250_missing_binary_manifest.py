@@ -24,8 +24,8 @@ class Pre250BinaryRecoveryManifestTests(unittest.TestCase):
         }
         cls.expected = defaultdict(list)
         for row in catalog["binaries"]:
-            if (row.get("group") != "bin"
-                    or row.get("sha256") in present_hashes
+            if (row.get("group") not in {"bin", "recovered"}
+                    or (row.get("group") == "bin" and row.get("sha256") in present_hashes)
                     or row.get("build") not in manifest_builds):
                 continue
             match = re.match(r"^(\d+)\.(\d+)", row.get("build", ""))
@@ -53,14 +53,21 @@ class Pre250BinaryRecoveryManifestTests(unittest.TestCase):
             self.assertEqual(manifest["source_catalog"], "research/build_numbers.json")
 
             actual = {
-                (row["filename"], row["expected_sha256"], row["container"])
+                (row["filename"], row["expected_sha256"])
                 for row in manifest["expected_files"]
             }
-            expected = {
-                (row["file"], row["sha256"], row["container"])
-                for row in expected_rows
-            }
+            expected = {(row["file"], row["sha256"]) for row in expected_rows}
             self.assertEqual(actual, expected)
+            expected_by_file = {row["file"]: row for row in expected_rows}
+            for row in manifest["expected_files"]:
+                catalog_row = expected_by_file[row["filename"]]
+                if catalog_row["group"] == "bin":
+                    self.assertEqual(row["container"], catalog_row["container"])
+                else:
+                    # Recovered-group manifests may describe the extracted
+                    # representation (for example DJP-unpacked COFF), not the
+                    # catalogue's pre-extraction container label.
+                    self.assertTrue(row["container"])
 
             for row in manifest["expected_files"]:
                 self.assertEqual(row["status"], ORIGINAL_VERIFIED)
@@ -86,10 +93,10 @@ class Pre250BinaryRecoveryManifestTests(unittest.TestCase):
 
     def test_pre250_recovery_counts_include_native_windows_pe(self):
         rows = [row for group in self.expected.values() for row in group]
-        self.assertEqual(sum(row["file"] == "ac.exe" for row in rows), 11)
+        self.assertEqual(sum(row["file"] == "ac.exe" for row in rows), 12)
         self.assertEqual(sum(row["file"] == "acdos.exe" for row in rows), 8)
         self.assertEqual(sum(row["file"] == "acwin.exe" for row in rows), 7)
-        self.assertEqual(sum("pe" in row["container"].lower() for row in rows), 7)
+        self.assertEqual(sum("pe" in row["container"].lower() for row in rows), 8)
 
 
 if __name__ == "__main__":
