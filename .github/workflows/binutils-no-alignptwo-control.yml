@@ -30,6 +30,17 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            /tools/audit_asm_alignment.py
+            /ags*/Makefile
+            /ags*/Makefile.dj
+            /ags*/src/
+            /ags*/deps/
+            /ags*/inc/
+          sparse-checkout-cone-mode: false
 
       - name: Install host build prerequisites
         run: |
