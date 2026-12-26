@@ -85,7 +85,9 @@ class PrepareNativeInputsTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"MZ")
         for build in ("2.49.999", "2.50.390", "2.51.440", "3.00.000"):
-            path = self.root / "recovered" / build / "ac.exe"
+            major, minor = build.split(".")[:2]
+            version_dir = f"ags{int(major)}{int(minor):02d}"
+            path = self.root / version_dir / "orig" / "builds" / build / "ac.exe"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"MZ")
 
