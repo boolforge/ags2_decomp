@@ -111,7 +111,7 @@ def parse_name_status(data):
 
 
 def select_decompiler_plan(paths, deleted_paths=()):
-    """Return (required, full_matrix, selected_paths, run_angr).
+    """Return (required, full_matrix, selected_paths, run_angr)."""
     binaries = set()
     request_paths = set()
     request_angr = False
