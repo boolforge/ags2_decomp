@@ -27,7 +27,7 @@ def _split_row(line):
             current = []
             continue
         current.append(char)
-        if char == "\\\\" and not escaped:
+        if char == "\\" and not escaped:
             escaped = True
         else:
             escaped = False
@@ -75,7 +75,7 @@ def load_markdown_source(path):
     """Parse the authoritative report; no sidecar or embedded serialization."""
     text = Path(path).read_text(encoding="utf-8")
     metadata = {}
-    for key, value in re.findall(r"^\\*\\*(Generated date|Measurement tool):\\*\\*\\s*(.*?)\\s*$", text, re.M):
+    for key, value in re.findall(r"^\*\*(Generated date|Measurement tool):\*\*\s*(.*?)\s*$", text, re.M):
         metadata[key] = value
     binaries = []
     for row in _table(text, "## Binary records"):
