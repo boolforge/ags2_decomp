@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/binutils-no-alignptwo-control.yml"
       - "tools/audit_asm_alignment.py"
+      - "tools/normalize_djgpp_patch.py"
       - "ags*/deps/**/*.s"
       - "ags*/deps/**/*.asm"
       - "ags*/deps/**/*.inc"
