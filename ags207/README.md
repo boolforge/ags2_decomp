@@ -24,7 +24,7 @@ The previous scaffold of this directory contained a misaligned
 `orig/ac_symbols.txt` (256 lines) and a stale `orig/ac_exports.txt`
 (missing all 16 new names); `tools/export_table.py` is also unreliable on
 2.07 because the export name strings live inside `.text`. Both files were
-regenerated from the image (see `work/ags207/DELTA.md` section 0 for the
+regenerated from the image (see `research/engine-delta-from-206.md` section 0 for the
 two tool caveats).
 
 - `orig/ac_exports.txt`: **102 entries** - `character` and `player` (which
@@ -42,7 +42,7 @@ two tool caveats).
     is the address pushed in the registration stream, `end` is the final
     `ret` of the function, both read from the image.
   - **198 non-export functions** taken from the symtransfer report
-    (`work/sym/ags-207_report.json`) with status `exact`; every one of
+    (the method and transfer counts are summarized in `research/symbol-transfer-method.md`) with status `exact`; every one of
     them starts with a `push ebp` prologue in the 2.07 image.
   - **11 aliases**: symtransfer matched a script export function under its
     C source name (`scSetPal` = `SetPalette`, `__sc_displayspeech` =
@@ -67,7 +67,7 @@ two tool caveats).
 
 `src/` is **the ags206 tree plus the measured 2.07 delta** (nothing is
 instruction-matched yet). The delta was applied from
-`work/ags207/DELTA.md`; everything below was transcribed from
+`research/engine-delta-from-206.md`; everything below was transcribed from
 `orig/ac.coff`, not from a source leak.
 
 ### GameState (`src/acruntim.h`)
