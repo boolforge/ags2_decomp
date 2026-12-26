@@ -1,5 +1,5 @@
 {
-  "result_count": 400,
+  "result_count": 404,
   "results": [
     {
       "engines": {
@@ -1137,6 +1137,20 @@
     },
     {
       "engines": {
+        "angr": "timeout",
+        "ghidra": "partial",
+        "rizin": "partial"
+      },
+      "identity": "56ccce7be2b57efa45d4d1ba3628ea824af9caaa43c780d56205db3877644e41",
+      "input_sha256": "e4329ff2be04072b0e39b1bc6ff60d53986a1f182ed627e5f6d58a9dcbbd0992",
+      "key": "2.15.132-e4329ff2be04",
+      "path": "decompilations/2.15.132/2.15.132-e4329ff2be04/56ccce7be2b57efa",
+      "source_path": "recovered/2.15.132/acwin.exe",
+      "status": "partial",
+      "version": "2.15.132"
+    },
+    {
+      "engines": {
         "zword": "partial"
       },
       "identity": "d50037d44fb4b37bd5aa756ed187d8e24d83a090c6d8db959bc2c4109b81d414",
@@ -2093,6 +2107,20 @@
     },
     {
       "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "ae7ce3bf832b2662788d07c7b0d0ed2aefbf6429fdf5759b2e3d8d4ce05d9966",
+      "input_sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
+      "key": "2.30.225-e5c8c5234769",
+      "path": "decompilations/2.30.225/2.30.225-e5c8c5234769/ae7ce3bf832b2662",
+      "source_path": "recovered/2.30.225/ACWIN.EXE",
+      "status": "partial",
+      "version": "2.30.225"
+    },
+    {
+      "engines": {
         "zword": "partial"
       },
       "identity": "cc3ccddbd420a40b6f4d027d350f51d3743955ec843dd1b47a8d6896a32db8a0",
@@ -3013,6 +3041,20 @@
       "input_sha256": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
       "key": "2.40.311-4cabbf8cdf6e",
       "path": "decompilations/2.40.311/2.40.311-4cabbf8cdf6e/9c319939cf74ffb2",
+      "source_path": "recovered/2.40.311/peninsula.exe",
+      "status": "partial",
+      "version": "2.40.311"
+    },
+    {
+      "engines": {
+        "angr": "timeout",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "b5c2cd2a180b009c245974eb5b70b8c992eea5988b0a1ac3832162aa98c02dc7",
+      "input_sha256": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
+      "key": "2.40.311-4cabbf8cdf6e",
+      "path": "decompilations/2.40.311/2.40.311-4cabbf8cdf6e/b5c2cd2a180b009c",
       "source_path": "recovered/2.40.311/peninsula.exe",
       "status": "partial",
       "version": "2.40.311"
@@ -4269,6 +4311,20 @@
       "input_sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
       "key": "ags204-6bf6d42d0ec6",
       "path": "decompilations/ags204/ags204-6bf6d42d0ec6/d820371797ac6ef3",
+      "source_path": "ags204/orig/acwin.exe",
+      "status": "partial",
+      "version": "ags204"
+    },
+    {
+      "engines": {
+        "angr": "partial",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "dfe5f5489804838d3fe70ddf20cb8da6f851ab627c3d1957de7867b3fb15d1c5",
+      "input_sha256": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
+      "key": "ags204-6bf6d42d0ec6",
+      "path": "decompilations/ags204/ags204-6bf6d42d0ec6/dfe5f5489804838d",
       "source_path": "ags204/orig/acwin.exe",
       "status": "partial",
       "version": "ags204"
