@@ -141,7 +141,6 @@ jobs:
             /tools/
             /tests/
             /research/
-            /scripts/
             /ags*/
             !/ags*/decomp/
             !/ags*/decomp/**
