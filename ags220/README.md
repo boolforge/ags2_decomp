@@ -159,8 +159,3 @@ function definition in `ac.cpp`; the 161 registrations are unique.
   in the modelled header `options[20]` is at +0x1E as measured, the rest of the
   head is filler.
 
-<!-- BEGIN AUTO DJGPP AUDIT -->
-
-
-<!-- BEGIN AUTO BINARY CORPUS -->
-

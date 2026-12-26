@@ -18,8 +18,3 @@ By CJ:
 - ChrisRoom: 2.00
 - WGT2Allegro: ?? (1998)
 
-<!-- BEGIN AUTO DJGPP AUDIT -->
-
-
-<!-- BEGIN AUTO BINARY CORPUS -->
-

@@ -58,8 +58,3 @@ preparesavegamelist
 clibfopen
 ```
 
-<!-- BEGIN AUTO DJGPP AUDIT -->
-
-
-<!-- BEGIN AUTO BINARY CORPUS -->
-

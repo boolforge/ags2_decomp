@@ -59,8 +59,3 @@ different MP3 decoder than the `deps/` tree carries; `Makefile.dj` is still the 
   and the claims in `work/ags250/DELTA.md` that measurement contradicts:
   `docs/source_delta_250.md`.
 
-<!-- BEGIN AUTO DJGPP AUDIT -->
-
-
-<!-- BEGIN AUTO BINARY CORPUS -->
-

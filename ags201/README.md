@@ -45,8 +45,3 @@ load_game
 main
 ```
 
-<!-- BEGIN AUTO DJGPP AUDIT -->
-
-
-<!-- BEGIN AUTO BINARY CORPUS -->
-

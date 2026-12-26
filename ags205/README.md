@@ -78,8 +78,3 @@ The four-added / fifteen-modified note above describes the historical 2.04 → 2
 release delta. It is not a 2.05 → 2.06 comparison and should not be compared
 directly with the cross-version symbol-export counts.
 
-<!-- BEGIN AUTO DJGPP AUDIT -->
-
-
-<!-- BEGIN AUTO BINARY CORPUS -->
-

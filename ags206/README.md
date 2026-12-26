@@ -205,7 +205,6 @@ Remaining relocation buckets: .data-0x1a7b8 (178 notes), .text (100),
 .data-0x13f8 relocations, then the still-unmapped .data-0x1a7b8
 offsets. No whole-executable identity is claimed.
 
-
 ### Latest controlled toolchain A/B (2026-12-25)
 
 The latest reproducible A/B comparison built the same 2.06 source tree twice,
@@ -254,9 +253,4 @@ reports are not current status.
 6. Keep only the current measured report and a concise historical baseline where it explains a regression; do not retain scratch JSON snapshots.
 7. Never promote a result from a different binary hash/build number into this
    version's evidence.
-
-<!-- BEGIN AUTO DJGPP AUDIT -->
-
-
-<!-- BEGIN AUTO BINARY CORPUS -->
 

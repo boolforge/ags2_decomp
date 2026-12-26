@@ -100,8 +100,3 @@ minstalled
 
 https://github.com/dishather/richprint
 
-<!-- BEGIN AUTO DJGPP AUDIT -->
-
-
-<!-- BEGIN AUTO BINARY CORPUS -->
-

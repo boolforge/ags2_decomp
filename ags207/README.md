@@ -212,8 +212,3 @@ the 2.06 tree.
 Not verified: compilation (no DJGPP/MSVC toolchain in this environment and
 no build was attempted) and instruction matching (nothing matched yet).
 
-<!-- BEGIN AUTO DJGPP AUDIT -->
-
-
-<!-- BEGIN AUTO BINARY CORPUS -->
-

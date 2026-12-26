@@ -69,8 +69,3 @@ documented by the delta corpus, so no approximate implementation was written.
 Nothing was added to `src/` after the sweep: every mismatch is in the target list and the
 padding differences are reported by `tools/sweep.py`, never hidden.
 
-<!-- BEGIN AUTO DJGPP AUDIT -->
-
-
-<!-- BEGIN AUTO BINARY CORPUS -->
-
