@@ -16,9 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "research/provenance_gaps.md"
 BUILD_EVIDENCE = ROOT / "research/build_evidence.md"
 ORIGINALS = ROOT / "ORIGINALS.md"
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT))
 from djp_unpack import blob_location, lzo1x_decompress  # noqa: E402
-from markdown_data import dump_markdown_data  # noqa: E402
+from tools.markdown_data import dump_markdown_data  # noqa: E402
 
 
 def sha256(data: bytes) -> str:

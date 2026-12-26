@@ -17,8 +17,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 import sys
-sys.path.insert(0, str(ROOT / "tools"))
-from markdown_data import dump_markdown_data
+sys.path.insert(0, str(ROOT))
+from tools.markdown_data import dump_markdown_data
 SOURCES = {
     "2.14.119": {"archive": "ags_214_sr5.zip", "drive_id": "1S-Z4IqG_MoSBlnCeH1JzV2cziDzm4U94", "sha256": "3491b26b94ec3d0d4fa297727f86139342b9dae89fcae3c3c583735e49aea2f2"},
     "2.15.132": {"archive": "ags_215_sr3.zip", "drive_id": "1Q9faYUsxxmUAY-vT6Smqr36k09N7kcfx", "sha256": "39040d93e26c4c84da828c266204e778ffa64de09344bc493ec311cb207b7ff8"},
