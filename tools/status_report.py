@@ -275,7 +275,12 @@ def make_target(item, sweeps_by_path, sweeps_by_stem):
     counts = d.get("counts") if isinstance(d.get("counts"), dict) else {}
     matched = d.get("matched")
     mismatched = d.get("mismatched")
-    nio = counts.get("not_in_objects") if "not_in_objects" in counts else None
+    nio = counts.get("not_in_objects")
+    if nio is None:
+        nio = d.get("not_in_objects_count")
+    declared_targets_count = d.get("targets_count")
+    if not isinstance(declared_targets_count, int) or isinstance(declared_targets_count, bool):
+        declared_targets_count = len(targets)
 
     list_mis = [
         t
@@ -297,7 +302,11 @@ def make_target(item, sweeps_by_path, sweeps_by_stem):
     elif len(list_mis) == mismatched and len(list_nio) == nio:
         scope = "combined"
     elif len(list_mis) == mismatched and len(list_nio) == 0:
-        scope = "mismatch-only"
+        scope = (
+            "mismatch-only+summary-count"
+            if nio is not None and declared_targets_count == mismatched + nio
+            else "mismatch-only"
+        )
     else:
         scope = "inconsistent"
 
@@ -315,7 +324,7 @@ def make_target(item, sweeps_by_path, sweeps_by_stem):
         "matched": matched,
         "mismatched": mismatched,
         "not_in_objects": nio,
-        "targets_count": len(targets),
+        "targets_count": declared_targets_count,
         "targets_scope": scope,
         "insn_matched": d.get("insn_matched"),
         "insn_total": d.get("insn_total"),
