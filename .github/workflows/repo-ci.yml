@@ -163,6 +163,7 @@ jobs:
             /ags*/
             /STATUS_MEASURED.md
             /DECOMPILATIONS.json
+            /DECOMPILATIONS.md
           sparse-checkout-cone-mode: false
       - name: Generate strict all-version and all-format corpus inventory
         run: |
@@ -183,17 +184,19 @@ jobs:
         run: python3 tools/render_build_numbers.py
       - name: Validate human-readable build catalogue
         run: python3 tools/render_build_numbers.py --check
+      - name: Validate human-readable decompilation index
+        run: python3 tools/render_decompilation_index.py --check
       - name: Commit refreshed status report to main
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         run: |
           set -euo pipefail
-          if git diff --quiet -- STATUS_MEASURED.md research/build_numbers.md; then
+          if git diff --quiet -- STATUS_MEASURED.md research/build_numbers.md DECOMPILATIONS.md; then
             echo "STATUS_MEASURED.md is already current."
             exit 0
           fi
           git config user.name "ags-status-bot"
           git config user.email "ags-status-bot@users.noreply.github.com"
-          git add STATUS_MEASURED.md research/build_numbers.md
+          git add STATUS_MEASURED.md research/build_numbers.md DECOMPILATIONS.md
           git commit -m "status: refresh generated measured report"
           git push origin HEAD:main
       - name: Guard the recorded 2.06 normalized instruction baseline
