@@ -46,7 +46,7 @@ void function_12d0(int32_t x) {
             normalized.write_bytes(b"normalized COFF bytes")
             input_sha = hashlib.sha256(normalized.read_bytes()).hexdigest()
 
-            result_dir = root / "decompilations/result"
+            result_dir = root / "ags206" / "decomp" / "2.06.054" / "input" / "run"
             (result_dir / "ghidra").mkdir(parents=True)
             (result_dir / "manifest.json").write_text(json.dumps({
                 "input_sha256": input_sha, "source_sha256": source_sha
@@ -55,10 +55,10 @@ void function_12d0(int32_t x) {
                 json.dumps({"entry": "00001000"}) + "\n" +
                 json.dumps({"entry": "00002000"}) + "\n"
             )
-            index = root / "decompilations/index.json"
+            index = root / "DECOMPILATIONS.json"
             index.write_text(json.dumps({"results": [{
                 "version": "ags206", "source_path": "ags206/orig/ac.coff",
-                "path": "decompilations/result"
+                "path": "ags206/decomp/2.06.054/input/run"
             }]}))
 
             out = root / "work/retdec/ags206"
