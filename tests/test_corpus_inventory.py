@@ -115,6 +115,18 @@ class CorpusInventoryTests(unittest.TestCase):
         self.assertEqual(data["counts"]["duplicate_binary_aliases"], 1)
         self.assertEqual(len(data["duplicate_aliases"]), 1)
 
+    def test_version_owned_original_builds_are_inventoried(self):
+        build = self.root / "ags214/orig/builds/2.14.118"
+        build.mkdir(parents=True)
+        binary = build / "ac-dos.exe"
+        binary.write_bytes(b"MZ" + bytes(126))
+        data = target.inventory(self.root)
+        row = next(item for item in data["binaries"] if item["path"] == "ags214/orig/builds/2.14.118/ac-dos.exe")
+        self.assertEqual(row["build_directory"], "2.14.118")
+        self.assertEqual(row["version_directory"], "ags214")
+        version = next(item for item in data["versions"] if item["version_directory"] == "ags214")
+        self.assertEqual(version["recovered_binary_count"], 1)
+
     def test_port_source_directories_are_inventoried(self):
         data = target.inventory(self.root)
         self.assertEqual(len(data["platform_sources"]), 1)
