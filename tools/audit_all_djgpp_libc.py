@@ -31,6 +31,18 @@ def discover_versions(repo_root):
     return sorted(versions, key=lambda value: int(value))
 
 
+def build_metadata_declares_symbol_donor(build_metadata):
+    """Return True when BUILD.md says the image is only a symbol-map donor."""
+    path = Path(build_metadata)
+    try:
+        content = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return bool(re.search(
+        r"(?im)^\s*This directory holds no engine binary\b", content
+    ))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", default=".")
@@ -66,11 +78,16 @@ def main():
         target = per_version_dir / (tag + ".json")
         image = repo / tag / "orig" / "ac.coff"
         symbols = repo / tag / "orig" / "ac_symbols.txt"
+        build_metadata = repo / tag / "orig" / "BUILD.md"
+        symbol_map_donor_only = (
+            image.is_file() and build_metadata_declares_symbol_donor(build_metadata)
+        )
+        resolver_image_eligible = image.is_file() and not symbol_map_donor_only
         existing_report = repo / tag / "orig" / "externals_report.json"
         report_override = existing_report if existing_report.is_file() else None
         report_origin = "existing" if report_override else "not_available"
         resolver_failure = None
-        if report_override is None and image.is_file() and symbols.is_file():
+        if report_override is None and resolver_image_eligible and symbols.is_file():
             generated_report = per_version_dir / (tag + "_resolved_externals.json")
             env = os.environ.copy()
             # Per-version namespaces prevent concurrent cache writers colliding.
@@ -101,6 +118,11 @@ def main():
                     "error": str(exc),
                 }
                 report_origin = "resolver_failed"
+        elif report_override is None and symbol_map_donor_only:
+            # Some releases keep a third-party image solely as the source of
+            # exported symbol addresses. BUILD.md explicitly says it is not
+            # the engine binary; invoking the engine resolver on it is invalid.
+            report_origin = "symbol_map_donor_only_no_engine_image"
         elif report_override is None:
             report_origin = "no_original_image_or_symbols"
         try:
@@ -114,9 +136,15 @@ def main():
                 "existing_report" if report_origin == "existing" else
                 "generated_libc_call_target_sweep" if report_origin == "generated_libc_call_target_sweep" else
                 "resolver_failed" if report_origin == "resolver_failed" else
+                "symbol_map_donor_only_no_engine_image" if report_origin == "symbol_map_donor_only_no_engine_image" else
                 "no_original_image_or_symbols"
             )
             result["original_image_available"] = image.is_file()
+            result["engine_image_usable"] = resolver_image_eligible
+            result["original_image_role"] = (
+                "symbol_map_donor" if symbol_map_donor_only else
+                "engine_image" if image.is_file() else "missing"
+            )
             result["original_symbol_map_available"] = symbols.is_file()
             return result, None, resolver_failure
         except Exception as exc:
@@ -202,6 +230,7 @@ def main():
         "notes": [
             "All versions are checked against the same checksum-pinned external reference libc.a; this is not a per-version original-library fingerprint.",
             "Missing per-version external reports yield zero candidates, not an inferred absence of libc use.",
+            "A BUILD.md declaration that an image is only a symbol-map donor prevents the engine-only external resolver from running on that donor image.",
             "Archive attribution is provenance evidence, not proof of final linked-image byte identity.",
             "Source mentions are search hits, not proof of an implementation.",
             "Strict relocation-aware bitmatching remains the authority for function-byte equality.",

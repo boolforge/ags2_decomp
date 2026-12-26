@@ -6,7 +6,7 @@ from tools.audit_djgpp_libc import (
     parse_object_nm,
     source_mentions,
 )
-from tools.audit_all_djgpp_libc import discover_versions
+from tools.audit_all_djgpp_libc import build_metadata_declares_symbol_donor, discover_versions
 from tools.fetch_djgpp_sources import ARCHIVES, safe_extract
 
 
@@ -59,6 +59,21 @@ class DjgppLibcAuditTests(unittest.TestCase):
 """
         self.assertEqual(parse_object_nm(output), {"_engine_fn", "_dialog_state"})
 
+
+    def test_symbol_map_donor_metadata_prevents_engine_resolver_classification(self):
+        from pathlib import Path
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            build = Path(directory) / "BUILD.md"
+            build.write_text(
+                "This directory holds no engine binary; symbols were extracted from a donor image.\\n",
+                encoding="utf-8",
+            )
+            self.assertTrue(build_metadata_declares_symbol_donor(build))
+            build.write_text("Measured build: 2.30.221\\n", encoding="utf-8")
+            self.assertFalse(build_metadata_declares_symbol_donor(build))
+            self.assertFalse(build_metadata_declares_symbol_donor(Path(directory) / "missing.md"))
 
     def test_discover_versions_finds_every_engine_tree_and_ignores_non_engine_dirs(self):
         from pathlib import Path
