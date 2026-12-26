@@ -1,0 +1,83 @@
+name: Verify Archive.org provenance for historical AGS builds
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/verify-archive-provenance.yml
+      - tools/verify_archive_provenance.py
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archive-provenance-main
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the exact provenance inputs
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          ref: main
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/verify_archive_provenance.py
+            /tools/djp_unpack.py
+            /tools/lzo1x.py
+            /research/provenance_gaps.md
+            /research/build_evidence.md
+            /ORIGINALS.md
+            /ags207/orig/builds/2.07.064/
+            /ags207/orig/builds/2.07.069/
+            /ags207/orig/builds/2.07.070/
+            /ags214/orig/builds/2.14.110/
+            /ags214/orig/builds/2.14.118/
+            /ags215/orig/builds/2.15.124/
+            /ags215/orig/builds/2.15.130/
+            /ags240/orig/builds/2.40.311/
+            /ags240/orig/builds/2.40.321/
+            /ags250/orig/builds/2.50.395/
+            /ags253/orig/builds/2.53.466/
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify archives, exact ZIP members and committed outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/archive-provenance
+          python3 -m unittest discover -s tests -p 'test_verify_archive_provenance.py' 2>&1 | tee work/archive-provenance/tests.log
+          python3 tools/verify_archive_provenance.py 2>&1 | tee work/archive-provenance/verification.log
+
+      - name: Preserve verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-provenance-verification
+          path: work/archive-provenance/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Commit verified per-build manifests and updated indexes
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ORIGINALS.md research/provenance_gaps.md research/build_evidence.md ags207/orig/builds/2.07.064 ags207/orig/builds/2.07.069 ags207/orig/builds/2.07.070 ags214/orig/builds/2.14.110 ags214/orig/builds/2.14.118 ags215/orig/builds/2.15.124 ags215/orig/builds/2.15.130 ags240/orig/builds/2.40.311 ags240/orig/builds/2.40.321 ags250/orig/builds/2.50.395 ags253/orig/builds/2.53.466
+          if git diff --cached --quiet; then
+            echo "No provenance changes to commit."
+            exit 0
+          fi
+          git commit -m "provenance: verify historical AGS builds against original archives"
+          git push origin HEAD:main
