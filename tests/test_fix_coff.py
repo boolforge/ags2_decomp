@@ -120,8 +120,7 @@ class FixCoffTests(unittest.TestCase):
                 before = path.read_bytes()
                 self.assertEqual(fix_coff.fix(str(path)), expected, name)
                 self.assertEqual(path.read_bytes(), before, name)
-                prune_expected = "skip" if expected == "skip (truncated COFF header)" and len(payload) == 2 else expected
-                self.assertEqual(fix_coff.prune_sections(str(path)), prune_expected, name)
+                self.assertEqual(fix_coff.prune_sections(str(path)), expected, name)
                 self.assertEqual(path.read_bytes(), before, name)
 
 
