@@ -6,22 +6,15 @@ import argparse
 import hashlib
 from pathlib import Path
 
-FRAGMENTS = (
-    "bfd/config.bfd",
-    "gas/configure.tgt",
-    "ld/configure.tgt",
-    "bfd/configure",
-    "gas/configure",
-    "opcodes/configure",
-)
-
-
 def normalize(root: Path, variant: str) -> list[str]:
     records: list[str] = []
-    for relative in FRAGMENTS:
-        path = root / relative
+    candidates = set(root.rglob("configure"))
+    candidates.update(root.rglob("config.bfd"))
+    candidates.update(root.rglob("configure.tgt"))
+    for path in sorted(candidates):
         if not path.is_file():
             continue
+        relative = path.relative_to(root).as_posix()
         original = path.read_bytes()
         normalized = original.replace(b"\r\n", b"\n")
         if normalized == original:
