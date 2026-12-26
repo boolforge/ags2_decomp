@@ -48,10 +48,13 @@ class AgentAttemptCheckpointTests(unittest.TestCase):
         self.assertTrue(all(len(item) == 3500 for item in feedback))
         self.assertFalse(oracle)
 
-    def test_usage_must_be_small_numeric_metadata(self):
-        bad = dict(attempt(), usage={"authorization": "secret"})
-        with self.assertRaises(ValueError):
-            make_attempt_checkpoint([bad], [], False)
+    def test_checkpoint_discards_provider_specific_or_secret_usage_fields(self):
+        value = make_attempt_checkpoint(
+            [dict(attempt(), usage={"input_tokens": 10, "authorization": "secret"})],
+            [], False,
+        )
+        attempts, _, _ = restore_attempt_state(value)
+        self.assertEqual(attempts[0]["usage"], {"input_tokens": 10})
 
 
 if __name__ == "__main__":
