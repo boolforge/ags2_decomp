@@ -13,28 +13,41 @@ VERSION_ROOT = re.compile(r"^ags(\d{3})([a-z]?)$")
 SKIP_DIRS = {"orig", "decomp", "match", "bin", "obj", "lib", "work", ".git"}
 
 
+def makefile_variable(path: Path, name: str, default: str) -> str:
+    """Read one literal Make variable; unresolved expressions remain explicit."""
+    if not path.is_file():
+        return default
+    pattern = re.compile(rf"^\s*{re.escape(name)}\s*(?::=|\?=|\+=|=)\s*([^#\s]+)")
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        match = pattern.match(line)
+        if match:
+            return match.group(1)
+    return default
+
+
 def makefile_sources(path: Path) -> list[str]:
-    """Read the literal SRCS variable without evaluating Make functions."""
+    """Read literal SRCS assignments without evaluating Make functions."""
     if not path.is_file():
         return []
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     values = []
-    collecting = False
-    for line in lines:
-        if not collecting:
-            match = re.match(r"^\s*SRCS\s*[:?+]?=\s*(.*)$", line)
-            if not match:
-                continue
-            value = match.group(1)
-            collecting = True
-        else:
-            value = line
-        value = value.split("#", 1)[0].strip()
-        continued = value.endswith("\\")
-        value = value[:-1].strip() if continued else value
-        values.extend(token for token in value.split() if token)
-        if not continued:
-            break
+    index = 0
+    while index < len(lines):
+        match = re.match(r"^\s*SRCS\s*(?::=|\?=|\+=|=)\s*(.*)$", lines[index])
+        if not match:
+            index += 1
+            continue
+        value = match.group(1)
+        index += 1
+        while True:
+            value = value.split("#", 1)[0].strip()
+            continued = value.endswith("\\")
+            value = value[:-1].strip() if continued else value
+            values.extend(token for token in value.split() if token)
+            if not continued or index >= len(lines):
+                break
+            value += " " + lines[index]
+            index += 1
     return [item for item in values if item.lower().endswith((".c", ".cc", ".cpp", ".cxx", ".s", ".asm"))]
 
 
@@ -49,13 +62,14 @@ def audit(root: Path):
             versions.append(path)
     for version_root in sorted(versions):
         makefile = version_root / "Makefile.dj"
+        obj_dir = makefile_variable(version_root / "Makefile", "OBJ_DIR", "$(OBJ_DIR)")
         for source in makefile_sources(makefile):
             stem = Path(source).with_suffix(".o").as_posix()
             units.append({
                 "version": version_root.name,
                 "makefile": makefile.relative_to(root).as_posix(),
                 "source": source,
-                "object": f"obj/{stem}",
+                "object": f"{obj_dir}/{stem}",
             })
         for path in sorted(version_root.rglob("*")):
             if not path.is_file() or path.suffix.lower() not in SOURCE_SUFFIXES:
@@ -127,6 +141,7 @@ def render(files_scanned: int, hits: list[dict], units: list[dict] | None = None
         "- GO32 COFF .align N is the controlled semantic difference: Binutils 2.7 uses byte alignment; patched DJGPP 2.8.1 uses power-of-two alignment.",
         "- .p2align and .balign request explicit power-of-two and byte alignment respectively where supported; .even is target-specific.",
         "- Makefile units identify C/C++ inputs; they do not prove original linked-object ownership.",
+        "- Derived object paths use the literal OBJ_DIR from the common Makefile; unresolved Make variables remain explicit.",
         "- Compiler-generated .align directives are not counted until captured from the exact compiler, flags, headers and preprocessor state.",
         "",
     ]
