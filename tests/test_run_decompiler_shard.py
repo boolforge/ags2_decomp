@@ -371,6 +371,15 @@ class TimingHistoryTests(unittest.TestCase):
         self.assertEqual(merged["inputs"][identity]["samples"], 3)
         self.assertNotIn("b" * 64, merged["inputs"])
 
+    def test_partial_observations_are_retained_for_scheduling(self):
+        from tools.update_decompiler_timings import merge_history
+        identity = "d" * 64
+        merged = merge_history({"schema": 1, "inputs": {}}, [
+            {"identity": identity, "status": "partial", "elapsed_seconds": 1969.986},
+        ])
+        self.assertEqual(merged["inputs"][identity]["ewma_seconds"], 1969.986)
+        self.assertEqual(merged["inputs"][identity]["samples"], 1)
+
     def test_timeout_observations_are_retained_for_scheduling(self):
         from tools.update_decompiler_timings import merge_history
         identity = "c" * 64

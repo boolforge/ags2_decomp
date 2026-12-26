@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from tools import angr_runner
@@ -24,6 +25,22 @@ class CheckpointFileTests(unittest.TestCase):
             self.assertIn(4096, angr_runner.load_checkpoint(metadata, rows, identity))
             changed = {**identity, "binary_sha256": "b" * 64}
             self.assertEqual(angr_runner.load_checkpoint(metadata, rows, changed), {})
+
+    def test_large_checkpoint_is_streamed_without_read_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            metadata, rows = root / "identity.json", root / "functions.jsonl"
+            identity = {"schema": 1, "binary_sha256": "c" * 64}
+            angr_runner.atomic_json(metadata, identity)
+            for address in range(1, 2501):
+                angr_runner.append_checkpoint(rows, {
+                    "address": address, "pseudocode": f"int f{address}(void) {{ return 0; }}",
+                    "decompiler_errors": [],
+                })
+            with patch.object(Path, "read_bytes", side_effect=AssertionError("whole-file read")):
+                loaded = angr_runner.load_checkpoint(metadata, rows, identity)
+            self.assertEqual(len(loaded), 2500)
+            self.assertIn(2500, loaded)
 
     def test_unterminated_final_record_is_ignored_but_complete_corruption_fails(self):
         with tempfile.TemporaryDirectory() as tmp:

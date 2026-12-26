@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge successful per-input wall times into a bounded EWMA history."""
+"""Merge completed per-input wall times into a bounded EWMA history."""
 from __future__ import annotations
 
 import argparse
@@ -14,7 +14,7 @@ def merge_history(history, reports, alpha=0.3):
     if not isinstance(inputs, dict):
         inputs = history["inputs"] = {}
     for report in reports:
-        if not isinstance(report, dict) or report.get("status") not in {"ok", "timeout", "failed"}:
+        if not isinstance(report, dict) or report.get("status") not in {"ok", "partial", "timeout", "failed"}:
             continue
         identity = report.get("identity")
         elapsed = report.get("elapsed_seconds")

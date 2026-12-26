@@ -53,19 +53,21 @@ def load_checkpoint(metadata_path: Path, rows_path: Path, identity: dict) -> dic
     if metadata != identity:
         return {}
     rows: dict[int, dict] = {}
-    raw = rows_path.read_bytes()
-    lines = raw.splitlines(keepends=True)
-    for index, line in enumerate(lines):
-        # A kill during the final append may leave one unterminated record.
-        # Ignore only that final fragment; malformed complete records fail closed.
-        if index == len(lines) - 1 and not line.endswith((b"\n", b"\r")):
-            break
-        if not line.strip():
-            continue
-        row = json.loads(line)
-        if not isinstance(row, dict) or not isinstance(row.get("address"), int):
-            raise ValueError("invalid angr checkpoint record")
-        rows[row["address"]] = row
+    # Stream one record at a time. read_bytes()+splitlines() retained two
+    # additional copies of a potentially multi-megabyte checkpoint during
+    # every resume, on top of the address-indexed rows needed by angr.
+    with rows_path.open("rb") as stream:
+        for line in stream:
+            # An unterminated final fragment can only be the last line yielded
+            # by the iterator. Ignore it; malformed complete records fail closed.
+            if not line.endswith((b"\n", b"\r")):
+                break
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if not isinstance(row, dict) or not isinstance(row.get("address"), int):
+                raise ValueError("invalid angr checkpoint record")
+            rows[row["address"]] = row
     return rows
 
 
