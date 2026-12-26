@@ -26,7 +26,7 @@ def _sections(path: Path, file_size: int) -> list[dict] | None:
     """Read only the COFF header table; never materialize the complete file."""
     with path.open("rb") as stream:
         file_header = stream.read(20)
-        if len(file_header) < 20 or file_header[:2] != b"\\x4c\\x01":
+        if len(file_header) < 20 or file_header[:2] != b"\x4c\x01":
             return None
         count = struct.unpack_from("<H", file_header, 2)[0]
         optional_size = struct.unpack_from("<H", file_header, 16)[0]
