@@ -22,28 +22,53 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _sections(data: bytes) -> list[dict] | None:
-    if len(data) < 20 or data[:2] != b"\x4c\x01":
-        return None
-    count = struct.unpack_from("<H", data, 2)[0]
-    optional_size = struct.unpack_from("<H", data, 16)[0]
-    base = 20 + optional_size
-    if base + count * 40 > len(data):
-        return None
-    result = []
-    for index in range(count):
-        header = data[base + index * 40:base + (index + 1) * 40]
-        virtual_size, virtual_address, raw_size, raw_pointer = struct.unpack_from("<IIII", header, 8)
-        relocation_pointer = struct.unpack_from("<I", header, 24)[0]
-        relocation_count = struct.unpack_from("<H", header, 32)[0]
-        characteristics = struct.unpack_from("<I", header, 36)[0]
-        result.append({
-            "index": index, "name": header[:8], "virtual_size": virtual_size,
-            "virtual_address": virtual_address, "raw_size": raw_size,
-            "raw_pointer": raw_pointer, "relocation_pointer": relocation_pointer,
-            "relocation_count": relocation_count, "characteristics": characteristics,
-        })
+def _sections(path: Path, file_size: int) -> list[dict] | None:
+    """Read only the COFF header table; never materialize the complete file."""
+    with path.open("rb") as stream:
+        file_header = stream.read(20)
+        if len(file_header) < 20 or file_header[:2] != b"\\x4c\\x01":
+            return None
+        count = struct.unpack_from("<H", file_header, 2)[0]
+        optional_size = struct.unpack_from("<H", file_header, 16)[0]
+        base = 20 + optional_size
+        if base + count * 40 > file_size:
+            return None
+        result = []
+        for index in range(count):
+            stream.seek(base + index * 40)
+            header = stream.read(40)
+            if len(header) != 40:
+                return None
+            virtual_size, virtual_address, raw_size, raw_pointer = struct.unpack_from("<IIII", header, 8)
+            relocation_pointer = struct.unpack_from("<I", header, 24)[0]
+            relocation_count = struct.unpack_from("<H", header, 32)[0]
+            characteristics = struct.unpack_from("<I", header, 36)[0]
+            result.append({
+                "index": index, "name": header[:8], "virtual_size": virtual_size,
+                "virtual_address": virtual_address, "raw_size": raw_size,
+                "raw_pointer": raw_pointer, "relocation_pointer": relocation_pointer,
+                "relocation_count": relocation_count, "characteristics": characteristics,
+            })
     return result
+
+
+def _ranges_equal(left: Path, right: Path, offset: int, size: int,
+                  chunk_size: int = 1 << 20) -> bool:
+    """Compare a retained section's raw bytes with bounded, fixed-size reads."""
+    with left.open("rb") as left_stream, right.open("rb") as right_stream:
+        left_stream.seek(offset)
+        right_stream.seek(offset)
+        remaining = size
+        while remaining:
+            amount = min(chunk_size, remaining)
+            left_chunk = left_stream.read(amount)
+            right_chunk = right_stream.read(amount)
+            if len(left_chunk) != amount or len(right_chunk) != amount:
+                return False
+            if left_chunk != right_chunk:
+                return False
+            remaining -= amount
+    return True
 
 
 def verify_address_map(source: Path, expected_analysis_sha256: str,
@@ -81,10 +106,10 @@ def verify_address_map(source: Path, expected_analysis_sha256: str,
                 "source_sha256": source_sha, "analysis_sha256": expected_analysis_sha256,
                 "reproduced_sha256": normalized_sha,
             }
-        original_bytes = source.read_bytes()
-        normalized_bytes = normalized.read_bytes()
-        original_sections = _sections(original_bytes)
-        normalized_sections = _sections(normalized_bytes)
+        original_size = source.stat().st_size
+        normalized_size = normalized.stat().st_size
+        original_sections = _sections(source, original_size)
+        normalized_sections = _sections(normalized, normalized_size)
         if original_sections is None or normalized_sections is None:
             return {"verified": False, "reason": "not a valid i386 COFF section table"}
         used = set()
@@ -107,9 +132,9 @@ def verify_address_map(source: Path, expected_analysis_sha256: str,
             used.add(old["index"])
             start = old["raw_pointer"]
             size = old["raw_size"]
-            if start and (start + size > len(original_bytes) or start + size > len(normalized_bytes)):
+            if start and (start + size > original_size or start + size > normalized_size):
                 return {"verified": False, "reason": "retained section raw data exceeds file bounds"}
-            if start and original_bytes[start:start + size] != normalized_bytes[start:start + size]:
+            if start and not _ranges_equal(source, normalized, start, size):
                 return {"verified": False, "reason": "retained section bytes changed during normalization"}
             mapped.append(new)
         verified_entries = []
