@@ -1,114 +1,73 @@
-# Repository structure and reconstruction model
+# Repository structure
 
-This is the normative storage contract. Keep it short and stable; version-specific facts belong in that version's directory.
+This is the storage contract. Keep it short. A version directory is the ownership boundary; do not create parallel top-level corpora.
 
-## Version directory
+## Version layout
 
-Every release family uses the same layout. Missing areas are omitted; do not create empty placeholder directories.
-
-| Path | Meaning | Rules |
-|---|---|---|
-| `agsNNN/README.md` | Human summary and current evidence for the version family | Generated sections derive from version-local evidence |
-| `agsNNN/orig/` | Original executables, extracted COFF/PE, maps and provenance | Immutable; hash every binary |
-| `agsNNN/src/` | Reconstructed source and headers | Only evidence-backed, buildable source |
-| `agsNNN/build/` | Build recipes, object files and reproducible build manifests | Separate DOS/DJGPP and Windows/MSVC variants |
-| `agsNNN/decomp/` | Decompiler/disassembler runs | Key by exact input hash and tool identity |
-| `agsNNN/match/` | Object, data, relocation, layout and image comparison evidence | Keep raw and normalized results separate |
-| `agsNNN/research/` | Version-specific findings not yet promoted into source or match evidence | No session logs or duplicate status boards |
-
-### Build identity
-
-Use the full engine build as the leaf identity, not only the major/minor family.
-
-| Artifact | Canonical path |
+| Path | Purpose |
 |---|---|
-| Recovered executable for build `2.06.054` | `ags206/orig/builds/2.06.054/<original-filename>` |
-| Extracted original COFF | `ags206/orig/builds/2.06.054/engine.coff` |
-| Provenance and SHA-256 | Adjacent `provenance.md` (Markdown table) |
-| Decompiler run | `ags206/decomp/2.06.054/<input-sha>/<tool>-<version>/` |
-| Reconstructed object set | `ags206/build/<toolchain-id>/<build-id>/obj/` |
-| Comparison | `ags206/match/<build-id>/<toolchain-id>/` |
+| agsNNN/Makefile* | Version's build recipes and platform selection |
+| agsNNN/src/ | Reconstructed source and headers |
+| agsNNN/deps/ | Version-pinned dependency source and archives |
+| agsNNN/orig/ac.coff | Canonical extracted original COFF anchor, when available |
+| agsNNN/orig/builds/<build>/ | Immutable shipped binaries, extracted payloads and per-build provenance |
+| agsNNN/bin/, obj/, inc/, lib/ | Build outputs and staged headers/libraries; generated, not original evidence |
+| agsNNN/decomp/<build>/<input-sha>/<tool-id>/ | Hash-bound Ghidra/Rizin/angr/Zword analysis |
+| agsNNN/match/<build>/<toolchain-id>/ | Object, data, relocation, layout and image comparisons |
+| agsNNN/research/ | Version-specific unresolved findings |
+| agsNNN/COMPILATION_UNITS.md | Makefile-derived source-to-object map and ownership gaps |
 
-If two platforms or distributions contain different bytes for the same numeric build, retain both under that build with an explicit platform/distribution subdirectory. Never overwrite one with another.
+Only create directories that contain real files. DOS and Windows builds remain separate. Different platform binaries with the same numeric build ID must never overwrite one another.
 
 ## Shared root
 
-| Path | Sole responsibility |
+| File/path | Sole responsibility |
 |---|---|
-| `README.md` | Project purpose, scope and navigation |
-| `STRUCTURE.md` | This storage/evidence contract |
-| `EXECUTION_PLAN.md` | Sole resumable task list and checkpoint |
-| `ORIGINALS.md` | Original binary catalogue and provenance rules |
-| `AGS_TOOLCHAIN.md`, `COFF_RELOCATION_MODEL.md` | Historical toolchain provenance and COFF/BFD relocation semantics |
-| `DECOMPILATIONS.md` | Human- and machine-readable index of hash-bound analysis runs |
-| `DECOMPILATIONS.json` | Generated machine cache for decompiler workflows |
-| `QUALITY.md`, `TRAPS.md` | Acceptance rules and verified engineering pitfalls |
-| `STATUS_MEASURED.md` | Generated measurements; not a hand-maintained status board |
-| `tools/` | Shared production tooling |
-| `tests/` | Tests for tools, formats and gates |
-| `toolchain/` | Pinned compiler/linker/disassembler archives and checksums |
-| `.github/workflows/` | CI orchestration |
-| `LICENSE` | Project licensing |
+| README.md | Purpose, scope and navigation |
+| STRUCTURE.md | This storage contract |
+| EXECUTION_PLAN.md | Sole resumable task list |
+| ORIGINALS.md | Original corpus and provenance rules |
+| DECOMPILATIONS.md | Human-readable hash-bound decompiler index |
+| DECOMPILATIONS.json | Machine-readable decompiler index used by workflows |
+| AGS_TOOLCHAIN.md | Historical toolchain provenance and Binutils comparisons |
+| COFF_RELOCATION_MODEL.md | GO32 COFF/BFD parsing and relocation rules |
+| QUALITY.md, TRAPS.md | Acceptance rules and verified pitfalls |
+| STATUS_MEASURED.md | Generated measurements; never hand-edited |
+| tools/, tests/, toolchain/, .github/ | Shared implementation, tests, pinned inputs and CI |
 
-Do not add parallel top-level status, backlog, coordination, worklog, archive, recovery or decompilation directories. Version-specific material goes into the owning `agsNNN/`; shared technical rules go into this file or the execution plan.
+Do not add another backlog, coordination board, worklog, status board, recovery root or decompilation root. Keep one authority per fact. Markdown tables are the default human- and machine-readable record; retain JSON/JSONL only where a real producer/consumer requires it.
 
 ## Evidence model
 
-| Evidence | What it proves | What it does not prove |
+| Evidence | Proves | Does not prove |
 |---|---|---|
-| Original + SHA-256 + source provenance | Authenticity of the preserved input | Source reconstruction |
-| Ghidra/Rizin/angr/Zword output | Static-analysis evidence for one input hash | Reconstructed source or matching |
+| Original bytes + SHA-256 + archive/member provenance | Authenticity and identity of the input | Reconstructed source |
+| Decompiler/disassembler output | Static-analysis evidence for one input hash | Source reconstruction or matching |
 | Normalized instruction match | Instruction-sequence equivalence under a named normalizer | Byte identity, data or layout |
-| Strict function-byte match | Exact relocation-applied function bytes | Complete object or executable identity |
-| Object/compilation-unit match | Code, data, sections, symbols, relocations and layout for the object set | Final linked image identity |
-| Whole-image match | Complete output image is byte-identical | Reproducibility on another toolchain unless independently tested |
+| Strict function-byte match | Exact relocation-applied function bytes | Complete object identity |
+| Complete object/translation-unit match | Sections, data, symbols, auxiliary records, relocations and layout | Final linked image identity |
+| Whole-image match | Complete output is byte-identical | Reproducibility on another toolchain unless independently repeated |
 
 ## Complete reconstruction unit
 
-The primary comparison unit is the original compilation unit/object file, not an isolated function. For each object, reconstruct and compare:
+The primary comparison unit is the original compilation unit/object, not an isolated function. Reconstruct and compare:
 
-1. File format, machine, flags, headers and section table.
-2. Every section's name, type, flags, size, VMA/LMA, alignment and raw bytes.
-3. Initialized data, zero-fill data, constants, strings, jump tables and compiler metadata.
-4. Symbol table order, symbol values, storage classes, types, section numbers and auxiliary records.
-5. Every relocation: type, offset, symbol index, addend and exact BFD/linker semantics.
-6. Function and data boundaries, COMDAT/weak/common symbols and cross-unit references.
-7. Padding, alignment and section ordering, including assembler- and linker-generated bytes.
-8. The final linked image, after object-level equality is understood.
+1. File format, machine, headers, flags and section table.
+2. Every section's name, flags, size, VMA, alignment and raw bytes.
+3. .text, .data, .bss, constants, strings, jump tables and compiler metadata.
+4. Symbol order, values, storage classes, types, section numbers and auxiliary records.
+5. Every relocation: type, offset, symbol-table slot, addend and exact BFD/linker semantics.
+6. Function/data boundaries, archive-member ownership and cross-unit references.
+7. Alignment, padding, section ordering and linker placement.
+8. The final linked image after object-level equality is understood.
 
-A successful function comparison is a useful sub-result only. Never count it as a complete compilation-unit match.
+A linked executable does not, by itself, prove the original object-file boundaries. Function-name matches do not prove data ownership. Unknown ownership remains explicit.
 
-## Migration contract
+## Migration and cleanup
 
-- Move files by Git tree/blob identity; do not download/re-encode binaries.
-- For each moved binary, verify the destination blob SHA equals the source blob SHA.
-- Keep all distinct build/platform variants; collisions are resolved by adding a build/platform subdirectory, never overwriting.
-- Update every producer, consumer, workflow, test, documentation link and relative path in the same migration batch.
-- Remove old paths only after destination checks and reference checks pass.
-- Delete obsolete project-generated scratch/history only after unique evidence is either promoted into the owning version or proven redundant.
-- A migration is complete only when the old roots are absent, all destination hashes match, and repository-wide tests plus relevant workflows pass.
-
-## Reconstruction workflow
-
-1. Find an authentic historical distribution or game-bundled engine; record source URL/identifier, archive SHA-256 and exact member path.
-2. Preserve the shipped executable unchanged. Identify its build from embedded engine metadata, not its filename alone.
-3. Extract DOS DJP/LZO or UPX/COFF payloads as separate derived inputs. Record each transformation, tool version and output hash.
-4. Analyze the same immutable input with Ghidra, Rizin, angr and Zword where supported. Keep each result tied to input hash and tool version.
-5. Reconstruct the original translation-unit inventory and build graph. Identify compiler, assembler, linker, flags, headers, libraries and object ordering.
-6. Rebuild each object and compare all sections, data, symbols, auxiliary records and relocations against the original.
-7. Resolve cross-unit references from actual COFF/BFD semantics and verified library members. Guesses remain diagnostic candidates only.
-8. Compare function bytes, then deterministic object layout, then the complete linked image. Preserve each comparison level separately.
-9. Promote accepted source only after the full applicable compile/object/data/relocation gates pass; otherwise retain the candidate and mismatch evidence.
-
-## Source quality
-
-- Use names that express the engine concept and preserve original source-level distinctions where evidence supports them.
-- Keep translation-unit boundaries explicit; do not merge files merely to simplify modern build tooling.
-- Use syntax and library features supported by the historical compiler dialect.
-- Comments document invariants, evidence and historical quirks, not obvious syntax.
-- No guessed symbols, relocations, data, padding, inline-assembly patches or LLM-generated bodies qualify without binary proof.
-- Keep reconstruction changes narrow and independently testable; do not mix source changes with bulk file moves.
-
-## Provenance and deletion
-
-Original executables, COFF/PE inputs, archive members and hash-bound analysis are evidence. Do not delete them because their bytes duplicate another path. A file may be removed only when its information is preserved by a verified replacement, all consumers are migrated, and a test checks the new authority.
+- Move originals by Git blob identity; never re-encode or synthesize them.
+- Verify destination SHA-256 and update every producer, consumer, test, workflow and link in the same batch.
+- Keep the full embedded build ID and platform in every original path.
+- A byte-identical move does not trigger redundant decompilation; a new input hash does.
+- work/ is runtime scratch only and is ignored. Promote durable findings into the owning version directory.
+- Delete old paths only after hash and reference audits pass.
