@@ -10,6 +10,7 @@ This is the storage contract. A version directory is the ownership boundary; do 
 | `agsNNN/src/` | Reconstructed source and headers |
 | `agsNNN/deps/` | Version-pinned dependency source and archives |
 | `agsNNN/orig/ac.coff` | Canonical extracted original COFF anchor, when available |
+| `agsNNN/orig/archives/<build>/` | Original source/distribution archives retained byte-for-byte |
 | `agsNNN/orig/builds/<build>/` | Immutable shipped binaries, extracted payloads and per-build provenance |
 | `agsNNN/bin/`, `obj/`, `inc/`, `lib/` | Generated build outputs and staged headers/libraries |
 | `agsNNN/decomp/<build>/<input-sha>/<tool-id>/` | Hash-bound Ghidra/Rizin/angr/Zword analysis |
@@ -33,7 +34,6 @@ Only create directories that contain real files. DOS and Windows builds remain s
 | `QUALITY.md`, `TRAPS.md` | Acceptance rules and verified pitfalls |
 | `STATUS_MEASURED.md` | Generated measurements; never hand-edited |
 | `tools/`, `tests/`, `toolchain/`, `.github/` | Shared implementation, tests, pinned inputs and CI |
-| `archive_inputs/` | Original archive containers not yet unpacked; migrate beside their owning version after hash/provenance checks |
 | `reports/` | Generated machine reports only where a real consumer requires them |
 
 Do not add another backlog, coordination board, worklog, status board, recovery root or decompilation root. Keep one authority per fact. Markdown tables are the default human- and machine-readable record; retain JSON/JSONL only where a real producer/consumer requires it.
