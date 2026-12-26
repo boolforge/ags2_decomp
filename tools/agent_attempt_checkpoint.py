@@ -16,15 +16,17 @@ _HASH = re.compile(r"^[0-9a-f]{64}$")
 
 
 def _bounded_usage(value):
-    if not isinstance(value, dict) or len(value) > MAX_USAGE_FIELDS:
-        raise ValueError("invalid checkpoint usage")
+    """Keep only small numeric token/cost counters; discard provider-specific payloads."""
+    if not isinstance(value, dict):
+        return {}
     result = {}
     for key, amount in value.items():
-        if not isinstance(key, str) or not key or len(key) > 64:
-            raise ValueError("invalid checkpoint usage key")
-        if (isinstance(amount, bool) or not isinstance(amount, (int, float))
+        if (len(result) >= MAX_USAGE_FIELDS):
+            break
+        if (not isinstance(key, str) or not key or len(key) > 64
+                or isinstance(amount, bool) or not isinstance(amount, (int, float))
                 or not math.isfinite(amount) or amount < 0):
-            raise ValueError("invalid checkpoint usage value")
+            continue
         result[key] = amount
     return result
 
