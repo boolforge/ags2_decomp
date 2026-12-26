@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse, hashlib, json, re, struct
 from pathlib import Path
 
-VERSION_DIR = re.compile(r"^ags(?P<digits>\d{3})$")
+VERSION_DIR = re.compile(r"^ags(?P<digits>\d{3})(?P<suffix>[a-z]?)$")
 BINARY_SUFFIXES = {".exe", ".com", ".dll", ".so", ".dylib", ".elf", ".macho", ".o", ".obj", ".coff", ".bin"}
 PORT_NAMES = {"dos", "djgpp", "linux", "win", "win32", "windows", "beos",
               "unix", "x", "i386", "mac", "macos", "os2", "qnx", "svga"}
