@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           sparse-checkout: |
-            /tools/markdown_data.py
+            /tools/\n            /tests/test_agentic_decompile.py\n            /tools/markdown_data.py
             /tools/markdown_tables.py
             /tools/markdown_records.py
             /tools/migrate_json_to_markdown.py
@@ -38,4 +38,4 @@ jobs:
       - name: Compile Markdown tools
         run: python3 -m py_compile tools/markdown_tables.py tools/markdown_data.py tools/markdown_records.py tools/migrate_json_to_markdown.py
       - name: Test Markdown parsers and migration round trips
-        run: python3 -m unittest discover -s tests -p 'test_markdown_migration.py' -v && python3 -m unittest discover -s tests -p 'test_markdown_tables.py' -v && python3 -m unittest discover -s tests -p 'test_markdown_data.py' -v
+        run: python3 -m unittest discover -s tests -p 'test_markdown_migration.py' -v && python3 -m unittest discover -s tests -p 'test_markdown_tables.py' -v && python3 -m unittest discover -s tests -p 'test_markdown_data.py' -v && python3 -m unittest discover -s tests -p 'test_agentic_decompile.py' -v

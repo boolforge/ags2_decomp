@@ -2,6 +2,7 @@ import json, tempfile, unittest
 from unittest.mock import patch
 from pathlib import Path
 from tools.agentic_decompile import validate_ghidra_exports, select_required_engines
+from tools.migrate_json_to_markdown import encode_jsonl
 import tools.agentic_decompile as decompile_module
 
 class GhidraExportContractTests(unittest.TestCase):
@@ -16,6 +17,23 @@ class GhidraExportContractTests(unittest.TestCase):
         (self.directory/"xrefs.jsonl").write_text("")
         (self.directory/"summary.txt").write_text(f"functions={summary_count}\nfunctions_total={summary_count}\n"
             f"pseudocode_nonempty={int(completed)}\ninstructions=1\nfallback_count=0\ncancelled=false\n")
+    def test_markdown_native_exports_pass(self):
+        self.write_exports()
+        for name in ("functions.jsonl", "listing.jsonl", "xrefs.jsonl"):
+            source = self.directory / name
+            destination = source.with_suffix(".md")
+            encode_jsonl(source, destination, "fixture-sha")
+            source.unlink()
+        summary = {}
+        for line in (self.directory / "summary.txt").read_text().splitlines():
+            key, value = line.split("=", 1)
+            summary[key] = value
+        (self.directory / "summary.txt").unlink()
+        (self.directory / "summary.md").write_text(
+            "# Ghidra summary\\n\\n| Field | Value |\\n|---|---|\\n" +
+            "".join(f"| {key} | {value} |\\n" for key, value in summary.items()))
+        self.assertEqual(validate_ghidra_exports(self.directory)["status"], "ok")
+
     def test_complete_export_passes(self):
         self.write_exports(); self.assertEqual(validate_ghidra_exports(self.directory)["status"],"ok")
     def test_incomplete_pseudocode_fails_when_no_function_completed(self):
