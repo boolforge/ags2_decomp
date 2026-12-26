@@ -71,7 +71,7 @@ def validate_ghidra_exports(directory: Path) -> dict:
     missing = [name for name in required if not (directory / name).is_file()]
     if missing:
         return {"status": "failed", "reason": "missing exports: " + ", ".join(missing)}
-    empty = [name for name in required if name != "xrefs.jsonl" and (directory / name).stat().st_size == 0]
+    empty = [name for name, path in required.items() if name != "xrefs" and path.stat().st_size == 0]
     if empty:
         return {"status": "failed", "reason": "empty exports: " + ", ".join(empty)}
     try:
