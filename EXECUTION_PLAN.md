@@ -408,3 +408,10 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 - **CI correction 2:** package namespace imports still failed in the dedicated runner despite the file being present in the committed tree. Both scripts now load the single serializer module by its exact repository path using `importlib.util`, avoiding ambiguous `tools` namespace resolution; no duplicated serializer implementation was introduced.
 
 - **CI correction 3:** the provenance workflow uses sparse checkout. The serializer was correctly committed but absent from that workflow’s checkout allowlist, causing a file-not-found failure. Added `tools/markdown_data.py` to both the push path filter and sparse-checkout list. The next dedicated run is the first valid test of the migrated writer.
+
+
+## Markdown-only migration checkpoint (2026-12-26)
+
+- Migrated `research/archive/targets/targets_206_baseline_legacy.json` to `research/archive/targets/targets_206_baseline_legacy.md` as a human-readable snapshot table. Preserved all seven top-level metadata fields and all 16 function records/fields; removed the JSON source after parsing and rendering the complete payload.
+- Remaining tracked structured files are concentrated in version-owned decompiler evidence: 2,826 `.json` and 886 `.jsonl` files at the current pre-migration tree. Do not bulk-rename them: their producer/consumer contracts must be migrated together, retaining exact function, listing, xref, relocation and runner evidence.
+- Global completion is **not** claimed. Continue by migrating inactive historical snapshots first, then introduce Markdown-native serializers/readers for active decompiler and recovery pipelines, with round-trip tests and zero-JSON/JSONL tree gates.
