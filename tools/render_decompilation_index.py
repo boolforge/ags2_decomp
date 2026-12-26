@@ -94,10 +94,16 @@ def main(argv=None):
     parser.add_argument("--index", type=Path, default=Path("DECOMPILATIONS.json"))
     parser.add_argument("--builds", type=Path, default=Path("research/build_numbers.json"))
     parser.add_argument("--output", type=Path, default=Path("DECOMPILATIONS.md"))
+    parser.add_argument("--check", action="store_true", help="fail if the existing Markdown index is stale")
     args = parser.parse_args(argv)
     data = json.loads(args.index.read_text(encoding="utf-8"))
     builds = json.loads(args.builds.read_text(encoding="utf-8"))
     output = render(data, builds)
+    if args.check:
+        if not args.output.is_file() or args.output.read_text(encoding="utf-8") != output:
+            raise SystemExit(f"{args.output} is stale; run tools/render_decompilation_index.py")
+        print(f"{args.output} is current")
+        return 0
     args.output.write_text(output, encoding="utf-8")
     print(f"rendered {len(data.get('results', []))} decompilation records to {args.output}")
     return 0
