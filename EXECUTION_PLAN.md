@@ -109,7 +109,7 @@ The main tree currently contains 14,546 entries (not truncated), 153 files under
 | C04 | Audit test suite structure | Shared fixtures/helpers where duplication is proven; retain independent regression coverage and exact expected bytes | open |
 | C05 | Reconcile three non-main refs | Verify every changed blob/commit is preserved at a canonical path or superseded by a stronger main change; delete only via a verified explicit mechanism | **completed** — dry-run #426, deletion #427, post-cleanup branch listing contains only `main` |
 | C06 | Remove committed scratch and dead generated trees | No active workflow/tool consumer; no unique evidence; exact inventory diff and tests pass | open |
-| C07 | Reduce duplicate status/documentation surfaces | EXECUTION_PLAN.md remains the only checklist; canonical facts live in AGS_TOOLCHAIN/COFF model and version-owned research | in progress |
+| C07 | Make primary reports the editable source of truth | Each measured claim is recorded in one readable report with full context; machine readers consume its stable schema; sidecars exist only for high-volume/lossless data and have one explicitly declared authority; generated status is navigation only | open |
 | C08 | Measure simplification | Track removed tracked bytes/files, reduced workflow/job count, duplicate code eliminated, tests preserved and runtime/CI time; do not optimize line count alone | open |
 
 ## Current measured baseline
