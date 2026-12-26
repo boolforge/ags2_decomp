@@ -8,12 +8,18 @@ from pathlib import Path
 
 def normalize(root: Path, variant: str) -> list[str]:
     records: list[str] = []
-    candidates = set(root.rglob("configure"))
-    candidates.update(root.rglob("config.bfd"))
-    candidates.update(root.rglob("configure.tgt"))
+    candidates = {
+        path for path in root.rglob("*")
+        if path.is_file() and (
+            path.name == "configure"
+            or path.name.startswith("configure.")
+            or path.name in {
+                "config.bfd", "config.host", "config.tgt", "config.gcc",
+                "config.guess", "config.sub", "config.rpath",
+            }
+        )
+    }
     for path in sorted(candidates):
-        if not path.is_file():
-            continue
         relative = path.relative_to(root).as_posix()
         original = path.read_bytes()
         normalized = original.replace(b"\r\n", b"\n")
