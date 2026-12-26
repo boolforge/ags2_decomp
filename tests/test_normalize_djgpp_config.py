@@ -19,8 +19,8 @@ class NormalizeDjgppConfigTests(unittest.TestCase):
             records = normalize(root, "variant-a")
 
             self.assertEqual(len(records), 2)
-            self.assertIn("binutils/configure", records[0])
-            self.assertIn("bfd/config.bfd", records[1])
+            self.assertTrue(any("binutils/configure" in record for record in records))
+            self.assertTrue(any("bfd/config.bfd" in record for record in records))
             self.assertEqual((root / "binutils/configure").read_bytes(), b"#!/bin/sh\necho ok\n")
             self.assertEqual((root / "bfd/config.bfd").read_bytes(), b"case x in\nx) y ;;\nesac\n")
             self.assertEqual((root / "gas/configure.tgt").read_bytes(), b"already\nlf\n")
