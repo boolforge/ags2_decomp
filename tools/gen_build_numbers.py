@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate research/build_numbers.json, research/build_numbers.md and the
+"""Generate research/build_numbers.md and the
 per-tree orig/BUILD.md files from the binaries we hold.
 
-    python3 tools/gen_build_numbers.py            # measure, write JSON + MD + BUILD.md
+    python3 tools/gen_build_numbers.py            # measure and write Markdown + BUILD.md
     python3 tools/gen_build_numbers.py --check    # verify the committed files
 
 The build numbers and compile dates are measured by tools/measure_builds.py:
@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import argparse
 import glob
-import json
 import os
 import re
 import sys
@@ -256,6 +255,12 @@ def collect(roots):
             "note": rec.get("note"),
         })
     records.sort(key=lambda r: (r["group"], r["directory"], r["file"]))
+    aliases = {}
+    for record in records:
+        if record["group"] == "orig" and record.get("sha256"):
+            aliases.setdefault(record["sha256"], set()).add(rel(record["path"]))
+    for record in records:
+        record["canonical_paths"] = "; ".join(sorted(aliases.get(record.get("sha256"), set()))) or "not catalogued"
     return records
 
 
@@ -325,7 +330,7 @@ def build_md(tree, data):
         add("the image named above.")
         add("")
     add("The full measurement is `research/build_numbers.md`; the")
-    add("machine-readable data is `research/build_numbers.json`.")
+    add("This Markdown report is the sole catalogue source for both humans and tools.")
     add("")
     return "\n".join(lines) + "\n"
 
@@ -357,7 +362,6 @@ CORRECTIONS = [
 def main(argv=None):
     ap = argparse.ArgumentParser(description="generate the build number report")
     ap.add_argument("--roots", nargs="*", default=DEFAULT_ROOTS)
-    ap.add_argument("--json", default=os.path.join(ROOT, "research", "build_numbers.json"))
     ap.add_argument("--md", default=os.path.join(ROOT, "research", "build_numbers.md"))
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args(argv)
@@ -418,14 +422,11 @@ def main(argv=None):
         }
     data["version_builds"] = version_builds
 
-    json_text = json.dumps(
-        {k: v for k, v in data.items() if k != "by_path"}, indent=1, sort_keys=True
-    ) + "\n"
     md_text = render_md(data)
 
     if args.check:
         ok = True
-        for path, want in ((args.json, json_text), (args.md, md_text)):
+        for path, want in ((args.md, md_text),):
             if not os.path.isfile(path):
                 print("FAIL: %s is missing" % path)
                 ok = False
@@ -450,8 +451,6 @@ def main(argv=None):
         print("OK" if ok else "FAILED")
         return 0 if ok else 1
 
-    with open(args.json, "w", encoding="utf-8") as fh:
-        fh.write(json_text)
     with open(args.md, "w", encoding="utf-8") as fh:
         fh.write(md_text)
     for tree in sorted(TREE_LABEL):
@@ -459,9 +458,8 @@ def main(argv=None):
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(build_md(tree, data))
     print(
-        "wrote %s, %s and %d orig/BUILD.md files (%d binaries)"
+        "wrote %s and %d orig/BUILD.md files (%d binaries)"
         % (
-            os.path.relpath(args.json, ROOT),
             os.path.relpath(args.md, ROOT),
             len(TREE_LABEL),
             len(records),
