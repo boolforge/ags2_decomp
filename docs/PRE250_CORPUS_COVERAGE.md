@@ -7,7 +7,7 @@ inputs required by the existing instruction-matching gate. It includes:
 
 - Every `agsNNN` version directory, including symbol-only and empty/partial
   source directories.
-- Every executable and object under `recovered/`.
+- Every executable and object under `agsNNN/orig/builds/<build>/`.
 - Every binary under `agsNNN/orig/`.
 - Native DOS MZ, DJGPP COFF, Win32 PE, legacy Windows NE/LE/LX, ELF and other recognized formats.
 - Every platform-specific dependency source root discovered below version
