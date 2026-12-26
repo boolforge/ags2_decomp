@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import re
 import sys
@@ -19,6 +18,7 @@ BUILD_EVIDENCE = ROOT / "research/build_evidence.md"
 ORIGINALS = ROOT / "ORIGINALS.md"
 sys.path.insert(0, str(ROOT / "tools"))
 from djp_unpack import blob_location, lzo1x_decompress  # noqa: E402
+from markdown_data import dump_markdown_data  # noqa: E402
 
 
 def sha256(data: bytes) -> str:
@@ -177,7 +177,7 @@ def write_manifests(by_build: dict[str, list[dict]], expected_counts: dict[str, 
             raise ValueError(f"invalid build identity: {build}")
         root = f"ags{int(version.group(1))}{int(version.group(2)):02d}"
         directory = ROOT / root / "orig" / "builds" / build
-        path = directory / "recovery-provenance.json"
+        path = directory / "recovery-provenance.md"
         expected = expected_counts[build]
         complete = len(records) >= expected
         payload = {
@@ -187,7 +187,7 @@ def write_manifests(by_build: dict[str, list[dict]], expected_counts: dict[str, 
             "coverage": {"verified_files": len(records), "total_files": expected, "complete": complete},
             "files": records,
         }
-        encoded = json.dumps(payload, indent=2, sort_keys=True) + "\n"
+        encoded = dump_markdown_data(payload, title="Archive recovery provenance")
         if not path.exists() or path.read_text(encoding="utf-8") != encoded:
             path.write_text(encoded, encoding="utf-8")
         print(f"wrote {path.relative_to(ROOT)} ({len(records)} verified archive members)")

@@ -393,3 +393,10 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 - [x] Added escaped-pipe regression coverage and installed the dependency in focused CI and corpus validation workflows.
 - [x] Added the parser dependency to both repo-ci jobs that import catalogue readers, plus original-COFF, decompiler-artifact and historical-decompiler recovery workflows. Focused suite execution is still pending.
 - [ ] Continue the global JSON/JSONL removal; this parser change does not complete that separate migration.
+
+
+## Markdown-only durable metadata migration (2026-12-26)
+
+- **Completed:** all 53 per-build `recovery-provenance.json` records have been migrated to `recovery-provenance.md`. Each uses a typed Path/Type/Value Markdown table; nested objects/arrays, scalar types, URLs, hashes and verification records are retained. The original JSON paths were removed in the same commits.
+- **Completed:** `tools/verify_archive_provenance.py` and `tools/recover_drive_archives.py` now emit Markdown provenance records through the shared `tools/markdown_data.py` serializer; the latter also references the Markdown build catalogue and provenance path.
+- **Open:** full corpus migration is not complete. The last tree audit found 2,826 JSON and 886 JSONL files, overwhelmingly hash-bound Ghidra/Rizin/Zword outputs. Do not bulk-rename them: migrate each schema with its producers, consumers, validation and exact record/hash preservation. Next priority is manifests and tool outputs, then remaining research/build inventories and workflow artifacts.

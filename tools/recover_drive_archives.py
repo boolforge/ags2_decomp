@@ -2,7 +2,7 @@
 """Recover catalogued AGS originals from the user-shared AGS Archives Drive folder.
 
 Every archive is pinned by Drive file ID and SHA-256. A binary is accepted only
-when its extracted bytes match the existing build_numbers.json SHA-256 exactly.
+when its extracted bytes match the existing build_numbers.md SHA-256 exactly.
 """
 from __future__ import annotations
 
@@ -16,6 +16,9 @@ from io import BytesIO
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys
+sys.path.insert(0, str(ROOT / "tools"))
+from markdown_data import dump_markdown_data
 SOURCES = {
     "2.14.119": {"archive": "ags_214_sr5.zip", "drive_id": "1S-Z4IqG_MoSBlnCeH1JzV2cziDzm4U94", "sha256": "3491b26b94ec3d0d4fa297727f86139342b9dae89fcae3c3c583735e49aea2f2"},
     "2.15.132": {"archive": "ags_215_sr3.zip", "drive_id": "1Q9faYUsxxmUAY-vT6Smqr36k09N7kcfx", "sha256": "39040d93e26c4c84da828c266204e778ffa64de09344bc493ec311cb207b7ff8"},
@@ -126,7 +129,7 @@ def main() -> int:
         plan["manifest"]["status"] = "original-located-and-hash-verified"
         plan["manifest"]["note"] = (
             f"All expected original binaries were extracted from {plan['source']['archive']} "
-            "and matched their catalogued SHA-256 values exactly. See recovery-provenance.json."
+            "and matched their catalogued SHA-256 values exactly. See recovery-provenance.md."
         )
         (build_dir / "missing-binaries.json").write_text(
             json.dumps(plan["manifest"], indent=2) + "\n", encoding="utf-8"
@@ -148,8 +151,8 @@ def main() -> int:
             ],
             "verification": "Every recovered file is byte-identical to the expected catalog hash.",
         }
-        (build_dir / "recovery-provenance.json").write_text(
-            json.dumps(provenance, indent=2) + "\n", encoding="utf-8"
+        (build_dir / "recovery-provenance.md").write_text(
+            dump_markdown_data(provenance, title="Archive recovery provenance"), encoding="utf-8"
         )
 
     print(json.dumps({

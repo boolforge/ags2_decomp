@@ -47,3 +47,23 @@ class MarkdownOnlyCatalogueTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_markdown_data_preserves_nested_types_and_escapes_cells():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    from markdown_data import dump_markdown_data
+
+    rendered = dump_markdown_data({
+        "pipe|key": ["a|b", None, True, 7, 1.25, {"line": "one\ntwo"}],
+        "empty": [],
+    }, title="Fixture")
+    assert "pipe\\|key" in rendered
+    assert "a\\|b" in rendered
+    assert "| ./pipe\\|key/1 | null |  |" in rendered
+    assert "| ./pipe\\|key/2 | boolean | true |" in rendered
+    assert "| ./pipe\\|key/3 | integer | 7 |" in rendered
+    assert "| ./pipe\\|key/4 | number | 1.25 |" in rendered
+    assert "| ./empty | array | 0 |" in rendered
+    assert "one\\ntwo" in rendered
