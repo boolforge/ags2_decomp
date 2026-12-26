@@ -61,7 +61,9 @@ def matching_metrics(path):
         r"(?:Additional symbols with no compiled object counterpart|Symbols without compiled-object counterpart).*?(\d+)",
         text,
     )
+    build_id = re.search(r"AGS\s+(\d+\.\d{2}\.\d{3})", text)
     return {
+        "build_id": build_id.group(1) if build_id else None,
         "normalized": f"{normalized.group(1)}/{normalized.group(2)}" if normalized else "—",
         "strict": f"{strict.group(1)}/{strict.group(2)}" if strict else "—",
         "no_object": no_object.group(1) if no_object else "—",
@@ -96,7 +98,10 @@ def read_evidence():
         )
         source = (path / "src").is_dir() and any((path / "src").rglob("*"))
         metrics = matching_metrics(path / "binary_matching.txt")
-        builds = sorted(builds_by_root.get(root, set()))
+        build_ids = set(builds_by_root.get(root, set()))
+        if metrics["build_id"]:
+            build_ids.add(metrics["build_id"])
+        builds = sorted(build_ids)
         rows.append({
             "version": f"{root[3]}.{root[4:]}",
             "root": root,
@@ -118,7 +123,7 @@ def render(rows):
         f"**Version roots:** {len(rows)}  ",
         "**Source:** build catalogue, decompiler index and version-local binary reports.",
         "",
-        "This is a compact inventory, not a task list. The execution plan is the only checklist. A dash means not measured or not present; it never means zero.",
+        "This is a compact inventory, not a task list. The execution plan is the only checklist. A dash means not measured or not present; it never means zero. Version roots after 2.50 are retained as donors/forensic evidence, not completed target releases.",
         "",
         "| Version | Embedded builds held | Original | Source | Unit map | Decomp runs | Normalized functions | Strict bytes (2.8.1) | Symbols without object |",
         "|---|---|---|---|---|---:|---:|---:|---:|",
