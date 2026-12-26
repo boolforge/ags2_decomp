@@ -74,7 +74,7 @@ BIN_DIR_BY_VERSION = {label: bindir for label, bindir, _tree in VERSIONS}
 
 # work/sweep_baseline.json, work/sweep_final.json and work/sweep_final_verify.json
 # carry no "version" field and no version digits in their names. They are the
-# 2.06 baseline and closing series: research/targets_206.json declares
+# 2.06 historical baseline: research/archive/targets/targets_206-baseline.json declares
 # generated_from = work/sweep_baseline.tsv, and sweep_final* holds the 597
 # result names of sweep_baseline plus 3 entries (work/README.md lists
 # sweep_baseline and sweep_final as one series).
@@ -1006,7 +1006,7 @@ def render(a):
             build_src = ev["source"]
         else:
             sweep_ev = any_built_objects(label, a["versioned"], c)
-            if sweep_ev:
+            if sweep_ev or (c and c.get("gate") and (c.get("engine") or 0) > 0):
                 build_cell = "yes — objects built (no build transcript)"
                 build_src = c["path"] if c and c.get("gate") else sweep_ev
             else:
