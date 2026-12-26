@@ -447,8 +447,53 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Cache local model runtime and weights
+      - name: Detect configured hosted reconstruction providers
+        id: hosted_provider
         if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY || secrets.MEGADAEMON_LLM_OPENAI }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          MEGADAEMON_LLM_GEMINI: ${{ secrets.MEGADAEMON_LLM_GEMINI }}
+          MEGADAEMON_LLM_GROQ: ${{ secrets.MEGADAEMON_LLM_GROQ }}
+          MEGADAEMON_LLM_SAMBANOVA: ${{ secrets.MEGADAEMON_LLM_SAMBANOVA }}
+          MEGADAEMON_LLM_NVIDIA: ${{ secrets.MEGADAEMON_LLM_NVIDIA }}
+          MEGADAEMON_LLM_MISTRAL: ${{ secrets.MEGADAEMON_LLM_MISTRAL }}
+          MEGADAEMON_LLM_ZAI: ${{ secrets.MEGADAEMON_LLM_ZAI }}
+          MEGADAEMON_LLM_CHUTES: ${{ secrets.MEGADAEMON_LLM_CHUTES }}
+          MEGADAEMON_LLM_DEEPINFRA: ${{ secrets.MEGADAEMON_LLM_DEEPINFRA }}
+          MEGADAEMON_LLM_NOVITA: ${{ secrets.MEGADAEMON_LLM_NOVITA }}
+          MEGADAEMON_LLM_MODELSCOPE: ${{ secrets.MEGADAEMON_LLM_MODELSCOPE }}
+          MEGADAEMON_LLM_HUGGINGFACE: ${{ secrets.MEGADAEMON_LLM_HUGGINGFACE }}
+          MEGADAEMON_LLM_SILICONFLOW: ${{ secrets.MEGADAEMON_LLM_SILICONFLOW }}
+          MEGADAEMON_LLM_HYPERBOLIC: ${{ secrets.MEGADAEMON_LLM_HYPERBOLIC }}
+          MEGADAEMON_LLM_QWENCLOUD: ${{ secrets.MEGADAEMON_LLM_QWENCLOUD }}
+          MEGADAEMON_LLM_STEPFUN: ${{ secrets.MEGADAEMON_LLM_STEPFUN }}
+          MEGADAEMON_LLM_PERPLEXITY: ${{ secrets.MEGADAEMON_LLM_PERPLEXITY }}
+          MEGADAEMON_LLM_CEREBRAS: ${{ secrets.MEGADAEMON_LLM_CEREBRAS }}
+          MEGADAEMON_LLM_MINIMAX: ${{ secrets.MEGADAEMON_LLM_MINIMAX }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          configured=0
+          for name in OPENAI_API_KEY OPENROUTER_API_KEY MEGADAEMON_LLM_GEMINI \
+            MEGADAEMON_LLM_GROQ MEGADAEMON_LLM_SAMBANOVA MEGADAEMON_LLM_NVIDIA \
+            MEGADAEMON_LLM_MISTRAL MEGADAEMON_LLM_ZAI MEGADAEMON_LLM_CHUTES \
+            MEGADAEMON_LLM_DEEPINFRA MEGADAEMON_LLM_NOVITA MEGADAEMON_LLM_MODELSCOPE \
+            MEGADAEMON_LLM_HUGGINGFACE MEGADAEMON_LLM_SILICONFLOW MEGADAEMON_LLM_HYPERBOLIC \
+            MEGADAEMON_LLM_QWENCLOUD MEGADAEMON_LLM_STEPFUN MEGADAEMON_LLM_PERPLEXITY \
+            MEGADAEMON_LLM_CEREBRAS MEGADAEMON_LLM_MINIMAX; do
+            if [[ -n "${!name:-}" ]]; then configured=1; break; fi
+          done
+          if [[ "$configured" == 1 ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Hosted reconstruction provider detected; local CPU models stay off."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "No hosted reconstruction provider configured."
+          fi
+
+      - name: Cache local model runtime and weights
+        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0' && steps.hosted_provider.outputs.available != 'true' && vars.AGS_ENABLE_LOCAL_AGENT == 'true'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           # Cache only user-owned model weights. System install paths cannot be
@@ -457,7 +502,7 @@ jobs:
           key: ollama-0.40.24-qwen2.5-coder-models-linux-x64-v2
 
       - name: Start local free coder model (Ollama)
-        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
+        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0' && steps.hosted_provider.outputs.available != 'true' && vars.AGS_ENABLE_LOCAL_AGENT == 'true'
         env:
           OLLAMA_HOST: 127.0.0.1:11434
           OLLAMA_NUM_PARALLEL: "1"
@@ -522,7 +567,7 @@ jobs:
           fi
 
       - name: Build hash-bound decompiler evidence for reconstruction
-        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
+        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0' && (steps.hosted_provider.outputs.available == 'true' || vars.AGS_ENABLE_LOCAL_AGENT == 'true')
         run: |
           set -euo pipefail
           mkdir -p work/decompilation-catalog
@@ -541,13 +586,13 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_decompilation_evidence.py' -v
 
       - name: Prepare idempotent reconstruction task ledger
-        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
+        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0' && (steps.hosted_provider.outputs.available == 'true' || vars.AGS_ENABLE_LOCAL_AGENT == 'true')
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "work/agent-task-ledger/${AGS_VERSION}"
       - name: Restore task history cache
-        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
+        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0' && (steps.hosted_provider.outputs.available == 'true' || vars.AGS_ENABLE_LOCAL_AGENT == 'true')
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/agent-task-ledger/${{ inputs.version }}
@@ -556,7 +601,7 @@ jobs:
             ags-agent-ledger-${{ inputs.version }}-${{ runner.os }}-
 
       - name: Run closed-loop agent with deterministic verifier feedback
-        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
+        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0' && (steps.hosted_provider.outputs.available == 'true' || vars.AGS_ENABLE_LOCAL_AGENT == 'true')
         env:
           AGS_FREE_PROVIDER_IDS: ${{ vars.AGS_FREE_PROVIDER_IDS }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -582,7 +627,7 @@ jobs:
           MEGADAEMON_LLM_PERPLEXITY: ${{ secrets.MEGADAEMON_LLM_PERPLEXITY }}
           MEGADAEMON_LLM_CEREBRAS: ${{ secrets.MEGADAEMON_LLM_CEREBRAS }}
           MEGADAEMON_LLM_MINIMAX: ${{ secrets.MEGADAEMON_LLM_MINIMAX }}
-          AGS_LOCAL_LLM_BASE: http://127.0.0.1:11434/v1
+          AGS_LOCAL_LLM_BASE: ${{ vars.AGS_ENABLE_LOCAL_AGENT == 'true' && steps.hosted_provider.outputs.available != 'true' && 'http://127.0.0.1:11434/v1' || '' }}
           AGS_LOCAL_LLM_TIMEOUT: '300'
         run: |
           set -euo pipefail
@@ -600,15 +645,19 @@ jobs:
             --object-cache "$AGS_DOSWORK/ags${VERSION_TAG}/src" \
             --budget 4200 --max-attempts 2
 
+      - name: Skip LLM drafting when no provider is configured
+        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0' && steps.hosted_provider.outputs.available != 'true' && vars.AGS_ENABLE_LOCAL_AGENT != 'true'
+        run: echo "::notice::No hosted provider is configured and local CPU drafting is opt-in; deterministic mismatch queues and bit-match evidence are retained without unusable model retries."
+
       - name: Save task history cache
-        if: always() && inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
+        if: always() && inputs.agent_drafts && steps.agent_queue.outputs.count != '0' && (steps.hosted_provider.outputs.available == 'true' || vars.AGS_ENABLE_LOCAL_AGENT == 'true')
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: work/agent-task-ledger/${{ inputs.version }}
           key: ags-agent-ledger-${{ inputs.version }}-${{ runner.os }}-${{ github.run_id }}
 
       - name: Save accepted source patch evidence
-        if: inputs.agent_drafts
+        if: inputs.agent_drafts && (steps.hosted_provider.outputs.available == 'true' || vars.AGS_ENABLE_LOCAL_AGENT == 'true')
         run: |
           set -euo pipefail
           VERSION_TAG="${AGS_VERSION//./}"
@@ -616,7 +665,7 @@ jobs:
           git diff --binary -- "ags${VERSION_TAG}/src" > "work/agent_run_${VERSION_TAG}/accepted.patch"
 
       - name: Commit oracle-accepted source changes directly to main
-        if: inputs.agent_drafts && inputs.promote_to_main
+        if: inputs.agent_drafts && inputs.promote_to_main && (steps.hosted_provider.outputs.available == 'true' || vars.AGS_ENABLE_LOCAL_AGENT == 'true')
         run: |
           set -euo pipefail
           VERSION_TAG="${AGS_VERSION//./}"

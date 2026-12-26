@@ -140,3 +140,22 @@ The two function-length mismatches remain INIreaditem (+8 bytes) and
 DisplayMessage (+4 bytes). Padding canonicalization is diagnostic only;
 raw-object equality is measured before relocations. No whole-executable
 byte-for-byte identity is established.
+
+ 
+## Controlled Binutils 2.8.1 variant — 2026-12-26
+
+Run [51897387112](https://github.com/boolforge/ags2_decomp/actions/runs/51897387112), job 160452633820, used checksum-pinned Binutils 2.8.1 and official GCC/G++ 2.8.1 against the same original 2.06.054 SR-1 COFF input (SHA-256 `dc3bfde4efcb05cae3c46e229037de306b21688e1276f1153a851cdac3e0bb07`).
+
+| Measure | Binutils 2.7 baseline | Binutils 2.8.1 variant |
+|---|---:|---:|
+| Engine functions | 299 | 299 |
+| Strict relocation-applied byte identity | 119/299 (39.80%) | **169/299 (56.52%)** |
+| Recognized-padding canonicalized identity | 160/299 (53.51%) | **169/299 (56.52%)** |
+| Raw object-byte identity before relocations | 30/299 (10.03%) | 35/299 (11.71%) |
+| Normalized instruction streams | 27,784/27,784 | 27,784/27,784 |
+| Symbols without compiled-object counterpart | 317 | 317 |
+| Unresolved relocation notes | 451 across 110 functions | 403 across 130 functions |
+
+Strict identity improves by **50 functions (+16.72 percentage points)**. The 2.8.1 padding manifest is empty. The pinned Binutils 2.8.1 archive SHA-256 is `e6906c081c5a57ef6286a0dffbe595ab100031cc3624c333730344119d7d5c24`; `as` MD5 `3325ceac587016d4a327dcc0d1442f6a`; `ld` MD5 `64f3de84d2fed10c46b837c14417a00a`.
+
+The official GCC 2.8.1 compiler executable hashes match the Binutils 2.7 baseline. The pinned `libc.a` is byte-identical (SHA-256 `e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860`, 665 members, 1,869 defined symbols). Thus the paired 2.06 result isolates the Binutils change. This is function-level relocation-applied identity, not whole-executable identity.

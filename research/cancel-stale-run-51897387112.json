@@ -1,0 +1,4 @@
+{
+  "run_id": 51897387112,
+  "reason": "Duplicate rerun of 2.05/2.06 measurements already completed; the 2.07 strict baseline and agent loop completed in 51895347647 with zero accepted source patches. Cancel the second 2.07 attempt to avoid repeating the same CPU-only model failures."
+}

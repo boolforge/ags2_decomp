@@ -10,7 +10,7 @@ on:
     branches:
       - main
     paths:
-      - "research/cancel-stale-run-51888428137.json"
+      - "research/cancel-stale-run-51897387112.json"
 permissions:
   actions: write
   contents: read
@@ -24,7 +24,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPOSITORY: ${{ github.repository }}
-          RUN_ID: ${{ inputs.run_id || '51888428137' }}
+          RUN_ID: ${{ inputs.run_id || '51897387112' }}
         run: |
           set -euo pipefail
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]

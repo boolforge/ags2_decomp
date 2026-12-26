@@ -1,0 +1,18 @@
+{
+  "status": "requested",
+  "source_tree": "df2c20150ba65e3f31ffb8a52f02650e6327beba",
+  "variants": [
+    {
+      "version": "2.05",
+      "binutils": "2.7",
+      "compiler": "gcc-2.8.1-official"
+    },
+    {
+      "version": "2.07",
+      "binutils": "2.8.1",
+      "compiler": "gcc-2.8.1-official"
+    }
+  ],
+  "promote_to_main": false,
+  "reason": "Complete the 2.05–2.07 Binutils comparison matrix with two read-only measurements; do not promote source patches or overwrite existing baselines."
+}

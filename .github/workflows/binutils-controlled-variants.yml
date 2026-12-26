@@ -1,0 +1,35 @@
+name: AGS controlled Binutils variants
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "research/binutils-controlled-variants-request-20261226.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ags205-binutils27:
+    name: AGS 2.05 — Binutils 2.7 read-only control
+    uses: ./.github/workflows/engine-gate.yml
+    with:
+      version: "2.05"
+      agent_drafts: false
+      promote_to_main: false
+      binutils_variant: "2.7"
+      compiler_variant: "gcc-2.8.1-official"
+    secrets: inherit
+
+  ags207-binutils281:
+    name: AGS 2.07 — Binutils 2.8.1 read-only control
+    uses: ./.github/workflows/engine-gate.yml
+    with:
+      version: "2.07"
+      agent_drafts: false
+      promote_to_main: false
+      binutils_variant: "2.8.1"
+      compiler_variant: "gcc-2.8.1-official"
+    secrets: inherit
