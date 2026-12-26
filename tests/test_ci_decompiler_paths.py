@@ -67,6 +67,17 @@ class DecompilerRequestTests(unittest.TestCase):
             (True, False, ["ags100/orig/builds/1.00.001/ac.exe"], False),
         )
 
+    def test_identical_recovery_move_does_not_reanalyse_binary(self):
+        old = "recovered/2.06.054/ac.exe"
+        new = "ags206/orig/builds/2.06.054/ac.exe"
+        result = select_decompiler_plan([new], deleted_paths=[old])
+        self.assertEqual(result, (False, False, [], False))
+
+    def test_new_version_owned_binary_without_legacy_source_is_selected(self):
+        path = "ags206/orig/builds/2.06.054/new-game.exe"
+        self.assertEqual(select_decompiler_plan([path]),
+                         (True, False, [path], False))
+
     def test_coff_converter_change_runs_full_matrix(self):
         self.assertEqual(
             select_decompiler_plan(["tools/coff_i386_to_pe32.py"]),
