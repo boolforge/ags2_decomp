@@ -125,12 +125,13 @@ def main() -> int:
     for fixture in ("align", "nop2"):
         for variant in EXPECTED[fixture]:
             option = f"--{fixture}-{variant}"
-            parser.add_argument(option, type=Path, required=True)
+            dest = f"{fixture}_{variant.replace('-', '_').replace('.', '_')}"
+            parser.add_argument(option, dest=dest, type=Path, required=True)
     parser.add_argument("--output-json", type=Path)
     args = parser.parse_args()
     objects = {
         fixture: {
-            variant: getattr(args, f"{fixture}_{variant.replace('-', '_')}")
+            variant: getattr(args, f"{fixture}_{variant.replace('-', '_').replace('.', '_')}")
             for variant in EXPECTED[fixture]
         }
         for fixture in EXPECTED
