@@ -31,6 +31,7 @@ on:
       - "ags206/orig/**"
       - "ags207/src/**"
       - "ags207/orig/**"
+      - "research/targets_gate_207.json"
       - "tools/build_decompilation_catalog.py"
       - "tools/provider_scheduler.py"
   schedule:
@@ -56,9 +57,8 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        # The agentic source loop targets the DJGPP build with its
-        # empirically validated assembler. 2.07 remains in ags-gate as a
-        # separate measurement until its MSVC-idiom codegen is calibrated.
+        # The agentic source loop targets pre-2.50 DJGPP builds with validated
+        # assembler variants; each version consumes its own current mismatch report.
         include:
           - version: "2.06"
             binutils_variant: "2.8.1"
