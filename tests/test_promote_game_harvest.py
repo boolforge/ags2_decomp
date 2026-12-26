@@ -55,6 +55,44 @@ class PromoteGameHarvestTests(unittest.TestCase):
             saved = json.loads(evidence.read_text(encoding="utf-8"))
             self.assertEqual(saved["records"][0]["sources"][0]["archive_id"], "drive-id")
 
+    def test_promotes_mz_engine_hidden_under_dat_suffix_as_exe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            batch = root / "batch"
+            repo = root / "repo"
+            (batch / "raw").mkdir(parents=True)
+            raw = b"MZ" + bytes(80) + b"ACI version 2.14.118"
+            sha = hashlib.sha256(raw).hexdigest()
+            (batch / "raw" / (sha + ".dat")).write_bytes(raw)
+            (batch / "manifest.json").write_text(json.dumps({
+                "inputs": [{
+                    "sha256": sha, "path": "raw/" + sha + ".dat",
+                    "version": "2.14.118",
+                }],
+                "archives": [{
+                    "drive_file_id": "renamed-engine-archive",
+                    "status": "ok",
+                    "path": "games/renamed-engine.zip",
+                    "executables": [{
+                        "build": "2.14.118",
+                        "raw_path": "raw/" + sha + ".dat",
+                        "raw_sha256": sha,
+                        "sha256": sha,
+                        "raw_format": "dos-mz",
+                        "member": "DATA/ENGINE.DAT",
+                    }],
+                }],
+            }), encoding="utf-8")
+            result = promote(batch, repo, root / "evidence", "129")
+            target = repo / "recovered" / "2.14.118" / (sha + ".exe")
+            self.assertTrue(target.is_file())
+            self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(), sha)
+            self.assertEqual(result["unique_verified_binaries"], 1)
+            self.assertEqual(result["records"][0]["format"], "dos-mz")
+            self.assertEqual(
+                result["records"][0]["sources"][0]["member"], "DATA/ENGINE.DAT"
+            )
+
     def test_uses_hash_verified_normalized_coff_for_packed_mz_build_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
