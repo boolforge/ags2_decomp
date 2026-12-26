@@ -14,13 +14,13 @@ def cell(value):
 
 def source_identity(item, by_path):
     source_path = str(item.get("source_path") or "")
-    current_hash = by_path.get(source_path)
-    if current_hash is not None:
-        if current_hash == item.get("input_sha256"):
-            return "exact original hash"
-        return "stale hash for current path"
     if re.fullmatch(r"ags\d{3}/orig/(?:ac\.coff|acwin\.exe)", source_path):
         return "version-level anchor; no build join"
+    known_hashes = by_path.get(source_path)
+    if known_hashes is not None:
+        if item.get("input_sha256") in known_hashes:
+            return "exact original hash"
+        return "stale hash for current path"
     if "/orig/builds/" in source_path:
         return "path absent from build catalogue"
     return "unmapped source path"
@@ -33,11 +33,10 @@ def render(data, build_catalogue):
     binaries = build_catalogue.get("binaries", [])
     if not isinstance(binaries, list):
         raise ValueError("build catalogue binaries must be a list")
-    by_path = {
-        str(item["path"]): str(item["sha256"])
-        for item in binaries
-        if item.get("path") and item.get("sha256")
-    }
+    by_path = {}
+    for item in binaries:
+        if item.get("path") and item.get("sha256"):
+            by_path.setdefault(str(item["path"]), set()).add(str(item["sha256"]))
     rows = sorted(
         results,
         key=lambda item: (
@@ -57,7 +56,7 @@ def render(data, build_catalogue):
         f"**Records:** {len(rows)}  ",
         "**Source:** generated from DECOMPILATIONS.json joined to research/build_numbers.json; do not hand-edit rows.",
         "",
-        "A run is current for a shipped build only when its input SHA-256 equals the catalogue hash for the exact source path. Old hashes remain historical evidence but are not counted as current-build coverage. Version-level anchors are deliberately not assigned to a specific build.",
+        "A run is current for a shipped build only when its input SHA-256 equals a catalogue hash for the exact source path. Old hashes remain historical evidence but are not counted as current-build coverage. Version-level anchors are deliberately not assigned to a specific build.",
         "",
         "| Input join | Runs |",
         "|---|---:|",
