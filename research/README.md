@@ -19,7 +19,7 @@ Research reports are the **primary evidence records**. They must contain the act
 
 - `EXECUTION_PLAN.md` is the only task checklist. Do not maintain a parallel backlog, queue summary or session log.
 - The Markdown report is the editable source of truth by default, including measured values, provenance, toolchain/flags, denominator, method, limitations and run/artifact references. Scripts validate and consume its stable tables/sections; they must not silently regenerate it from a separate hidden authority.
-- A structured sidecar is permitted only for datasets too large or lossless for practical Markdown. In that case the report must name the sidecar as the one canonical data source, document its schema and retain enough summary/context to interpret every result. Do not edit the same facts in both places.
+- No structured sidecar is permitted. Split large datasets into stable, bounded Markdown tables/files and stream them through a Markdown parser. Never embed JSON or another serialization inside Markdown.
 - Generated status pages are navigation/indexes only. They never replace or become the sole record of a measurement.
 - Per-version facts belong under `agsNNN/`. Cross-version methods and comparisons belong here or in the two canonical root technical references.
 - `research/archive/` is historical evidence only. Never feed archived snapshots into current status or matching calculations.
