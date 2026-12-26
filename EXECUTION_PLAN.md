@@ -109,7 +109,7 @@ The main tree currently contains 14,546 entries (not truncated), 153 files under
 | C04 | Audit test suite structure | Shared fixtures/helpers where duplication is proven; retain independent regression coverage and exact expected bytes | open |
 | C05 | Reconcile three non-main refs | Verify every changed blob/commit is preserved at a canonical path or superseded by a stronger main change; delete only via a verified explicit mechanism | **completed** — dry-run #426, deletion #427, post-cleanup branch listing contains only `main` |
 | C06 | Remove committed scratch and dead generated trees | No active workflow/tool consumer; no unique evidence; exact inventory diff and tests pass | open |
-| C07 | Make primary reports the editable source of truth | Migrate `research/build_numbers.json` → `research/build_numbers.md`, `DECOMPILATIONS.json` → `DECOMPILATIONS.md`, and the original-COFF report pair; put complete facts/context in stable Markdown tables, parse those tables directly, and retain JSON only as a derived cache where consumers require it. Pass round-trip, stale-cache and all-consumer tests before retiring each old authority. Generated status is navigation only | open |
+| C07 | Make primary reports the editable source of truth | See the report-first migration specification below. The Markdown report owns every durable fact; scripts parse it directly. JSON may remain only as a reproducible cache/export, never as a parallel editable authority. Complete round-trip, stale-cache and consumer tests before deleting an old source | in progress — policy and migration targets committed; data/schema migration not yet done |
 | C08 | Measure simplification | Track removed tracked bytes/files, reduced workflow/job count, duplicate code eliminated, tests preserved and runtime/CI time; do not optimize line count alone | open |
 
 ## Current measured baseline
@@ -205,6 +205,141 @@ The next checkpoint is fresh validation on the current main head. Do not mark B0
 - Run #52000099382 is an earlier DOSBox-X/DJGPP attempt: DOSBox-X built and the DOS file round-trip passed; checksum checks for the GCC/G++, libg++ and Binutils archives passed; toolchain provisioning then failed because `sh.exe` was absent. Its executed script did not yet contain the later Bash 1.14.7 installation code now present in `.github/workflows/dosbox-x-smoke.yml`. Therefore the later fix is committed but **not yet validated by a run**. Also, the current workflow downloads `bsh1147b.zip` without a pinned SHA-256; pin it before treating the dependency as reproducible.
 - Next actions, in order: (1) reproduce the build-catalogue diff and identify whether the committed Markdown or generator is stale; update only the canonical generated outputs after checking the measured source inputs; (2) run focused pipeline tests separately from the expensive decompiler gates; (3) pin and verify the Bash 1.14.7 archive, run DOSBox-X/DJGPP again, and reach the DOS GAS build; (4) only after DOS fixtures pass, execute B05 same-input assembler-only comparisons for 2.00–2.07; (5) resume P05.5/P05.6 and R04 COFF relocations, then measure strict bit matching.
 - No strict bit-match increase is demonstrated by the cleanup, report regeneration, DOS file-copy smoke test or host GAS fixtures. The measured baseline remains the table above until a fresh same-input engine/object comparison proves otherwise.
+
+## Primary evidence and report-first migration (C07)
+
+**Invariant:** the report is the primary record, not a generated view. A human must be able to read, correct and extend the record in place; scripts must be able to parse the same committed facts deterministically. One fact has one editable authority. No result may exist only in CI logs, JSON sidecars, generated summaries or chat.
+
+### C07.1 Build catalogue — research/build_numbers.md
+
+Current defect: the Markdown table has 160 binary rows but is generated from research/build_numbers.json; it omits durable source fields present in that JSON (including exact compile timestamp, PE timestamp, roots, correction notes, version-to-build mapping and version summaries). The current renderer also hashes every file under ags*/orig/ at render time to add canonical aliases. Therefore the report is not yet a complete primary record.
+
+Required migration:
+1. Extend the Markdown schema to preserve all durable information currently serialized in the catalogue: every binary record field; exact embedded build/date strings; release attribution and its confidence/note; source/acquisition path; byte length and SHA-256; container/platform; PE timestamp where applicable; canonical version-owned aliases; correction notes; version/build mapping; version summary; scan roots and tool/schema provenance.
+2. Keep the 160-record inventory as a readable Markdown table. Use stable, documented columns and explicit —/unknown values; never silently drop nulls or unknowns. Keep long explanatory corrections in a numbered Markdown section and refer to them by stable IDs from rows where relevant.
+3. Make the parser read the Markdown table/sections and reconstruct the exact logical data model. Generate research/build_numbers.json only as a deterministic compatibility export/cache while consumers are migrated. The report must not say “generated from JSON”.
+4. Remove hidden filesystem dependence from ordinary rendering. Canonical aliases must be measured and written into the primary report during an explicit inventory refresh; --check validates committed data and hashes without rewriting the report.
+5. Inventory all readers/writers of build_numbers.json, build_numbers.md, orig/BUILD.md, STATUS_MEASURED.md, and build catalogue fields. Migrate each consumer to the report parser or a single shared API. Do not retain duplicate release maps in Python constants and JSON.
+6. Tests: Markdown parse→model→Markdown round-trip is byte-stable; Markdown parse→JSON export is deterministic; every field survives; malformed/duplicate headers and rows fail loudly; stale hashes/aliases are detected; unknown/null values survive; all 160 rows and unique-hash/group counts reconcile; generator --check is read-only.
+7. Only after all consumers and CI pass may the JSON be reclassified as generated compatibility cache. Delete it only when a repository-wide consumer search proves it has no readers and its data is recoverable exactly from the Markdown record.
+
+### C07.2 Decompilation evidence — DECOMPILATIONS.md
+
+1. Move the complete 429-run record into a stable Markdown table with all fields: version, input hash, source path, key, run identity, status, per-engine results and output path. Do not discard engine-specific statuses or identity hashes.
+2. Preserve join classifications (exact original hash, stale hash, missing catalogue path, version-level anchor) as explicit computed diagnostics, not editable duplicate facts. Define the join algorithm and keep it testable.
+3. Make the Markdown parser the source for machine consumers. Keep JSON only as a generated export during transition. A source change or new run updates one record and then refreshes the export.
+4. Test row counts, uniqueness, hash syntax, engine-state vocabulary, path safety, stable identities, parser round-trip and exact-hash joins against the primary build catalogue. Stale input hashes must remain visible and must never count as current coverage.
+
+### C07.3 Original COFF recovery — docs/ORIGINAL_COFF_CORPUS.md
+
+1. Put every field from reports/original-coff-recovery.json in the report: release/version, status, archive name and SHA-256, source executable member and SHA-256, extracted COFF SHA-256 and size, extraction method, stub offset, torrent URL/hash and file index, source and transformed flag.
+2. Keep unavailable releases as explicit rows with their archive hashes and failure status; do not fabricate COFF or substitute PE.
+3. Make the report the editable source; generate JSON only as a compatibility export if required. Test all 15 release records, provenance-chain integrity, hash formats, transformed=false claims and recovered-file hashes.
+4. Remove the split between the short human table and detailed machine JSON only after exact field parity is proven.
+
+### C07.4 General report rules
+
+- Every durable measurement records: input identity/hash, output identity/hash, tool/version/source revision, full relevant flags/configuration, host/target, method, denominator, date/run reference, result, uncertainty and limitations.
+- Markdown tables are the default interchange format. Use a sidecar only for data that is genuinely impractical to represent losslessly in Markdown; declare the sidecar as the single authority and document schema/semantics in the adjacent report.
+- CI validates reports and schemas; it does not silently rewrite or commit results. Generated indexes may link to primary records but cannot be the only home of facts.
+
+## COFF original-versus-reconstruction experiment (new workstream)
+
+**Goal:** prove how closely a rebuilt compilation unit matches the authentic original object/image, recursively explaining every byte and metadata difference. Function similarity alone is not acceptance.
+
+### COFF.1 Establish paired inputs
+
+- Select an authentic original COFF image/object and the exact reconstructed output derived from the same source/version/build identity. Record SHA-256, size, acquisition provenance, source revision and build recipe for both.
+- Verify that the “original” is genuinely from the historical release and not a previous reconstruction, repack, normalized file or generated fixture.
+- Determine whether each input is a raw COFF object, GO32 COFF executable, or MZ/DJGPP-stubbed COFF image. Parse stub and payload offsets independently; compare payload bytes and complete files separately.
+- If the original is a linked image, do not pretend it is a single compiler-produced .o. Recover/identify original object members where possible; otherwise compare linked image at the linker stage and mark object-level proof unavailable.
+- Use one controlled pair per exact build first (2.07 target, then 2.06, then 2.00–2.05); expand only after the harness demonstrates trustworthy attribution.
+
+### COFF.2 Exact structural and byte comparator
+
+Compare original and rebuilt files in layers, retaining raw values and byte ranges:
+1. File header: machine, section count, timestamp, symbol-table pointer/count, optional-header size, flags.
+2. Optional header and entry-point/image fields where present.
+3. Every section header: name, physical/virtual sizes and addresses, raw-data pointer, relocation/line-number pointers/counts, flags and alignment.
+4. Every section's exact bytes, including .text, .data, .bss semantics, constants, strings, jump tables, compiler metadata, tail padding and gaps.
+5. Symbol table in original order: names (short/long), values, section numbers, types, storage classes, auxiliary records and string-table offsets.
+6. Relocations: exact order, virtual address, symbol-table slot, relocation type, addend and resolved target; distinguish raw COFF relocation records from BFD interpretation.
+7. Archive/member boundaries, long-name tables, linker directives and library-member selection.
+8. Stub/header and final linked image bytes.
+
+Report exact equal bytes, first differing offsets, contiguous differing ranges, per-section hashes, metadata-only differences, relocation-normalized diagnostics and exact whole-file equality separately. Never let normalization turn a non-identical file into a strict match.
+
+### COFF.3 Recursive difference attribution
+
+For each mismatch, recurse from output byte/range to its producer:
+- final executable byte → output section/VMA/file offset → linker map/layout and relocation → input object section/relocation/symbol → source symbol/function/data item → compiler/assembler input and flags.
+- Compare section and symbol ownership before function names. Track data, literals, vtables, jump tables, compiler-generated thunks and anonymous/local labels.
+- Rebuild one translation unit at a time; then add dependent objects/libraries in the original link order. Use delta debugging to find the smallest input/flag/toolchain change that removes a mismatch.
+- Preserve unresolved attribution as explicit unknown; do not guess object ownership from nearest symbols.
+
+### COFF.4 Compiler/toolchain similarity search
+
+Build a per-binary fingerprint inventory across all authentic originals, not only 2.07:
+- Embedded version/build/date strings; PE/COFF timestamps; DOS/GO32 stub signatures and offsets; machine/subsystem/flags; section names/order/alignment; symbol naming and mangling; compiler-generated helper names; prologue/epilogue and instruction idioms; register allocation/spill patterns; stack-frame layout; exception/RTTI data; debug/stabs/DWARF records; archive format/member ordering; relocation types and addend conventions; linker padding and section placement.
+- Detect compiler/assembler/linker/library fingerprints separately. Treat strings and heuristics as leads, not proof.
+- Search for GCC/DJGPP version banners, GCC specs, collect2/ld/as strings, archive member symbol tables, libc/libgcc signatures, compiler identification sections, debug metadata and build paths.
+- Compare candidate toolchains against controlled reference programs compiled with the same source under each candidate version. Record discriminating features and false-positive risks.
+- Test the hypothesis of shared libc/libgcc across releases; do not assume one GCC/DJGPP/Binutils tuple applies to all versions.
+- Correlate binary evidence with archived release packages, source trees, changelogs, historical toolchain distributions and upstream source revisions.
+
+### COFF.5 Controlled build matrix
+
+For each proven source/build pair, vary one factor at a time and retain all controls:
+- GCC compiler version and patches.
+- GAS version, including 2.7, 2.8.1 without USE_ALIGN_PTWO, and patched GO32 variant.
+- LD/BFD version and patches, but do not prioritize linker variants while the eight-version assembler-only result remains unchanged.
+- DJGPP headers, startup objects, libc/libgcc archives, specs, crt objects and include search order.
+- C versus C++ driver, language mode, optimization/debug flags, defines, target triple/configuration, response files, environment and source order.
+- Archive extraction/member order and linker script/options.
+Run factorial/bisect experiments only after one-factor controls; cache toolchains by full source+patch+host-config hash. Record command lines and environment exactly.
+
+### COFF.6 Acceptance and outputs
+
+- Primary result: exact original/rebuilt object identity or exact section/symbol/relocation equivalence with every difference explained. Whole-image identity is a separate stricter gate.
+- No credit for normalized padding, ignored timestamps, guessed relocation targets or semantic similarity in the strict count.
+- Produce a compact per-build scorecard: exact files/objects, exact sections, exact function bytes, exact data ranges, relocation differences, unresolved ownership and whole-image equality.
+- Add independent parser/comparator tests with hand-constructed COFF edge cases and authentic fixtures; test both direct parsing and independent binutils/BFD cross-checks.
+
+## Binary fingerprinting and external research workstream
+
+- Build a reusable fingerprint report per original binary and version, with raw observations, extraction method, confidence, source citation and hashes. Store it beside the owning version's research; cross-version conclusions go in one comparative report.
+- Inspect documentation and primary sources for DJGPP/GO32 COFF, GCC, GAS, GNU ld/BFD, COFF i386 relocation definitions, archive formats, stabs/debug info, linker scripts, startup/runtime libraries and historical release notes.
+- Every inferred toolchain assignment needs at least two independent discriminators where possible and a controlled reproduction test. Mark candidates and proven identities differently.
+- External references to investigate and pin to exact revision/version in the report:
+  - RetDec upstream README/features and release/build instructions: https://github.com/avast/retdec
+  - GNU Binutils DJGPP GO32 GAS target header showing USE_ALIGN_PTWO: https://sources.debian.org/src/binutils-m68k-linux/2.8.1.0.15-1/gas/config/te-go32.h/
+  - GNU BFD GO32-stubbed COFF backend and its file-offset/origin handling: https://gnu.googlesource.com/binutils-gdb/+/e814012b2b108743e21b7ef2799310a0f4e0a86d/bfd/coff-stgo32.c
+  - GNU BFD i386 COFF relocation backend: https://gnu.googlesource.com/binutils-gdb/+/refs/heads/drow-reverse-20070409-branch/bfd/coff-i386.c
+  - Add the exact DJGPP/GCC/GAS/BFD manuals and historical archive hashes found during research; cite source version and retrieval date. Do not cite mutable master as evidence for historical behavior without pinning a commit.
+
+## RetDec evaluation (new workstream)
+
+**Hypothesis:** RetDec may add independent function boundaries, call graph/control-flow, compiler/packer identification, idiom recovery, C++ RTTI/vtable/class recovery, demangling, data/type reconstruction and a second decompilation view. It is an evidence producer, not a source-of-truth oracle.
+
+1. Pin upstream avast/retdec commit/release, build recipe, dependencies, license and container/toolchain digest. Check current maintenance state before investing; upstream README currently describes limited maintenance.
+2. Confirm native 32-bit Intel x86 and COFF support against upstream documentation, then test actual GO32 COFF inputs (both raw COFF and stubbed DJGPP executable). A format listed as “COFF” does not guarantee GO32 stub handling or relocation correctness.
+3. Test a representative sample: one 2.00–2.07 original DOS image, one Win32 PE counterpart, one later COFF image, and one small known-good controlled COFF fixture. Include malformed/edge cases only as parser robustness tests.
+4. Capture exit status, warnings, detected format/architecture/compiler, functions, symbols, call graph, CFG, recovered strings/types/classes, C output, Python-like output if supported, and all generated metadata. Record time, peak memory and output size.
+5. Compare RetDec function starts, call edges, symbol/data boundaries and recovered types against verified Ghidra/Rizin/angr/Zword evidence and original symbols. Count unique additions, corroborated additions, contradictions and false positives.
+6. Promote only corroborated discoveries into canonical decompilation evidence. Preserve raw RetDec output under hash-keyed decomp/retdec/ with input hash, version and command manifest. Do not merge generated C into reconstructed source automatically.
+7. Add RetDec to independent decompiler matrix only if it yields useful unique evidence or materially improves coverage; otherwise document the negative result and avoid permanent CI/build cost.
+
+## Execution order and stop conditions
+
+1. Finish C07.1 build catalogue migration first: inventory fields/consumers, extend Markdown, implement parser/export and tests, then switch consumers. Do not move to another report until its authority is unambiguous.
+2. Complete C07.2 decompilation and C07.3 original COFF report migrations with exact field parity and tests.
+3. Fix the current catalogue consistency failure and run focused tests on the current main; no claim of green CI until the actual run completes.
+4. Resume DOSBox-X/DJGPP work: pin Bash archive hash; validate shell bootstrap; build/run actual historical DOS as.exe; verify as --version, target format and fixture bytes under DOSBox-X. The current host-native GAS fixtures are not a DOS toolchain proof.
+5. Run COFF.1–COFF.3 on a paired authentic original/rebuild; then fingerprint all originals (COFF.4) and execute controlled toolchain experiments (COFF.5).
+6. Run RetDec evaluation after a reproducible pinned build is available; compare its output with existing decompilers and retain only measurable unique value.
+7. At every checkpoint update this plan with commit/run IDs, input/output hashes, measured counts, exact failures and next incomplete step. No session logs or duplicate status boards.
+
+**Non-goals:** no fabricated originals; no treating PE as missing DOS COFF; no guessed historical compiler tuple; no promoting normalized/semantic matches to strict bit matching; no unbounded RetDec build/CI job without a useful result; no parallel JSON/Markdown editable copies.
 
 
 ## Small correctness cleanup — 2026-12-26
