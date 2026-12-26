@@ -44,7 +44,7 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | Relocation docs | COFF_RELOCATION_MODEL.md consolidates the BFD/COFF model |
 | Compilation units | 2.06 and 2.07 each have a 10-unit DOS source-to-object map; regression test compares it with Makefile.dj |
 | Alignment inventory | `tools/audit_asm_alignment.py` now excludes original/generated trees and records literal `SRCS` units from `Makefile.dj`; focused tests added. It still does not capture compiler-generated assembly; CI is pending |
-| Build evidence | research/build_evidence.md now has 86 fixed-schema build rows covering 132 executable/object files; 41 build IDs join to decompiler runs by exact path/hash, while 83/429 runs remain unassigned and 2.06/2.07 version-root runs are explicitly unjoined |
+| Build evidence | research/build_evidence.md has 86 fixed-schema build rows covering 132 executable/object files; the 429 decompiler runs are split into 170 exact current hashes, 88 stale hashes, 49 paths absent from the catalogue and 122 version-level anchors |
 | P05.5 evidence | research/provenance_gaps.md lists all 51 binaries in 31 gap directories; 38 hashes are catalogue/Git-blob verified and 13 remain unmeasured. A fixed-schema Markdown manifest now pins 13 Archive.org archive/member/output tuples across 11 builds; the verifier writes exact member paths and per-build provenance. Workflow 51973459763 is pending; no new manifest is counted as verified yet |
 | Build catalogue | research/build_numbers.md regenerated with canonical agsNNN paths; 160 records / 139 unique hashes |
 | Status generator | tools/status_report.py reduced from the oversized duplicate auditor to a compact version-root renderer; STATUS_MEASURED.md has no retired scratch paths |
@@ -55,7 +55,7 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | PRs | #63 and #64 closed as superseded; no open PRs at this checkpoint |
 
 | Inventory correctness | Letter-suffixed `ags240b` family now included in the corpus inventory with a regression test | Fix committed; CI pending |
-| CI queue | `repo-ci` concurrency no longer keys by commit SHA, so new pending branch checks coalesce instead of building an unbounded per-commit queue | Commit `ba21d59bbf13da28a8940b59564dff86be006193`; verify new run |
+| CI queue | `repo-ci` concurrency no longer keys by commit SHA; current repo CI/security checks are pending without assigned jobs. The GAS workflow cancels superseded runs and uses sparse checkout | Current runs `51984495678` / `51984495647` pending; GAS run `51984429138` queued |
 
 ## Current measured baseline
 
@@ -95,8 +95,8 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 
 ## Immediate execution order
 
-1. Resolve the stuck no-`USE_ALIGN_PTWO` run `51971064629` (still queued since 15:52Z); its earlier attempt `51969556157` was cancelled. The latest repo CI and security review runs are pending on current main. Do not start duplicate long builds while the control is queued.
-2. Build the three GAS variants and run both boundary and NOP-fill fixtures. The current workflow produces host `as-new`; this validates GAS semantics but cannot yet substitute for DOS `as.exe` in the full engine gate. Build a DOS-hosted assembler before B05.
+1. Run the current sparse-checkout GAS control `51984429138`. The earlier run `51971064629` stalled during full checkout and was cancelled before build; the replacement uses only source/Makefile inputs and includes both fixtures. Do not start duplicates.
+2. Verify the three assembler builds and both fixtures: boundary lengths 5/5/17, then NOP fill 8d36 versus 89f6. Host `as-new` validates GAS semantics but cannot substitute for DOS `as.exe`; build the DOS-hosted assembler before B05.
 3. Audit active alignment candidates. Use the actual 2.06/2.07 Makefile unit lists first, then broaden to all target versions. Compare generated assembly and resulting COFF sections under all three assemblers; linker-only experiments are not on the critical path.
 4. Resume P05.5: inspect the 13-row Archive.org verification run. If it passes, 10 directories should become fully verified and 2.14.110 remain partial (1/2 files); then reconcile the remaining 20 manifest-less directories and the one partial file. Keep each platform and build distinct.
 5. Resume P05.6: the 86-row join now counts only 170 hash-exact decompiler runs. Re-run the 88 stale-hash inputs against current originals; resolve 49 build paths missing from the catalogue; keep 122 version-level anchor runs separate. Then fill compiler, object-set, data/relocation and whole-image fields from measured artifacts.
@@ -116,4 +116,4 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 
 ## Checkpoint
 
-Current cleanup checkpoint: `181cd71d294a521ae612bab2e97508af46673baf` (alignment-audit parser/test changes included). Binutils no-`USE_ALIGN_PTWO` run `51971064629` remains queued on `6b5a3406178af54078193b3b25f2d5ef6eaba997`; latest repo CI run `51982184509` and security review `51982184510` are pending on current main. Archive.org provenance run `51973459763` is still pending on an older commit and must be rerun against current main after the runner queue clears. No PRs are open. Resume with the queued GAS source-control build; then complete P05.5/P05.6 and return to BFD relocation/data ownership.
+Current main checkpoint: `45743733186ddfbd3b56cd9adff87ad46ea8f3f6`. Repo CI `51984495678` and security review `51984495647` are pending without assigned jobs. GAS control `51984429138` is queued after cancelling the old full-checkout stall. Archive provenance `51973459763` is pending on an older commit; rerun on current main when the runner is available. No open PRs; two stale branch refs remain listed above. Continue with the GAS control, then P05.5/P05.6 and COFF relocation/data ownership.
