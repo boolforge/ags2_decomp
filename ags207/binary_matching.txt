@@ -42,3 +42,17 @@ was present for 2.07, so no archive-member/symbol pairs were independently
 verified. The audit reports 189 engine export names also present in the
 library; these require ownership/collision resolution and must not be
 automatically attributed to libc.
+
+## Controlled Binutils 2.8.1 result — retry passed
+
+The initial artifact from [run 51898726595](https://github.com/boolforge/ags2_decomp/actions/runs/51898726595) measured 165/332 strict exact but was marked failed by the erroneous version-blind `vga256` gate. After removing that unrelated requirement, read-only retry [run 51899807142](https://github.com/boolforge/ags2_decomp/actions/runs/51899807142), job 160460399822, completed successfully with the same result:
+
+| Measure | Binutils 2.7 | Binutils 2.8.1 |
+|---|---:|---:|
+| Strict relocation-applied exact | 127/332 (38.25%) | **165/332 (49.70%)** |
+| Padding-canonicalized exact | 164/332 (49.40%) | 165/332 (49.70%) |
+| Raw object-byte exact | 28/332 (8.43%) | 33/332 (9.94%) |
+| Normalized instruction streams | 313/332; 18,234/24,462 (74.54%) | 313/332; 18,234/24,462 (74.54%) |
+
+Gain: **38 strict exact functions (+11.45 pp)**. Original input SHA-256 is unchanged: `166e84ed5307bac63430cfe8b8f806cd39825c9e75ccffe8f9b50eecf76e6d66`. The retry proves the earlier red status was solely the gate-policy bug. No source patch or original binary bytes changed. The 2.07 assembler-only and linker-only component controls are queued separately.
+

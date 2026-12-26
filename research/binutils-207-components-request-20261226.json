@@ -1,0 +1,18 @@
+{
+  "status": "requested",
+  "source_tree": "0345598447a7cea2b0b758a2cb70e1ace6bf18e6",
+  "variants": [
+    {
+      "version": "2.07",
+      "binutils": "2.8.1-as",
+      "compiler": "gcc-2.8.1-official"
+    },
+    {
+      "version": "2.07",
+      "binutils": "2.8.1-ld",
+      "compiler": "gcc-2.8.1-official"
+    }
+  ],
+  "promote_to_main": false,
+  "reason": "Isolate assembler-only versus linker-only effect on the 2.07 strict-byte result; read-only, no source promotion."
+}

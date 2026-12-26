@@ -159,3 +159,17 @@ Run [51897387112](https://github.com/boolforge/ags2_decomp/actions/runs/51897387
 Strict identity improves by **50 functions (+16.72 percentage points)**. The 2.8.1 padding manifest is empty. The pinned Binutils 2.8.1 archive SHA-256 is `e6906c081c5a57ef6286a0dffbe595ab100031cc3624c333730344119d7d5c24`; `as` MD5 `3325ceac587016d4a327dcc0d1442f6a`; `ld` MD5 `64f3de84d2fed10c46b837c14417a00a`.
 
 The official GCC 2.8.1 compiler executable hashes match the Binutils 2.7 baseline. The pinned `libc.a` is byte-identical (SHA-256 `e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860`, 665 members, 1,869 defined symbols). Thus the paired 2.06 result isolates the Binutils change. This is function-level relocation-applied identity, not whole-executable identity.
+
+## Current same-tree component comparison (supersedes older baseline delta)
+
+The 23-job matrix [51898726568](https://github.com/boolforge/ags2_decomp/actions/runs/51898726568) measured the current 2.06 input under both Binutils variants:
+
+| Variant | Strict relocation-applied exact |
+|---|---:|
+| Full Binutils 2.7 | 125/299 (41.81%) |
+| Full Binutils 2.8.1 | **169/299 (56.52%)** |
+| `as` 2.8.1 with `ld` 2.7 | **169/299 (56.52%)** |
+| `ld` 2.8.1 with `as` 2.7 | 125/299 (41.81%) |
+
+The controlled gain is **44 exact functions (+14.72 pp)**. Assembler-only 2.8.1 reproduces the full result; linker-only 2.8.1 reproduces the 2.7 baseline. The older 119/299 result from run 51726092991 used an earlier analysis source tree; it remains historical and is not the current paired baseline. Original COFF, GCC 2.8.1 and `libc.a` are unchanged in the current pair.
+
