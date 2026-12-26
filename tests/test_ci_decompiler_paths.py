@@ -55,6 +55,15 @@ class DecompilerRequestTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside the active pre-2.50 scope"):
             select_decompiler_plan([request_path])
 
+    def test_post250_and_major_three_inputs_are_not_selected(self):
+        self.assertEqual(
+            select_decompiler_plan([
+                "ags251/orig/builds/2.51.450/ac.exe",
+                "ags300/orig/builds/3.00.001/ac.exe",
+            ]),
+            (False, False, [], False),
+        )
+
     def test_version_rooted_original_build_is_selected(self):
         self.assertEqual(
             select_decompiler_plan(["ags206/orig/builds/2.06.054/ac.coff"]),
