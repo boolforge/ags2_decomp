@@ -80,10 +80,10 @@ jobs:
             --report work/promotion-report.md \
             --repo-root .
           python3 - <<'PY'
-          import json
-          report=json.load(open("work/promotion-report.md", encoding="utf-8"))
-          print(json.dumps({k:report.get(k) for k in ("artifacts_seen","published","rejected")}, sort_keys=True))
-          if len(report.get("published", [])) < 100:
+          import re
+          report = open("work/promotion-report.md", encoding="utf-8").read()
+          match = re.search(r"^\\*\\*Published:\\*\\* (\\d+)", report, re.M)
+          if not match or int(match.group(1)) < 100:
               raise SystemExit("Recovery did not publish the expected validated corpus.")
           PY
 
