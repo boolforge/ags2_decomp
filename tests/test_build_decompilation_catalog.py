@@ -81,5 +81,42 @@ class DecompilationCatalogTests(unittest.TestCase):
             self.assertEqual(summary["binary_results_rejected"], 1)
 
 
+    def test_large_function_export_is_streamed_in_two_passes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            index = self.fixture(root)
+            result_dir = next((root / "decompilations" / "2.06").glob("sample/*"))
+            rows_path = result_dir / "ghidra" / "functions.jsonl"
+            count = 2500
+            with rows_path.open("w", encoding="utf-8") as sink:
+                for number in range(count):
+                    row = {
+                        "name": f"FUN_{number:05d}",
+                        "entry": f"{0x401000 + number * 16:08x}",
+                        "decompile_completed": number % 2 == 0,
+                        "pseudocode": "int generated_function(void) { return 7; }",
+                    }
+                    sink.write(json.dumps(row) + "\\n")
+            summary = build_catalog(root, index, root / "catalog")
+            self.assertEqual(summary["functions_seen"], count)
+            self.assertEqual(summary["functions_with_pseudocode"], count)
+            self.assertEqual(summary["functions_complete"], (count + 1) // 2)
+            self.assertEqual(summary["functions_partial"], count // 2)
+            with (root / "catalog" / "functions.jsonl").open(encoding="utf-8") as source:
+                self.assertEqual(sum(1 for _ in source), count)
+
+    def test_malformed_function_row_is_reported_once_across_both_passes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            index = self.fixture(root)
+            result_dir = next((root / "decompilations" / "2.06").glob("sample/*"))
+            rows_path = result_dir / "ghidra" / "functions.jsonl"
+            rows_path.write_text('{"name":"ok","entry":"00401000","pseudocode":"int ok;"}\\n{bad json}\\n')
+            summary = build_catalog(root, index, root / "catalog")
+            malformed = [row for row in summary["rejected"] if row.get("line") == 2]
+            self.assertEqual(len(malformed), 1)
+            self.assertEqual(summary["functions_with_pseudocode"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
