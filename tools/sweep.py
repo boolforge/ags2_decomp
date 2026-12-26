@@ -1189,7 +1189,8 @@ def section_base_samples(target_items, object_items, target_start, object_start,
                 'relocation_address': int(relocation_address),
                 'target_instruction_address': int(target['addr']),
                 'object_instruction_address': int(obj['addr']),
-                'exact_function_alignment': exact_function_alignment,\n                'complete_function_bytes_except_relocations': complete_function_bytes_except_relocations,
+                'exact_function_alignment': exact_function_alignment,
+                'complete_function_bytes_except_relocations': complete_function_bytes_except_relocations,
                 'unique_object_symbol_at_offset': False,
                 'object_symbol_at_offset': None,
                 'target_section_contains_address': False,
@@ -1520,7 +1521,8 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
             and ambiguous_functions == 0
             and len(exact_anchor_rows) == 1
             and all(exact_anchor_rows[0].get(field) is True for field in (
-                'exact_function_alignment',\n                'complete_function_bytes_except_relocations',
+                'exact_function_alignment',
+                'complete_function_bytes_except_relocations',
                 'unique_object_symbol_at_offset',
                 'target_section_contains_address',
             ))

@@ -173,7 +173,8 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
             'object_offset': 0x0c, 'target_address': 0xb2eb8,
             'function': 'wtextbackground', 'function_id': '0x1f70',
             'relocation_address': 0x9d7, 'target_instruction_address': 0x1f76,
-            'exact_function_alignment': True,\n            'complete_function_bytes_except_relocations': True,
+            'exact_function_alignment': True,
+            'complete_function_bytes_except_relocations': True,
             'unique_object_symbol_at_offset': True,
             'target_section_contains_address': True,
         }
@@ -192,6 +193,7 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
     def test_single_exact_instruction_anchor_fails_closed_without_any_proof(self):
         for field in (
             'exact_function_alignment',
+            'complete_function_bytes_except_relocations',
             'unique_object_symbol_at_offset',
             'target_section_contains_address',
         ):
@@ -201,6 +203,7 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
                 'function': 'wtextbackground', 'function_id': '0x1f70',
                 'relocation_address': 0x9d7, 'target_instruction_address': 0x1f76,
                 'exact_function_alignment': True,
+                'complete_function_bytes_except_relocations': True,
                 'unique_object_symbol_at_offset': True,
                 'target_section_contains_address': True,
             }
