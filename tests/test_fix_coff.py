@@ -51,7 +51,6 @@ class FixCoffTests(unittest.TestCase):
             path.write_bytes(original)
 
             expected = bytearray(original)
-            expected[20 + 40:20 + 80] = bytes(40)
             struct.pack_into("<H", expected, 2, 1)
 
             fix_coff.prune_sections(str(path))
