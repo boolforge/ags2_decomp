@@ -41,10 +41,14 @@ jobs:
       - name: Check changed-file whitespace
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            git diff --check "$BASE_SHA...$GITHUB_SHA"
+            # Inspect the PR head, not GitHub's synthetic merge SHA. Generated
+            # decompiler pseudocode is deliberately excluded: it is preserved
+            # output, not authored source, and often carries formatter whitespace.
+            git diff --check "$BASE_SHA...$PR_HEAD_SHA" -- . ':!decompilations/**'
           elif [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             BASE_SHA="$(git merge-base origin/main "$GITHUB_SHA")"
             git diff --check "$BASE_SHA...$GITHUB_SHA"
@@ -58,6 +62,7 @@ jobs:
         id: changed
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           PATHS_FILE="$(mktemp)"
@@ -67,7 +72,7 @@ jobs:
           elif [[ -z "$BASE_SHA" ]]; then
             : > "$PATHS_FILE"
           elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            git diff --name-only -z "$BASE_SHA...$GITHUB_SHA" > "$PATHS_FILE"
+            git diff --name-only -z "$BASE_SHA...$PR_HEAD_SHA" > "$PATHS_FILE"
           else
             git diff --name-only -z "$BASE_SHA" "$GITHUB_SHA" > "$PATHS_FILE"
           fi
