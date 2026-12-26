@@ -199,7 +199,7 @@ jobs:
           printf '.text\n.globl nop2_probe\nnop2_probe:\n.byte 0x11, 0x22\n.align 4,0x90\n.byte 0x33\n.globl nop2end\nnop2end:\n' \
             > "$ROOT/FIXTURES/NOP2.S"
           diff -u "$ROOT/PATCHED/gas/config/coffgo32.mt" "$ROOT/NOALIGN/gas/config/coffgo32.mt" \
-            > "$ROOT/OUTPUTS/coffgo32-noalign.patch"
+            > "$ROOT/OUTPUTS/coffgo32-noalign.patch" || test "$?" -eq 1
           cat > "$GITHUB_WORKSPACE/dosboxx-source-control.txt" <<EOF
           source_archive_sha256=033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2
           djgpp_patch_sha256=8e118d4fbceb3c7b37dc771f0de99fe93332a30d1785c48d18b424183583e57b
