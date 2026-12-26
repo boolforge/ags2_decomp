@@ -167,6 +167,7 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
      String initialError=r==null?"no DecompileResults":String.valueOf(r.getErrorMessage());
      boolean isolatedRetry=false;
      boolean fallbackTransactionRolledBack=false;
+     boolean fallbackRollbackVerified=false;
      String strategy="default",fallbackSignature="",retryError="";
      if(body.isEmpty()&&initialError.contains("Overlapping input varnodes")){
       isolatedRetry=true;
@@ -202,8 +203,19 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
        } finally {
         currentProgram.endTransaction(transaction,false);fallbackTransactionRolledBack=true;
        }
-       if(!originalSignature.equals(f.getSignature().getPrototypeString())){
-        body="";strategy="fallback-rollback-failed";retryError+="; original signature was not restored by transaction rollback";
+       // Transaction rollback can leave the pre-transaction Function handle stale.
+       // Re-fetch by entry point and verify prototype plus parameter/return storage
+       // before accepting pseudocode generated under the temporary prototype.
+       Function restored=currentProgram.getFunctionManager().getFunctionAt(f.getEntryPoint());
+       boolean originalRestored=restored!=null
+        && originalSignature.equals(restored.getSignature().getPrototypeString())
+        && parameterStorage.equals(parameterStorageJson(restored))
+        && returnStorage.equals(returnStorageJson(restored));
+       if(restored!=null)f=restored;
+       if(originalRestored)fallbackRollbackVerified=true;
+       else {
+        body="";strategy="fallback-rollback-failed";
+        retryError+="; original signature/storage were not restored by transaction rollback";
        }
       }
      }
@@ -218,6 +230,7 @@ public class AGSExport extends ghidra.app.script.GhidraScript {
       ",\"decompile_strategy\":"+q(strategy)+",\"decompile_fallback_reason\":"+q(initialError)+
       ",\"decompile_fallback_signature\":"+q(fallbackSignature)+
       ",\"decompile_fallback_transaction_rolled_back\":"+fallbackTransactionRolledBack+
+      ",\"decompile_fallback_rollback_verified\":"+fallbackRollbackVerified+
       ",\"decompile_completed\":"+completed+",\"decompile_error\":"+q(finalError)+
       ",\"decompile_timed_out\":"+(r!=null&&r.isTimedOut())+
       ",\"decompile_cancelled\":"+(r!=null&&r.isCancelled())+

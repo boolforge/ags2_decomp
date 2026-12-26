@@ -29,12 +29,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "tools/coff_i386_to_pe32.py"
-      - "tools/prepare_decompiler_inputs.py"
       - "tools/run_zword_sweep.py"
       - "tools/zword_ghidra_seeds.py"
-      - "tools/run_decompiler_shard.py"
-      - "tools/ghidra_scripts/**"
   schedule:
     # Fifteen refresh passes per UTC day, spaced across the full day.
     - cron: "7 0 * * *"
@@ -313,7 +309,8 @@ jobs:
       matrix:
         input: ${{ fromJSON(needs.prepare.outputs.inputs) }}
     runs-on: ${{ vars.AGS_DECOMPILER_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 360
+    # Engine watchdog is capped at 90 minutes; retain 10 minutes for cleanup.
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:

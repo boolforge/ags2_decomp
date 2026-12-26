@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "status": "pending",
+  "input_paths": [
+    "recovered/2.15.132/acwin.exe"
+  ],
+  "run_angr": false
+}

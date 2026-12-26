@@ -12,6 +12,7 @@ DECOMPILER_TOOLS = {
     "tools/binary_formats.py",
     "tools/decompiler_matrix.py",
     "tools/prepare_decompiler_inputs.py",
+    "tools/coff_i386_to_pe32.py",
     "tools/run_decompiler_shard.py",
     "tools/aggregate_decompiler_shards.py",
     "tools/angr_coff_compat.py",

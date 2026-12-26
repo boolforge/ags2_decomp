@@ -1,6 +1,10 @@
 import hashlib
 import json
+import os
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,6 +12,33 @@ from unittest.mock import patch
 
 from tools import run_decompiler_shard as target
 from tools import decompiler_schedule as scheduler
+
+
+class ProcessGroupTimeoutTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == "posix", "process-group termination is POSIX-specific")
+    def test_outer_timeout_kills_descendants_even_if_they_ignore_sigterm(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            marker = root / "survived.txt"
+            child_code = (
+                "import signal,time; "
+                "signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+                "time.sleep(0.7); "
+                f"open({str(marker)!r}, 'w').write('survived')"
+            )
+            parent_code = (
+                "import subprocess,sys,time; "
+                f"subprocess.Popen([sys.executable, '-c', {child_code!r}]); "
+                "time.sleep(30)"
+            )
+            with self.assertRaises(subprocess.TimeoutExpired):
+                target.run_process_group(
+                    [sys.executable, "-c", parent_code],
+                    cwd=root, timeout=0.1, env=os.environ.copy(),
+                    terminate_grace=0.1,
+                )
+            time.sleep(0.9)
+            self.assertFalse(marker.exists(), "descendant survived outer timeout")
 
 
 class ShardPartitionTests(unittest.TestCase):
@@ -149,6 +180,22 @@ class ShardPartitionTests(unittest.TestCase):
                 result = target.run_shard(rows, root, inputs, root / "outputs",
                                           root / "ghidra", 600, runner=fake_runner)
             self.assertEqual(result, 0)
+
+    def test_outer_watchdog_rejects_budgets_that_exceed_the_job_safety_cap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "tools/agentic_decompile.py").write_text("# fixture")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            (inputs / "one.exe").write_bytes(b"MZ")
+            rows = [{"key": "one", "path": "one.exe", "version": "2.06"}]
+            with patch.dict(target.os.environ, {"AGS2_ANGR_TIMEOUT": "1800"}):
+                with self.assertRaisesRegex(ValueError, "exceeds the 5400s engine budget"):
+                    target.run_shard(
+                        rows, root, inputs, root / "outputs", root / "ghidra", 900,
+                        runner=lambda *args, **kwargs: self.fail("over-budget engine must not start"),
+                    )
 
     def test_not_applicable_legacy_engines_do_not_fail_a_ghidra_only_shard(self):
         with tempfile.TemporaryDirectory() as tmp:

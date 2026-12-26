@@ -55,6 +55,12 @@ class DecompilerRequestTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside the active pre-2.50 scope"):
             select_decompiler_plan([request_path])
 
+    def test_coff_converter_change_runs_full_matrix(self):
+        self.assertEqual(
+            select_decompiler_plan(["tools/coff_i386_to_pe32.py"]),
+            (True, True, [], False),
+        )
+
     def test_decompiler_tool_change_without_request_runs_full_matrix(self):
         self.assertEqual(
             select_decompiler_plan(["tools/prepare_decompiler_inputs.py"]),

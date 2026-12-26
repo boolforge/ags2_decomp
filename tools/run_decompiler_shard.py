@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -67,6 +68,49 @@ def partition_inputs(rows, shard_count):
         buckets[index].append(row)
         loads[index] += row["size"]
     return buckets
+
+
+def _terminate_process_group(process, grace_seconds):
+    """Terminate the child session, escalating when descendants keep pipes open."""
+    if os.name == "posix":
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    else:
+        process.terminate()
+    try:
+        return process.communicate(timeout=grace_seconds)
+    except subprocess.TimeoutExpired:
+        if os.name == "posix":
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        else:
+            process.kill()
+        return process.communicate()
+
+
+def run_process_group(argv, *, cwd, timeout, env, terminate_grace=5.0):
+    """Run one analysis in its own session so timeout cleanup kills every descendant."""
+    kwargs = {
+        "cwd": cwd,
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE,
+        "text": True,
+        "errors": "replace",
+        "env": env,
+    }
+    if os.name == "posix":
+        kwargs["start_new_session"] = True
+    process = subprocess.Popen(argv, **kwargs)
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        stdout, stderr = _terminate_process_group(process, terminate_grace)
+        raise subprocess.TimeoutExpired(argv, timeout, output=stdout, stderr=stderr) from exc
+    return subprocess.CompletedProcess(argv, process.returncode, stdout, stderr)
 
 
 def file_sha256(path, chunk_size=1 << 20):
@@ -225,7 +269,7 @@ def _reset_output_preserving_checkpoints(out, output_root, key):
         shutil.rmtree(preserved_root)
 
 
-def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=subprocess.run):
+def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=None):
     if not rows:
         raise ValueError("empty shard is not valid work")
     repo_root = Path(repo_root).resolve()
@@ -283,6 +327,13 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
             raise ValueError("AGS2_ENGINE_ATTEMPTS must be between 1 and 3")
         angr_timeout = int(os.environ.get("AGS2_ANGR_TIMEOUT", str(timeout)))
         outer_timeout = (timeout * 5) + 600 + max(0, angr_timeout - timeout)
+        # The analyze job has a 100-minute cap. Keep at least ten minutes for
+        # runner startup, artifact finalization and process-group cleanup.
+        if outer_timeout > 5400:
+            raise ValueError(
+                f"calculated outer analysis timeout {outer_timeout}s exceeds the "
+                "5400s engine budget allowed by the 100-minute job cap"
+            )
         child_env = os.environ.copy()
         if identity is not None:
             child_env["AGS2_ANALYSIS_IDENTITY"] = identity
@@ -307,10 +358,15 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
         for attempt in range(1, max_attempts + 1):
             _reset_output_preserving_checkpoints(out, output_root, key)
             try:
-                completed = runner(
-                    argv, cwd=repo_root, capture_output=True, text=True,
-                    timeout=outer_timeout, check=False, env=child_env,
-                )
+                if runner is None:
+                    completed = run_process_group(
+                        argv, cwd=repo_root, timeout=outer_timeout, env=child_env,
+                    )
+                else:
+                    completed = runner(
+                        argv, cwd=repo_root, capture_output=True, text=True,
+                        timeout=outer_timeout, check=False, env=child_env,
+                    )
                 rc = completed.returncode
                 manifest_path = out / "manifest.json"
                 manifest = None
