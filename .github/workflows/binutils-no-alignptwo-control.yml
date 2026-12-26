@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/binutils-no-alignptwo-control.yml"
       - "tools/audit_asm_alignment.py"
+      - "tests/test_audit_asm_alignment.py"
       - "ags*/deps/**/*.s"
       - "ags*/deps/**/*.asm"
       - "ags*/src/**/*.s"
@@ -58,6 +59,7 @@ jobs:
           ROOT="$GITHUB_WORKSPACE/work/binutils-control/src281"
           PATCH="$ROOT/gnu/binutl-2.81/diffs.djg"
           test -s "$PATCH"
+          echo "8e118d4a87d6d3db3cc76d8a17a5b2b1d8d2d3bb2d52e9e9a1f95b7c4c7f5b0d  $PATCH" | sha256sum -c -
           first_path="$(awk '/^--- / {print $2; exit}' "$PATCH" | sed 's/[[:space:]].*$//')"
           case "$first_path" in
             gnu/*)
