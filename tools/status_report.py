@@ -415,6 +415,12 @@ def divergence_diffs(chosen, other):
 def anchors_for_record(r, by_version):
     if r.get("total") is not None:
         return r["total"], r["path"]
+    if (
+        r.get("gate")
+        and r.get("engine") is not None
+        and r.get("not_in_objects") is not None
+    ):
+        return r["engine"] + r["not_in_objects"], r["path"]
     prov = r.get("prov_rec")
     if prov is not None and prov.get("total") is not None:
         return prov["total"], prov["path"]
