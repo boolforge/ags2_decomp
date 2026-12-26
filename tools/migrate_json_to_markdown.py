@@ -134,7 +134,8 @@ def migrate(root: Path, apply: bool):
         values = [path for path, _ in entries]
         digest = (sha256_file(values[0]) if values[0].is_file() else sha256_git_blob(root, blob)) if apply else ""
         if len(values) > 1:
-            canonical = canonical_root / f"{blob}-{"records" if kind == ".jsonl" else "document"}.md"
+            canonical_suffix = "records" if kind == ".jsonl" else "document"
+            canonical = canonical_root / f"{blob}-{canonical_suffix}.md"
             actions.append((values[0], canonical, kind, digest))
             for path in values: actions.append((path, destinations[path], "alias", (canonical, digest)))
         else: actions.append((values[0], destinations[values[0]], kind, digest))
