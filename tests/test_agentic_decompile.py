@@ -106,7 +106,7 @@ class RizinStreamingExportTests(unittest.TestCase):
                     stdout = "[]"
                 elif "aflj" in argv:
                     stdout = json.dumps(functions)
-                elif "pdfj" in argv:
+                elif any(arg.startswith("pdfj @ ") for arg in argv):
                     stdout = "".join(json.dumps(item) for item in disassemblies)
                 else:
                     raise AssertionError(f"unexpected Rizin invocation: {argv}")
