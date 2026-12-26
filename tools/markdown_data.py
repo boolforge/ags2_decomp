@@ -1,11 +1,19 @@
 """Lossless Markdown tables for nested durable metadata.
-Path uses JSON Pointer escaping; type tags preserve containers and scalar distinctions.
+
+Path uses JSON Pointer escaping; type tags preserve containers and scalar
+distinctions. Parsing is linear in the number of table rows.
 """
 from __future__ import annotations
-from markdown_it import MarkdownIt
+
+try:
+    from .markdown_tables import iter_tables
+except ImportError:
+    from markdown_tables import iter_tables
+
 
 def _escape(value: object) -> str:
-    return str(value).replace("\\", "\\\\").replace("|", "\\|").replace("\r", "\\r").replace("\n", "\\n")
+    return str(value).replace("\\", "\\\\").replace("|", r"\|").replace("\r", r"\r").replace("\n", r"\n")
+
 
 def _unescape(value: str) -> str:
     output = []
@@ -21,6 +29,7 @@ def _unescape(value: str) -> str:
                 output.append("\\"); index += 2; continue
         output.append(value[index]); index += 1
     return "".join(output)
+
 
 def _rows(value: object, path: str = ".") -> list[tuple[str, str, str]]:
     if value is None: return [(path, "null", "")]
@@ -40,69 +49,34 @@ def _rows(value: object, path: str = ".") -> list[tuple[str, str, str]]:
         return rows
     raise TypeError(f"unsupported durable metadata type: {type(value).__name__}")
 
+
 def dump_markdown_data(value: object, *, title: str) -> str:
     lines = [f"# {title}", "", "> Lossless structured metadata. Path uses JSON-Pointer escaping; Type preserves scalar and container types.", "", "| Path | Type | Value |", "|---|---|---|"]
     lines.extend(f"| {_escape(path)} | {_escape(kind)} | {_escape(item)} |" for path, kind, item in _rows(value))
     return "\n".join(lines) + "\n"
 
+
 def load_markdown_data(source: str) -> object:
-    tokens = MarkdownIt("default").enable("table").parse(source)
-    tables = []
-    index = 0
-    while index < len(tokens):
-        if tokens[index].type != "table_open":
-            index += 1
-            continue
-        headers = None
-        raw_rows = []
-        row = None
-        cell = None
-        index += 1
-        while index < len(tokens) and tokens[index].type != "table_close":
-            token = tokens[index]
-            if token.type == "tr_open":
-                row = []
-            elif token.type in ("th_open", "td_open"):
-                cell = []
-            elif token.type == "inline" and cell is not None:
-                cell.append(token.content)
-            elif token.type in ("th_close", "td_close") and row is not None and cell is not None:
-                row.append("".join(cell))
-                cell = None
-            elif token.type == "tr_close" and row is not None:
-                if headers is None:
-                    headers = row
-                else:
-                    if len(row) != 3:
-                        raise ValueError("Markdown metadata row must have exactly three cells")
-                    raw_rows.append(row)
-                row = None
-            index += 1
-        if headers == ["Path", "Type", "Value"]:
-            tables.append(raw_rows)
-        index += 1
+    tables = [(headers, rows) for headers, rows in iter_tables(source)
+              if headers == ["Path", "Type", "Value"]]
     if not tables:
         raise ValueError("Markdown metadata table with Path | Type | Value schema not found")
-    if len(tables) > 1:
+    if len(tables) != 1:
         raise ValueError("multiple Markdown metadata tables found")
+
     entries = {}
-    for raw_path, raw_type, raw_value in tables[0]:
+    children: dict[str, list[str]] = {}
+    for raw_path, raw_type, raw_value in tables[0][1]:
         path, kind, value = map(_unescape, (raw_path, raw_type, raw_value))
         if path in entries:
             raise ValueError(f"duplicate Markdown metadata path: {path}")
         entries[path] = (kind, value)
+        if path != ".":
+            parent, _, segment = path.rpartition("/")
+            children.setdefault(parent or ".", []).append(segment)
+
     if "." not in entries:
         raise ValueError("Markdown metadata root row is missing")
-
-    def children(path: str) -> list[str]:
-        prefix = path + "/"
-        result = []
-        for candidate in entries:
-            if candidate.startswith(prefix):
-                segment = candidate[len(prefix):]
-                if "/" not in segment:
-                    result.append(segment)
-        return result
 
     def decode_segment(value: str) -> str:
         return value.replace("~1", "/").replace("~0", "~")
@@ -112,7 +86,7 @@ def load_markdown_data(source: str) -> object:
             kind, value = entries[path]
         except KeyError as exc:
             raise ValueError(f"missing Markdown metadata node: {path}") from exc
-        parts = children(path)
+        parts = children.get(path, [])
         if kind == "object":
             if len(parts) != int(value):
                 raise ValueError(f"object child count mismatch at {path}")
@@ -124,18 +98,14 @@ def load_markdown_data(source: str) -> object:
             return [build(f"{path}/{i}") for i in range(count)]
         if parts:
             raise ValueError(f"scalar metadata node has children: {path}")
-        if kind == "null":
-            return None
+        if kind == "null": return None
         if kind == "boolean":
             if value not in ("true", "false"):
                 raise ValueError(f"invalid boolean at {path}")
             return value == "true"
-        if kind == "integer":
-            return int(value)
-        if kind == "number":
-            return float(value)
-        if kind == "string":
-            return value
+        if kind == "integer": return int(value)
+        if kind == "number": return float(value)
+        if kind == "string": return value
         raise ValueError(f"unknown metadata type {kind!r} at {path}")
 
     return build(".")

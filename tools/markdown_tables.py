@@ -1,49 +1,106 @@
-"""CommonMark/GFM table extraction using markdown-it-py."""
+"""Fast, strict reader for the repository's simple GFM data tables.
+
+The hot path scans lines and cells directly instead of building a full Markdown
+AST. It preserves inline cell text and handles escaped pipes and code spans.
+"""
 from __future__ import annotations
-from markdown_it import MarkdownIt
+
+import re
+
+
+def _cells(line: str) -> list[str]:
+    """Split one GFM table row without splitting escaped pipes or code spans."""
+    text = line.strip()
+    if not text.startswith("|") or not text.endswith("|"):
+        raise ValueError("not a pipe-delimited Markdown table row")
+    cells: list[str] = []
+    start = 1
+    i = 1
+    code_ticks = 0
+    while i < len(text) - 1:
+        char = text[i]
+        if char == "\\":
+            i += 2
+            continue
+        if char == "\`":
+            j = i
+            while j < len(text) and text[j] == "\`":
+                j += 1
+            count = j - i
+            if code_ticks == 0:
+                code_ticks = count
+            elif count == code_ticks:
+                code_ticks = 0
+            i = j
+            continue
+        if char == "|" and code_ticks == 0:
+            cells.append(text[start:i].strip())
+            start = i + 1
+        i += 1
+    cells.append(text[start:-1].strip())
+    return cells
+
+
+def _is_separator(line: str) -> bool:
+    try:
+        cells = _cells(line)
+    except ValueError:
+        return False
+    return bool(cells) and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells)
+
+
+def _unescape_cell(value: str) -> str:
+    return value.replace(r"\|", "|")
+
+
+def iter_tables(source: str):
+    """Yield (header, rows) for pipe tables, without constructing Markdown tokens."""
+    lines = source.splitlines()
+    i = 0
+    while i + 1 < len(lines):
+        if not lines[i].lstrip().startswith("|") or not _is_separator(lines[i + 1]):
+            i += 1
+            continue
+        headers = [_unescape_cell(x) for x in _cells(lines[i])]
+        separator = _cells(lines[i + 1])
+        if len(headers) != len(separator):
+            raise ValueError("Markdown table header/separator width mismatch")
+        rows = []
+        i += 2
+        while i < len(lines) and lines[i].lstrip().startswith("|"):
+            row = [_unescape_cell(x) for x in _cells(lines[i])]
+            if len(row) != len(headers):
+                raise ValueError("Markdown table row width mismatch")
+            rows.append(row)
+            i += 1
+        yield headers, rows
+
 
 def table_after_heading(source: str, heading: str) -> list[dict[str, str]]:
-    """Return the first GFM table after an exact heading using parser tokens."""
-    tokens = MarkdownIt("default").enable("table").parse(source)
+    """Return the first simple GFM table after an exact ATX heading."""
     target = heading.lstrip("#").strip()
+    lines = source.splitlines()
     start = None
-    for i, token in enumerate(tokens):
-        if token.type == "heading_open" and i + 1 < len(tokens):
-            nxt = tokens[i + 1]
-            if nxt.type == "inline" and nxt.content.strip() == target:
-                start = i
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            hashes, _, title = stripped.partition(" ")
+            if hashes and set(hashes) == {"#"} and title.strip() == target:
+                start = i + 1
                 break
     if start is None:
         raise ValueError(f"missing Markdown section: {heading}")
-    table = None
-    for i in range(start + 1, len(tokens)):
-        if tokens[i].type == "heading_open": break
-        if tokens[i].type == "table_open":
-            table = i
+
+    section = []
+    for line in lines[start:]:
+        stripped = line.lstrip()
+        if stripped.startswith("#"):
             break
-    if table is None:
+        section.append(line)
+    tables = list(iter_tables("\n".join(section)))
+    if not tables:
         raise ValueError(f"missing Markdown table under {heading}")
-    headers = None
-    rows = []
-    row = None
-    cell = None
-    in_header = False
-    for token in tokens[table + 1:]:
-        if token.type == "table_close": break
-        if token.type == "thead_open": in_header = True
-        elif token.type == "tbody_open": in_header = False
-        elif token.type == "tr_open": row = []
-        elif token.type in ("th_open", "td_open"): cell = []
-        elif token.type == "inline" and cell is not None: cell.append(token.content)
-        elif token.type in ("th_close", "td_close") and row is not None and cell is not None:
-            row.append("".join(cell)); cell = None
-        elif token.type == "tr_close" and row is not None:
-            if in_header:
-                headers = row
-                if len(headers) != len(set(headers)): raise ValueError("duplicate Markdown table headers")
-            else:
-                if headers is None or len(row) != len(headers): raise ValueError("Markdown table schema mismatch")
-                rows.append(dict(zip(headers, row)))
-            row = None
-    if headers is None: raise ValueError(f"Markdown table has no header under {heading}")
-    return rows
+    headers, rows = tables[0]
+    if len(headers) != len(set(headers)):
+        raise ValueError("duplicate Markdown table headers")
+    return [dict(zip(headers, row)) for row in rows]
