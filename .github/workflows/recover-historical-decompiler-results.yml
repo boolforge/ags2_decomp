@@ -145,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/promote_decompiler_results.py --artifacts work/recovered \
-            --output decompilations --report work/promotion-report.json --repo-root .
+            --output . --report work/promotion-report.json --repo-root .
           python3 - <<'PY'
           import json
           r=json.load(open("work/promotion-report.json"))
@@ -154,6 +154,8 @@ jobs:
           assert not r["rejected"], r["rejected"]
           print("promoted",len(r["published"]),"hash-verified binary results")
           PY
+      - name: Render the human-readable decompilation index
+        run: python3 tools/render_decompilation_index.py --index DECOMPILATIONS.json --output DECOMPILATIONS.md
       - name: Commit recovered results on latest main
         env:
           TESTED_SHA: ${{ github.sha }}
@@ -166,11 +168,12 @@ jobs:
           git merge-base --is-ancestor "$TESTED_SHA" "$current_main"
           if [[ "$current_main" != "$TESTED_SHA" ]]; then
             git reset --hard "$current_main"
-            git clean -fd decompilations/
+            git clean -fd -- ags*/decomp/
             python3 tools/promote_decompiler_results.py --artifacts work/recovered \
               --output decompilations --report work/promotion-report.json --repo-root .
           fi
-          git add decompilations/
+          python3 tools/render_decompilation_index.py --index DECOMPILATIONS.json --output DECOMPILATIONS.md
+          git add ags*/decomp/ DECOMPILATIONS.json DECOMPILATIONS.md
           if git diff --cached --quiet; then
             echo "No new historical outputs to commit."
             exit 0
