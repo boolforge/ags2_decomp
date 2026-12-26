@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inventory assembly alignment directives in version-owned AGS source trees."""
+"""Inventory AGS alignment directives and active DOS Makefile translation units."""
 from __future__ import annotations
 
 import argparse
@@ -7,23 +7,56 @@ import re
 from collections import Counter
 from pathlib import Path
 
-DIRECTIVE = re.compile(r"^\s*\.(align|p2align|balign|even)\b(.*)$", re.IGNORECASE)
+DIRECTIVE = re.compile(r"^\\s*\\.(align|p2align|balign|even)\\b(.*)$", re.IGNORECASE)
 SOURCE_SUFFIXES = {".s", ".asm", ".inc"}
-VERSION_ROOT = re.compile(r"^ags(\d{3})([a-z]?)$")
+VERSION_ROOT = re.compile(r"^ags(\\d{3})([a-z]?)$")
+SKIP_DIRS = {"orig", "decomp", "match", "bin", "obj", "lib", "work", ".git"}
+
+
+def makefile_sources(path: Path) -> list[str]:
+    """Read the literal SRCS variable without evaluating Make functions."""
+    if not path.is_file():
+        return []
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    values = []
+    collecting = False
+    for line in lines:
+        if not collecting:
+            match = re.match(r"^\\s*SRCS\\s*[:?+]?=\\s*(.*)$", line)
+            if not match:
+                continue
+            value = match.group(1)
+            collecting = True
+        else:
+            value = line
+        value = value.split("#", 1)[0].strip()
+        continued = value.endswith("\\\\")
+        value = value[:-1].strip() if continued else value
+        values.extend(token for token in value.split() if token)
+        if not continued:
+            break
+    return [item for item in values if item.lower().endswith((".c", ".cc", ".cpp", ".cxx", ".s", ".asm"))]
 
 
 def audit(root: Path):
     files_scanned = 0
     hits = []
+    units = []
     versions = []
     for path in root.iterdir():
         match = VERSION_ROOT.fullmatch(path.name)
         if path.is_dir() and match and int(match.group(1)) <= 250:
             versions.append(path)
-    versions.sort()
-    for version_root in versions:
+    for version_root in sorted(versions):
+        makefile = version_root / "Makefile.dj"
+        for source in makefile_sources(makefile):
+            stem = Path(source).with_suffix(".o").as_posix()
+            units.append({"version": version_root.name, "makefile": makefile.relative_to(root).as_posix(),
+                          "source": source, "object": f"obj/{stem}"})
         for path in sorted(version_root.rglob("*")):
             if not path.is_file() or path.suffix.lower() not in SOURCE_SUFFIXES:
+                continue
+            if any(part in SKIP_DIRS for part in path.relative_to(version_root).parts[:-1]):
                 continue
             files_scanned += 1
             try:
@@ -41,61 +74,59 @@ def audit(root: Path):
                         "arguments": match.group(2).strip(),
                         "source": line.strip(),
                     })
-    return files_scanned, hits
+    return files_scanned, hits, units
 
 
-def render(files_scanned: int, hits: list[dict]) -> str:
+def render(files_scanned: int, hits: list[dict], units: list[dict] | None = None) -> str:
+    units = units or []
     by_directive = Counter(item["directive"] for item in hits)
     by_version = Counter(item["version"] for item in hits)
     lines = [
-        "# AGS assembly alignment directive audit",
+        "# AGS assembly alignment audit",
         "",
-        "**Schema:** ags-assembly-alignment-audit/v1  ",
+        "**Schema:** ags-assembly-alignment-audit/v2  ",
         f"**Source files scanned:** {files_scanned}  ",
         f"**Directive occurrences:** {len(hits)}  ",
-        "Scope: source candidates under agsNNN/ for numeric families through 2.50.",
+        f"**DOS Makefile translation units:** {len(units)}  ",
+        "Scope: version roots agsNNN through 2.50; generated outputs and immutable originals are excluded.",
         "",
-        "This is a source-text inventory, not proof that every row is assembled for DOS. Conditional assembly, included macros and generated/preprocessed input must be checked before interpreting a directive's effect.",
+        "This is a source inventory. A source occurrence is not proof that the directive reaches GAS in an active build. Compiler-generated assembly must be captured separately from the pinned compiler and exact Makefile flags.",
         "",
-        "## Summary",
+        "## Active DOS Makefile units",
+        "",
+        "| Version | Makefile | Source unit | Derived object |",
+        "|---|---|---|---|",
+    ]
+    for item in units:
+        values = (item["version"], item["makefile"], item["source"], item["object"])
+        lines.append("| " + " | ".join(value.replace("|", "\\\\|") for value in values) + " |")
+    lines += [
+        "",
+        "## Directive summary",
         "",
         "| Directive | Occurrences |",
         "|---|---:|",
     ]
     for directive, count in sorted(by_directive.items()):
         lines.append(f"| {directive} | {count} |")
-    lines += [
-        "",
-        "| Version | Occurrences |",
-        "|---|---:|",
-    ]
+    lines += ["", "| Version | Occurrences |", "|---|---:|"]
     for version, count in sorted(by_version.items()):
         lines.append(f"| {version} | {count} |")
-    lines += [
-        "",
-        "## Exact source locations",
-        "",
-        "| Version | File | Line | Directive | Arguments | Source |",
-        "|---|---|---:|---|---|---|",
-    ]
+    lines += ["", "## Exact source locations", "", "| Version | File | Line | Directive | Arguments | Source |", "|---|---|---:|---|---|---|"]
     for item in hits:
-        values = (
-            item["version"], item["path"], str(item["line"]),
-            item["directive"], item["arguments"], item["source"],
-        )
-        lines.append("| " + " | ".join(value.replace("|", "\\|").replace("\n", " ") for value in values) + " |")
+        values = (item["version"], item["path"], str(item["line"]), item["directive"], item["arguments"], item["source"])
+        lines.append("| " + " | ".join(value.replace("|", "\\\\|").replace("\\n", " ") for value in values) + " |")
     lines += [
         "",
         "## Interpretation",
         "",
-        "- .align is the directive whose semantics differ between Binutils 2.7 and patched DJGPP Binutils 2.8.1 for GO32 COFF.",
-        "- .p2align explicitly requests power-of-two alignment; .balign explicitly requests byte alignment in GAS implementations that support it.",
-        "- .even has target-specific alignment behaviour and must be checked in the exact assembler source.",
-        "- A source occurrence matters only if it reaches the selected DOS assembler after preprocessing and conditional assembly.",
-        "- This report does not count compiler-generated alignment directives unless they are present in the inspected source text.",
+        "- GO32 COFF `.align N` is the controlled semantic difference: Binutils 2.7 uses byte alignment; patched DJGPP 2.8.1 uses power-of-two alignment.",
+        "- `.p2align` and `.balign` request explicit power-of-two and byte alignment respectively where supported; `.even` is target-specific.",
+        "- Makefile units identify C/C++ inputs; they do not prove original linked-object ownership.",
+        "- Compiler-generated `.align` directives are not counted until captured from the exact compiler, flags, headers and preprocessor state.",
         "",
     ]
-    return "\n".join(lines)
+    return "\\n".join(lines)
 
 
 def main(argv=None):
@@ -103,9 +134,10 @@ def main(argv=None):
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--output", type=Path, default=Path("AGS_ALIGNMENT_AUDIT.md"))
     args = parser.parse_args(argv)
-    count, hits = audit(args.root.resolve())
-    args.output.write_text(render(count, hits), encoding="utf-8")
-    print(f"scanned {count} assembly-source files; found {len(hits)} alignment directives")
+    count, hits, units = audit(args.root.resolve())
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(render(count, hits, units), encoding="utf-8")
+    print(f"scanned {count} assembly source files; found {len(hits)} directives across {len(units)} DOS Makefile units")
     return 0
 
 
