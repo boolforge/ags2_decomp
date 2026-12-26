@@ -104,7 +104,7 @@ tree.
 
 A version directory can hold more than one build (the Win32 and the DOS
 engine of the same package carry different build numbers) and the
-`recovered/` trees hold one directory per build.
+each `agsNNN/orig/builds/<build>/` directory holds one full build identity.
 
 ## 2. Every binary, one row each
 
@@ -232,7 +232,7 @@ engine of the same package carry different build numbers) and the
 | orig | acwin.exe | 2.20.154 | May 27 2001 at 16:39:55 | 2.20 | base release | `a7f619016585213f798a096937a53bed5950213dc1e8da4882468edd9bd3a65d` |  |
 | orig | acwin.exe | 2.50.390 | Sep 13 2002 at 19:35:25 | 2.5 | base release | `a743b7c70c12a64cc3636689912fe5c4db0ec1f3c603275028518920064d0094` |  |
 
-### 2.5 The recovered builds (`recovered/<build>/`)
+### 2.5 Version-owned game-bundled builds (`agsNNN/orig/builds/<build>/`)
 
 | directory | file | measured build | compile date | release | kind | sha256 | notes |
 |---|---|---|---|---|---|---|---|
@@ -296,11 +296,11 @@ engine of the same package carry different build numbers) and the
 ## 3. What the measurements correct
 
 - `bin/ags-205` holds build 2.05.046 (compiled 2000-02-17): that is **2.05 SR-2**, not the 2.05 base release. The base 2.05 (2000-02-13) is not in the collection.
-- `bin/ags-206` holds build 2.06.054 (compiled 2000-03-09): that is **2.06 SR-1**. The base 2.06 is held only as the Win32 demo engine `recovered/2.06.053/ACWIN.EXE` (build 2.06.053, compiled 2000-03-07).
-- `bin/ags-207` holds build 2.07.073 (compiled 2000-05-19): that is **2.07 SR-4**. The base 2.07 is build 2.07.064, held as `recovered/2.07.064/ac.exe`.
-- `bin/ags-211` holds build 2.11.089 (compiled 2000-07-23): that is the **2.11 base** release. The sub-release 2.11 SR-2 is build 2.11.090, held as `recovered/2.11.090/ac.exe`.
+- `bin/ags-206` holds build 2.06.054 (compiled 2000-03-09): that is **2.06 SR-1**. The base 2.06 is held only as the Win32 demo engine `ags206/orig/builds/2.06.053/ACWIN.EXE` (build 2.06.053, compiled 2000-03-07).
+- `bin/ags-207` holds build 2.07.073 (compiled 2000-05-19): that is **2.07 SR-4**. The base 2.07 is build 2.07.064, held as `ags207/orig/builds/2.07.064/ac.exe`.
+- `bin/ags-211` holds build 2.11.089 (compiled 2000-07-23): that is the **2.11 base** release. The sub-release 2.11 SR-2 is build 2.11.090, held as `ags211/orig/builds/2.11.090/ac.exe`.
 - `bin/ags-214-sr5` holds build 2.14.119 (2.14 SR-5) and `bin/ags-215-sr3` holds build 2.15.132 (2.15 SR-3); the trees `ags214` and `ags215` are anchored to those two images, not to the base releases of their lines.
 - `bin/ags-24b` holds build 2.40.325 (2.4b), `bin/ags-256d` holds build 2.56.627 (2.56d) and `bin/ags-251a` holds build 2.51.440 (2.51a): the label of a directory is not always a base release.
-- `bin/ags-25` holds build 2.50.390, the **2.5 base** release; 2.50.395 (`recovered/2.50.395/isn.exe`) is 2.5b.
+- `bin/ags-25` holds build 2.50.390, the **2.5 base** release; 2.50.395 (`ags250/orig/builds/2.50.395/isn.exe`) is 2.5b.
 - The trees `ags250`..`ags272` are anchored to the 2.50 base engine, to 2.51a, 2.52, 2.54, 2.55, 2.56d, 2.61, 2.62, 2.7, 2.71 and 2.72 respectively.
 
