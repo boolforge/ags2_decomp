@@ -111,7 +111,7 @@ class GatePathTests(unittest.TestCase):
 class DecompilerPathTests(unittest.TestCase):
     def test_binary_and_decompiler_tool_changes_require_full_matrix(self):
         paths = [
-            "recovered/2.14.118/ac.exe",
+            "ags214/orig/builds/2.14.118/ac.exe",
             "ags214/orig/ac.coff",
             "tools/agentic_decompile.py",
             "tools/prepare_decompiler_inputs.py",
@@ -159,20 +159,20 @@ class DecompilerPathTests(unittest.TestCase):
         # The detector job does not checkout recovered/ or ags*/orig/ binaries.
         with patch("os.path.isfile", return_value=False):
             required, full, selected = decompiler_paths.select_decompiler_inputs([
-                "recovered/2.14.118/ac.exe",
+                "ags214/orig/builds/2.14.118/ac.exe",
                 "ags214/orig/ac.coff",
             ])
         self.assertTrue(required)
         self.assertFalse(full)
         self.assertEqual(selected, [
             "ags214/orig/ac.coff",
-            "recovered/2.14.118/ac.exe",
+            "ags214/orig/builds/2.14.118/ac.exe",
         ])
 
     def test_deleted_binary_changes_force_full_matrix(self):
         required, full, selected, _ = decompiler_paths.select_decompiler_plan(
-            ["recovered/2.14.118/deleted.exe"],
-            {"recovered/2.14.118/deleted.exe"},
+            ["ags214/orig/builds/2.14.118/deleted.exe"],
+            {"ags214/orig/builds/2.14.118/deleted.exe"},
         )
         self.assertTrue(required)
         self.assertTrue(full)
@@ -180,22 +180,22 @@ class DecompilerPathTests(unittest.TestCase):
 
     def test_name_status_parser_preserves_added_modified_and_deleted_paths(self):
         stream = (
-            b"A\\0recovered/2.14.118/new.exe\\0"
-            b"M\\0recovered/2.14.118/changed.exe\\0"
-            b"D\\0recovered/2.14.118/removed.exe\\0"
-            b"R100\\0recovered/2.14.118/old.exe\\0"
-            b"recovered/2.14.118/new-name.exe\\0"
+            b"A\\0ags214/orig/builds/2.14.118/new.exe\\0"
+            b"M\\0ags214/orig/builds/2.14.118/changed.exe\\0"
+            b"D\\0ags214/orig/builds/2.14.118/removed.exe\\0"
+            b"R100\\0ags214/orig/builds/2.14.118/old.exe\\0"
+            b"ags214/orig/builds/2.14.118/new-name.exe\\0"
         )
         paths, deleted = decompiler_paths.parse_name_status(stream)
         self.assertEqual(paths, [
-            "recovered/2.14.118/new.exe",
-            "recovered/2.14.118/changed.exe",
-            "recovered/2.14.118/removed.exe",
-            "recovered/2.14.118/new-name.exe",
+            "ags214/orig/builds/2.14.118/new.exe",
+            "ags214/orig/builds/2.14.118/changed.exe",
+            "ags214/orig/builds/2.14.118/removed.exe",
+            "ags214/orig/builds/2.14.118/new-name.exe",
         ])
         self.assertEqual(deleted, {
-            "recovered/2.14.118/removed.exe",
-            "recovered/2.14.118/old.exe",
+            "ags214/orig/builds/2.14.118/removed.exe",
+            "ags214/orig/builds/2.14.118/old.exe",
         })
 
     def test_gate_detector_changes_and_deleted_binary_require_full_matrix(self):
