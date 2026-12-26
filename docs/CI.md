@@ -1,40 +1,43 @@
 # CI and measured acceptance
 
-## Required workflow
+`repo-ci` is the required aggregate check. It runs path selection, focused Python tests, syntax checks, workflow lint, measured-data consistency and applicable DOSBox engine gates.
 
-The required aggregate check is repo-ci / required. It runs static checks, Python tests, shell/YAML validation, actionlint, measured-report consistency and applicable DOSBox engine gates.
+## Measurement rules
 
-The path selector lives in tools/ci_gate_paths.py. An executable matching gate is eligible only when its version has source, an original COFF anchor and an anchored symbol baseline. A version without those inputs is unavailable, not passing. The source-to-object map is being added as a required reconstruction-quality gate; it is not yet a substitute for original object evidence.
+- Normalized instruction equality is not byte identity.
+- Strict relocation-applied function bytes are not complete COFF-object, data-layout or whole-image identity.
+- The only numerical source of truth for AGS 2.00–2.07 Binutils measurements is [the eight-version matrix](../research/binutils-variant-matrix-20261226.md).
+- Object-only limitations are recorded in [the object-only report](../research/bitmatch_object_only_20261226.md).
+- 2.06 and 2.07 have Makefile-derived DOS translation-unit maps. They do not prove original linked-object boundaries.
 
-## What the measurements mean
+## GAS source control
 
-Normalized instruction equality is not byte identity. Strict relocation-applied function bytes are still not complete COFF-object, data-layout or whole-image identity.
-
-The single numerical source of truth for strict and normalized Binutils comparisons across AGS 2.00–2.07 is [research/binutils-variant-matrix-20261226.md](../research/binutils-variant-matrix-20261226.md). The object-only pipeline and its limitations are recorded in [research/bitmatch_object_only_20261226.md](../research/bitmatch_object_only_20261226.md). Do not copy per-version matching counts into this guide or STATUS_MEASURED.md.
-
-## Toolchain controls
-
-The Binutils source-control workflow is designed to build three independent i386-go32 assemblers:
+The source-control workflow builds three i386-go32 GAS assemblers:
 
 1. Historical Binutils 2.7.
-2. DJGPP Binutils 2.8.1 with only TDEFINES=-DUSE_ALIGN_PTWO removed.
+2. Binutils 2.8.1 with only `TDEFINES=-DUSE_ALIGN_PTWO` removed.
 3. Patched DJGPP Binutils 2.8.1 with the macro intact.
 
-When it completes, it must verify the exact source patch hash, check that the generated GAS Makefile receives the expected macro, and compare one .align fixture. Expected .text sizes are 5, 5 and 17 bytes respectively. This isolates the DJGPP alignment patch from the Binutils release change; it does not establish historical provenance for 2.8.1.
+It verifies source archive and patch hashes, then checks two fixtures:
 
-## Evidence and generated reports
+- **Alignment boundary:** `.align` produces `.text` lengths 5/5/17 for 2.7 / 2.8.1 without the macro / patched 2.8.1.
+- **NOP fill:** the same two-byte gap is encoded `8d 36` by 2.7 and `89 f6` by 2.8.1 without the macro.
 
-- STATUS_MEASURED.md is generated from version-owned original/build records, DECOMPILATIONS.json and per-version binary_matching.txt. Do not hand-edit it.
-- research/build_numbers.md is rendered from research/build_numbers.json.
-- DECOMPILATIONS.md is rendered from DECOMPILATIONS.json.
-- Detailed joined build/toolchain/relocation evidence belongs in research/build_evidence.md and the owning version's match/research directory.
-- Runtime scratch is under work/ and is never committed.
+The workflow currently builds host `as-new`, not the DOS `as.exe` used by the full DJGPP engine gate. Therefore these fixtures isolate GAS semantics but do not complete the full-engine no-macro comparison. Do not spend the primary experiment budget on linker variants: assembler-only 2.8.1 already reproduces full 2.8.1 strict results across all eight versions 2.00–2.07.
+
+## Generated evidence
+
+- `STATUS_MEASURED.md` is generated; never hand-edit it.
+- `research/build_numbers.md` is rendered from `research/build_numbers.json`.
+- `DECOMPILATIONS.md` is rendered from `DECOMPILATIONS.json`.
+- Per-build provenance and joined reconstruction evidence live in `research/provenance_gaps.md` and `research/build_evidence.md`.
+- Runtime scratch belongs under ignored `work/` only.
 
 ## Workflow rules
 
-- Work on main; reconcile short-lived PRs immediately. Do not accumulate long-lived branches.
-- Never weaken a required gate to make a run green.
-- skipped, unsupported, partial and unavailable are not passed.
-- A workflow result proves only the checks it actually ran.
-- Record the input hash, source revision, toolchain identities, workflow run and exact result counts.
-- Do not use normalized instruction results as strict byte-match claims.
+- Work on `main`; reconcile short-lived PRs immediately.
+- Never weaken a required gate to make CI green.
+- `skipped`, `unsupported`, `partial`, `unavailable` and `unknown` are not `passed`.
+- Record input hashes, source revision, exact toolchain identities, workflow run and denominators.
+- Never promote normalized or padding-canonicalized results into strict-byte counts.
+
