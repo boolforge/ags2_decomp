@@ -132,6 +132,16 @@ def select_decompiler_plan(paths, deleted_paths=()):
         if path.startswith("tools/ghidra_scripts/"):
             full_matrix = True
             continue
+        # A Git-detected 100%-identical rename from the former recovered/<build>/
+        # root into agsNNN/orig/builds/<build>/ changes storage, not binary
+        # identity. Do not spend a full decompiler run on a path-only migration.
+        versioned_build = re.match(
+            r"^ags\d{3}/orig/builds/(\d+\.\d+\.\d+)/(.+)$", path
+        )
+        if versioned_build:
+            legacy_path = "recovered/" + versioned_build.group(1) + "/" + versioned_build.group(2)
+            if legacy_path in deleted_paths:
+                continue
         if path.startswith("recovered/") or re.match(r"^ags[0-9]{3}/orig/", path):
             if os.path.splitext(path)[1].lower() in BINARY_SUFFIXES:
                 if path in deleted_paths:
