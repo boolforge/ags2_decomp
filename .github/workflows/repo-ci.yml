@@ -12,8 +12,9 @@ permissions:
   contents: read
 concurrency:
   group: repo-ci-${{ github.event.pull_request.number || github.ref }}
-  # New pushes supersede stale CI runs; manual dispatches remain independently observable.
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  # Do not cancel a running multi-hour decompiler batch. GitHub retains only
+  # one pending run per group, so the newest push supersedes older pending CI.
+  cancel-in-progress: false
 jobs:
   detect:
     name: detect applicable gates
