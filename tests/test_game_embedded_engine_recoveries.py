@@ -21,7 +21,9 @@ BUILDS = {
 class GameEmbeddedEngineRecoveryTests(unittest.TestCase):
     def test_all_game_embedded_builds_are_committed_and_hash_verified(self):
         for build, (filename, expected_hash) in BUILDS.items():
-            directory = ROOT / "recovered" / build
+            candidates = list(ROOT.glob(f"ags*/orig/builds/{build}"))
+            self.assertEqual(len(candidates), 1, f"{build}: expected one canonical build directory")
+            directory = candidates[0]
             binary = directory / filename
             self.assertTrue(binary.is_file(), str(binary))
             data = binary.read_bytes()
