@@ -163,3 +163,16 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 ## Checkpoint
 
 Current main checkpoint before this plan update: 8ffbc1dd337b089cd318aac1e2e4e7d36fb34f29 (branch-cleanup workflow simplification). Repo CI and security review should enqueue from this push; do not call them passed until jobs complete. DOSBox-X 51985854321, GAS 51984429138 and Archive.org provenance 51984756345 remain queued on older heads; no current-main validation is implied. PRs #63–#65 are closed; no open PRs. Three non-main refs remain; their unique changes have been classified above, but none is deleted. Next: validate the new manual cleanup workflow and repo CI, fix DOSBox-X queue/build, then execute B02–B05, P05.5/P05.6 and R04–R07.
+
+
+## Branch reconciliation and cleanup — 2026-12-26
+
+The three closed, unmerged auxiliary refs were reconciled against current `main` before cleanup:
+
+- `agent/recovered-batch-51905243310` (head `2bfcc62de738f84dc2057499855c3eb7f967e853`): all seven recovered executables are already present under their canonical `ags*/orig/builds/<build>/` paths with identical Git blob SHAs to the branch copies. The harvest state, batch provenance JSON and donor-metadata test also have identical blobs on `main`. Ported the remaining useful CI whitespace-gate exclusion for generated root `decompilations/**`; the duplicate `recovered/**` copies are not retained.
+- `fix/djgpp-audit-metadata-tests-20261226` (head `62f946bac69435b256d4a027302671465e457864`): ported the more precise assertion for the pinned `diffs.djg` GO32 COFF power-of-two alignment patch. Its older plan checkpoint is superseded by this plan's later measurements and status; do not copy its stale run/branch counts.
+- `resilience/agent-attempt-checkpoints-20261226` (head `b261e8b81d15f0b4070d52cddd6498ac57bfb730`): superseded by the stricter main implementation. Main validates attempt identity/status, hashes, elapsed time and bounded numeric usage; strips arbitrary provider payloads and private acceptance paths; persists in-flight `provider_started` state; and has six focused tests. The auxiliary implementation is not needed.
+
+COFF correction retained from the superseded plan checkpoint: `ags230/orig/ac.coff`, `ags251/orig/ac.coff` and `ags254/orig/ac.coff` each have an i386 COFF header, six section headers and an explicit `.text` section. The reported `no .text section` is therefore a failure of the current `objdump -h`/section-inspection path, not proof that the input lacks `.text`. Preserve the failing resolver gate until stderr/exit-status diagnosis and external-call resolution are fixed.
+
+Cleanup is fail-closed: only after these changes are present on `main`, move each auxiliary ref to the verified `main` SHA, run the manual cleanup workflow in dry-run mode, then dispatch deletion with the explicit confirmation token. Do not claim completion until all three refs are absent.
