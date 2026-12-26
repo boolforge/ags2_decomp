@@ -50,9 +50,38 @@ It also changes the i386 GAS pseudo-op table so GO32 COFF uses `s_align_ptwo` wh
 
 - Binutils 2.7: align to an `N`-byte boundary (`s_align_bytes`).
 - Patched DJGPP Binutils 2.8.1: align to a `2^N`-byte boundary (`s_align_ptwo`).
-- Binutils 2.8.1 without `USE_ALIGN_PTWO`: expected to use the byte-alignment path; this is the source-built control being validated by `.github/workflows/binutils-no-alignptwo-control.yml`.
+- Binutils 2.8.1 without `USE_ALIGN_PTWO`: verified by source-built control run #51998630615. It restores byte-boundary .align behavior while retaining the 2.8.1 NOP-fill table.
 
 The upstream DJGPP announcement warns that omitting its patch set produces incorrectly aligned code. Removing the macro is an experimental control, **not** a candidate historical default.
+
+## Verified source-built GAS control (2026-12-26)
+
+CI run #51998630615 built all three host-native GO32 COFF assemblers and passed both independent fixtures. The artifact is pinned by SHA-256 1878497e2d0920317dd558903b7c2f0ef2f0500757517f138a001e9f598dd11b (artifact ID 17931039645).
+
+### Reproducible build details
+
+- **Binutils 2.7:** bnu27s.zip from the ftp.zx mirror, 2,961,105 bytes, SHA-256 9abc2639e2e465c76dc82df91f7894e47bcd327a2e9e789c9b3bdf2db5c005eb. The 2.7 source is a DJGPP preconfigured tree, not an Autoconf tree. tools/build_binutils27_gas.py regenerates Makefiles from the bundled DJGPP sed recipes, recreates DOS 8.3 aliases, then builds libiberty, BFD, opcodes and GAS. It deliberately does not apply the optional djgpp/tc-i386.dif.
+- **2.7 host build:** GCC 15.2.0, GNU Make 4.4.1, CFLAGS -O -std=gnu89 -Wno-error=implicit-function-declaration -DO_BINARY=0 -DO_TEXT=0; declaration-only compatibility patch SHA-256 8eba16afb145c5a0a155fca0c696619fccc0f2ae48d392fbe310a2d4b8a2696e; assembler SHA-256 c79daa13259001c9331c179f7862fa628984a710ff4f91a43a7742ffde9b0a06.
+- **2.8.1 patched/no-macro:** configured for the source-supported triplet i386-pc-msdosdjgpp. Both variants use GCC 15.2.0 and -O2 -std=gnu89 -Wno-error=implicit-int -Wno-error=implicit-function-declaration. The same declaration-only host compatibility patch is applied to both (gas/config/tc-i386.h and gas/tc.h, SHA-256 f95a74f5dd90601b1b71211e57b29feb702984d35cb34b640ce714365e582319). DOS CRLF is normalized only in legacy configure/config fragments, sed/awk scripts and VERSION files; original and normalized hashes are recorded in the artifact.
+- The no-macro source edit removes exactly one line, TDEFINES=-DUSE_ALIGN_PTWO, from gas/config/coffgo32.mt; the workflow verifies the remaining source bytes are unchanged and verifies the generated Makefile has no -DUSE_ALIGN_PTWO define.
+- Assembler SHA-256: patched 2.8.1 5a59ca757037aaa1b4295015b6f2528c6fa52ca152078642b56974f2dc855116; no-macro 2.8.1 b9adb142df0edb197dae7b2fa030839edc9dfb7da396a1e866087af10f3380ad.
+
+### Measured fixture results
+
+The COFF parser resolves explicit end symbols and slices meaningful .text bytes before comparing, excluding section-tail padding. It does not confuse raw section size with emitted instruction/data bytes.
+
+| Assembler | Alignment fixture | Meaningful-byte SHA-256 | NOP2 fill bytes |
+|---|---:|---|---|
+| Binutils 2.7 | 5 bytes | b7f0df795c4b72ad3feac5fa1977a56236489caa1d8f319bada24dca8b343bd7 | 11 22 8d 36 33 |
+| 2.8.1 without USE_ALIGN_PTWO | 5 bytes | same as 2.7 | 11 22 89 f6 33 |
+| Patched 2.8.1 | 17 bytes | 1b471e4d385ea849fb53de4c5bc88f3c0526be9126ed7cbf11750f9a8573c7f7 | 11 22 8d b4 26 00 00 00 00 8d bc 27 00 00 00 00 33 |
+
+This establishes two separate effects:
+
+1. **Alignment boundary:** 2.7 and 2.8.1 without the macro are byte-for-byte identical on the boundary fixture; patched 2.8.1 aligns by powers of two.
+2. **NOP fill encoding:** the 2.7 and 2.8.1 no-macro variants still differ in their 2-byte fill sequence (8d 36 versus 89 f6). Do not attribute this second difference to USE_ALIGN_PTWO.
+
+These are host-native assembler builds targeting GO32 COFF. They prove the source-level GAS semantics and the validity of the no-macro control; they are not historical DOS as.exe binaries and do not yet constitute an AGS engine or whole-image bit-match.
 
 ## Controlled strict-byte measurements
 
@@ -79,7 +108,7 @@ The eight-version matrix establishes that assembler selection, not linker select
 
 | Candidate | Why test it | Current evidence | Next experiment |
 |---|---|---|---|
-| Binutils 2.8.1 without `USE_ALIGN_PTWO` | Isolates the release's GAS changes from DJGPP's GO32 power-of-two patch | Source-build control is queued; host `as-new` only so far | Build, inspect generated Makefile, compare fixture, then obtain a DOS `as.exe` before claiming engine-wide results |
+| Binutils 2.8.1 without `USE_ALIGN_PTWO` | Isolates the release's GAS changes from DJGPP's GO32 power-of-two patch | Source-built control passed in run #51998630615; 5-byte alignment fixture matches 2.7 exactly, while NOP fill remains 89 f6 | Build a DOS `as.exe` from this no-macro source and run the assembler-only gate across AGS 2.00–2.07 |
 | Binutils 2.9.1 GAS | Later DJGPP documentation says alignment problems were resolved in the DJGPP Binutils 2.9.1 port | Not yet measured on AGS; not the adm244 historical baseline | Build a pinned source candidate with explicit GO32 target configuration; compare fixture, then a single fixed AGS unit |
 | GCC 2.7.2.1 + controlled GAS | Genuine earlier compiler candidate | Earlier comparison was contaminated by a stale C++ driver and a later link failed on `libamp.a` search path | Repair compiler/driver/library provenance; compare only the same object inputs and same three GAS variants |
 | GCC 2.8.0 + GAS 2.8.1 | Compiler-generation sensitivity control | Existing 2.05 control yielded 171/331, below GCC 2.8.1's 176/331 | Keep as a bounded comparator, not a leading candidate |
@@ -122,20 +151,14 @@ The current engine gate uses a checksum-pinned DJGPP toolchain archive and headl
 
 See `ags206/research/build-environment-notes.md` for measured DOSBox details and `toolchain/README.md` for the pinned package overlay.
 
-## Open experiment
+## Next experiment: DOS assembler and AGS units
 
-`binutils-no-alignptwo-control.yml` builds three host-native cross-assemblers from pinned source archives (`i386-go32` target): Binutils 2.7, patched DJGPP 2.8.1 and DJGPP 2.8.1 with only `TDEFINES=-DUSE_ALIGN_PTWO` removed.
+binutils-no-alignptwo-control.yml now builds all three host-native GO32 COFF assemblers from pinned source archives. The source-level control passed in run #51998630615, including exact meaningful-byte and NOP-fill comparisons documented above. The target for both 2.8.1 variants is i386-pc-msdosdjgpp; the 2.7 DJGPP Makefile build is separately recorded.
 
-It now assembles two independent fixtures:
+This is not yet a DOS as.exe and does not replace the assembler used by the full AGS engine gate. Next:
 
-- **Boundary semantics:** `.align` yields `.text` lengths 5/5/17 for 2.7 / 2.8.1 without the macro / patched 2.8.1.
-- **NOP fill:** the same two-byte gap yields `8d 36` under 2.7 and `89 f6` under 2.8.1 without the macro.
-
-This validates source-level GAS semantics using host `as-new`. It does not yet replace the DOS `as.exe` used by the full AGS engine gate. After the source-control result is verified:
-
-1. Build a DOS `as.exe` from the controlled 2.8.1 source tree.
-2. Run the same-input assembler-only gate across AGS 2.00–2.07; keep the linker at 2.7.
-3. Capture compiler-generated assembly from the active DOS Makefile units and compare real alignment/data sections.
+1. Build a DOS as.exe from the controlled 2.8.1 patched and no-macro source trees, using the verified DJGPP toolchain.
+2. Run the same-input assembler-only gate across AGS 2.00–2.07; keep the linker at 2.7 as requested by the eight-version evidence.
+3. Capture compiler-generated assembly from active DOS Makefile units and compare real alignment/data sections.
 4. Return to COFF relocation/symbol ownership and P05.5/P05.6.
 5. Re-run strict function bytes, complete-object identity and data/layout measurements separately.
-
