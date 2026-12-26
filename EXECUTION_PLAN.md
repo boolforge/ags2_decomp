@@ -72,7 +72,7 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 | ID | Task | Acceptance condition | State |
 |---|---|---|---|
 | B01 | Validate current main CI after cleanup, docs and unit-map changes | Repo CI, Python/shell syntax, workflow lint and focused tests green on the current head | pending |
-| B02 | Build Binutils 2.8.1 without USE_ALIGN_PTWO | Source archive and exact patch hashes verified; generated GAS Makefiles prove macro presence/absence; patched and unpatched trees differ only by TDEFINES=-DUSE_ALIGN_PTWO removal; all three i386-go32 assemblers build | pending |
+| B02 | Build Binutils 2.8.1 without USE_ALIGN_PTWO | Source archive and exact patch hashes verified; generated GAS Makefiles prove macro presence/absence; patched and unpatched trees differ only by TDEFINES=-DUSE_ALIGN_PTWO removal; all three i386-go32 assemblers build and generated GAS Makefiles prove macro presence/absence | pending |
 | B03 | Compare 2.7, 2.8.1 no-macro and patched 2.8.1 | Same .align fixture produces expected 5/5/17-byte .text; retain objects, assembler hashes, logs and source provenance | pending |
 | B04 | Audit real alignment candidates | AGS_ALIGNMENT_AUDIT.md lists every .align, .p2align, .balign, .even source occurrence in target versions; trace active preprocessed inputs and compiler-generated directives separately | pending |
 | P05.5 | Finish original build provenance | Resolve all 31 binary-bearing build directories lacking per-build provenance; each record includes authentic source/archive, exact member path, original filename, size, SHA-256, container/transform and embedded build identity. Unknowns remain explicit; no inferred provenance | in progress |
