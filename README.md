@@ -1,69 +1,56 @@
-# AGS 2.x runtime reconstruction
+# AGS engine reconstruction
 
-Reverse-engineering and source reconstruction of the **Adventure Game Studio 2.x runtime engine** for software preservation. The active target is **pre-2.50**. Later material already in the repository is retained, but is not part of the current recovery/reconstruction work.
+Recover, understand and reconstruct historical Adventure Game Studio engine builds and ports, then reproduce their original compiled artifacts.
 
-This repository contains historical source trees, recovered original executables, normalized COFF/PE inputs, decompiler evidence, reconstructed source candidates and reproducible comparison tooling. These are separate evidence classes: a recovered executable or generated pseudocode is not a reconstructed source tree, and normalized instruction equivalence is not strict byte identity.
+**Primary objective:** reconstruct complete compilation units and reproduce their original object/executable layout: code, initialized and uninitialized data, sections, symbols, relocations, alignment, padding, compiler/linker decisions and cross-unit references. Function instruction matching is a diagnostic, not the project finish line.
 
 ## Start here
 
-1. [Current work and blockers](NOW.md) — the live pre-2.50 board.
-2. [Measured status](STATUS_MEASURED.md) — generated normalized instruction-match measurements. This is not the strict bit-match score.
-3. [Reconstruction backlog](BACKLOG.md) — evidence-backed tasks and blockers.
-4. [Project guide](docs/PROJECT_GUIDE.md) — evidence states, canonical directories, pipeline and repository rules.
-5. [Current strict object-only results](research/bitmatch_object_only_20261226.md) — measured function-byte results for the current pre-2.50 gate runs.
-6. [Controlled toolchain A/B](research/bitmatch_toolchain_ab_20261225.md) — Binutils 2.7 vs 2.8.1 comparison, with tested commit and method.
+1. [Structure and evidence model](STRUCTURE.md) — where each version's source, original binaries, builds and analysis live.
+2. [Execution plan](EXECUTION_PLAN.md) — the only task checklist and resume point.
+3. [Build and compare](docs/BUILD.MD) — historical toolchains and reproducible commands.
+4. [Quality rules](QUALITY.md) — exact acceptance contract.
 
-## Repository map
+## Repository layout
 
-- \`agsNNN/\` — version-specific source/build trees and \`orig/\` analysis inputs.
-- \`recovered/<build>/\` — actual recovered executable bytes, SHA-256 manifests and provenance.
-- \`decompilations/<build>/\` — hash-bound Ghidra, Rizin, angr and Zword evidence.
-- \`research/\` — canonical build catalogues, symbol crosswalks, measurements and release-gap manifests.
-- \`research/missing_versions/\` — the single release-level gap inventory; notes and manifests are colocated.
-- \`archive_inputs/\` — preserved source archives not yet promoted to verified recovered binaries.
-- \`reports/archive/\` — historical run logs, not active inputs.
-- \`work/\` — drafts and intermediate artifacts; not authoritative unless a measured report cites them.
-- \`docs/\` — maintained methodology and project documentation.
+| Path | Contains | Authority |
+|---|---|---|
+| `agsNNN/` | One version family, including source, original inputs, builds and decompiler evidence | Canonical version boundary |
+| `agsNNN/orig/` | Immutable original COFF/PE/executable inputs and provenance | Original bytes and identity |
+| `agsNNN/src/` | Reconstructed source and headers for that version | Candidate source; accepted only by gates |
+| `agsNNN/decomp/` | Hash-bound Ghidra, Rizin, angr, Zword and other analysis | Analysis evidence, never source by itself |
+| `tools/`, `tests/` | Shared implementation and executable contracts | Code and tests |
+| `toolchain/` | Pinned toolchain archives, manifests and checksums | Reproducible toolchain inputs |
+| `.github/workflows/` | Bounded CI orchestration | Automation only |
 
-Do not create parallel inventories or status documents. See the [project guide](docs/PROJECT_GUIDE.md) before adding a new data or artifact directory.
+The version directory is the unit of ownership. Original binaries and decompiler outputs belong inside their version directory, not in parallel top-level corpora. The migration from the former `recovered/` and `decompilations/` roots is being performed as a hash-preserving tree migration.
 
-## Build and compare
+## Scope
 
-The comparison pipeline compiles engine translation units into object files and compares their functions against the original image. It does not need a linked game executable; the CI build therefore stages only the historical dependency headers and does not rebuild unrelated dependency libraries.
+- Every pre-2.00 Adventure Creator / AGS release and port for which evidence exists or can be recovered.
+- AGS 2.00–2.50 inclusive, including service releases, patches, builds and platform variants.
+- Later releases remain available as donor/provenance material where they help identify shared code, data structures, formats or toolchain behaviour. They are not silently treated as completed targets.
 
-Toolchain and runner instructions: [docs/BUILD.MD](docs/BUILD.MD).  
-Pipeline and evidence boundaries: [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md).
+A missing original is a gap, never a synthetic replacement. Preserve distinct ports and builds separately even when their source or hashes are identical.
 
-## Measurement terminology
+## What counts as progress
 
-- **Recovered**: original binary bytes present and SHA-256/provenance verified.
-- **Decompiled/analyzed**: tool output exists for a specific immutable input hash.
-- **Normalized match**: instruction sequence equivalence after address normalization.
-- **Strict bit match**: relocation-applied function bytes exactly equal.
-- **Whole-image match**: complete executable bytes exactly equal.
+| Level | Acceptance |
+|---|---|
+| Source reconstruction | Complete translation units and headers with traceable provenance |
+| Object reconstruction | Matching COFF/PE object structure, sections, symbols, auxiliary records and relocations |
+| Data reconstruction | Correct `.data`, `.bss`, constants, strings, jump tables, vtables and compiler-emitted metadata |
+| Layout reconstruction | Correct section order, alignment, padding, COMDAT/weak/common handling and linker placement |
+| Function matching | Relocation-aware function bytes match exactly; report separately |
+| Image matching | Complete executable matches byte-for-byte, including headers, sections, resources and overlays |
 
-Never report one as another. In particular, the \`matched\` column in \`STATUS_MEASURED.md\` is a normalized instruction result, not a strict bit-match count.
+Never promote normalized instruction equality or padding-tolerant comparisons into exact-byte claims. Every result names its original hash, source revision, compiler, assembler, linker, flags, object set, comparator and denominator.
 
-<!-- BEGIN AUTO BFD COFF -->
+## Operating rules
 
-## BFD/COFF source reference
-
-**Historical COFF source reference:** checksum-pinned GNU Binutils 2.7 BFD/COFF source index generated. This indexes the source; it does not claim that relocation semantics have been fully reproduced. [Open the source index](docs/BFD_COFF_SOURCE_INDEX.md).
-
-<!-- END AUTO BFD COFF -->
-
-<!-- BEGIN AUTO BINARY CORPUS -->
-
-## Automated binary corpus
-
-**Automated binary corpus inventory:** 21/30 AGS version trees contain ac.coff; 3 pass basic i386 COFF structural checks; 0 libc.a copies are checked in version trees. Historical provenance is unverified. [See the complete inventory](docs/AGS_BINARY_CORPUS.md) and [machine-readable hashes](reports/ags-binary-corpus.json).
-
-<!-- END AUTO BINARY CORPUS -->
-
-<!-- BEGIN AUTO DJGPP AUDIT -->
-
-## Automated DJGPP provenance
-
-**Latest automated DJGPP audit:** 21/30 version directories had original images; 0 report failures and 0 resolver failures. All versions were compared against one pinned reference libc.a; original per-version libc.a provenance is not yet established. This is not bit-identity proof. See [the generated audit](docs/DJGPP_TOOLCHAIN_AUDIT.md) and [machine-readable summary](reports/djgpp-libc-all-versions.json).
-
-<!-- END AUTO DJGPP AUDIT -->
+- Work on `main`; no accumulating long-lived branches or PRs.
+- Follow the first incomplete item in [EXECUTION_PLAN.md](EXECUTION_PLAN.md).
+- Preserve originals and provenance before migration or cleanup.
+- One fact has one authority; generated summaries are never hand-edited.
+- Keep Markdown tables as the human- and machine-readable record where practical. Retain JSONL/binary formats only for high-volume or lossless data with real consumers.
+- Do not delete historical evidence until its unique information, consumers and replacement have been checked.
