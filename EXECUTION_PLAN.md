@@ -384,3 +384,12 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 
 - Replaced a tautological COFF test (read bytes, then compare the same file to itself) with a real contract: parse each original COFF image twice while `symtransfer.run_objdump` is patched to raise, and assert it is never called. This verifies the direct section-table parser independently of external binutils. Commit: `bd0f13e38561ee040c94c104a2f97244e7577925`.
 - This is test-quality improvement only; it does not change COFF parsing or claim bit-match gains. Validation on the new commit is still pending; the prior run did not execute this revised test.
+
+
+## Markdown parser replacement (2026-12-26)
+
+- [x] Selected maintained `markdown-it-py` with its GFM table rule instead of handwritten pipe/row splitting.
+- [x] Added shared `tools/markdown_tables.py`; migrated the three canonical catalogue readers to parser-token table extraction.
+- [x] Added escaped-pipe regression coverage and installed the dependency in focused CI and corpus validation workflows.
+- [ ] Verify every workflow invoking these readers installs the dependency and run the focused suite.
+- [ ] Continue the global JSON/JSONL removal; this parser change does not complete that separate migration.

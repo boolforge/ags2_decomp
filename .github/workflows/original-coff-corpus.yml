@@ -38,6 +38,8 @@ jobs:
         timeout-minutes: 30
         run: python3 tools/recover_original_coff.py --repo-root .
 
+      - name: Install Markdown parser
+        run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5'
       - name: Validate Markdown provenance
         run: |
           python3 tools/render_original_coff_docs.py --check

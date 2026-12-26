@@ -7,43 +7,7 @@ import re
 from pathlib import Path
 
 
-def _split_row(line):
-    cells, current, escaped = [], [], False
-    for char in line.strip()[1:-1]:
-        if char == "|" and not escaped:
-            cells.append("".join(current).strip())
-            current = []
-            continue
-        current.append(char)
-        if char == "\\" and not escaped:
-            escaped = True
-        else:
-            escaped = False
-    cells.append("".join(current).strip())
-    return [x.replace("\\|", "|") for x in cells]
-
-
-def _table(text, heading="## Run records"):
-    lines = text.splitlines()
-    try:
-        start = next(i for i, line in enumerate(lines) if line.strip() == heading)
-        i = next(i for i in range(start + 1, len(lines)) if lines[i].startswith("|"))
-    except StopIteration as exc:
-        raise ValueError("Markdown run-record table is missing") from exc
-    headers = _split_row(lines[i])
-    if len(set(headers)) != len(headers):
-        raise ValueError("duplicate run-record column")
-    if i + 1 >= len(lines) or not all(set(x) <= {"-", ":"} for x in _split_row(lines[i + 1])):
-        raise ValueError("invalid run-record table separator")
-    rows = []
-    for line in lines[i + 2:]:
-        if not line.startswith("|"):
-            break
-        values = _split_row(line)
-        if len(values) != len(headers):
-            raise ValueError("run-record column count mismatch")
-        rows.append(dict(zip(headers, values)))
-    return rows
+from markdown_tables import table_after_heading as _table
 
 
 def load_markdown_index(path: Path) -> dict:

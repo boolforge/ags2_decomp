@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import re
 from pathlib import Path
+from markdown_tables import table_after_heading
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "docs" / "ORIGINAL_COFF_CORPUS.md"
@@ -55,18 +56,7 @@ def render(results):
 
 def parse(path):
     text = path.read_text(encoding="utf-8")
-    lines = text.splitlines()
-    heading = lines.index("## Complete release provenance")
-    start = next(i for i in range(heading + 1, len(lines)) if lines[i].startswith("|"))
-    headers = [x.strip() for x in lines[start].strip("|").split("|")]
-    records = []
-    for line in lines[start + 2:]:
-        if not line.startswith("|"):
-            break
-        values = [x.strip().replace("\\|", "|") for x in line.strip("|").split("|")]
-        if len(values) != len(headers):
-            raise ValueError("COFF provenance row has wrong column count")
-        records.append(dict(zip(headers, values)))
+    records = table_after_heading(text, "## Complete release provenance")
     declared = re.search(r"^\*\*Records:\*\*\s*(\d+)", text, re.M)
     if not declared or int(declared.group(1)) != len(records):
         raise ValueError("COFF provenance row count mismatch")

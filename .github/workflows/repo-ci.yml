@@ -151,6 +151,8 @@ jobs:
             !/ags*/decomp/
             !/ags*/decomp/**
           sparse-checkout-cone-mode: false
+      - name: Install Markdown parser
+        run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5'
       - name: Run pipeline guard tests
         run: python3 -m unittest discover -s tests -v
 

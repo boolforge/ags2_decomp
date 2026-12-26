@@ -16,50 +16,7 @@ BINARY_COLUMNS = (
 )
 
 
-def _split_row(line):
-    line = line.strip()
-    if not line.startswith("|") or not line.endswith("|"):
-        raise ValueError("malformed Markdown table row: " + line[:120])
-    cells, current, escaped = [], [], False
-    for char in line[1:-1]:
-        if char == "|" and not escaped:
-            cells.append("".join(current).strip())
-            current = []
-            continue
-        current.append(char)
-        if char == "\\" and not escaped:
-            escaped = True
-        else:
-            escaped = False
-    cells.append("".join(current).strip())
-    return [value.replace("\\|", "|").replace("<br>", "\n") for value in cells]
-
-
-def _table(text, heading):
-    lines = text.splitlines()
-    try:
-        start = next(i for i, line in enumerate(lines) if line.strip() == heading)
-    except StopIteration as exc:
-        raise ValueError("missing section: " + heading) from exc
-    i = start + 1
-    while i < len(lines) and not lines[i].startswith("|"):
-        i += 1
-    if i + 1 >= len(lines):
-        raise ValueError("missing table under " + heading)
-    headers = _split_row(lines[i])
-    if not all(set(x) <= {"-", ":"} for x in _split_row(lines[i + 1])):
-        raise ValueError("invalid table separator under " + heading)
-    rows = []
-    for line in lines[i + 2:]:
-        if not line.startswith("|"):
-            break
-        values = _split_row(line)
-        if len(values) != len(headers):
-            raise ValueError("column count mismatch under " + heading)
-        rows.append(dict(zip(headers, values)))
-    if len(set(headers)) != len(headers):
-        raise ValueError("duplicate table headers under " + heading)
-    return rows
+from markdown_tables import table_after_heading as _table
 
 
 def _value(value):

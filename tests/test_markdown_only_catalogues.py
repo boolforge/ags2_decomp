@@ -29,6 +29,11 @@ class MarkdownOnlyCatalogueTests(unittest.TestCase):
             self.assertNotIn("```json", text.lower(), path.name)
             self.assertNotIn("generated from " + path.stem + ".json", text.lower(), path.name)
 
+    def test_markdown_parser_handles_escaped_pipes(self):
+        from tools.markdown_tables import table_after_heading
+        rows = table_after_heading("# Example\\n\\n## Data\\n\\n| Name | Value |\\n|---|---|\\n| A\\\\|B | **bold** |\\n", "## Data")
+        self.assertEqual(rows, [{"Name": "A|B", "Value": "**bold**"}])
+
     def test_all_three_catalogues_parse_and_keep_full_records(self):
         builds = load_markdown_source(ROOT / "research" / "build_numbers.md")
         runs = load_markdown_index(ROOT / "DECOMPILATIONS.md")
