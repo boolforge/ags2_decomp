@@ -74,7 +74,7 @@ def encode_jsonl(source: Path, destination: Path) -> None:
                             item = value[field]
                             if isinstance(item, (dict, list)):
                                 cells.append(("o:" if isinstance(item, dict) else "a:") + str(len(item)))
-                                for row in flatten_nested(item, index):
+                                for row in flatten_nested(item, index, "./" + pointer_segment(field)):
                                     nested.write("| " + " | ".join(escape_cell(x) for x in row) + " |\n")
                             else: cells.append(scalar_cell(item))
                         output.write("| " + " | ".join(escape_cell(x) for x in cells) + " |\n")
