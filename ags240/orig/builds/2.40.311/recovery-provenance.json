@@ -1,0 +1,47 @@
+{
+  "build_directory": "2.40.311",
+  "coverage": {
+    "complete": true,
+    "total_files": 1,
+    "verified_files": 1
+  },
+  "files": [
+    {
+      "committed_output": {
+        "path": "ags240/orig/builds/2.40.311/peninsula.exe",
+        "sha256": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
+        "size": 2068383
+      },
+      "embedded_version": "2.40.311",
+      "member": {
+        "basename": "PENINSULA.exe",
+        "path": "PENINSULA.exe",
+        "sha256": "4cabbf8cdf6e7a8f6c0cda68e5fab2465aea373c8f701404a57d4a1c99b825a1",
+        "size": 2068383
+      },
+      "source_archive": {
+        "download_url": "https://dn711109.ca.archive.org/0/items/the-treasure-of-monkey-peninsula/pirat.zip",
+        "filename": "pirat.zip",
+        "item": "the-treasure-of-monkey-peninsula",
+        "kind": "archive.org",
+        "sha256": "635e738e6f10f22a9fc9a00a39f07187e86f9fdae70a475fad1085e8bbcaf70b",
+        "size": 538087
+      },
+      "transform": {
+        "kind": "identity",
+        "tool": "none"
+      },
+      "verification": [
+        "archive size and SHA-256",
+        "unique exact ZIP member path",
+        "member size and SHA-256",
+        "transformation output size and SHA-256",
+        "committed output byte identity",
+        "embedded ACI version marker"
+      ],
+      "verifier_revision": "dfcba1e5229631b075facb69580b1842d4f3a00b"
+    }
+  ],
+  "schema": "ags-recovery-provenance/v1",
+  "status": "verified"
+}

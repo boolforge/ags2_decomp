@@ -8,7 +8,7 @@ Authentic executables and extracted COFF/PE inputs are immutable evidence. Every
 - Machine-readable source: [research/build_numbers.json](research/build_numbers.json).
 - Recovery archive/member/hash provenance: adjacent `recovery-provenance.json` or `provenance.md` in each build directory.
 - Deterministic Archive.org verification: [verifier](tools/verify_archive_provenance.py), driven by the fixed-schema source table in [provenance_gaps.md](research/provenance_gaps.md) and [its workflow](.github/workflows/verify-archive-provenance.yml).
-- Current provenance gaps: [31 build directories / 51 binaries still missing per-build manifests](research/provenance_gaps.md).
+- Current provenance gaps: [21 build directories / 38 binaries unresolved] (10 complete, 1 partial; see [provenance gaps](research/provenance_gaps.md)).
 - Version-local original COFF anchors remain directly in `agsNNN/orig/`; shipped executable variants are in `agsNNN/orig/builds/`; original distribution/source archives are in `agsNNN/orig/archives/`.
 
 ## Provenance rules
@@ -21,7 +21,7 @@ Authentic executables and extracted COFF/PE inputs are immutable evidence. Every
 
 ## Recovery state
 
-The 2026-12-26 audit found 86 build directories containing binaries: 55 have a per-build provenance/metadata record and 31 do not. This is a manifest-coverage count, not a count of unrecovered originals. P05.5 remains open until all 31 gaps are resolved against archive/member/hash evidence.
+The 2026-12-26 audit found 86 build directories containing binaries: 66 have some per-build provenance/metadata record, 10 are fully verified, 1 are partial and 20 have no per-build manifest. 21 directories / 38 files remain unresolved at per-file granularity. P05.5 remains open.
 
 | State | Meaning | Counts as reconstruction? |
 |---|---|---:|

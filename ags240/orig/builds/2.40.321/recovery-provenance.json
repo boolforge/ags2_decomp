@@ -1,0 +1,47 @@
+{
+  "build_directory": "2.40.321",
+  "coverage": {
+    "complete": true,
+    "total_files": 1,
+    "verified_files": 1
+  },
+  "files": [
+    {
+      "committed_output": {
+        "path": "ags240/orig/builds/2.40.321/mags.exe",
+        "sha256": "22031966762ce4df58fae49d091178aa85869f80caf50dbb9c0f62b6d66400cd",
+        "size": 2112993
+      },
+      "embedded_version": "2.40.321",
+      "member": {
+        "basename": "mags.exe",
+        "path": "mags.exe",
+        "sha256": "22031966762ce4df58fae49d091178aa85869f80caf50dbb9c0f62b6d66400cd",
+        "size": 2112993
+      },
+      "source_archive": {
+        "download_url": "https://dn711005.ca.archive.org/0/items/gregs-monumental-adventure/mags-gregs-mountainous-adventure.zip",
+        "filename": "mags-gregs-mountainous-adventure.zip",
+        "item": "gregs-monumental-adventure",
+        "kind": "archive.org",
+        "sha256": "308e316a9d13fbf7005476626bc86b54e63b6b52b85ea979b919917d300565f2",
+        "size": 5200587
+      },
+      "transform": {
+        "kind": "identity",
+        "tool": "none"
+      },
+      "verification": [
+        "archive size and SHA-256",
+        "unique exact ZIP member path",
+        "member size and SHA-256",
+        "transformation output size and SHA-256",
+        "committed output byte identity",
+        "embedded ACI version marker"
+      ],
+      "verifier_revision": "dfcba1e5229631b075facb69580b1842d4f3a00b"
+    }
+  ],
+  "schema": "ags-recovery-provenance/v1",
+  "status": "verified"
+}

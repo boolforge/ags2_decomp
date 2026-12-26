@@ -1,0 +1,47 @@
+{
+  "build_directory": "2.53.466",
+  "coverage": {
+    "complete": true,
+    "total_files": 1,
+    "verified_files": 1
+  },
+  "files": [
+    {
+      "committed_output": {
+        "path": "ags253/orig/builds/2.53.466/MAGS.exe",
+        "sha256": "3feef96b6a204d35bd29630aa95d8a53ec11cdae2731de9d8b859c32cd7b9735",
+        "size": 6489870
+      },
+      "embedded_version": "2.53.466",
+      "member": {
+        "basename": "MAGS.exe",
+        "path": "MAGS.exe",
+        "sha256": "3feef96b6a204d35bd29630aa95d8a53ec11cdae2731de9d8b859c32cd7b9735",
+        "size": 6489870
+      },
+      "source_archive": {
+        "download_url": "https://dn710706.ca.archive.org/0/items/a-xmas-eve-tale/a-xmas-eve-tale.zip",
+        "filename": "a-xmas-eve-tale.zip",
+        "item": "a-xmas-eve-tale",
+        "kind": "archive.org",
+        "sha256": "dd80b886d47ff5a871bb8f1470a3f4a9444ef5a75449fcfc1dcfa5b869d767e5",
+        "size": 1044093
+      },
+      "transform": {
+        "kind": "identity",
+        "tool": "none"
+      },
+      "verification": [
+        "archive size and SHA-256",
+        "unique exact ZIP member path",
+        "member size and SHA-256",
+        "transformation output size and SHA-256",
+        "committed output byte identity",
+        "embedded ACI version marker"
+      ],
+      "verifier_revision": "dfcba1e5229631b075facb69580b1842d4f3a00b"
+    }
+  ],
+  "schema": "ags-recovery-provenance/v1",
+  "status": "verified"
+}

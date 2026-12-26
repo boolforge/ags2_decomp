@@ -1,0 +1,55 @@
+{
+  "build_directory": "2.14.110",
+  "coverage": {
+    "complete": false,
+    "total_files": 2,
+    "verified_files": 1
+  },
+  "files": [
+    {
+      "committed_output": {
+        "path": "ags214/orig/builds/2.14.110/dirk1.exe",
+        "sha256": "20fd8b1e793baa9f391415bb06370f67f7335ec03bf2a07b0f61b85d7974c5b5",
+        "size": 1129984
+      },
+      "embedded_version": "2.14.110",
+      "member": {
+        "basename": "Dirk1.exe",
+        "path": "Dirk1.exe",
+        "sha256": "1b1cf925a6faaaea41d1bfa43ed155bd294ab28c18555ce8b095feb3bc27b109",
+        "size": 415300
+      },
+      "source_archive": {
+        "download_url": "https://dn710204.ca.archive.org/0/items/dirk-chafberg-tale-of-an-ex-monk-demo/dirk-chafberg.zip",
+        "filename": "dirk-chafberg.zip",
+        "item": "dirk-chafberg-tale-of-an-ex-monk-demo",
+        "kind": "archive.org",
+        "sha256": "00d93ff69950c1e62094c9ae3d366e76a8b05b6214162efd131f009a7c7a9129",
+        "size": 1024772
+      },
+      "transform": {
+        "command": "blob_location(member_bytes); lzo1x_decompress(member_bytes[data_offset:data_offset+data_size])",
+        "compressed_bytes": 412400,
+        "consumed_bytes": 412398,
+        "kind": "djp-lzo1x",
+        "tool": "tools/djp_unpack.py + tools/lzo1x.py",
+        "tool_sha256": {
+          "djp_unpack.py": "8187b5506591e6fb69bcf06111c0c02e811dcd19fc1a32b535aa4638b466bf8a",
+          "lzo1x.py": "118fecea5f025cd8d637e05074766d22f7b2b9eb0f671cc3c7fd8eaff555455b"
+        },
+        "trailing_padding_hex": "0202"
+      },
+      "verification": [
+        "archive size and SHA-256",
+        "unique exact ZIP member path",
+        "member size and SHA-256",
+        "transformation output size and SHA-256",
+        "committed output byte identity",
+        "embedded ACI version marker"
+      ],
+      "verifier_revision": "dfcba1e5229631b075facb69580b1842d4f3a00b"
+    }
+  ],
+  "schema": "ags-recovery-provenance/v1",
+  "status": "partial"
+}

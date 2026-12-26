@@ -1,0 +1,47 @@
+{
+  "build_directory": "2.50.395",
+  "coverage": {
+    "complete": true,
+    "total_files": 1,
+    "verified_files": 1
+  },
+  "files": [
+    {
+      "committed_output": {
+        "path": "ags250/orig/builds/2.50.395/isn.exe",
+        "sha256": "8ad7e209f36c622122a2c033d9a076d67d5e7746c4b2ca45f37c789db551b270",
+        "size": 7932669
+      },
+      "embedded_version": "2.50.395",
+      "member": {
+        "basename": "ISN.exe",
+        "path": "ISN.exe",
+        "sha256": "8ad7e209f36c622122a2c033d9a076d67d5e7746c4b2ca45f37c789db551b270",
+        "size": 7932669
+      },
+      "source_archive": {
+        "download_url": "https://dn711107.ca.archive.org/0/items/isn-kill/isn-kill.zip",
+        "filename": "isn-kill.zip",
+        "item": "isn-kill",
+        "kind": "archive.org",
+        "sha256": "45b122382758621dd90fbbabb7184024f65401f10d75fe5a53bb4d880049823e",
+        "size": 1678698
+      },
+      "transform": {
+        "kind": "identity",
+        "tool": "none"
+      },
+      "verification": [
+        "archive size and SHA-256",
+        "unique exact ZIP member path",
+        "member size and SHA-256",
+        "transformation output size and SHA-256",
+        "committed output byte identity",
+        "embedded ACI version marker"
+      ],
+      "verifier_revision": "dfcba1e5229631b075facb69580b1842d4f3a00b"
+    }
+  ],
+  "schema": "ags-recovery-provenance/v1",
+  "status": "verified"
+}

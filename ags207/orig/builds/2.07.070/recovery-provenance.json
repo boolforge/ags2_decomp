@@ -1,0 +1,55 @@
+{
+  "build_directory": "2.07.070",
+  "coverage": {
+    "complete": true,
+    "total_files": 1,
+    "verified_files": 1
+  },
+  "files": [
+    {
+      "committed_output": {
+        "path": "ags207/orig/builds/2.07.070/ac.exe",
+        "sha256": "df4e5697dfef99abc87ed9322ea9b7a8d9661ef97c29621d5b9c269740763c5a",
+        "size": 972288
+      },
+      "embedded_version": "2.07.070",
+      "member": {
+        "basename": "ac.exe",
+        "path": "ac.exe",
+        "sha256": "c76f08e45109da607b85ffecb4af5a0edcb8367d13ad01f996a03ba5e228bb9e",
+        "size": 397180
+      },
+      "source_archive": {
+        "download_url": "https://dn710706.ca.archive.org/0/items/rob-blanc-i-better-days-of-a-defender-of-the-universe/rob-blanc-i-better-days-of-a-defender-of-the-universe.zip",
+        "filename": "rob-blanc-i-better-days-of-a-defender-of-the-universe.zip",
+        "item": "rob-blanc-i-better-days-of-a-defender-of-the-universe",
+        "kind": "archive.org",
+        "sha256": "44885a401d175773b0cdb87f6f582ac03f20d891de357fdc534f1b2b9bc1e377",
+        "size": 998932
+      },
+      "transform": {
+        "command": "blob_location(member_bytes); lzo1x_decompress(member_bytes[data_offset:data_offset+data_size])",
+        "compressed_bytes": 394280,
+        "consumed_bytes": 394276,
+        "kind": "djp-lzo1x",
+        "tool": "tools/djp_unpack.py + tools/lzo1x.py",
+        "tool_sha256": {
+          "djp_unpack.py": "8187b5506591e6fb69bcf06111c0c02e811dcd19fc1a32b535aa4638b466bf8a",
+          "lzo1x.py": "118fecea5f025cd8d637e05074766d22f7b2b9eb0f671cc3c7fd8eaff555455b"
+        },
+        "trailing_padding_hex": "04040404"
+      },
+      "verification": [
+        "archive size and SHA-256",
+        "unique exact ZIP member path",
+        "member size and SHA-256",
+        "transformation output size and SHA-256",
+        "committed output byte identity",
+        "embedded ACI version marker"
+      ],
+      "verifier_revision": "dfcba1e5229631b075facb69580b1842d4f3a00b"
+    }
+  ],
+  "schema": "ags-recovery-provenance/v1",
+  "status": "verified"
+}

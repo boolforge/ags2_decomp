@@ -1,0 +1,125 @@
+{
+  "build_directory": "2.14.118",
+  "coverage": {
+    "complete": true,
+    "total_files": 3,
+    "verified_files": 3
+  },
+  "files": [
+    {
+      "committed_output": {
+        "path": "ags214/orig/builds/2.14.118/acwin.exe",
+        "sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+        "size": 955614
+      },
+      "embedded_version": "2.14.118",
+      "member": {
+        "basename": "SQ2.exe",
+        "path": "SQ2.exe",
+        "sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+        "size": 955614
+      },
+      "source_archive": {
+        "download_url": "https://dn710306.ca.archive.org/0/items/snail-quest-2/snail-quest-2.zip",
+        "filename": "snail-quest-2.zip",
+        "item": "snail-quest-2",
+        "kind": "archive.org",
+        "sha256": "21686d63b67f149446b3a3da425677191fba06cd3e5574ca2baa32cc88c8267d",
+        "size": 382840
+      },
+      "transform": {
+        "kind": "identity",
+        "tool": "none"
+      },
+      "verification": [
+        "archive size and SHA-256",
+        "unique exact ZIP member path",
+        "member size and SHA-256",
+        "transformation output size and SHA-256",
+        "committed output byte identity",
+        "embedded ACI version marker"
+      ],
+      "verifier_revision": "dfcba1e5229631b075facb69580b1842d4f3a00b"
+    },
+    {
+      "committed_output": {
+        "path": "ags214/orig/builds/2.14.118/6c145eb036617b84c1c0db1114efea695374fbad876b065ab638d27774df41b4.exe",
+        "sha256": "6c145eb036617b84c1c0db1114efea695374fbad876b065ab638d27774df41b4",
+        "size": 1501892
+      },
+      "embedded_version": "2.14.118",
+      "member": {
+        "basename": "SQ3.exe",
+        "path": "SQ3.exe",
+        "sha256": "6c145eb036617b84c1c0db1114efea695374fbad876b065ab638d27774df41b4",
+        "size": 1501892
+      },
+      "source_archive": {
+        "download_url": "https://dn710307.ca.archive.org/0/items/snail-quest-3/snail-quest-3.zip",
+        "filename": "snail-quest-3.zip",
+        "item": "snail-quest-3",
+        "kind": "archive.org",
+        "sha256": "8eaf845a538a5056ad49961a2cce07256133d0c8026837b37e71a68ba5f075cc",
+        "size": 585354
+      },
+      "transform": {
+        "kind": "identity",
+        "tool": "none"
+      },
+      "verification": [
+        "archive size and SHA-256",
+        "unique exact ZIP member path",
+        "member size and SHA-256",
+        "transformation output size and SHA-256",
+        "committed output byte identity",
+        "embedded ACI version marker"
+      ],
+      "verifier_revision": "dfcba1e5229631b075facb69580b1842d4f3a00b"
+    },
+    {
+      "committed_output": {
+        "path": "ags214/orig/builds/2.14.118/ac-dos.exe",
+        "sha256": "7d87bac8d64c710f94fc940ce0e6b0dbd72d194aa874515f348e49fa73bd34e7",
+        "size": 1139200
+      },
+      "embedded_version": "2.14.118",
+      "member": {
+        "basename": "The Crown of Gold.exe",
+        "path": "The Crown of Gold.exe",
+        "sha256": "49cde612b0d1082c5d3f37aefb0b81818e66a3cfad0df31d425443bc179b8c6c",
+        "size": 1971515
+      },
+      "source_archive": {
+        "download_url": "https://dn710308.ca.archive.org/0/items/the-crown-of-gold/the-crown-of-gold.zip",
+        "filename": "the-crown-of-gold.zip",
+        "item": "the-crown-of-gold",
+        "kind": "archive.org",
+        "sha256": "d7b39b99c523e3eaa91cd03c6424f9154da1978f99d5be6c2d5bde6af76201a2",
+        "size": 743568
+      },
+      "transform": {
+        "command": "blob_location(member_bytes); lzo1x_decompress(member_bytes[data_offset:data_offset+data_size])",
+        "compressed_bytes": 414380,
+        "consumed_bytes": 414376,
+        "kind": "djp-lzo1x",
+        "tool": "tools/djp_unpack.py + tools/lzo1x.py",
+        "tool_sha256": {
+          "djp_unpack.py": "8187b5506591e6fb69bcf06111c0c02e811dcd19fc1a32b535aa4638b466bf8a",
+          "lzo1x.py": "118fecea5f025cd8d637e05074766d22f7b2b9eb0f671cc3c7fd8eaff555455b"
+        },
+        "trailing_padding_hex": "04040404"
+      },
+      "verification": [
+        "archive size and SHA-256",
+        "unique exact ZIP member path",
+        "member size and SHA-256",
+        "transformation output size and SHA-256",
+        "committed output byte identity",
+        "embedded ACI version marker"
+      ],
+      "verifier_revision": "dfcba1e5229631b075facb69580b1842d4f3a00b"
+    }
+  ],
+  "schema": "ags-recovery-provenance/v1",
+  "status": "verified"
+}

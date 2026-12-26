@@ -1,0 +1,55 @@
+{
+  "build_directory": "2.15.124",
+  "coverage": {
+    "complete": true,
+    "total_files": 1,
+    "verified_files": 1
+  },
+  "files": [
+    {
+      "committed_output": {
+        "path": "ags215/orig/builds/2.15.124/pizzaq.exe",
+        "sha256": "1efdd12e4926f3572219e7be87b7da4eabcfb0d6b17c1a3937005450b36037e0",
+        "size": 1142784
+      },
+      "embedded_version": "2.15.124",
+      "member": {
+        "basename": "PIZZAQ.EXE",
+        "path": "PIZZAQ.EXE",
+        "sha256": "fd92358027ee702af0291618197a401549e276e0b8964b2875e002b5eea72be4",
+        "size": 2246198
+      },
+      "source_archive": {
+        "download_url": "https://dn711000.ca.archive.org/0/items/pizza-quest/pizza-quest.zip",
+        "filename": "pizza-quest.zip",
+        "item": "pizza-quest",
+        "kind": "archive.org",
+        "sha256": "e83413a6f8402259e15742d5c5403961a7addeb80ca8334f345385fb50bda18c",
+        "size": 707496
+      },
+      "transform": {
+        "command": "blob_location(member_bytes); lzo1x_decompress(member_bytes[data_offset:data_offset+data_size])",
+        "compressed_bytes": 416420,
+        "consumed_bytes": 416418,
+        "kind": "djp-lzo1x",
+        "tool": "tools/djp_unpack.py + tools/lzo1x.py",
+        "tool_sha256": {
+          "djp_unpack.py": "8187b5506591e6fb69bcf06111c0c02e811dcd19fc1a32b535aa4638b466bf8a",
+          "lzo1x.py": "118fecea5f025cd8d637e05074766d22f7b2b9eb0f671cc3c7fd8eaff555455b"
+        },
+        "trailing_padding_hex": "0202"
+      },
+      "verification": [
+        "archive size and SHA-256",
+        "unique exact ZIP member path",
+        "member size and SHA-256",
+        "transformation output size and SHA-256",
+        "committed output byte identity",
+        "embedded ACI version marker"
+      ],
+      "verifier_revision": "dfcba1e5229631b075facb69580b1842d4f3a00b"
+    }
+  ],
+  "schema": "ags-recovery-provenance/v1",
+  "status": "verified"
+}

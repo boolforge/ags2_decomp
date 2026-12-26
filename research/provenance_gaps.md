@@ -4,19 +4,19 @@
 **Audit date:** 2026-12-26  
 **Scope:** version-owned original build directories containing executable/object bytes but no per-build provenance manifest in that directory.
 
-The repository audit found 86 build directories containing binaries. 55 have at least one per-build provenance or metadata record; **31 directories containing 51 binary files have none**. This is a manifest gap, not proof that no provenance exists elsewhere in the research notes. P05.5 stays open until each row is reconciled.
+The repository audit found 86 build directories containing binaries. 66 have at least one per-build provenance or metadata record (10 complete, 1 partial); **21 directories containing 38 binary files remain unresolved**. 13 files now have verified archive/member/hash provenance. P05.5 stays open until every row is reconciled.
 
 | Directory | Embedded build | Binary files | Per-build manifest |
 |---|---|---:|---|
 | ags206/orig/builds/2.06.053/ | 2.06.053 | 1 | missing |
-| ags207/orig/builds/2.07.064/ | 2.07.064 | 1 | missing |
-| ags207/orig/builds/2.07.069/ | 2.07.069 | 1 | missing |
-| ags207/orig/builds/2.07.070/ | 2.07.070 | 1 | missing |
+| ags207/orig/builds/2.07.064/ | 2.07.064 | 1 | verified archive/member/hash |
+| ags207/orig/builds/2.07.069/ | 2.07.069 | 1 | verified archive/member/hash |
+| ags207/orig/builds/2.07.070/ | 2.07.070 | 1 | verified archive/member/hash |
 | ags210/orig/builds/2.10.087/ | 2.10.087 | 1 | missing |
-| ags214/orig/builds/2.14.110/ | 2.14.110 | 2 | missing |
-| ags214/orig/builds/2.14.118/ | 2.14.118 | 3 | missing |
-| ags215/orig/builds/2.15.124/ | 2.15.124 | 1 | missing |
-| ags215/orig/builds/2.15.130/ | 2.15.130 | 1 | missing |
+| ags214/orig/builds/2.14.110/ | 2.14.110 | 2 | partial (1/2 files verified) |
+| ags214/orig/builds/2.14.118/ | 2.14.118 | 3 | verified archive/member/hash |
+| ags215/orig/builds/2.15.124/ | 2.15.124 | 1 | verified archive/member/hash |
+| ags215/orig/builds/2.15.130/ | 2.15.130 | 1 | verified archive/member/hash |
 | ags221/orig/builds/2.21.158/ | 2.21.158 | 1 | missing |
 | ags221/orig/builds/2.21.162/ | 2.21.162 | 1 | missing |
 | ags221/orig/builds/2.21.167/ | 2.21.167 | 3 | missing |
@@ -30,14 +30,14 @@ The repository audit found 86 build directories containing binaries. 55 have at 
 | ags240/orig/builds/2.40.282/ | 2.40.282 | 1 | missing |
 | ags240/orig/builds/2.40.291/ | 2.40.291 | 1 | missing |
 | ags240/orig/builds/2.40.299/ | 2.40.299 | 2 | missing |
-| ags240/orig/builds/2.40.311/ | 2.40.311 | 1 | missing |
-| ags240/orig/builds/2.40.321/ | 2.40.321 | 1 | missing |
+| ags240/orig/builds/2.40.311/ | 2.40.311 | 1 | verified archive/member/hash |
+| ags240/orig/builds/2.40.321/ | 2.40.321 | 1 | verified archive/member/hash |
 | ags241/orig/builds/2.41.332/ | 2.41.332 | 1 | missing |
 | ags241/orig/builds/2.41.350/ | 2.41.350 | 1 | missing |
 | ags250/orig/builds/2.50.385/ | 2.50.385 | 1 | missing |
 | ags250/orig/builds/2.50.388/ | 2.50.388 | 1 | missing |
-| ags250/orig/builds/2.50.395/ | 2.50.395 | 1 | missing |
-| ags253/orig/builds/2.53.466/ | 2.53.466 | 1 | missing |
+| ags250/orig/builds/2.50.395/ | 2.50.395 | 1 | verified archive/member/hash |
+| ags253/orig/builds/2.53.466/ | 2.53.466 | 1 | verified archive/member/hash |
 | ags260/orig/builds/2.60.694/ | 2.60.694 | 1 | missing |
 
 ## Required evidence for each row
@@ -61,7 +61,7 @@ Add adjacent provenance.md or recovery-provenance.json only after verifying the 
 
 ## Binary-by-binary inventory
 
-The 31 directories contain 51 executable files. This table separates catalogue-measured SHA-256 values from filenames that merely resemble hashes. A 64-hex filename is **not** accepted as a digest until file bytes are independently hashed.
+The original 31 gap directories contained 51 executable files. 10 directories covering 12 files are fully verified; 1 directories are partial; 21 directories covering 38 files remain open. This table separates measured hashes from filenames that merely resemble hashes.
 
 | Canonical path | SHA-256 | Detected container | Hash evidence |
 |---|---|---|---|
@@ -72,7 +72,7 @@ The 31 directories contain 51 executable files. This table separates catalogue-m
 | `ags210/orig/builds/2.10.087/ACWIN.EXE` | `cfff5384ebbc24be5a1e5af5c4812a5bde38a5124f2d8f57bbdfc1409b83489a` | pe (win32) | measured catalogue record |
 | `ags214/orig/builds/2.14.110/dirk1.exe` | `20fd8b1e793baa9f391415bb06370f67f7335ec03bf2a07b0f61b85d7974c5b5` | coff (plain DJGPP image) | measured catalogue record |
 | `ags214/orig/builds/2.14.110/eb1ebb1750d0d2261f5374751f8c1afee5da35366a93639396cb2d38d1c65c9c.exe` | unknown | unknown | hash-shaped filename only; not verified |
-| `ags214/orig/builds/2.14.118/6c145eb036617b84c1c0db1114efea695374fbad876b065ab638d27774df41b4.exe` | unknown | unknown | hash-shaped filename only; not verified |
+| `ags214/orig/builds/2.14.118/6c145eb036617b84c1c0db1114efea695374fbad876b065ab638d27774df41b4.exe` | `6c145eb036617b84c1c0db1114efea695374fbad876b065ab638d27774df41b4` | pe (win32) | verified against archive member and committed bytes |
 | `ags214/orig/builds/2.14.118/ac-dos.exe` | `7d87bac8d64c710f94fc940ce0e6b0dbd72d194aa874515f348e49fa73bd34e7` | coff (plain DJGPP image) | measured catalogue record |
 | `ags214/orig/builds/2.14.118/acwin.exe` | `063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f` | pe (win32) | measured catalogue record |
 | `ags215/orig/builds/2.15.124/pizzaq.exe` | `1efdd12e4926f3572219e7be87b7da4eabcfb0d6b17c1a3937005450b36037e0` | coff (plain DJGPP image) | measured catalogue record |

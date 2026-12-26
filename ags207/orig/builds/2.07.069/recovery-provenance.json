@@ -1,0 +1,55 @@
+{
+  "build_directory": "2.07.069",
+  "coverage": {
+    "complete": true,
+    "total_files": 1,
+    "verified_files": 1
+  },
+  "files": [
+    {
+      "committed_output": {
+        "path": "ags207/orig/builds/2.07.069/larryvtd.exe",
+        "sha256": "41a2701415937659fe513961ee9f7d676b6fd0bf8bb35a651ba32224bd911e94",
+        "size": 972288
+      },
+      "embedded_version": "2.07.069",
+      "member": {
+        "basename": "larryvtd.exe",
+        "path": "larryvtd.exe",
+        "sha256": "5dd247d76b73a41e0c27b907e56f585ab6529dfa8366abe89ceef7f682a65c07",
+        "size": 3129645
+      },
+      "source_archive": {
+        "download_url": "https://dn711104.ca.archive.org/0/items/larry-vales-traffic-division-v2/larry-vales-traffic-division.zip",
+        "filename": "larry-vales-traffic-division.zip",
+        "item": "larry-vales-traffic-division-v2",
+        "kind": "archive.org",
+        "sha256": "71d3ff4249747077b890c77d4ecd5d709af7e317020676e9d522d22d36e83f89",
+        "size": 2505812
+      },
+      "transform": {
+        "command": "blob_location(member_bytes); lzo1x_decompress(member_bytes[data_offset:data_offset+data_size])",
+        "compressed_bytes": 394212,
+        "consumed_bytes": 394208,
+        "kind": "djp-lzo1x",
+        "tool": "tools/djp_unpack.py + tools/lzo1x.py",
+        "tool_sha256": {
+          "djp_unpack.py": "8187b5506591e6fb69bcf06111c0c02e811dcd19fc1a32b535aa4638b466bf8a",
+          "lzo1x.py": "118fecea5f025cd8d637e05074766d22f7b2b9eb0f671cc3c7fd8eaff555455b"
+        },
+        "trailing_padding_hex": "04040404"
+      },
+      "verification": [
+        "archive size and SHA-256",
+        "unique exact ZIP member path",
+        "member size and SHA-256",
+        "transformation output size and SHA-256",
+        "committed output byte identity",
+        "embedded ACI version marker"
+      ],
+      "verifier_revision": "dfcba1e5229631b075facb69580b1842d4f3a00b"
+    }
+  ],
+  "schema": "ags-recovery-provenance/v1",
+  "status": "verified"
+}
