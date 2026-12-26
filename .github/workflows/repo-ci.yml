@@ -48,7 +48,7 @@ jobs:
             # Inspect the PR head, not GitHub's synthetic merge SHA. Generated
             # decompiler pseudocode is deliberately excluded: it is preserved
             # output, not authored source, and often carries formatter whitespace.
-            git diff --check "$BASE_SHA...$PR_HEAD_SHA" -- . ':!decompilations/**' ':!ags*/decomp/**'
+            git diff --check "$BASE_SHA...$PR_HEAD_SHA" -- . ':!ags*/decomp/**'
           elif [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             BASE_SHA="$(git merge-base origin/main "$GITHUB_SHA")"
             git diff --check "$BASE_SHA...$GITHUB_SHA"
