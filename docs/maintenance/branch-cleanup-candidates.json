@@ -1,5 +1,21 @@
 {
   "schema_version": 1,
-  "policy": "Manual-only allowlist. Empty until each candidate has exact proof that all unique commits and blobs are preserved on main. Never auto-delete after CI.",
-  "candidates": {}
+  "policy": "Manual-only allowlist. Each candidate is pinned to its verified branch SHA and may be deleted only after branch content is preserved on main, no open PR references it, and branch protection checks pass. Never auto-delete after CI.",
+  "candidates": {
+    "agent/recovered-batch-51905243310": {
+      "expected_sha": "f66c440114d16fa5b6d67fe237afff0c37871416",
+      "mode": "behind_main",
+      "reason": "All seven recovered EXEs are preserved byte-for-byte at canonical ags*/orig/builds paths; harvest state, batch provenance and donor test are identical on main; remaining CI whitespace exclusion was ported."
+    },
+    "fix/djgpp-audit-metadata-tests-20261226": {
+      "expected_sha": "f66c440114d16fa5b6d67fe237afff0c37871416",
+      "mode": "behind_main",
+      "reason": "The precise GO32 COFF alignment provenance assertion was ported to main; its older plan checkpoint is superseded by the current execution plan."
+    },
+    "resilience/agent-attempt-checkpoints-20261226": {
+      "expected_sha": "f66c440114d16fa5b6d67fe237afff0c37871416",
+      "mode": "behind_main",
+      "reason": "Main contains the stricter bounded checkpoint implementation, provider_started recovery, usage sanitization and six focused tests; auxiliary implementation is superseded."
+    }
+  }
 }
