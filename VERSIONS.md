@@ -13,6 +13,7 @@ This is the single navigation index for published releases and version workspace
 - `Source tree` means a source directory exists. It does not mean the reconstruction is complete.
 - `Decomp runs` is a family-level count; it repeats for service releases and must not be summed across rows.
 - `Strict function bytes` is shown only for the exact tested build. It is not object identity or whole-executable identity.
+- 2.14.118 is a candidate attribution based on its compile date, not a release label embedded in the binary. The 2.06.053 Win32 demo is not a recovered complete 2.06 base package.
 - `—` means unknown, absent or not measured as appropriate; it never means zero.
 
 ## Releases 2.00 to 2.07
@@ -51,8 +52,8 @@ This is the single navigation index for published releases and version workspace
 | [2.14](ags214/) | 2001-01-01 | 2.14.110 | yes | — | 31 | — |
 | [2.14 SR-1](research/missing_versions/2.14/SR-1/README.md) | 2001-01-27 | — | no | — | 31 | — |
 | [2.14 SR-2](research/missing_versions/2.14/SR-2/README.md) | 2001-02-01 | — | no | — | 31 | — |
-| [2.14 SR-3](ags214/) | 2001-02-04 | 2.14.115 (compiled 2001-02-04) | yes | — | 31 | — |
-| [2.14 SR-4](ags214/) | 2001-02-07 | 2.14.118 (compiled 2001-02-08) | yes | — | 31 | — |
+| [2.14 SR-3](ags214/) | 2001-02-04 | 2.14.115 | yes | — | 31 | — |
+| [2.14 SR-4](ags214/) | 2001-02-07 | 2.14.118 (candidate) | yes | — | 31 | — |
 | [2.14 SR-5](ags214/) | 2001-02-14 | 2.14.119 | yes | — | 31 | — |
 | [2.15](ags215/) | 2001-02-22 | 2.15.124 | yes | — | 21 | — |
 | [2.15 SR-1](research/missing_versions/2.15/SR-1/README.md) | 2001-02-28 | — | no | — | 21 | — |
