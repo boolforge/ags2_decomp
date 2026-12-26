@@ -48,9 +48,9 @@ class PromoteDecompilerResultsTests(unittest.TestCase):
                 "status":"ok","returncode":0,"stdout":"[]"}))
             for path in (artifact/"rizin"/"function_disassembly").glob("*.json"):
                 path.unlink()
-            report=promote(artifacts,root/"decompilations",root/"report.json",repo)
+            report=promote(artifacts,repo,root/"report.json",repo)
             self.assertEqual(len(report["published"]),1)
-            dest=root/"decompilations"/"2.06"/key/("a"*16)
+            dest=repo/"ags206"/"decomp"/"2.06.054"/key/("a"*16)
             meta=json.loads((dest/"rizin"/"function_disassembly.manifest.json").read_text())
             self.assertEqual(meta["status"],"ok")
             self.assertEqual(meta["function_count"],0)
@@ -67,7 +67,7 @@ class PromoteDecompilerResultsTests(unittest.TestCase):
     def test_rejects_artifact_when_current_source_hash_differs(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); repo,artifacts,_=self.make_artifact(root,bad_source=True)
-            report=promote(artifacts,root/"decompilations",root/"report.json",repo)
+            report=promote(artifacts,repo,root/"report.json",repo)
             self.assertEqual(report["published"],[]); self.assertEqual(len(report["rejected"]),1)
             self.assertIn("source SHA-256",report["rejected"][0]["reason"])
 
