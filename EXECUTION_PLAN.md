@@ -70,7 +70,9 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 - The pinned 2.06 sweep artifact `ags-bitmatch-206` reports **169/299 strict exact**, 130 not-exact engine functions and 317 symbols without compiled object counterparts. This is the actual run artifact, not the older 2.06 target manifest.
 - 167 unresolved relocation notes are `.data-0x1a7b8` section references. Sixteen rejected data offsets have exactly one observation, but the object COFF symbol table contains one unique defined symbol at the exact section-relative offset. The observed original relocation target is inside the corresponding original `.data` section.
 - The resolver now permits a single observation only when the entire target/object function instruction sequences align one-to-one, all non-relocation bytes in the relocation instruction match, the object symbol at that exact offset is unique, and the original field points inside the corresponding original section. The ordinary final relocation-field equality check remains mandatory. All other one-site observations still fail closed.
-- Added positive and negative regression tests. This is an experiment until the focused tests and a fresh 2.06 DOS gate pass. The 169 strict exact baseline is unchanged until that artifact proves otherwise.
+- Added positive and negative regression tests. This is an experiment until the focused tests and a fresh 2.06 DOS gate pass.
+- Follow-up review found and fixed an implementation hazard in the new anchor path: per-relocation section name, addend, and object offset are now recomputed inside the current relocation loop (never reused from the previous relocation), and section bounds must include both VMA and size. Added an integration-style synthetic test for a single exact relocation and a negative duplicate-symbol test. The acceptance experiment remains unvalidated until CI and the fresh 2.06 gate complete.
+ The 169 strict exact baseline is unchanged until that artifact proves otherwise.
 
 ## CI failure triage and next simplification batch (2026-12-26)
 

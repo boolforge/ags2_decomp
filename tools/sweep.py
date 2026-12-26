@@ -1148,8 +1148,8 @@ def section_base_samples(target_items, object_items, target_start, object_start,
         target_masked = bytearray(target_bytes)
         object_masked = bytearray(object_bytes)
         for field_offset in field_offsets:
-            target_masked[field_offset:field_offset + 4] = b'\0' * 4
-            object_masked[field_offset:field_offset + 4] = b'\0' * 4
+            target_masked[field_offset:field_offset + 4] = b'\\0' * 4
+            object_masked[field_offset:field_offset + 4] = b'\\0' * 4
         if target_masked != object_masked:
             continue
         for (relocation_address, relocation_type, relocation_symbol), field_offset in zip(relocs, field_offsets):
@@ -1157,29 +1157,6 @@ def section_base_samples(target_items, object_items, target_start, object_start,
             kind = relocation_type.upper()
             object_field = object_bytes[field_offset:field_offset + 4]
             target_field = target_bytes[field_offset:field_offset + 4]
-            target_section = target_sections.get(section_name) if match else None
-            section_indices_for_name = section_indices.get(section_name, set()) if match else set()
-            symbol_value = int(section_value or 0) + int(object_offset)
-            matching_object_symbols = sorted(
-                symbol for symbol, (section_index, value) in object_symbols.items()
-                if len(section_indices_for_name) == 1
-                and int(section_index) == next(iter(section_indices_for_name))
-                and int(value) == symbol_value
-            )
-            if kind in ('DIR32', 'R_386_32'):
-                original_target_address = int.from_bytes(target_field, 'little', signed=False)
-            elif kind in ('DISP32', 'REL32', 'R_386_PC32'):
-                original_target_address = (
-                    int(target['addr']) + field_offset
-                    + int.from_bytes(target_field, 'little', signed=True)
-                ) & 0xffffffff
-            else:
-                original_target_address = None
-            target_section_contains_address = bool(
-                target_section and original_target_address is not None
-                and int(target_section['vma']) <= original_target_address
-                < int(target_section['vma']) + int(target_section['size'])
-            )
             provenance = {
                 'object_path': os.path.realpath(object_path),
                 'function': function_name,
@@ -1190,11 +1167,12 @@ def section_base_samples(target_items, object_items, target_start, object_start,
                 'target_instruction_address': int(target['addr']),
                 'object_instruction_address': int(obj['addr']),
                 'exact_function_alignment': exact_function_alignment,
-                'unique_object_symbol_at_offset': len(matching_object_symbols) == 1,
-                'object_symbol_at_offset': matching_object_symbols[0] if len(matching_object_symbols) == 1 else None,
-                'target_section_contains_address': target_section_contains_address,
+                'unique_object_symbol_at_offset': False,
+                'object_symbol_at_offset': None,
+                'target_section_contains_address': False,
             }
             if match:
+                section_name = match.group(1)
                 section_value, section_error = section_symbol_value(
                     relocation_symbol, section_symbols)
                 if section_error and 'fallback' not in section_error:
@@ -1203,23 +1181,44 @@ def section_base_samples(target_items, object_items, target_start, object_start,
                 if kind in ('DIR32', 'R_386_32'):
                     object_addend = int.from_bytes(object_field, 'little', signed=False)
                     target_value = int.from_bytes(target_field, 'little', signed=False)
+                    object_offset = object_addend - section_value
                     base = target_value - object_addend + section_value
-                    object_offset = (object_addend - section_value) & 0xffffffff
                     target_address = target_value
                 elif kind in ('DISP32', 'REL32', 'R_386_PC32'):
                     object_addend = int.from_bytes(object_field, 'little', signed=True)
                     target_value = int.from_bytes(target_field, 'little', signed=True)
                     instruction_delta = target['addr'] - obj['addr']
+                    object_offset = int(relocation_address) + object_addend - section_value
                     base = target_value - object_addend + instruction_delta + section_value
-                    object_offset = (
-                        int(relocation_address) + object_addend - section_value
-                    ) & 0xffffffff
                     target_address = (
                         int(target['addr']) + field_offset + target_value
                     ) & 0xffffffff
                 else:
                     continue
-                sample = dict(provenance, section=match.group(1), base=base & 0xffffffff)
+                if object_offset < 0:
+                    continue
+                section_indices_for_name = section_indices.get(section_name, set())
+                symbol_value = section_value + object_offset
+                matching_object_symbols = sorted(
+                    symbol for symbol, (section_index, value) in object_symbols.items()
+                    if len(section_indices_for_name) == 1
+                    and int(section_index) == next(iter(section_indices_for_name))
+                    and int(value) == symbol_value
+                )
+                target_section = target_sections.get(section_name)
+                target_section_contains_address = bool(
+                    target_section and 'vma' in target_section and 'size' in target_section
+                    and int(target_section['vma']) <= target_address
+                    < int(target_section['vma']) + int(target_section['size'])
+                )
+                provenance.update({
+                    'unique_object_symbol_at_offset': len(matching_object_symbols) == 1,
+                    'object_symbol_at_offset': (
+                        matching_object_symbols[0] if len(matching_object_symbols) == 1 else None
+                    ),
+                    'target_section_contains_address': target_section_contains_address,
+                })
+                sample = dict(provenance, section=section_name, base=base & 0xffffffff)
                 sample['object_offset'] = object_offset
                 sample['target_address'] = target_address
             else:

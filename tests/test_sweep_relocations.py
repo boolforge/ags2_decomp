@@ -303,6 +303,78 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
         self.assertEqual(diagnostic['ambiguous_function_count'], 1)
         self.assertIn('ambiguous_function_observations', diagnostic['rejection_reasons'])
 
+class ExactSingleUseSectionAnchorTests(unittest.TestCase):
+    def test_exact_full_function_unique_object_symbol_and_target_section_anchor(self):
+        target = [{
+            'addr': 0x5000, 'bytes': 'a30c500000',
+            'text': 'mov ds:0x500c,eax', 'norm': 'mov ds:addr,eax',
+            'pad': False, 'nbytes': 5,
+        }]
+        object_items = [{
+            'addr': 0x1000, 'bytes': 'a30c100000',
+            'text': 'mov ds:0x100c,eax', 'norm': 'mov ds:addr,eax',
+            'pad': False, 'nbytes': 5,
+            'relocs': [(0x1001, 'DIR32', '.data-0x1000')],
+        }]
+        with (
+            patch.object(sweep.J, 'object_section_symbol_table',
+                         return_value={(2, '.data'): 0x1000}),
+            patch.object(sweep.J, 'object_symbol_table',
+                         return_value={'_global': (2, 0x100c)}),
+            patch.object(sweep.J, 'image_sections',
+                         return_value=[{'name': '.data', 'vma': 0x5000, 'size': 0x100}]),
+        ):
+            samples = section_base_samples(
+                target, object_items, 0x5000, 0x1000, '/tmp/AC.O', 'wtextbackground'
+            )
+        self.assertEqual(len(samples), 1)
+        sample = samples[0]
+        self.assertTrue(sample['exact_function_alignment'])
+        self.assertTrue(sample['unique_object_symbol_at_offset'])
+        self.assertEqual(sample['object_symbol_at_offset'], '_global')
+        self.assertTrue(sample['target_section_contains_address'])
+        self.assertEqual(sample['object_offset'], 0x0c)
+        self.assertEqual(sample['target_address'], 0x500c)
+
+        inferred, evidence, diagnostics = sweep.infer_section_offset_consensus(samples)
+        diagnostic = diagnostics['/tmp/AC.O']['.data']['0xc']
+        self.assertEqual(inferred['/tmp/AC.O']['.data'][0x0c], 0x500c)
+        self.assertEqual(
+            diagnostic['acceptance_mode'],
+            'single_function_exact_instruction_anchor',
+        )
+        self.assertTrue(diagnostic['accepted'])
+
+    def test_exact_single_use_anchor_rejects_duplicate_object_symbols(self):
+        target = [{
+            'addr': 0x5000, 'bytes': 'a30c500000',
+            'text': 'mov ds:0x500c,eax', 'norm': 'mov ds:addr,eax',
+            'pad': False, 'nbytes': 5,
+        }]
+        object_items = [{
+            'addr': 0x1000, 'bytes': 'a30c100000',
+            'text': 'mov ds:0x100c,eax', 'norm': 'mov ds:addr,eax',
+            'pad': False, 'nbytes': 5,
+            'relocs': [(0x1001, 'DIR32', '.data-0x1000')],
+        }]
+        with (
+            patch.object(sweep.J, 'object_section_symbol_table',
+                         return_value={(2, '.data'): 0x1000}),
+            patch.object(sweep.J, 'object_symbol_table',
+                         return_value={'_global': (2, 0x100c), '_alias': (2, 0x100c)}),
+            patch.object(sweep.J, 'image_sections',
+                         return_value=[{'name': '.data', 'vma': 0x5000, 'size': 0x100}]),
+        ):
+            samples = section_base_samples(
+                target, object_items, 0x5000, 0x1000, '/tmp/AC.O', 'wtextbackground'
+            )
+        self.assertEqual(len(samples), 1)
+        self.assertFalse(samples[0]['unique_object_symbol_at_offset'])
+        inferred, _evidence, diagnostics = sweep.infer_section_offset_consensus(samples)
+        self.assertEqual(inferred, {})
+        self.assertFalse(diagnostics['/tmp/AC.O']['.data']['0xc']['accepted'])
+
+
 class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
     def test_rejected_base_consensus_is_preserved_for_diagnosis(self):
         samples = [
