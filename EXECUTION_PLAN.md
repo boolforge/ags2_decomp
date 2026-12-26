@@ -415,3 +415,6 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 - Migrated `research/archive/targets/targets_206_baseline_legacy.json` to `research/archive/targets/targets_206_baseline_legacy.md` as a human-readable snapshot table. Preserved all seven top-level metadata fields and all 16 function records/fields; removed the JSON source after parsing and rendering the complete payload.
 - Remaining tracked structured files are concentrated in version-owned decompiler evidence: 2,826 `.json` and 886 `.jsonl` files at the current pre-migration tree. Do not bulk-rename them: their producer/consumer contracts must be migrated together, retaining exact function, listing, xref, relocation and runner evidence.
 - Global completion is **not** claimed. Continue by migrating inactive historical snapshots first, then introduce Markdown-native serializers/readers for active decompiler and recovery pipelines, with round-trip tests and zero-JSON/JSONL tree gates.
+
+
+- Additional archived target snapshots migrated to Markdown: `targets_2.07_legacy`, `targets_207_legacy`, and `targets_207_missing_legacy`. All nested metadata and all target records are retained in typed path/value tables; originals removed only after successful JSON parsing and complete rendering. The first 2.06 baseline snapshot was migrated in the preceding commit.
