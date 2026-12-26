@@ -16,7 +16,7 @@ try:
     from .fix_coff import fix as fix_coff, prune_sections as prune_coff_sections
     from .coff_i386_to_pe32 import convert as convert_coff_i386_to_pe32, UnsupportedCoff
 except ImportError:
-    from corpus_inventory import BINARY_SUFFIXES, build_to_version, detect_format, inventory
+    from corpus_inventory import BINARY_SUFFIXES, detect_format, inventory
     from harvest_unpack import unpack_one
     from fix_coff import fix as fix_coff, prune_sections as prune_coff_sections
     from coff_i386_to_pe32 import convert as convert_coff_i386_to_pe32, UnsupportedCoff
