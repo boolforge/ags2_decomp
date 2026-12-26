@@ -1074,7 +1074,19 @@ def section_base_samples(target_items, object_items, target_start, object_start,
                  if name == '.text']
     text_vma = text_vmas[0] if len(text_vmas) == 1 else None
     object_key = os.path.realpath(object_path)
-    if matched == len(target_shapes) == len(object_shapes) and text_vma is not None:
+    exact_function_alignment = bool(target_shapes) and matched == len(target_shapes) == len(object_shapes)
+    try:
+        object_symbols = J.object_symbol_table(object_path)
+    except (OSError, RuntimeError, ValueError, TypeError):
+        object_symbols = {}
+    try:
+        target_sections = {row['name']: row for row in J.image_sections()}
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError):
+        target_sections = {}
+    section_indices = {}
+    for (section_index, section_name), _value in section_symbols.items():
+        section_indices.setdefault(section_name, set()).add(int(section_index))
+    if exact_function_alignment and text_vma is not None:
         for target_instruction, object_instruction in aligned:
             object_offset = int(object_instruction['addr']) - text_vma
             if object_offset >= 0:
@@ -1145,6 +1157,29 @@ def section_base_samples(target_items, object_items, target_start, object_start,
             kind = relocation_type.upper()
             object_field = object_bytes[field_offset:field_offset + 4]
             target_field = target_bytes[field_offset:field_offset + 4]
+            target_section = target_sections.get(section_name) if match else None
+            section_indices_for_name = section_indices.get(section_name, set()) if match else set()
+            symbol_value = int(section_value or 0) + int(object_offset)
+            matching_object_symbols = sorted(
+                symbol for symbol, (section_index, value) in object_symbols.items()
+                if len(section_indices_for_name) == 1
+                and int(section_index) == next(iter(section_indices_for_name))
+                and int(value) == symbol_value
+            )
+            if kind in ('DIR32', 'R_386_32'):
+                original_target_address = int.from_bytes(target_field, 'little', signed=False)
+            elif kind in ('DISP32', 'REL32', 'R_386_PC32'):
+                original_target_address = (
+                    int(target['addr']) + field_offset
+                    + int.from_bytes(target_field, 'little', signed=True)
+                ) & 0xffffffff
+            else:
+                original_target_address = None
+            target_section_contains_address = bool(
+                target_section and original_target_address is not None
+                and int(target_section['vma']) <= original_target_address
+                < int(target_section['vma']) + int(target_section['size'])
+            )
             provenance = {
                 'object_path': os.path.realpath(object_path),
                 'function': function_name,
@@ -1154,6 +1189,10 @@ def section_base_samples(target_items, object_items, target_start, object_start,
                 'relocation_address': int(relocation_address),
                 'target_instruction_address': int(target['addr']),
                 'object_instruction_address': int(obj['addr']),
+                'exact_function_alignment': exact_function_alignment,
+                'unique_object_symbol_at_offset': len(matching_object_symbols) == 1,
+                'object_symbol_at_offset': matching_object_symbols[0] if len(matching_object_symbols) == 1 else None,
+                'target_section_contains_address': target_section_contains_address,
             }
             if match:
                 section_value, section_error = section_symbol_value(
@@ -1449,10 +1488,26 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
                     for item in winning_local_support)
             and max(item['site_count'] for item in winning_local_support) >= 3
         )
+        exact_anchor_rows = (
+            by_function.get(winning_functions[0], [])
+            if len(winning_functions) == 1 else []
+        )
+        single_function_exact_instruction_anchor = (
+            len(winning_functions) == 1
+            and eligible_functions == 1
+            and ambiguous_functions == 0
+            and len(exact_anchor_rows) == 1
+            and all(exact_anchor_rows[0].get(field) is True for field in (
+                'exact_function_alignment',
+                'unique_object_symbol_at_offset',
+                'target_section_contains_address',
+            ))
+        )
         acceptance_mode = (
             'independent_functions' if len(winning_functions) >= min_functions
             else 'single_function_independent_relocations' if single_function_site_support
             else 'single_function_local_section_base' if single_function_local_base_support
+            else 'single_function_exact_instruction_anchor' if single_function_exact_instruction_anchor
             else None
         )
         tied = (len(ranked_votes) > 1
@@ -1460,7 +1515,8 @@ def infer_section_offset_consensus(samples, min_functions=2, min_independent_sit
         reasons = []
         if (len(winning_functions) < min_functions
                 and not single_function_site_support
-                and not single_function_local_base_support):
+                and not single_function_local_base_support
+                and not single_function_exact_instruction_anchor):
             reasons.append('insufficient_independent_functions')
             if len(winning_functions) == 1 and winning_site_count < min_independent_sites:
                 reasons.append('insufficient_independent_relocation_sites')

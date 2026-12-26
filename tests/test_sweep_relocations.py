@@ -167,6 +167,48 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
         self.assertIn('conflicting_target_addresses',
                       diagnostics['/tmp/AC.O']['.data']['0x20']['rejection_reasons'])
 
+    def test_single_exact_instruction_anchor_requires_full_alignment_unique_symbol_and_target_section(self):
+        sample = {
+            'object_path': '/tmp/AC.O', 'section': '.data',
+            'object_offset': 0x0c, 'target_address': 0xb2eb8,
+            'function': 'wtextbackground', 'function_id': '0x1f70',
+            'relocation_address': 0x9d7, 'target_instruction_address': 0x1f76,
+            'exact_function_alignment': True,
+            'unique_object_symbol_at_offset': True,
+            'target_section_contains_address': True,
+        }
+        inferred, evidence, diagnostics = sweep.infer_section_offset_consensus([sample])
+        diagnostic = diagnostics['/tmp/AC.O']['.data']['0xc']
+        self.assertEqual(inferred['/tmp/AC.O']['.data'][0x0c], 0xb2eb8)
+        self.assertEqual(
+            diagnostic['acceptance_mode'],
+            'single_function_exact_instruction_anchor',
+        )
+        self.assertTrue(diagnostic['accepted'])
+        self.assertEqual(
+            evidence['/tmp/AC.O']['.data']['0xc']['function_count'], 1
+        )
+
+    def test_single_exact_instruction_anchor_fails_closed_without_any_proof(self):
+        for field in (
+            'exact_function_alignment',
+            'unique_object_symbol_at_offset',
+            'target_section_contains_address',
+        ):
+            sample = {
+                'object_path': '/tmp/AC.O', 'section': '.data',
+                'object_offset': 0x0c, 'target_address': 0xb2eb8,
+                'function': 'wtextbackground', 'function_id': '0x1f70',
+                'relocation_address': 0x9d7, 'target_instruction_address': 0x1f76,
+                'exact_function_alignment': True,
+                'unique_object_symbol_at_offset': True,
+                'target_section_contains_address': True,
+            }
+            sample[field] = False
+            inferred, _evidence, diagnostics = sweep.infer_section_offset_consensus([sample])
+            self.assertEqual(inferred, {})
+            self.assertFalse(diagnostics['/tmp/AC.O']['.data']['0xc']['accepted'])
+
     def test_single_function_requires_two_distinct_relocation_sites(self):
         samples = [
             {'object_path': '/tmp/AC.O', 'section': '.data', 'object_offset': 0x20,
