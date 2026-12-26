@@ -50,7 +50,7 @@ def version_root(version):
 
 def matching_metrics(path):
     if not path.is_file():
-        return {"normalized": "—", "strict": "—", "no_object": "—"}
+        return {"build_id": None, "normalized": "—", "strict": "—", "no_object": "—"}
     text = path.read_text(encoding="utf-8", errors="replace")
     normalized = re.search(
         r"(?:Engine functions matched|Functions with matching normalized instruction streams).*?(\d+)\s*/\s*(\d+)",
