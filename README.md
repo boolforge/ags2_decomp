@@ -9,8 +9,9 @@ Recover, understand and reconstruct historical Adventure Game Studio engine buil
 1. [Structure and evidence model](STRUCTURE.md) — where each version's source, original binaries, builds and analysis live.
 2. [Execution plan](EXECUTION_PLAN.md) — the only task checklist and resume point.
 3. [Build and compare](docs/BUILD.MD) — historical toolchains and reproducible commands.
-4. [Decompilation index](DECOMPILATIONS.md) — hash-bound analysis runs.
-5. [Quality rules](QUALITY.md) — exact acceptance contract.
+4. [Original corpus](ORIGINALS.md) — immutable binaries and provenance.
+5. [Decompilation index](DECOMPILATIONS.md) — hash-bound analysis runs.
+6. [Quality rules](QUALITY.md) — exact acceptance contract.
 
 ## Repository layout
 
