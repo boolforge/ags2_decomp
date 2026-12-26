@@ -1,0 +1,148 @@
+{
+  "analysis_identity": "b5f11d265d3643159678ac2ecf97567933c31ca99c7942d2767e400f00dc85c8",
+  "analysis_input_path": "raw/recovered/2.40.317/Java Jo's Koffee Stand!.exe",
+  "analysis_wrapper": null,
+  "engines": {
+    "zword": {
+      "command": [
+        "zword",
+        "sweep-export",
+        "work/decompiler-inputs/raw/recovered/2.40.317/Java Jo's Koffee Stand!.exe",
+        "--output",
+        "work/zword-artifacts/2.40.317-c8867650b581/zword/sweep.tsv",
+        "--store",
+        "work/zword-store/c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
+        "--workers",
+        "4"
+      ],
+      "elapsed_seconds": 1.631,
+      "exported": 2281,
+      "input_immutable": true,
+      "returncode": 0,
+      "status": "partial",
+      "summary": {
+        "binary_id": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
+        "candidate_count": 2281,
+        "export_ms": 284,
+        "exported": 2281,
+        "prepare": {
+          "binary_id": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
+          "candidate_count": 2281,
+          "complete": 0,
+          "complete_under_assumptions": 0,
+          "complete_zero_assumptions": 0,
+          "decoded_bytes": 498933,
+          "decoded_instructions": 162196,
+          "discovery_limits": {
+            "max_candidates": 1048576,
+            "max_instructions": 134217728,
+            "max_scan_bytes": 536870912
+          },
+          "discovery_status": "partial",
+          "discovery_warnings": [
+            "control flow has unresolved successors",
+            "indirect calls have unresolved targets"
+          ],
+          "failed": 0,
+          "function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 8192
+          },
+          "large_pe_x64_function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 16384
+          },
+          "partial": 0,
+          "pending": 2281,
+          "scanned_bytes": 219920,
+          "status": "pending",
+          "sweep_id": "2022a4905c6f87a71dd64333bafc6a576e05dffec19cf9a2183feaaa3bac629d",
+          "unexplored_bytes": 201617,
+          "unexplored_range_count": 1702,
+          "unsupported": 0,
+          "user_definitions": "332d924c0e25228efb453729e6f2025ed65f3bab62bc1c26826789f499767979"
+        },
+        "prepare_ms": 28,
+        "prepared_pending": 2281,
+        "status": "partial",
+        "sweep": {
+          "abandoned_workers": 0,
+          "deadline_expired": 0,
+          "elapsed_ms": 1180,
+          "panicked": 0,
+          "progress": {
+            "binary_id": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
+            "candidate_count": 2281,
+            "complete": 1206,
+            "decoded_bytes": 498933,
+            "decoded_instructions": 162196,
+            "discovery_limits": {
+              "max_candidates": 1048576,
+              "max_instructions": 134217728,
+              "max_scan_bytes": 536870912
+            },
+            "discovery_status": "partial",
+            "discovery_warnings": [
+              "control flow has unresolved successors",
+              "indirect calls have unresolved targets"
+            ],
+            "failed": 0,
+            "function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 8192
+            },
+            "large_pe_x64_function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 16384
+            },
+            "partial": 1075,
+            "pending": 0,
+            "processed_this_call": 2281,
+            "scanned_bytes": 219920,
+            "status": "partial",
+            "sweep_id": "2022a4905c6f87a71dd64333bafc6a576e05dffec19cf9a2183feaaa3bac629d",
+            "unexplored_bytes": 201617,
+            "unexplored_range_count": 1702,
+            "unsupported": 0,
+            "user_definitions": "332d924c0e25228efb453729e6f2025ed65f3bab62bc1c26826789f499767979"
+          },
+          "published": 2281,
+          "retries_exhausted": 0,
+          "stop_reason": "finished",
+          "transient_retries": 0,
+          "workers": 4
+        },
+        "sweep_id": "2022a4905c6f87a71dd64333bafc6a576e05dffec19cf9a2183feaaa3bac629d",
+        "sweep_ms": 1181
+      }
+    }
+  },
+  "ghidra_function_seeds": {
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/recovered/2.40.317/Java Jo's Koffee Stand!.exe",
+      "--from",
+      "work/zword-artifacts/2.40.317-c8867650b581/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3"
+    ],
+    "function_count": 2217,
+    "input_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
+    "returncode": 0,
+    "schema": 1,
+    "seed_sha256": "c8eb0cd47f79a88e9710c917a235bc75ec27919f0d59c1313cbe27318956e7ce",
+    "source_manifest": "decompilations/2.40.317/2.40.317-c8867650b581/7d633940b3d4cf97/manifest.json",
+    "status": "applied"
+  },
+  "input_immutable": true,
+  "input_key": "2.40.317-c8867650b581",
+  "input_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
+  "input_sha256_after": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
+  "input_size": 1623899,
+  "schema": 1,
+  "source_analysis_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
+  "source_path": "recovered/2.40.317/Java Jo's Koffee Stand!.exe",
+  "source_sha256": "c8867650b581329dac15e2a0a49eba9c1151441d2e7f41f692e5f307e3b93ee3",
+  "version": "2.40.317"
+}
