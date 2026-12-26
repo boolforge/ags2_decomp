@@ -1,4 +1,40 @@
 **Current plan revision:** 44, reconciled against canonical `main` input `914186c5b8b61a754949929dbe11465c98ab04ef` (2026-12-26). Revision 43's focused test corrections passed in `repo-ci` run `51951091031` (all required gates green). The repeated donor-aware DJGPP audit `51951090967` also passed 30/30 with zero report failures and zero resolver failures; it verified 2,780 archive member+symbol records and 1,452 exact-instruction signature candidates. Six symbol-map donor images (`ags214`, `ags230`, `ags251`, `ags254`, `ags256`, `ags262`) remain explicitly excluded from engine call-target resolution. Generated audit/corpus documentation was published at `914186c`. The historical upstream baseline remains DJGPP 2.01 + GCC/G++ 2.8.1 + Binutils 2.7; patched Binutils 2.8.1 changes GO32 COFF `.align` semantics and stays experimental. 2.06 strict is 169/299 with 2.8.1 vs 125/299 with 2.7; 2.07 is 165/332 vs 127/332. P05.5/P05.6 remain open; no whole-executable identity is claimed.
+## Resume checkpoint — 2026-12-26 14:xx CET
+
+This block is the compact machine-readable resume record. The task checklists below remain authoritative; do not infer completion from this summary.
+
+| Field | Value |
+|---|---|
+| schema | `ags2-execution-checkpoint/v1` |
+| canonical_branch | `main` |
+| canonical_input_commit | `914186c5b8b61a754949929dbe11465c98ab04ef` |
+| plan_revision_before_update | `44` |
+| execution_scope | all pre-2.00 releases and ports; AGS 2.00–2.50 inclusive; later material retained as donor/provenance only |
+| next_task | `P00.4/P00.6` local-state preservation audit, then first incomplete repository-wide P01 task; do not skip ahead to destructive migration |
+| strict_206 | `169/299` with patched Binutils 2.8.1; `125/299` with Binutils 2.7 |
+| strict_207 | `165/332` with patched Binutils 2.8.1; `127/332` with Binutils 2.7 |
+| historical_toolchain | `DJGPP 2.01 + GCC/G++ 2.8.1 + Binutils 2.7` (adm244 recommendation) |
+| experimental_toolchain | patched Binutils 2.8.1; never label historical without independent provenance |
+| open_pr_63 | tests already match current main; PR head/base are stale; latest PR CI green, but branch reports mergeable=false; do not force merge |
+| open_pr_64 | seven hash-verified executables preserved on head `303b719b6bb893a883c4c608a2bcae8e2cbdea94`; PR CI failed on stale tests and required decompiler job skipped; not mergeable as validated |
+| latest_djgpp_audit | run `51951090967`: 30/30 versions, 0 report failures, 0 resolver failures, 2,780 archive-member/symbol records, 1,452 exact-instruction signature candidates; six donor images excluded from engine resolution |
+| latest_repo_ci | run `51951091031`: required gates green; this does not imply the multi-format decompiler matrix ran |
+| safety | no fabricated originals; no weakened gates; no OOM-prone full-corpus parallelism; main only; one bounded task per checkpoint |
+
+### Document authority map
+
+| Document | Sole responsibility | Authority / update rule |
+|---|---|---|
+| `EXECUTION_PLAN.md` | Ordered tasks, prerequisites, checkpoint, acceptance evidence | Sole execution checklist; update after every validated batch |
+| `BACKLOG.md` | Unresolved technical work grouped by priority | Requirements and blockers only; no duplicate progress checkboxes or status totals |
+| `STATUS_MEASURED.md` | Generated normalized-instruction measurements | Generated from committed measurement inputs; never hand-edit |
+| `QUALITY.md` | Source/code acceptance rules | Normative quality gate; do not duplicate task tracking |
+| `TRAPS.md` | Proven failure modes and measured pitfalls | Append evidence-backed traps; never use as a second plan |
+| `COORDINATION.md`, `STATUS.md`, `STRATEGY.md` | Historical entry points | Pointer-only legacy documents; not current policy |
+| `WORKLOG.md`, `coord.state`, `UNLOCK_LANES.md` | Historical session/operations records | Preserve as provenance; do not use as live coordination state without revalidation |
+
+**Current PR decision:** PR #63's two test corrections are already present in the current-main tests/test_djgpp_libc_audit.py and passed in current-main CI. Its remaining plan-only branch delta is stale relative to revision 44; merge is unnecessary and GitHub reports the PR as not mergeable. PR #64 must be reconciled against current main and have both the focused tests and a real required multi-format decompiler run pass before merge. Its CI failure is specifically the old two assertions plus DECOMPILER_RUN=skipped while DECOMPILER_REQUIRED=true; do not rerun the same stale head and call it progress.
+
 
 **Scope:** the complete repository, with reconstruction/recovery priorities covering **all pre-2.00 AGS/Adventure Creator releases and ports, plus AGS 2.00–2.50 inclusive**. Later material is retained and inspected where it is a donor, comparison, provenance source, toolchain reference or shared infrastructure.
 
