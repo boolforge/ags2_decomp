@@ -40,7 +40,10 @@ jobs:
             libslirp-dev libspeexdsp-dev libswscale-dev libxkbfile-dev \
             libxrandr-dev libzstd-dev libxxhash-dev libphysfs-dev \
             libsdl2-dev libsdl2-net-dev libopusfile-dev libduktape-dev \
-            libgl-dev libglu1-mesa-dev libncurses-dev nasm pkg-config
+            libavdevice-dev libavutil-dev libx11-dev libxext-dev libxrender-dev \
+            libxfixes-dev libxinerama-dev libxcursor-dev libxi-dev \
+            libasound2-dev libtool zlib1g-dev libgl-dev libglu1-mesa-dev \
+            libncurses-dev nasm pkg-config
 
       - name: Fetch exact upstream source revision
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
@@ -71,21 +74,6 @@ jobs:
           BIN="$ROOT/work/dosbox-x/src/dosbox-x"
           mkdir -p "$ROOT/work/dosboxx-drive"
           printf 'AGS DOSBox-X smoke fixture\r\n' > "$ROOT/work/dosboxx-drive/INPUT.TXT"
-          cat > "$ROOT/tools/dosboxx/dosbox-x.conf" <<'CONF'
-          [sdl]
-          output=surface
-          fullscreen=false
-          [dosbox]
-          machine=svga_s3
-          memsize=16
-          [cpu]
-          core=normal
-          cycles=3000
-          [mixer]
-          nosound=true
-          [autoexec]
-          @echo off
-          CONF
           SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 30s "$BIN" \
             -conf "$ROOT/tools/dosboxx/dosbox-x.conf" \
             -c "mount c $ROOT/work/dosboxx-drive" \
