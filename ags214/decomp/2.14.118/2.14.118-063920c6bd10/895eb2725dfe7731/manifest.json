@@ -1,0 +1,276 @@
+{
+  "analysis_identity": "895eb2725dfe7731a3642d4aa98a72a2093670b7bb739e33378e75ec9ad59881",
+  "analysis_input_path": "raw/recovered/2.14.118/acwin.exe",
+  "analysis_wrapper": null,
+  "engines": {
+    "zword": {
+      "command": [
+        "zword",
+        "sweep-export",
+        "work/decompiler-inputs/raw/recovered/2.14.118/acwin.exe",
+        "--output",
+        "work/zword-artifacts/2.14.118-063920c6bd10/zword/sweep.tsv",
+        "--store",
+        "work/zword-store/063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+        "--workers",
+        "2"
+      ],
+      "elapsed_seconds": 0.597,
+      "exported": 1830,
+      "input_immutable": true,
+      "returncode": 0,
+      "status": "partial",
+      "summary": {
+        "binary_id": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+        "candidate_count": 1830,
+        "export_ms": 426,
+        "exported": 1830,
+        "prepare": {
+          "binary_id": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+          "candidate_count": 1830,
+          "complete": 851,
+          "complete_under_assumptions": 734,
+          "complete_zero_assumptions": 117,
+          "decoded_bytes": 433803,
+          "decoded_instructions": 142438,
+          "discovery_limits": {
+            "max_candidates": 1048576,
+            "max_instructions": 134217728,
+            "max_scan_bytes": 536870912
+          },
+          "discovery_status": "partial",
+          "discovery_warnings": [
+            "control flow enters a previously decoded instruction",
+            "control flow has unresolved successors",
+            "direct call target is outside executable mappings or unrepresentable",
+            "indirect calls have unresolved targets",
+            "instruction overlaps a previously decoded instruction",
+            "reachable instruction is invalid or truncated"
+          ],
+          "failed": 0,
+          "function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 8192
+          },
+          "large_pe_x64_function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 16384
+          },
+          "partial": 979,
+          "pending": 0,
+          "scanned_bytes": 167739,
+          "status": "partial",
+          "sweep_id": "ec8c01bf5858d2d558f4238873d295810ec755eb922eba56a75a83a6af09a8d1",
+          "unexplored_bytes": 150699,
+          "unexplored_range_count": 1364,
+          "unsupported": 0,
+          "user_definitions": "a22b2b0a9577c07898e45d66e99eb312de7a4f2c8e3eedd018df2d57e31db8ec"
+        },
+        "prepare_ms": 11,
+        "prepared_pending": 0,
+        "status": "partial",
+        "sweep": {
+          "abandoned_workers": 0,
+          "deadline_expired": 0,
+          "elapsed_ms": 0,
+          "panicked": 0,
+          "progress": {
+            "binary_id": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+            "candidate_count": 1830,
+            "complete": 851,
+            "decoded_bytes": 433803,
+            "decoded_instructions": 142438,
+            "discovery_limits": {
+              "max_candidates": 1048576,
+              "max_instructions": 134217728,
+              "max_scan_bytes": 536870912
+            },
+            "discovery_status": "partial",
+            "discovery_warnings": [
+              "control flow enters a previously decoded instruction",
+              "control flow has unresolved successors",
+              "direct call target is outside executable mappings or unrepresentable",
+              "indirect calls have unresolved targets",
+              "instruction overlaps a previously decoded instruction",
+              "reachable instruction is invalid or truncated"
+            ],
+            "failed": 0,
+            "function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 8192
+            },
+            "large_pe_x64_function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 16384
+            },
+            "partial": 979,
+            "pending": 0,
+            "processed_this_call": 0,
+            "scanned_bytes": 167739,
+            "status": "partial",
+            "sweep_id": "ec8c01bf5858d2d558f4238873d295810ec755eb922eba56a75a83a6af09a8d1",
+            "unexplored_bytes": 150699,
+            "unexplored_range_count": 1364,
+            "unsupported": 0,
+            "user_definitions": "a22b2b0a9577c07898e45d66e99eb312de7a4f2c8e3eedd018df2d57e31db8ec"
+          },
+          "published": 0,
+          "retries_exhausted": 0,
+          "stop_reason": "finished",
+          "transient_retries": 0,
+          "workers": 2
+        },
+        "sweep_id": "ec8c01bf5858d2d558f4238873d295810ec755eb922eba56a75a83a6af09a8d1",
+        "sweep_ms": 0
+      }
+    }
+  },
+  "function_seeds": {
+    "address_map": {
+      "analysis_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+      "kind": "exact-analysis-input-hash"
+    },
+    "function_count": 1782,
+    "ghidra_function_count": 1717,
+    "input_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+    "rizin_function_count": 1476,
+    "rizin_only_function_count": 65,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4198400,
+        "virtual_size": 585728
+      },
+      {
+        "executable": false,
+        "name": ".rdata",
+        "virtual_address": 4784128,
+        "virtual_size": 12288
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 4796416,
+        "virtual_size": 458752
+      },
+      {
+        "executable": false,
+        "name": ".rsrc",
+        "virtual_address": 5255168,
+        "virtual_size": 4096
+      }
+    ],
+    "schema": 2,
+    "seed_sha256": "3f9267d5c2444a4d5a5a7c8c5be897f8af91e44562e2deefdf68d55904ce729d",
+    "source_manifest": "decompilations/2.14.118/2.14.118-063920c6bd10/04285f7a6c2036d2/manifest.json",
+    "source_manifests": [
+      "decompilations/2.14.118/2.14.118-063920c6bd10/04285f7a6c2036d2/manifest.json",
+      "decompilations/2.14.118/2.14.118-063920c6bd10/d01d9bbd475b1806/manifest.json",
+      "decompilations/2.14.118/2.14.118-063920c6bd10/fcb543f40beafbe1/manifest.json"
+    ],
+    "status": "cached"
+  },
+  "ghidra_function_seeds": {
+    "address_map": {
+      "analysis_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+      "kind": "exact-analysis-input-hash"
+    },
+    "function_count": 1782,
+    "ghidra_function_count": 1717,
+    "input_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+    "rizin_function_count": 1476,
+    "rizin_only_function_count": 65,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4198400,
+        "virtual_size": 585728
+      },
+      {
+        "executable": false,
+        "name": ".rdata",
+        "virtual_address": 4784128,
+        "virtual_size": 12288
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 4796416,
+        "virtual_size": 458752
+      },
+      {
+        "executable": false,
+        "name": ".rsrc",
+        "virtual_address": 5255168,
+        "virtual_size": 4096
+      }
+    ],
+    "schema": 2,
+    "seed_sha256": "3f9267d5c2444a4d5a5a7c8c5be897f8af91e44562e2deefdf68d55904ce729d",
+    "source_manifest": "decompilations/2.14.118/2.14.118-063920c6bd10/04285f7a6c2036d2/manifest.json",
+    "source_manifests": [
+      "decompilations/2.14.118/2.14.118-063920c6bd10/04285f7a6c2036d2/manifest.json",
+      "decompilations/2.14.118/2.14.118-063920c6bd10/d01d9bbd475b1806/manifest.json",
+      "decompilations/2.14.118/2.14.118-063920c6bd10/fcb543f40beafbe1/manifest.json"
+    ],
+    "status": "cached"
+  },
+  "input_immutable": true,
+  "input_key": "2.14.118-063920c6bd10",
+  "input_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+  "input_sha256_after": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+  "input_size": 955614,
+  "schema": 1,
+  "source_analysis_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+  "source_path": "recovered/2.14.118/acwin.exe",
+  "source_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+  "verified_function_seeds": {
+    "address_map": {
+      "analysis_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+      "kind": "exact-analysis-input-hash"
+    },
+    "function_count": 1782,
+    "ghidra_function_count": 1717,
+    "input_sha256": "063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f",
+    "rizin_function_count": 1476,
+    "rizin_only_function_count": 65,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4198400,
+        "virtual_size": 585728
+      },
+      {
+        "executable": false,
+        "name": ".rdata",
+        "virtual_address": 4784128,
+        "virtual_size": 12288
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 4796416,
+        "virtual_size": 458752
+      },
+      {
+        "executable": false,
+        "name": ".rsrc",
+        "virtual_address": 5255168,
+        "virtual_size": 4096
+      }
+    ],
+    "schema": 2,
+    "seed_sha256": "3f9267d5c2444a4d5a5a7c8c5be897f8af91e44562e2deefdf68d55904ce729d",
+    "source_manifest": "decompilations/2.14.118/2.14.118-063920c6bd10/04285f7a6c2036d2/manifest.json",
+    "source_manifests": [
+      "decompilations/2.14.118/2.14.118-063920c6bd10/04285f7a6c2036d2/manifest.json",
+      "decompilations/2.14.118/2.14.118-063920c6bd10/d01d9bbd475b1806/manifest.json",
+      "decompilations/2.14.118/2.14.118-063920c6bd10/fcb543f40beafbe1/manifest.json"
+    ],
+    "status": "cached"
+  },
+  "version": "2.14.118"
+}
