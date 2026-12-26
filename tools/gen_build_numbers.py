@@ -195,10 +195,6 @@ def group_of(path):
         return "unpacked_pe"
     if path.startswith("/workspace/unpacked/"):
         return "unpacked"
-    # All recovered binaries are version-owned under agsNNN/orig/builds/<build>/.
-    # The legacy recovered/ branch remains readable only during migration.
-    if rel(path).startswith("recovered/"):
-        return "recovered"
     return "orig"
 
 
@@ -218,10 +214,6 @@ def label_for(path, build):
     group = group_of(path)
     if group in ("bin", "unpacked", "unpacked_pe"):
         return LABEL_BY_BIN_DIR.get(dir_of(path))
-    if group == "recovered":
-        if build:
-            return ".".join(build.split(".")[:2])
-        return None
     return TREE_LABEL.get(rel(path).split("/")[0])
 
 
@@ -442,12 +434,12 @@ CORRECTIONS = [
     "not the 2.05 base release. The base 2.05 (2000-02-13) is not in the collection.",
     "`bin/ags-206` holds build 2.06.054 (compiled 2000-03-09): that is **2.06 SR-1**. "
     "The base 2.06 is held only as the Win32 demo engine "
-    "`recovered/2.06.053/ACWIN.EXE` (build 2.06.053, compiled 2000-03-07).",
+    "`ags206/orig/builds/2.06.053/ACWIN.EXE` (build 2.06.053, compiled 2000-03-07).",
     "`bin/ags-207` holds build 2.07.073 (compiled 2000-05-19): that is **2.07 SR-4**. "
-    "The base 2.07 is build 2.07.064, held as `recovered/2.07.064/ac.exe`.",
+    "The base 2.07 is build 2.07.064, held as `ags207/orig/builds/2.07.064/ac.exe`.",
     "`bin/ags-211` holds build 2.11.089 (compiled 2000-07-23): that is the **2.11 "
     "base** release. The sub-release 2.11 SR-2 is build 2.11.090, held as "
-    "`recovered/2.11.090/ac.exe`.",
+    "`ags211/orig/builds/2.11.090/ac.exe`.",
     "`bin/ags-214-sr5` holds build 2.14.119 (2.14 SR-5) and `bin/ags-215-sr3` "
     "holds build 2.15.132 (2.15 SR-3); the trees `ags214` and `ags215` are "
     "anchored to those two images, not to the base releases of their lines.",
@@ -455,7 +447,7 @@ CORRECTIONS = [
     "2.56.627 (2.56d) and `bin/ags-251a` holds build 2.51.440 (2.51a): the label "
     "of a directory is not always a base release.",
     "`bin/ags-25` holds build 2.50.390, the **2.5 base** release; 2.50.395 "
-    "(`recovered/2.50.395/isn.exe`) is 2.5b.",
+    "(`ags250/orig/builds/2.50.395/isn.exe`) is 2.5b.",
     "The trees `ags250`..`ags272` are anchored to the 2.50 base engine, to 2.51a, "
     "2.52, 2.54, 2.55, 2.56d, 2.61, 2.62, 2.7, 2.71 and 2.72 respectively.",
 ]
