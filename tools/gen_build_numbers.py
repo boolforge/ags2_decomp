@@ -195,6 +195,8 @@ def group_of(path):
         return "unpacked_pe"
     if path.startswith("/workspace/unpacked/"):
         return "unpacked"
+    if "/orig/builds/" in rel(path):
+        return "builds"
     return "orig"
 
 
