@@ -7,9 +7,9 @@ import re
 from collections import Counter
 from pathlib import Path
 
-DIRECTIVE = re.compile(r"^\\s*\\.(align|p2align|balign|even)\\b(.*)$", re.IGNORECASE)
+DIRECTIVE = re.compile(r"^\s*\.(align|p2align|balign|even)\b(.*)$", re.IGNORECASE)
 SOURCE_SUFFIXES = {".s", ".asm", ".inc"}
-VERSION_ROOT = re.compile(r"^ags(\\d{3})([a-z]?)$")
+VERSION_ROOT = re.compile(r"^ags(\d{3})([a-z]?)$")
 SKIP_DIRS = {"orig", "decomp", "match", "bin", "obj", "lib", "work", ".git"}
 
 
@@ -22,7 +22,7 @@ def makefile_sources(path: Path) -> list[str]:
     collecting = False
     for line in lines:
         if not collecting:
-            match = re.match(r"^\\s*SRCS\\s*[:?+]?=\\s*(.*)$", line)
+            match = re.match(r"^\s*SRCS\s*[:?+]?=\s*(.*)$", line)
             if not match:
                 continue
             value = match.group(1)
@@ -30,7 +30,7 @@ def makefile_sources(path: Path) -> list[str]:
         else:
             value = line
         value = value.split("#", 1)[0].strip()
-        continued = value.endswith("\\\\")
+        continued = value.endswith("\\")
         value = value[:-1].strip() if continued else value
         values.extend(token for token in value.split() if token)
         if not continued:
@@ -51,8 +51,12 @@ def audit(root: Path):
         makefile = version_root / "Makefile.dj"
         for source in makefile_sources(makefile):
             stem = Path(source).with_suffix(".o").as_posix()
-            units.append({"version": version_root.name, "makefile": makefile.relative_to(root).as_posix(),
-                          "source": source, "object": f"obj/{stem}"})
+            units.append({
+                "version": version_root.name,
+                "makefile": makefile.relative_to(root).as_posix(),
+                "source": source,
+                "object": f"obj/{stem}",
+            })
         for path in sorted(version_root.rglob("*")):
             if not path.is_file() or path.suffix.lower() not in SOURCE_SUFFIXES:
                 continue
@@ -99,7 +103,7 @@ def render(files_scanned: int, hits: list[dict], units: list[dict] | None = None
     ]
     for item in units:
         values = (item["version"], item["makefile"], item["source"], item["object"])
-        lines.append("| " + " | ".join(value.replace("|", "\\\\|") for value in values) + " |")
+        lines.append("| " + " | ".join(value.replace("|", r"\|") for value in values) + " |")
     lines += [
         "",
         "## Directive summary",
@@ -115,18 +119,18 @@ def render(files_scanned: int, hits: list[dict], units: list[dict] | None = None
     lines += ["", "## Exact source locations", "", "| Version | File | Line | Directive | Arguments | Source |", "|---|---|---:|---|---|---|"]
     for item in hits:
         values = (item["version"], item["path"], str(item["line"]), item["directive"], item["arguments"], item["source"])
-        lines.append("| " + " | ".join(value.replace("|", "\\\\|").replace("\\n", " ") for value in values) + " |")
+        lines.append("| " + " | ".join(value.replace("|", r"\|").replace("\n", " ") for value in values) + " |")
     lines += [
         "",
         "## Interpretation",
         "",
-        "- GO32 COFF `.align N` is the controlled semantic difference: Binutils 2.7 uses byte alignment; patched DJGPP 2.8.1 uses power-of-two alignment.",
-        "- `.p2align` and `.balign` request explicit power-of-two and byte alignment respectively where supported; `.even` is target-specific.",
+        "- GO32 COFF .align N is the controlled semantic difference: Binutils 2.7 uses byte alignment; patched DJGPP 2.8.1 uses power-of-two alignment.",
+        "- .p2align and .balign request explicit power-of-two and byte alignment respectively where supported; .even is target-specific.",
         "- Makefile units identify C/C++ inputs; they do not prove original linked-object ownership.",
-        "- Compiler-generated `.align` directives are not counted until captured from the exact compiler, flags, headers and preprocessor state.",
+        "- Compiler-generated .align directives are not counted until captured from the exact compiler, flags, headers and preprocessor state.",
         "",
     ]
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 
 def main(argv=None):
