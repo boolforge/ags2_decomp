@@ -153,7 +153,7 @@ TREE_LABEL = {
     "ags312": "3.12", "ags320": "3.20", "ags321": "3.21",
 }
 
-# The image every tree is anchored to, taken from orig/ac_symbols_report.json.
+# The image every tree is anchored to, recorded in this source-level version map.
 # Trees whose orig/ holds the image itself use their own copy.
 TREE_IMAGE = {
     "ags200": "ags200/orig/ac.coff", "ags201": "ags201/orig/ac.coff",
