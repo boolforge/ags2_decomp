@@ -41,7 +41,7 @@
 | ./files/0/committed_output/size | integer | 972288 |
 | ./files/0/committed_output/sha256 | string | 41a2701415937659fe513961ee9f7d676b6fd0bf8bb35a651ba32224bd911e94 |
 | ./files/0/embedded_version | string | 2.07.069 |
-| ./files/0/verifier_revision | string | 2dd0f3b87128a9b5394fc67dddd0aa0573d6a35f |
+| ./files/0/verifier_revision | string | c3e2cedde3cc142aa4a019313608da6f5d026c12 |
 | ./files/0/verification | array | 6 |
 | ./files/0/verification/0 | string | archive size and SHA-256 |
 | ./files/0/verification/1 | string | unique exact ZIP member path |
