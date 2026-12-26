@@ -8,7 +8,7 @@ from tools.zword_ghidra_seeds import build_seed_index, matching_seed, write_seed
 
 class ZwordGhidraSeedTests(unittest.TestCase):
     def make_export(self, root, name, digest, entries):
-        base = root / "decompilations" / name
+        base = root / "ags206" / "decomp" / name
         ghidra = base / "ghidra"
         ghidra.mkdir(parents=True)
         manifest = {
@@ -37,7 +37,7 @@ class ZwordGhidraSeedTests(unittest.TestCase):
         )
 
     def make_rizin_export(self, root, name, function_rows, section_rows, status="ok", returncode=0):
-        base = root / "decompilations" / name / "rizin"
+        base = root / "ags206" / "decomp" / name / "rizin"
         base.mkdir(parents=True, exist_ok=True)
         functions = {
             "status": status, "returncode": returncode,
@@ -70,7 +70,7 @@ class ZwordGhidraSeedTests(unittest.TestCase):
             ], [{"vaddr": 0x1000, "vsize": 0x100, "perm": "-r-x", "flags": ["CNT_CODE"]}])
             # Rizin command output is independently successful although its full
             # per-function export may be partial.
-            manifest_path = root / "decompilations" / "mixed" / "manifest.json"
+            manifest_path = root / "ags206" / "decomp" / "mixed" / "manifest.json"
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest["engines"]["rizin"] = {"status": "partial", "function_count": 4}
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
@@ -129,7 +129,7 @@ class ZwordGhidraSeedTests(unittest.TestCase):
                 {"name": ".data", "vaddr": 0x2000, "vsize": 0x80,
                  "perm": "-rw-", "flags": ["CNT_INIT_DATA"]},
             ])
-            manifest_path = root / "decompilations" / "coff-source" / "manifest.json"
+            manifest_path = root / "ags206" / "decomp" / "coff-source" / "manifest.json"
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest["engines"]["rizin"] = {"status": "partial", "function_count": 1}
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
@@ -168,7 +168,7 @@ class ZwordGhidraSeedTests(unittest.TestCase):
                 {"name": ".text", "vaddr": 0x1000, "vsize": 0x100,
                  "perm": "-r-x", "flags": ["CNT_CODE"]},
             ])
-            manifest_path = root / "decompilations" / "rizin-layout" / "manifest.json"
+            manifest_path = root / "ags206" / "decomp" / "rizin-layout" / "manifest.json"
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest["engines"]["rizin"] = {"status": "partial", "function_count": 1}
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
@@ -202,7 +202,7 @@ class ZwordGhidraSeedTests(unittest.TestCase):
                 {"name": ".text", "vaddr": 0x1000, "vsize": 0x100,
                  "perm": "-r-x", "flags": ["CNT_CODE"]},
             ])
-            manifest_path = root / "decompilations" / "coff-source" / "manifest.json"
+            manifest_path = root / "ags206" / "decomp" / "coff-source" / "manifest.json"
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest["engines"]["rizin"] = {"status": "partial", "function_count": 1}
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
@@ -283,7 +283,7 @@ class ZwordGhidraSeedTests(unittest.TestCase):
             self.make_rizin_export(root, "second", [
                 {"offset": 0x1010, "size": 8, "type": "fcn", "name": "rizin_only"},
             ], [{"vaddr": 0x1000, "vsize": 0x100, "perm": "-r-x"}])
-            manifest_path = root / "decompilations" / "second" / "manifest.json"
+            manifest_path = root / "ags206" / "decomp" / "second" / "manifest.json"
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest["engines"]["rizin"] = {"status": "partial", "function_count": 1}
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
@@ -302,7 +302,7 @@ class ZwordGhidraSeedTests(unittest.TestCase):
             root = Path(temp)
             self.make_export(root, "first", "a" * 64, [("00001000", "entry", True)])
             self.make_export(root, "second", "a" * 64, [("00001100", "worker", True)])
-            manifest_path = root / "decompilations" / "second" / "manifest.json"
+            manifest_path = root / "ags206" / "decomp" / "second" / "manifest.json"
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest["source_sha256"] = "c" * 64
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
