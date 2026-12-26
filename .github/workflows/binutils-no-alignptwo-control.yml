@@ -159,6 +159,8 @@ jobs:
               exit 1
             fi
             make -j2 CFLAGS="$CFLAGS" all-gas
+            test -x gas/as.new
+            cp gas/as.new gas/as-new
             test -x gas/as-new
             gas/as-new --version | head -n 2
             sha256sum gas/as-new > "$GITHUB_WORKSPACE/work/binutils-control/$name-as-new.sha256"
