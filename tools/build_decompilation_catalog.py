@@ -116,7 +116,10 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
                     key = engine + ":" + str(status)
                     summary["engines"][key] = summary["engines"].get(key, 0) + 1
 
-                function_rows = []
+                # Pass 1 retains only entry strings needed by address-map
+                # verification. Pseudocode bodies are parsed and emitted in
+                # pass 2, avoiding a per-binary list of full function objects.
+                entries = []
                 with functions_path.open(encoding="utf-8") as source:
                     for line_number, line in enumerate(source, 1):
                         if not line.strip():
@@ -126,17 +129,15 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
                             function = json.loads(line)
                             if not isinstance(function, dict):
                                 raise ValueError("function record is not an object")
-                            function_rows.append((line_number, function))
+                            entry = function.get("entry")
+                            if isinstance(entry, str):
+                                entries.append(entry)
                         except (ValueError, TypeError, json.JSONDecodeError) as exc:
                             summary["rejected"].append({
                                 "path": str(functions_path.relative_to(root)),
                                 "line": line_number, "reason": str(exc),
                             })
-                address_map = verify_address_map(
-                    source_binary, input_sha,
-                    [row.get("entry") for _, row in function_rows
-                     if isinstance(row.get("entry"), str)]
-                )
+                address_map = verify_address_map(source_binary, input_sha, entries)
                 summary["address_maps_verified" if address_map.get("verified") else "address_maps_rejected"] += 1
                 verified_entries = {
                     int(value, 16) for value in address_map.pop("verified_entries", [])
@@ -146,9 +147,15 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
                     "version": version, "source_sha256": source_sha,
                     "input_sha256": input_sha, **address_map,
                 })
-                for line_number, function in function_rows:
-                    try:
-                        name, entry = function.get("name"), function.get("entry")
+                with functions_path.open(encoding="utf-8") as source:
+                    for line_number, line in enumerate(source, 1):
+                        if not line.strip():
+                            continue
+                        try:
+                            function = json.loads(line)
+                            if not isinstance(function, dict):
+                                raise ValueError("function record is not an object")
+                            name, entry = function.get("name"), function.get("entry")
                         pseudocode = function.get("pseudocode")
                         if not isinstance(name, str) or not name:
                             raise ValueError("function name missing")
