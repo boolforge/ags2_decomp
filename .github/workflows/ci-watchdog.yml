@@ -30,7 +30,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 scripts/ci_watchdog.py \
+          python3 tools/ci_watchdog.py \
             --repo "$GITHUB_REPOSITORY" \
             --queued-stale-after-minutes 20 \
             --running-stale-after-minutes 110 \
