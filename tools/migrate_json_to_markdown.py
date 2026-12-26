@@ -38,7 +38,7 @@ def encode_json(source: Path, destination: Path, digest: str) -> None:
     from tools.markdown_data import dump_markdown_data
     value = json.loads(source.read_text(encoding="utf-8"))
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(f"<!-- migrated-json-sha256: {digest} -->\n" + dump_markdown_data(value, title=source.name), encoding="utf-8")
+    destination.write_text(f"<!-- migrated-json-sha256: {digest} -->\n" + dump_markdown_data(value, title=source.stem), encoding="utf-8")
 
 def _jsonl_pass(source: Path):
     fields, seen, count, objects = [], set(), 0, True
@@ -59,7 +59,7 @@ def encode_jsonl(source: Path, destination: Path, digest: str) -> None:
     nested_path = Path(nested.name)
     try:
         with destination.open("w", encoding="utf-8", newline="\n") as output, nested:
-            output.write(f"<!-- migrated-json-sha256: {digest} -->\n# {source.name}\n\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
+            output.write(f"<!-- migrated-json-sha256: {digest} -->\n# {source.stem}\n\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
             if all_objects:
                 headers = ["Record", *fields]
                 output.write("| " + " | ".join(escape_cell(x) for x in headers) + " |\n")
@@ -134,7 +134,7 @@ def migrate(root: Path, apply: bool):
         values = [path for path, _ in entries]
         digest = (sha256_file(values[0]) if values[0].is_file() else sha256_git_blob(root, blob)) if apply else ""
         if len(values) > 1:
-            canonical = canonical_root / f"{blob}{kind}.md"
+            canonical = canonical_root / f"{blob}-{"records" if kind == ".jsonl" else "document"}.md"
             actions.append((values[0], canonical, kind, digest))
             for path in values: actions.append((path, destinations[path], "alias", (canonical, digest)))
         else: actions.append((values[0], destinations[values[0]], kind, digest))

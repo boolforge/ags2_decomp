@@ -49,5 +49,8 @@ class MarkdownMigrationTests(unittest.TestCase):
             self.assertEqual(load_markdown_records(root/"b.md"),{"value":7})
             self.assertEqual(load_markdown_records(root/"rows.md"),[{"address":"00401000"}])
             self.assertEqual(migrated["duplicate_groups"],1)
+            resumed=migrate(root,True)
+            self.assertEqual(resumed["json_paths"],2)
+            self.assertEqual(resumed["jsonl_paths"],1)
 
 if __name__=="__main__": unittest.main()
