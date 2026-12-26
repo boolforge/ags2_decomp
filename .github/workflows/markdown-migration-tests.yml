@@ -16,16 +16,26 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: markdown-migration-tests-main
+  group: markdown-migration-tests-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
   markdown-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          sparse-checkout: |
+            /tools/markdown_data.py
+            /tools/markdown_tables.py
+            /tools/markdown_records.py
+            /tools/migrate_json_to_markdown.py
+            /tests/test_markdown_migration.py
+            /tests/test_markdown_tables.py
+            /tests/test_markdown_data.py
+          sparse-checkout-cone-mode: false
       - name: Install parser dependency
         run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5'
       - name: Compile Markdown tools
         run: python3 -m py_compile tools/markdown_tables.py tools/markdown_data.py tools/markdown_records.py tools/migrate_json_to_markdown.py
       - name: Test Markdown parsers and migration round trips
-        run: python3 -m unittest discover -s tests -p 'test_markdown_*.py' -v
+        run: python3 -m unittest discover -s tests -p 'test_markdown_migration.py' -v && python3 -m unittest discover -s tests -p 'test_markdown_tables.py' -v && python3 -m unittest discover -s tests -p 'test_markdown_data.py' -v
