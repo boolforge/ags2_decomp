@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "build_directory": "2.11.090",
+  "engine_version_directory": "ags211",
+  "status": "original-located-and-hash-verified",
+  "source_catalog": "research/build_numbers.json",
+  "catalog_group": "recovered",
+  "note": "The original engine was recovered from Dark Sects.rar by unpacking its DJP/ML1050 LZO1X-compressed ac.exe member with tools/djp_unpack.py and tools/lzo1x.py. The output SHA-256 exactly matches the catalogue and committed executable. See recovery-provenance.json.",
+  "expected_files": [
+    {
+      "filename": "ac.exe",
+      "container": "djp (LZO1X-unpacked DJGPP-COFF)",
+      "expected_sha256": "43f9e8db58d53f38d7d63d938d7d4ef3a4bb98b8eca0e1b9a43be34c29a9b6dc",
+      "analysis_lane": "dos-mz-djp-unpack-to-coff",
+      "status": "original-located-and-hash-verified",
+      "actual_sha256": "43f9e8db58d53f38d7d63d938d7d4ef3a4bb98b8eca0e1b9a43be34c29a9b6dc"
+    }
+  ]
+}

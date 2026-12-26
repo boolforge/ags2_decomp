@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "build_directory": "2.11.090",
+  "source": {
+    "provider": "Google Drive public folder shared by repository owner",
+    "folder": "AGS Archives / bicycle / full",
+    "archive": "Dark Sects.rar",
+    "drive_file_id": "13-5lY9ALuOmBYw50PpFJ-K8LCJVn-Cj7",
+    "archive_bytes": 1431904,
+    "archive_sha256": "d1860dc3d80cf77407d64968b69af33b4666081fc5674af6fc5d01b24a5d81b2"
+  },
+  "files": [
+    {
+      "filename": "ac.exe",
+      "member": "Dark Sects/Files/ac.exe",
+      "bytes": 1001472,
+      "sha256": "43f9e8db58d53f38d7d63d938d7d4ef3a4bb98b8eca0e1b9a43be34c29a9b6dc",
+      "source_member_bytes": 401932,
+      "source_member_sha256": "cda9272f87d091822062fde0133523a91cd71add8721a140181032b854d50375",
+      "transformation": {
+        "format": "DJP/ML1050 LZO1X-compressed DJGPP executable",
+        "tool": "tools/djp_unpack.py",
+        "decoder": "tools/lzo1x.py"
+      }
+    }
+  ],
+  "verification": "All nine RAR members were extracted successfully. The DJP-packed ac.exe member was unpacked with the repository's DJP/LZO1X tools; the 1,001,472-byte result is byte-identical to research/build_numbers.json and recovered/2.11.090/ac.exe."
+}
