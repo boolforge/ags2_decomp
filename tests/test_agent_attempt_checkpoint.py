@@ -1,0 +1,58 @@
+import unittest
+
+from tools.agent_attempt_checkpoint import make_attempt_checkpoint, restore_attempt_state
+
+
+def attempt(status="rejected_or_inconclusive"):
+    return {
+        "provider": "provider-a",
+        "model": "model-a",
+        "status": status,
+        "accepted_by_oracle": False if status == "rejected_or_inconclusive" else None,
+        "verification_status": "not_accepted_by_compiler_and_binary_oracle",
+        "elapsed_seconds": 1.25,
+        "usage": {"input_tokens": 10, "output_tokens": 20},
+        "prompt_sha256": "a" * 64,
+        "prompt_bytes": 2048,
+        "candidate_sha256": "b" * 64,
+        "reason": "byte mismatch",
+        "acceptance_record": "/tmp/private/path.json",
+    }
+
+
+class AgentAttemptCheckpointTests(unittest.TestCase):
+    def test_round_trip_preserves_bounded_attempt_state(self):
+        value = make_attempt_checkpoint([attempt()], ["oracle rejected candidate"], True)
+        attempts, feedback, oracle = restore_attempt_state(value)
+        self.assertEqual(feedback, ["oracle rejected candidate"])
+        self.assertTrue(oracle)
+        self.assertEqual(attempts[0]["candidate_sha256"], "b" * 64)
+        self.assertNotIn("acceptance_record", attempts[0])
+
+    def test_restart_without_checkpoint_starts_clean(self):
+        self.assertEqual(restore_attempt_state(None), ([], [], False))
+
+    def test_rejects_unbounded_or_malformed_checkpoint(self):
+        with self.assertRaises(ValueError):
+            make_attempt_checkpoint([attempt()] * 4, [], False)
+        with self.assertRaises(ValueError):
+            restore_attempt_state({"schema": 1, "attempts": [], "feedback": [],
+                                   "oracle_attempted": "false"})
+        with self.assertRaises(ValueError):
+            make_attempt_checkpoint([dict(attempt(), prompt_sha256="bad")], [], False)
+
+    def test_feedback_is_bounded_and_truncated(self):
+        value = make_attempt_checkpoint([], ["x" * 5000] * 12, False)
+        attempts, feedback, oracle = restore_attempt_state(value)
+        self.assertEqual(len(feedback), 9)
+        self.assertTrue(all(len(item) == 3500 for item in feedback))
+        self.assertFalse(oracle)
+
+    def test_usage_must_be_small_numeric_metadata(self):
+        bad = dict(attempt(), usage={"authorization": "secret"})
+        with self.assertRaises(ValueError):
+            make_attempt_checkpoint([bad], [], False)
+
+
+if __name__ == "__main__":
+    unittest.main()
