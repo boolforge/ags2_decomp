@@ -1,5 +1,5 @@
 {
-  "result_count": 409,
+  "result_count": 414,
   "results": [
     {
       "engines": {
@@ -151,6 +151,20 @@
       "input_sha256": "7031a852cba9448e020d7139ed25442784d9d670a3811650b8b931c967d98b0b",
       "key": "2.07.064-276965a83bc5",
       "path": "decompilations/2.07.064/2.07.064-276965a83bc5/a4353e1a2fee9809",
+      "source_path": "recovered/2.07.064/ac.exe",
+      "status": "partial",
+      "version": "2.07.064"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "a9070bdf6ac7a88272c02b82eefa0ac1c9a6c8ecf5f696592ae7b092b922b3de",
+      "input_sha256": "276965a83bc5ced7cca5163fb9ca1667ccf2bf46e2d7df74891fabcc72243868",
+      "key": "2.07.064-276965a83bc5",
+      "path": "decompilations/2.07.064/2.07.064-276965a83bc5/a9070bdf6ac7a882",
       "source_path": "recovered/2.07.064/ac.exe",
       "status": "partial",
       "version": "2.07.064"
@@ -1273,6 +1287,20 @@
         "ghidra": "ok",
         "rizin": "partial"
       },
+      "identity": "1b420b4b503b8eff243b23a21187a802405bd0d26d470c31ee288bba9ddb3aa7",
+      "input_sha256": "4497399d52b5238e1c0d319bf735dee7f78f687810ec3edfa39a0d75d15be737",
+      "key": "2.21.162-4497399d52b5",
+      "path": "decompilations/2.21.162/2.21.162-4497399d52b5/1b420b4b503b8eff",
+      "source_path": "recovered/2.21.162/WTII.exe",
+      "status": "partial",
+      "version": "2.21.162"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
       "identity": "515858fa078c97649443b88fec2b765c20ce58ca1547468dbda2b1cbb4bfb2fb",
       "input_sha256": "4497399d52b5238e1c0d319bf735dee7f78f687810ec3edfa39a0d75d15be737",
       "key": "2.21.162-4497399d52b5",
@@ -2221,6 +2249,20 @@
       "input_sha256": "7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5",
       "key": "2.30.226-7919935788a0",
       "path": "decompilations/2.30.226/2.30.226-7919935788a0/03fb57ca481b9db0",
+      "source_path": "recovered/2.30.226/7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5.exe",
+      "status": "partial",
+      "version": "2.30.226"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "8004b40491f19f8cc8a62f67b461db7be67cad9523e491eb333a05a99038e15e",
+      "input_sha256": "7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5",
+      "key": "2.30.226-7919935788a0",
+      "path": "decompilations/2.30.226/2.30.226-7919935788a0/8004b40491f19f8c",
       "source_path": "recovered/2.30.226/7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5.exe",
       "status": "partial",
       "version": "2.30.226"
@@ -3289,6 +3331,20 @@
       "input_sha256": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3",
       "key": "2.40.317-cedb5169aff9",
       "path": "decompilations/2.40.317/2.40.317-cedb5169aff9/54db33d87423c059",
+      "source_path": "recovered/2.40.317/town.exe",
+      "status": "partial",
+      "version": "2.40.317"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "754482ae18453da58a53959ec94d50d661b83f8f8d19a76bf158a464a42832d5",
+      "input_sha256": "cedb5169aff9a226fc717aa3980953648bfcb1095a84b47b16d2b9d7e31f82b3",
+      "key": "2.40.317-cedb5169aff9",
+      "path": "decompilations/2.40.317/2.40.317-cedb5169aff9/754482ae18453da5",
       "source_path": "recovered/2.40.317/town.exe",
       "status": "partial",
       "version": "2.40.317"
@@ -4488,6 +4544,20 @@
       "source_path": "ags205/orig/ac.coff",
       "status": "partial",
       "version": "ags205"
+    },
+    {
+      "engines": {
+        "angr": "not_applicable",
+        "ghidra": "ok",
+        "rizin": "partial"
+      },
+      "identity": "2d25cea8dab904bffdc02db3af86859ff9176892d1886d4955625511f3a53ecd",
+      "input_sha256": "cb1ed1ff5882732e23ca8a842eee4163e218766ec6230f4474936f17d4391d4e",
+      "key": "ags206-cb1ed1ff5882",
+      "path": "decompilations/ags206/ags206-cb1ed1ff5882/2d25cea8dab904bf",
+      "source_path": "ags206/orig/ac.coff",
+      "status": "partial",
+      "version": "ags206"
     },
     {
       "engines": {
