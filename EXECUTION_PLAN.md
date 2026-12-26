@@ -451,3 +451,6 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 
 
 - Migrated five inactive Binutils request and stale-run checkpoint records from JSON to typed Markdown (45 rows). These are archived request/operation records, not active pipeline configuration.
+
+
+- Migrated five archived decompiler request and source-classification records to typed Markdown (111 rows). Active build inputs and hash-bound decompiler outputs were not altered.
