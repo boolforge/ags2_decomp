@@ -18,7 +18,7 @@ Reconstruct AGS 2.00–2.50 and pre-2.00 engine releases/ports from authentic ev
 | agsNNN/ | One version family; source, dependencies, original builds and evidence stay together |
 | agsNNN/orig/ | Immutable original images, build-specific binaries and provenance |
 | agsNNN/src/ | Reconstructed source only |
-| agsNNN/build/ | Reproducible object/executable outputs and build manifests |
+| agsNNN/bin/, obj/, inc/, lib/ | Version-root build outputs and staged headers/libraries |
 | agsNNN/decomp/ | Hash-bound Ghidra/Rizin/angr/Zword evidence |
 | agsNNN/match/ | Object, data, relocation, layout and image comparisons |
 | agsNNN/research/ | Version-specific unresolved findings |
@@ -38,11 +38,13 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | Original corpus | 233 files moved to version-owned agsNNN/orig/builds/<build>/; Git blob SHAs preserved |
 | Decompiler corpus | 4,658 files in version-owned agsNNN/decomp/; old parallel root retired |
 | Workbench | 448 tracked files (about 50 MB) removed; 9 durable research documents moved to version roots/research |
-| Docs | 17 stale/duplicate files removed; docs/ reduced to 12 active documents |
+| Docs | 17 stale/duplicate files removed; docs/ reduced to 11 active documents |
 | Toolchain docs | AGS_TOOLCHAIN.md consolidates adm244's reference and controlled Binutils findings |
 | Relocation docs | COFF_RELOCATION_MODEL.md consolidates the BFD/COFF model |
 | Compilation units | 2.06 and 2.07 each have a 10-unit DOS source-to-object map; regression test compares it with Makefile.dj |
-| Alignment inventory | tools/audit_asm_alignment.py and tests added; workflow will publish the first source-directive audit |
+| Alignment inventory | tools/audit_asm_alignment.py and tests added; the source-control workflow publishes the first source-directive audit |
+| Build evidence | research/build_evidence.md starts the P05.6 joined table for 2.06/2.07; research/provenance_gaps.md lists all 31 P05.5 gaps |
+| Build catalogue | research/build_numbers.md regenerated as a fixed-schema Markdown table with canonical version-owned paths; 160 records / 139 unique hashes |
 | PRs | #63 and #64 closed as superseded; no open PRs at this checkpoint |
 
 ## Current measured baseline
