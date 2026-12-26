@@ -62,3 +62,6 @@ Never promote normalized instruction equality or padding-tolerant comparisons in
 
 Original binary provenance and recovery gaps are tracked in [ORIGINALS.md](ORIGINALS.md), [research/build_numbers.md](research/build_numbers.md) and [research/provenance_gaps.md](research/provenance_gaps.md).
 
+<!-- BEGIN AUTO ORIGINAL COFF CORPUS -->
+See the generated original COFF corpus inventory at docs/ORIGINAL_COFF_CORPUS.md and machine-readable provenance at reports/original-coff-recovery.json. Only checksum-verified release payloads are counted as recovered originals.
+<!-- END AUTO ORIGINAL COFF CORPUS -->
