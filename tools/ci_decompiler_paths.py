@@ -136,7 +136,7 @@ def select_decompiler_plan(paths, deleted_paths=()):
                     full_matrix = True
                 else:
                     # The detector checkout is intentionally sparse and does
-                    # not contain recovered binaries. Trust the changed path;
+                    # not contain original binaries. Trust the changed path;
                     # the full checkout/stager validates the actual file.
                     binaries.add(path)
 
