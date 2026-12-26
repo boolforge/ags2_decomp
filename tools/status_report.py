@@ -48,28 +48,6 @@ def version_root(version):
     return f"ags{int(match.group(1))}{int(match.group(2)):02d}"
 
 
-def matching_metrics(path):
-    if not path.is_file():
-        return {"build_id": None, "normalized": "—", "strict": "—", "no_object": "—"}
-    text = path.read_text(encoding="utf-8", errors="replace")
-    normalized = re.search(
-        r"(?:Engine functions matched|Functions with matching normalized instruction streams).*?(\d+)\s*/\s*(\d+)",
-        text,
-    )
-    strict = re.search(r"Full Binutils 2\.8\.1.*?(\d+)\s*/\s*(\d+)", text)
-    no_object = re.search(
-        r"(?:Additional symbols with no compiled object counterpart|Symbols without compiled-object counterpart).*?(\d+)",
-        text,
-    )
-    build_id = re.search(r"(?:\bbuild(?: identity)?[: ]+|AGS\s+)(\d+\.\d{2}\.\d{3})", text, re.IGNORECASE)
-    return {
-        "build_id": build_id.group(1) if build_id else None,
-        "normalized": f"{normalized.group(1)}/{normalized.group(2)}" if normalized else "—",
-        "strict": f"{strict.group(1)}/{strict.group(2)}" if strict else "—",
-        "no_object": no_object.group(1) if no_object else "—",
-    }
-
-
 def read_evidence():
     build_data = load_json(BUILD_DATA_PATH, {})
     decomp_data = load_json(DECOMP_INDEX_PATH, {})
@@ -97,11 +75,7 @@ def read_evidence():
             item.is_file() for item in (path / "orig" / "builds").rglob("*")
         )
         source = (path / "src").is_dir() and any((path / "src").rglob("*"))
-        metrics = matching_metrics(path / "binary_matching.txt")
-        build_ids = set(builds_by_root.get(root, set()))
-        if metrics["build_id"]:
-            build_ids.add(metrics["build_id"])
-        builds = sorted(build_ids)
+        builds = sorted(builds_by_root.get(root, set()))
         rows.append({
             "version": f"{root[3]}.{root[4:]}",
             "root": root,
@@ -110,7 +84,6 @@ def read_evidence():
             "source": "yes" if source else "no",
             "units": "yes" if (path / "COMPILATION_UNITS.md").is_file() else "—",
             "decomp": str(decomp_by_root.get(root, 0)),
-            **metrics,
         })
     return rows
 
@@ -119,37 +92,30 @@ def render(rows):
     lines = [
         "# Measured repository status",
         "",
-        "**Schema:** ags-measured-status/v2  ",
+        "**Schema:** ags-measured-status/v3  ",
         f"**Version roots:** {len(rows)}  ",
-        "**Source:** build catalogue, decompiler index and version-local binary reports.",
+        "**Source:** build catalogue, decompiler index and version-owned repository files.",
         "",
         "This is a compact inventory, not a task list. The execution plan is the only checklist. A dash means not measured or not present; it never means zero. Version roots after 2.50 are retained as donors/forensic evidence, not completed target releases.",
         "",
-        "| Version | Embedded builds held | Original | Source | Unit map | Decomp runs | Normalized functions | Strict bytes (2.8.1) | Symbols without object |",
-        "|---|---|---|---|---|---:|---:|---:|---:|",
+        "| Version | Embedded builds held | Original | Source | Unit map | Decomp runs |",
+        "|---|---|---|---|---|---:|",
     ]
     for row in rows:
         values = (
             row["version"], row["builds"], row["original"], row["source"],
-            row["units"], row["decomp"], row["normalized"], row["strict"],
-            row["no_object"],
+            row["units"], row["decomp"],
         )
         lines.append("| " + " | ".join(str(value).replace("|", "\\|") for value in values) + " |")
     lines += [
         "",
         "## Measurement rules",
         "",
-        "- Normalized function counts come from the version-local binary report. They are not byte identity.",
-        "- Strict bytes are shown only when the report contains a full patched Binutils 2.8.1 result. Padding-canonicalized and normalized matches are not strict.",
-        "- Decompiler run counts are hash-bound records in DECOMPILATIONS.json; partial runs are still partial.",
         "- Original means a version-local original COFF anchor or a binary under orig/builds. It does not prove complete release provenance.",
         "- Unit map means the version has a Makefile-checked source-to-object Markdown inventory. It does not prove original object boundaries.",
-        "",
-        "## Current exact-byte references",
-        "",
-        "- AGS 2.06.054 SR-1: 169/299 strict relocation-applied functions with patched Binutils 2.8.1; 125/299 with Binutils 2.7. See ags206/binary_matching.txt.",
-        "- AGS 2.07.073 SR-4: 165/332 strict relocation-applied functions with patched Binutils 2.8.1; 127/332 with Binutils 2.7. See ags207/binary_matching.txt.",
-        "- These are function-level results, not complete COFF-object, data-layout or executable identity.",
+        "- Decompiler run counts are hash-bound records in DECOMPILATIONS.json; partial runs are still partial.",
+        "- Strict function-byte results, normalized instruction matches and component-level Binutils comparisons have one numerical source of truth: research/binutils-variant-matrix-20261226.md.",
+        "- Object-only pipeline coverage and its limits are documented in research/bitmatch_object_only_20261226.md.",
         "",
         "Regenerate with: python3 tools/status_report.py",
         "Verify with: python3 tools/status_report.py --check",
