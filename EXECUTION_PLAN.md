@@ -442,3 +442,6 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 
 
 - Converted five additional version-owned `missing-binaries.json` manifests (AGS 2.40.325–2.54.522) to typed Markdown, retaining 125 path/value records and every expected-file hash.
+
+
+- Converted five additional version-owned `missing-binaries.json` manifests (AGS 2.55.560–2.71.894) to typed Markdown, retaining 109 path/value records and every expected-file hash.
