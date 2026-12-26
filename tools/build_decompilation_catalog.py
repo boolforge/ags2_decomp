@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import re
 import json
+from render_decompilation_index import load_markdown_index
 from pathlib import Path, PurePosixPath
 
 try:
@@ -62,7 +63,7 @@ def safe_repo_dir(root: Path, value: str) -> Path:
 def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filter: str | None = None) -> dict:
     root = repo_root.resolve()
     index_file = index_path if index_path.is_absolute() else root / index_path
-    index = json.loads(index_file.read_text(encoding="utf-8"))
+    index = load_markdown_index(index_file)
     if not isinstance(index, dict) or not isinstance(index.get("results"), list):
         raise ValueError("decompilation index must contain a results array")
     items = index["results"]
@@ -232,7 +233,7 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
-    parser.add_argument("--index", type=Path, default=Path("DECOMPILATIONS.json"))
+    parser.add_argument("--index", type=Path, default=Path("DECOMPILATIONS.md"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--version", default="", help="restrict catalogue and address-map verification to one AGS version")
     args = parser.parse_args(argv)
