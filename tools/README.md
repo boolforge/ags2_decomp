@@ -32,6 +32,6 @@ Historical DJGPP reference: DJGPP 2.01 + GCC/G++ 2.8.1 + Binutils 2.7. Patched B
 - Update tests and workflow path filters when changing the version-local artifact layout.
 - Follow [STRUCTURE.md](../STRUCTURE.md) for storage and evidence rules and [EXECUTION_PLAN.md](../EXECUTION_PLAN.md) for task order.
 
-## Current migration note
+## Canonical storage
 
 Original binaries live under `agsNNN/orig/builds/<build>/`; 226 existing blobs and seven additional PR blobs retain their original Git SHA. All 4,658 decompiler evidence files now live under `agsNNN/decomp/`, with the 429-run index at `DECOMPILATIONS.md` and `DECOMPILATIONS.json`. Historical manifests retain their original `source_path` values, which the catalogue validator resolves to current version-owned paths.
