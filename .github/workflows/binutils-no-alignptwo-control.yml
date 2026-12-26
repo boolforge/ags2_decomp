@@ -76,8 +76,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export CFLAGS="-O2 -Wno-error=implicit-int -Wno-error=implicit-function-declaration"
-          echo "binutils281_host_cflags=$CFLAGS" >> "$GITHUB_WORKSPACE/work/binutils-control/control-provenance.txt"
           ROOT="$GITHUB_WORKSPACE/work/binutils-control/src281"
           PATCH="$ROOT/gnu/binutl-2.81/diffs.djg"
           test -s "$PATCH"
@@ -129,6 +127,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export CFLAGS="-O2 -Wno-error=implicit-int -Wno-error=implicit-function-declaration"
+          echo "binutils281_host_cflags=$CFLAGS" >> "$GITHUB_WORKSPACE/work/binutils-control/control-provenance.txt"
           build_one() {
             name="$1"
             source_dir="$2"
