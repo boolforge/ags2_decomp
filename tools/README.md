@@ -7,7 +7,8 @@
 | Stage | Main entry points | Output/acceptance |
 |---|---|---|
 | Inventory and identity | `corpus_inventory.py`, `binary_formats.py` | Format, architecture, build family, size and SHA-256 |
-| Original recovery | `djp_unpack.py`, `harvest_unpack.py`, `fix_coff.py`, `recover_drive_archives.py` | Immutable shipped binary plus separately hashed extracted COFF/PE |\n| Archive provenance | `verify_archive_provenance.py` | Archive SHA, exact ZIP member path, member hash, transform and committed-output byte identity; writes adjacent provenance manifests |
+| Original recovery | `djp_unpack.py`, `harvest_unpack.py`, `fix_coff.py`, `recover_drive_archives.py` | Immutable shipped binary plus separately hashed extracted COFF/PE |
+| Archive provenance | `verify_archive_provenance.py` | Archive SHA, exact ZIP member path, member hash, transform and committed-output byte identity; writes adjacent provenance manifests |
 | Static analysis | `agentic_decompile.py`, `angr_runner.py`, `run_decompiler_shard.py`, `run_zword_sweep.py` | Hash-bound tool outputs; never accepted source by themselves |
 | COFF semantics | `coff_address_map.py`, `resolve_externals.py`, `coff_relocation_patch.py`, `disasm_coff.py` | Verified sections, symbols, addends and relocation targets |
 | Build and matching | `sweep.py`, `judge.py`, `bitmatch_cache.py`, `candidate_oracle.py` | Separate normalized, strict-byte, object/data/layout and image verdicts |
