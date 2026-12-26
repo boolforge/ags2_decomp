@@ -155,7 +155,7 @@ jobs:
               --target=i386-pc-msdosdjgpp --disable-nls --disable-werror --disable-shared
             if [ "$expected_macro" = present ]; then
               grep -F -- "-DUSE_ALIGN_PTWO" gas/Makefile
-            elif grep -F -- "USE_ALIGN_PTWO" gas/Makefile; then
+            elif grep -F -- "-DUSE_ALIGN_PTWO" gas/Makefile; then
               echo "unexpected USE_ALIGN_PTWO in $name build" >&2
               exit 1
             fi
