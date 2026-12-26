@@ -2,6 +2,7 @@
 
 Original input: `ags207/orig/ac.coff`, SHA-256
 `166e84ed5307bac63430cfe8b8f806cd39825c9e75ccffe8f9b50eecf76e6d66`.
+Build identity: 2.07.073 SR-4.
 
 Toolchain: checksum-pinned DJGPP Binutils 2.7 and official GCC/G++ 2.8.1.
 Evidence: [Actions run 51895347647](https://github.com/boolforge/ags2_decomp/actions/runs/51895347647), job 160446128986; artifact `ags-bitmatch-2.07-51895347647`.
