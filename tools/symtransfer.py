@@ -15,29 +15,86 @@ with a prefix probe to find where they moved, and scored by similarity so that
 Usage:
   symtransfer.py <base.coff> <base_symbols.txt> <target.coff> <out_symbols.txt> [report.json]
 """
+import atexit
 import difflib
+import hashlib
 import json
 import re
+import shutil
 import subprocess
 import struct
 import sys
+import tempfile
 from pathlib import Path
 from collections import defaultdict
 
 
-def run_objdump(args):
-    """Run objdump without turning a tool failure into an empty successful result."""
-    command = ["objdump", *args]
-    completed = subprocess.run(command, capture_output=True, text=True)
-    if completed.returncode:
-        raise RuntimeError(
-            "objdump exited %d: %s; stderr=%s; stdout=%s" % (
-                completed.returncode, " ".join(command),
-                completed.stderr[-2000:], completed.stdout[-1000:],
-            )
-        )
-    return completed.stdout
+_OBJ_DUMP_TEMP = None
+_OBJ_DUMP_CACHE = {}
 
+def _objdump_compatible_path(path):
+    """Hide a truncated optional COFF symbol table from BFD without changing source bytes."""
+    global _OBJ_DUMP_TEMP
+    source = Path(path)
+    try:
+        stat = source.stat()
+        with source.open("rb") as stream:
+            header = stream.read(20)
+    except (OSError, ValueError):
+        return str(path), False
+    if len(header) != 20:
+        return str(path), False
+    machine, _sections, _timestamp, symbol_pointer, symbol_count, _optional, _flags = struct.unpack("<HHIIIHH", header)
+    if machine != 0x014C or not symbol_pointer or not symbol_count:
+        return str(path), False
+    if symbol_pointer + symbol_count * 18 <= stat.st_size:
+        return str(path), False
+    key = (str(source.resolve()), stat.st_size, stat.st_mtime_ns)
+    cached = _OBJ_DUMP_CACHE.get(key)
+    if cached and Path(cached).is_file():
+        return cached, True
+    if _OBJ_DUMP_TEMP is None:
+        _OBJ_DUMP_TEMP = tempfile.TemporaryDirectory(prefix="ags-coff-objdump-")
+        atexit.register(_OBJ_DUMP_TEMP.cleanup)
+    digest = hashlib.sha256(str(source.resolve()).encode("utf-8")).hexdigest()[:12]
+    target = Path(_OBJ_DUMP_TEMP.name) / (digest + "-" + source.name + ".sanitized")
+    with source.open("rb") as src, target.open("wb") as dst:
+        clean_header = bytearray(src.read(20))
+        clean_header[8:16] = bytes(8)
+        dst.write(clean_header)
+        shutil.copyfileobj(src, dst, length=1 << 20)
+    _OBJ_DUMP_CACHE[key] = str(target)
+    return str(target), True
+
+
+def run_objdump(args):
+    """Run objdump, sanitizing only invalid COFF symbol-table pointers in a temp copy."""
+    actual = list(args)
+    sanitized = []
+    for index, value in enumerate(actual):
+        if value.startswith("-"):
+            continue
+        replacement, changed = _objdump_compatible_path(value)
+        if changed:
+            actual[index] = replacement
+            sanitized.append(value)
+    attempts = [["objdump", *actual]]
+    if sanitized:
+        attempts.extend([["objdump", "-b", target, *actual] for target in ("coff-go32", "coff-i386")])
+    failures = []
+    for command in attempts:
+        completed = subprocess.run(command, capture_output=True, text=True)
+        if completed.returncode == 0:
+            return completed.stdout
+        failures.append("exit=%d command=%s stderr=%s stdout=%s" % (
+            completed.returncode, " ".join(command),
+            completed.stderr[-1600:], completed.stdout[-600:],
+        ))
+    raise RuntimeError(
+        "objdump failed after %d attempt(s); sanitized COFF inputs=%s; %s" % (
+            len(attempts), sanitized, " || ".join(failures),
+        )
+    )
 
 def sections(path):
     """Read i386 COFF section headers directly, without depending on objdump -h."""
@@ -112,7 +169,7 @@ def disassemble_range(path, start, end):
     """Disassemble exactly one function range (like diff_symbol.sh does)."""
     cmd = ["objdump", "-d", "--no-show-raw-insn", "--disassembler-options=intel",
            "--start-address=%d" % start, "--stop-address=%d" % (end + 1), path]
-    out = subprocess.run(cmd, capture_output=True, text=True).stdout
+    out = run_objdump(cmd[1:])
     ins = []
     for line in out.splitlines():
         m = INSTR_RE.match(line)

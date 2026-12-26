@@ -126,6 +126,8 @@ def disassemble(path, section=".text", start=None, stop=None):
         text = re.sub(r"\s+", " ", text).strip()
         if text:
             ins.append((addr, text))
+    if section == ".text" and not ins:
+        raise RuntimeError("objdump returned no instructions for .text: " + path)
     return ins
 
 

@@ -308,6 +308,10 @@ class CoffSectionHeaderTests(unittest.TestCase):
                 self.assertGreater(vma, 0)
                 self.assertGreater(raw_pointer, 0)
                 self.assertLessEqual(raw_pointer + size, path.stat().st_size)
+                original_header = path.read_bytes()[8:16]
+                output = symtransfer.run_objdump(["-h", str(path)])
+                self.assertIn(".text", output)
+                self.assertEqual(path.read_bytes()[8:16], original_header)
 
     def test_objdump_nonzero_exit_is_not_silently_reported_as_empty_output(self):
         from subprocess import CompletedProcess
