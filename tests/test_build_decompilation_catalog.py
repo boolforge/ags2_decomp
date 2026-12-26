@@ -9,18 +9,18 @@ from tools.build_decompilation_catalog import build_catalog
 
 class DecompilationCatalogTests(unittest.TestCase):
     def fixture(self, root):
-        binary = root / "recovered" / "sample.exe"
+        binary = root / "ags206" / "orig" / "builds" / "2.06.054" / "sample.exe"
         binary.parent.mkdir(parents=True)
         binary.write_bytes(b"immutable-binary")
         source_digest = hashlib.sha256(binary.read_bytes()).hexdigest()
         input_digest = hashlib.sha256(b"normalized-coff-input").hexdigest()
         identity = "a" * 64
-        result = root / "decompilations" / "2.06" / "sample" / identity[:16]
+        result = root / "ags206" / "decomp" / "2.06" / "sample" / identity[:16]
         (result / "ghidra").mkdir(parents=True)
         manifest = {
             "version": "2.06", "input_sha256": input_digest,
             "input_sha256_after": input_digest, "analysis_identity": identity,
-            "source_path": "recovered/sample.exe", "source_sha256": source_digest,
+            "source_path": "ags206/orig/builds/2.06.054/sample.exe", "source_sha256": source_digest,
         }
         (result / "manifest.json").write_text(json.dumps(manifest))
         rows = [
@@ -39,10 +39,10 @@ class DecompilationCatalogTests(unittest.TestCase):
         index = {"results": [{
             "version": "2.06", "input_sha256": input_digest, "identity": identity,
             "source_path": "recovered/sample.exe",
-            "path": "decompilations/2.06/sample/" + identity[:16],
+            "path": "ags206/decomp/2.06/sample/" + identity[:16],
             "engines": {"ghidra": "ok"},
         }]}
-        index_path = root / "decompilations" / "index.json"
+        index_path = root / "DECOMPILATIONS.json"
         index_path.write_text(json.dumps(index))
         return index_path
 
@@ -63,7 +63,7 @@ class DecompilationCatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             index = self.fixture(root)
-            (root / "recovered" / "sample.exe").write_bytes(b"changed")
+            (root / "ags206" / "orig" / "builds" / "2.06.054" / "sample.exe").write_bytes(b"changed")
             summary = build_catalog(root, index, root / "catalog")
             self.assertEqual(summary["binary_results_validated"], 0)
             self.assertEqual(summary["binary_results_rejected"], 1)
@@ -72,7 +72,7 @@ class DecompilationCatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             index = self.fixture(root)
-            manifest_path = next((root / "decompilations").rglob("manifest.json"))
+            manifest_path = next((root / "ags206" / "decomp").rglob("manifest.json"))
             manifest = json.loads(manifest_path.read_text())
             manifest["input_sha256"] = "0" * 64
             manifest_path.write_text(json.dumps(manifest))
@@ -85,7 +85,7 @@ class DecompilationCatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             index = self.fixture(root)
-            result_dir = next((root / "decompilations" / "2.06").glob("sample/*"))
+            result_dir = next((root / "ags206" / "decomp" / "2.06").glob("sample/*"))
             rows_path = result_dir / "ghidra" / "functions.jsonl"
             count = 2500
             with rows_path.open("w", encoding="utf-8") as sink:
