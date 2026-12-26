@@ -457,3 +457,6 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 
 
 - Migrated three archived binary-harvest batch records and the historical decompiler matrix snapshot to typed Markdown (3023 rows). Hashes, paths, statuses and nested evidence remain intact.
+
+    
+- `recover_catalog_binaries.py` now reads the external source manifest through the typed Markdown codec and the measured binary catalogue through its canonical Markdown parser. It writes `source-recovery-manifest.md`; no JSON manifest/report fallback remains.

@@ -4,10 +4,15 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import stat
 import zipfile
 from pathlib import Path, PurePosixPath
+
+import sys
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools.markdown_data import dump_markdown_data, load_markdown_data
+from tools.render_build_numbers import load_markdown_source
 
 BINARY_SUFFIXES = {".exe", ".com", ".dll", ".so", ".o", ".obj", ".coff", ".bin"}
 MAX_MEMBER_BYTES = 200 * 1024 * 1024
@@ -29,7 +34,7 @@ def safe_member_name(name: str) -> str:
 
 def recover_archive(archive_path: Path, source_manifest_path: Path,
                     source_id: str, catalog_path: Path, output_root: Path) -> dict:
-    source_doc = json.loads(source_manifest_path.read_text(encoding="utf-8"))
+    source_doc = load_markdown_data(source_manifest_path.read_text(encoding="utf-8"))
     matches = [row for row in source_doc["sources"] if row["id"] == source_id]
     if len(matches) != 1:
         raise ValueError(f"expected exactly one source manifest entry for {source_id}")
@@ -41,7 +46,7 @@ def recover_archive(archive_path: Path, source_manifest_path: Path,
     if actual_blob != source["git_blob_sha1"]:
         raise ValueError(f"Git blob SHA-1 mismatch: {actual_blob}")
 
-    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    catalog = load_markdown_source(catalog_path)
     present_hashes = {row["sha256"] for row in catalog["binaries"]
                       if row.get("group") in {"orig", "recovered"}}
     expected = {
@@ -106,9 +111,10 @@ def recover_archive(archive_path: Path, source_manifest_path: Path,
         "recovered": recovered,
         "status": "exact-matches-recovered" if recovered else "archive-verified-no-exact-binary-match",
     }
-    (output_root / "source-recovery-manifest.json").write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(json.dumps({k: report[k] for k in ("candidate_count", "recovered_count", "status")}, sort_keys=True))
+    (output_root / "source-recovery-manifest.md").write_text(
+        dump_markdown_data(report, title="Source archive recovery manifest"), encoding="utf-8")
+    print("recovered %s of %s archive candidates: %s" % (
+        report["recovered_count"], report["candidate_count"], report["status"]))
     return report
 
 
