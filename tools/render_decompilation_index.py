@@ -15,7 +15,7 @@ except ImportError:
 
 def load_markdown_index(path: Path) -> dict:
     text = path.read_text(encoding="utf-8")
-    rows = _table(text)
+    rows = _table(text, "## Run records")
     results = []
     for row in rows:
         engines = {}
