@@ -2,7 +2,7 @@
 
 ## Purpose
 This is the binary-evidence producer for AGS reconstruction. It runs when
-immutable version COFF evidence enters main and on a weekly watchdog schedule.
+immutable version-owned COFF evidence enters main and on a weekly watchdog schedule.
 It never modifies originals, source trees, symbol baselines or accepted records.
 
 ## Engines
@@ -20,9 +20,9 @@ Its COFF support is attractive, but a pinned CLI and AGS compatibility test
 must precede mandatory adoption.
 
 ## Trigger and coverage
-- Push to main integrating any ags*/orig/** or recovered/** executable starts analysis.
-- Input preparation unpacks every integrated recovered EXE and stages every repository orig/ac.coff.
-- Weekly watchdog discovers all unique validated COFF images across all recovered builds, not merely the 15 current source-tree versions.
+- Push to main integrating any ags*/orig/** executable starts analysis.
+- Input preparation unpacks every integrated original EXE/build under agsNNN/orig/ and stages every repository orig/ac.coff.
+- Weekly watchdog discovers all unique validated COFF images across all version-owned original builds, not merely the 15 current source-tree versions.
 - Manual dispatch can target one version or all eligible versions.
 - Matrix is filesystem-discovered, never hard-coded to 15 versions.
 - Four concurrent jobs protect free-tier concurrency.
@@ -30,7 +30,7 @@ must precede mandatory adoption.
 - Inputs are immutable; analysis is read-only.
 
 ## Generated evidence
-work/decompiler/agsNNN contains manifest.json (input hash/size, tool identities,
+work/decompiler/agsNNN is ephemeral staging; promoted durable evidence lives under agsNNN/decomp/<build>/<input-sha>/<tool-id>/ with manifest.json (input hash/size, tool identities,
 status and timings), ghidra/ (functions, pseudocode, instruction bytes,
 mnemonics, operands, xrefs and logs), rizin/ (binary info, sections, symbols,
 strings, relocations, function inventory and per-function JSON disassembly), and angr/ (loader,
