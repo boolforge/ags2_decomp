@@ -136,6 +136,7 @@ jobs:
             source_abs="$GITHUB_WORKSPACE/$source_dir"
             cp /usr/share/misc/config.guess "$source_abs/config.guess"
             cp /usr/share/misc/config.sub "$source_abs/config.sub"
+            chmod +x "$source_abs/config.guess" "$source_abs/config.sub"
             {
               echo "$name config.guess_sha256=$(sha256sum "$source_abs/config.guess" | cut -d' ' -f1)"
               echo "$name config.sub_sha256=$(sha256sum "$source_abs/config.sub" | cut -d' ' -f1)"
