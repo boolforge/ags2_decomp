@@ -9,6 +9,12 @@ on:
       - "STATUS_MEASURED.md"
       - "research/build_numbers.md"
   workflow_dispatch:
+    inputs:
+      regenerate_build_catalogue:
+        description: Regenerate the tracked build catalogue and upload it for review
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
 concurrency:
@@ -178,6 +184,17 @@ jobs:
           retention-days: 90
       - name: Validate measured report data
         run: python3 tools/status_report.py --check
+      - name: Regenerate build catalogue on explicit manual request
+        if: github.event_name == 'workflow_dispatch' && inputs.regenerate_build_catalogue
+        run: python3 tools/render_build_numbers.py
+      - name: Upload regenerated build catalogue for review
+        if: github.event_name == 'workflow_dispatch' && inputs.regenerate_build_catalogue
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: regenerated-build-catalogue-${{ github.run_id }}
+          path: research/build_numbers.md
+          if-no-files-found: error
+          retention-days: 7
       - name: Validate human-readable build catalogue
         run: python3 tools/render_build_numbers.py --check
       - name: Validate human-readable decompilation index
