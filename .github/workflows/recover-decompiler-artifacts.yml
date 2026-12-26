@@ -82,7 +82,7 @@ jobs:
           python3 - <<'PY'
           import re
           report = open("work/promotion-report.md", encoding="utf-8").read()
-          match = re.search(r"^\\*\\*Published:\\*\\* (\\d+)", report, re.M)
+          match = re.search(r"^\*\*Published:\*\* (\d+)", report, re.M)
           if not match or int(match.group(1)) < 100:
               raise SystemExit("Recovery did not publish the expected validated corpus.")
           PY
