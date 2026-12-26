@@ -129,7 +129,9 @@ def build_seed_index(repo_root: Path) -> dict[str, list[dict]]:
     index: dict[str, list[dict]] = {}
     if not root.is_dir():
         return index
-    for manifest_path in sorted(root.glob("ags*/decomp/**/manifest.json")):
+    manifests = set(root.glob("ags*/decomp/**/manifest.json"))
+    manifests.update((root / "decompilations").glob("**/manifest.json"))
+    for manifest_path in sorted(manifests):
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             rizin_sections = _read_rizin_section_layout(manifest_path, manifest)
