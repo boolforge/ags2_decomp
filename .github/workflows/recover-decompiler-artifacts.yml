@@ -76,7 +76,7 @@ jobs:
           set -euo pipefail
           python3 tools/promote_decompiler_results.py \
             --artifacts work/decompiler-artifacts \
-            --output decompilations \
+            --output . \
             --report work/promotion-report.json \
             --repo-root .
           python3 - <<'PY'
@@ -87,6 +87,9 @@ jobs:
               raise SystemExit("Recovery did not publish the expected validated corpus.")
           PY
 
+      - name: Render the human-readable decompilation index
+        run: python3 tools/render_decompilation_index.py --index DECOMPILATIONS.json --output DECOMPILATIONS.md
+
       - name: Commit recovered outputs safely to main
         id: commit
         env:
@@ -96,7 +99,7 @@ jobs:
           git config user.name "ags-decomp-agent"
           git config user.email "ags-decomp-agent@users.noreply.github.com"
 
-          git add decompilations/
+          git add ags*/decomp/ DECOMPILATIONS.json DECOMPILATIONS.md
           if git diff --cached --quiet; then
             echo "Recovered outputs are already present on main."
             echo "promoted=false" >> "$GITHUB_OUTPUT"
