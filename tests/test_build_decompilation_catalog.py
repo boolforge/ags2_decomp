@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from tools.build_decompilation_catalog import build_catalog
+from tools.render_decompilation_index import render as render_index
 
 
 class DecompilationCatalogTests(unittest.TestCase):
@@ -38,12 +39,17 @@ class DecompilationCatalogTests(unittest.TestCase):
         (result / "ghidra" / "pseudocode.c").write_text("int f(void) { return 1; }\n")
         index = {"results": [{
             "version": "2.06", "input_sha256": input_digest, "identity": identity,
+            "status": "partial", "engines": {"ghidra": "ok"},
             "source_path": "ags206/orig/builds/2.06.054/sample.exe",
             "path": "ags206/decomp/2.06/sample/" + identity[:16],
-            "engines": {"ghidra": "ok"},
+            "key": "sample",
         }]}
-        index_path = root / "DECOMPILATIONS.json"
-        index_path.write_text(json.dumps(index))
+        builds = {"binaries": [{
+            "path": "ags206/orig/builds/2.06.054/sample.exe",
+            "sha256": input_digest,
+        }]}
+        index_path = root / "DECOMPILATIONS.md"
+        index_path.write_text(render_index(index, builds), encoding="utf-8")
         return index_path
 
     def test_keeps_complete_and_partial_pseudocode_and_separates_hashes(self):
