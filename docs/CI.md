@@ -25,12 +25,12 @@ It verifies source archive and patch hashes, then checks two fixtures:
 
 The workflow currently builds host `as-new`, not the DOS `as.exe` used by the full DJGPP engine gate. Therefore these fixtures isolate GAS semantics but do not complete the full-engine no-macro comparison. Do not spend the primary experiment budget on linker variants: assembler-only 2.8.1 already reproduces full 2.8.1 strict results across all eight versions 2.00–2.07.
 
-## Generated evidence
+## Canonical evidence
 
 - `STATUS_MEASURED.md` is generated; never hand-edit it.
-- `research/build_numbers.md` is rendered from `research/build_numbers.json`.
-- `DECOMPILATIONS.md` is rendered from `DECOMPILATIONS.json`.
-- Per-build provenance and joined reconstruction evidence live in `research/provenance_gaps.md` and `research/build_evidence.md`.
+- `research/build_numbers.md` is the canonical human- and machine-readable build inventory.
+- `DECOMPILATIONS.md` is the canonical decompilation run index.
+- Per-build provenance lives beside its owning original under `agsNNN/orig/builds/<build>/`; cross-version evidence is linked from the relevant primary research report.
 - Runtime scratch belongs under ignored `work/` only.
 
 ## Workflow rules
