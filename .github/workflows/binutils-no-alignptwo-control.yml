@@ -49,7 +49,7 @@ jobs:
       - name: Install host build prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex texinfo zlib1g-dev
+          sudo apt-get install -y build-essential bison flex texinfo zlib1g-dev autoconf automake
 
       - name: Fetch and verify historical source archives
         shell: bash
@@ -133,8 +133,15 @@ jobs:
             expected_macro="$3"
             build_dir="$GITHUB_WORKSPACE/work/binutils-control/build-$name"
             mkdir -p "$build_dir"
+            source_abs="$GITHUB_WORKSPACE/$source_dir"
+            cp /usr/share/misc/config.guess "$source_abs/config.guess"
+            cp /usr/share/misc/config.sub "$source_abs/config.sub"
+            {
+              echo "$name config.guess_sha256=$(sha256sum "$source_abs/config.guess" | cut -d' ' -f1)"
+              echo "$name config.sub_sha256=$(sha256sum "$source_abs/config.sub" | cut -d' ' -f1)"
+            } >> "$GITHUB_WORKSPACE/work/binutils-control/control-provenance.txt"
             cd "$build_dir"
-            bash "$GITHUB_WORKSPACE/$source_dir/configure" \
+            bash "$source_abs/configure" \
               --target=i386-go32 --disable-nls --disable-werror --disable-shared
             if [ "$expected_macro" = present ]; then
               grep -F -- "-DUSE_ALIGN_PTWO" gas/Makefile
