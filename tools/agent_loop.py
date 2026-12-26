@@ -424,9 +424,12 @@ def main(argv=None):
                 task_id, worker_id, lease_token,
                 make_attempt_checkpoint(attempts, feedback, oracle_attempted),
             )
+        attempted_provider_ids = {item.get("provider") for item in attempts}
         for pid, kind, base, model, key in live:
             if len(attempts) >= a.max_attempts or time.monotonic() >= deadline:
                 break
+            if pid in attempted_provider_ids:
+                continue
             durable_ledger.heartbeat(
                 task_id, worker_id, lease_token, lease_seconds=lease_seconds
             )
