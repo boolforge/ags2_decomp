@@ -81,3 +81,28 @@ A successful function comparison is a useful sub-result only. Never count it as 
 - Remove old paths only after destination checks and reference checks pass.
 - Delete obsolete project-generated scratch/history only after unique evidence is either promoted into the owning version or proven redundant.
 - A migration is complete only when the old roots are absent, all destination hashes match, and repository-wide tests plus relevant workflows pass.
+
+## Reconstruction workflow
+
+1. Find an authentic historical distribution or game-bundled engine; record source URL/identifier, archive SHA-256 and exact member path.
+2. Preserve the shipped executable unchanged. Identify its build from embedded engine metadata, not its filename alone.
+3. Extract DOS DJP/LZO or UPX/COFF payloads as separate derived inputs. Record each transformation, tool version and output hash.
+4. Analyze the same immutable input with Ghidra, Rizin, angr and Zword where supported. Keep each result tied to input hash and tool version.
+5. Reconstruct the original translation-unit inventory and build graph. Identify compiler, assembler, linker, flags, headers, libraries and object ordering.
+6. Rebuild each object and compare all sections, data, symbols, auxiliary records and relocations against the original.
+7. Resolve cross-unit references from actual COFF/BFD semantics and verified library members. Guesses remain diagnostic candidates only.
+8. Compare function bytes, then deterministic object layout, then the complete linked image. Preserve each comparison level separately.
+9. Promote accepted source only after the full applicable compile/object/data/relocation gates pass; otherwise retain the candidate and mismatch evidence.
+
+## Source quality
+
+- Use names that express the engine concept and preserve original source-level distinctions where evidence supports them.
+- Keep translation-unit boundaries explicit; do not merge files merely to simplify modern build tooling.
+- Use syntax and library features supported by the historical compiler dialect.
+- Comments document invariants, evidence and historical quirks, not obvious syntax.
+- No guessed symbols, relocations, data, padding, inline-assembly patches or LLM-generated bodies qualify without binary proof.
+- Keep reconstruction changes narrow and independently testable; do not mix source changes with bulk file moves.
+
+## Provenance and deletion
+
+Original executables, COFF/PE inputs, archive members and hash-bound analysis are evidence. Do not delete them because their bytes duplicate another path. A file may be removed only when its information is preserved by a verified replacement, all consumers are migrated, and a test checks the new authority.
