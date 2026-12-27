@@ -69,5 +69,5 @@ jobs:
           fi
           git commit -m "docs: restore six Rizin JSONL exports and advance Markdown migration"
           git fetch origin main
-          git rebase origin/main
+          git merge --no-edit origin/main
           git push origin HEAD:main
