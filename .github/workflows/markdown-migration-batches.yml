@@ -1,0 +1,56 @@
+name: markdown-migration-batches
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - "tools/migrate_markdown_batch.py"
+      - ".github/workflows/markdown-migration-batches.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: markdown-migration-batches-main
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          fetch-depth: 1
+          lfs: false
+          persist-credentials: true
+      - name: Check runner capacity
+        run: |
+          set -euo pipefail
+          df -h .
+          python3 - <<'PY'
+          import shutil
+          free = shutil.disk_usage(".").free
+          print(f"free_bytes={free}")
+          if free < 8 * 1024**3:
+              raise SystemExit("Runner has less than 8 GiB free; refusing conversion.")
+          PY
+      - name: Convert a small, resumable batch
+        run: python3 tools/migrate_markdown_batch.py --limit 50 --max-bytes 2097152
+      - name: Commit verified Markdown sidecars
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          if git diff --cached --quiet; then
+            echo "No new Markdown sidecars in this batch."
+            exit 0
+          fi
+          git commit -m "docs: convert next bounded JSON batch to Markdown"
+          git push origin HEAD:main
