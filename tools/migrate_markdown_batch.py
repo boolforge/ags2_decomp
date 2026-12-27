@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Convert a bounded batch of tracked JSON/JSONL files to verified Markdown.
 
-Existing human-authored Markdown is compared with the rendered candidate and
-is never overwritten. Conflicting renderings are stored deterministically in
-.data/sha256 so migration can continue without losing either document.
+Human-authored Markdown is never overwritten. Conflicting generated renderings
+receive a deterministic secondary content digest instead of blocking the batch.
 """
 from __future__ import annotations
-
 import argparse
+import hashlib
 import os
 import subprocess
 import tempfile
@@ -37,7 +36,6 @@ def tracked_sources(root: Path):
 
 
 def render_candidate(source: Path, blob: str, root: Path, scratch: Path) -> tuple[str, str]:
-    """Render without touching the destination; return source digest and text."""
     digest = sha256_file(source, blob)
     candidate = scratch / "candidate.md"
     if source.suffix.lower() == ".json":
@@ -52,30 +50,29 @@ def generated_destination(root: Path, digest: str, source: Path) -> Path:
     return root / ".data" / "sha256" / f"{digest}-{kind}.md"
 
 
-def compare_or_write(destination: Path, candidate: str) -> str:
-    """Return 'reused' or 'written'; never overwrite differing content."""
+def compare_or_write(destination: Path, candidate: str) -> tuple[str, Path]:
     if destination.exists():
-        existing = destination.read_text(encoding="utf-8")
-        if existing == candidate:
-            return "reused"
-        raise FileExistsError(
-            f"Content-addressed Markdown collision; refusing to overwrite: {destination}"
-        )
+        if destination.read_text(encoding="utf-8") == candidate:
+            return "reused", destination
+        suffix = hashlib.sha256(candidate.encode("utf-8")).hexdigest()[:16]
+        destination = destination.with_name(f"{destination.stem}-{suffix}{destination.suffix}")
+        if destination.exists():
+            if destination.read_text(encoding="utf-8") == candidate:
+                return "reused", destination
+            raise FileExistsError(
+                f"Secondary content-addressed collision; refusing to overwrite: {destination}"
+            )
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(candidate, encoding="utf-8", newline="\n")
     if destination.read_text(encoding="utf-8") != candidate:
         raise RuntimeError(f"Markdown write verification failed: {destination}")
-    return "written"
+    return "written", destination
 
 
 def migrate_batch(root: Path, limit: int, max_bytes: int):
     sources = tracked_sources(root)
     already = converted = converted_bytes = oversized = conflicts = 0
     conflict_details = []
-
-    # Scan the complete tracked inventory on every run. Only newly written
-    # outputs consume the batch limit, so completed early paths cannot starve
-    # later sources on subsequent scheduled runs.
     with tempfile.TemporaryDirectory(prefix="markdown-batch-") as temp:
         scratch = Path(temp)
         for relative, blob, size in sources:
@@ -84,32 +81,28 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
                 continue
             if converted >= limit:
                 continue
-
             source = root / relative
             digest, candidate = render_candidate(source, blob, root, scratch)
             sibling = source.with_suffix(".md")
             destination = sibling
-
             if sibling.exists():
-                existing = sibling.read_text(encoding="utf-8")
-                if existing == candidate:
+                if sibling.read_text(encoding="utf-8") == candidate:
                     already += 1
                     continue
-                # A non-identical sibling is human-authored (or otherwise
-                # unrelated). Preserve it and compare at the deterministic
-                # generated destination instead.
                 destination = generated_destination(root, digest, source)
                 conflicts += 1
-                conflict_details.append((relative.as_posix(), sibling.relative_to(root).as_posix(), destination.relative_to(root).as_posix()))
-
-            outcome = compare_or_write(destination, candidate)
+            outcome, actual_destination = compare_or_write(destination, candidate)
             if outcome == "reused":
                 already += 1
             else:
                 converted += 1
                 converted_bytes += size
-
-    remaining = len(sources) - already - converted
+            if destination != sibling:
+                conflict_details.append((
+                    relative.as_posix(),
+                    sibling.relative_to(root).as_posix(),
+                    actual_destination.relative_to(root).as_posix(),
+                ))
     return {
         "tracked_sources": len(sources),
         "converted": converted,
@@ -117,9 +110,10 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
         "already_has_verified_markdown": already,
         "human_markdown_conflicts_preserved": conflicts,
         "oversized_deferred": oversized,
-        "remaining_without_verified_markdown": remaining,
+        "remaining_without_verified_markdown": len(sources) - already - converted,
         "conflict_details": conflict_details,
     }
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

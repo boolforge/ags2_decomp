@@ -1,5 +1,4 @@
 name: markdown-migration-batches
-
 on:
   workflow_dispatch:
   schedule:
@@ -10,20 +9,17 @@ on:
       - "tools/markdown_*.py"
       - "tools/migrate_json_to_markdown.py"
       - "tools/migrate_markdown_batch.py"
+      - "tools/repair_rizin_function_exports.py"
       - "tests/test_markdown_*.py"
       - "tests/test_agentic_decompile.py"
       - "tools/agentic_decompile.py"
-      - "tools/repair_rizin_function_exports.py"
       - ".github/workflows/markdown-migration-batches.yml"
       - ".github/workflows/markdown-migration-tests.yml"
-
 permissions:
   contents: write
-
 concurrency:
   group: markdown-migration-batches-main
   cancel-in-progress: false
-
 jobs:
   convert:
     if: github.actor != 'github-actions[bot]'
@@ -50,26 +46,28 @@ jobs:
       - name: Install focused test dependency
         run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5'
       - name: Compile Markdown migration tools
-        run: python3 -m py_compile tools/markdown_tables.py tools/markdown_data.py tools/markdown_records.py tools/migrate_json_to_markdown.py tools/migrate_markdown_batch.py tools/complete_markdown_migration.py tools/agentic_decompile.py
+        run: python3 -m py_compile tools/markdown_tables.py tools/markdown_data.py tools/markdown_records.py tools/migrate_json_to_markdown.py tools/migrate_markdown_batch.py tools/complete_markdown_migration.py tools/agentic_decompile.py tools/repair_rizin_function_exports.py
+      - name: Convert a large, resumable batch
+        run: python3 tools/migrate_markdown_batch.py --limit 4000 --max-bytes 33554432
+      - name: Restore and verify the six Rizin exports
+        run: python3 tools/repair_rizin_function_exports.py
       - name: Validate migration, Markdown data and consumers
         run: |
           set -euo pipefail
           for test_file in test_markdown_migration.py test_complete_markdown_migration.py test_markdown_tables.py test_markdown_data.py test_agentic_decompile.py; do
             python3 -m unittest discover -s tests -p "$test_file" -v
           done
-      - name: Convert a large, resumable batch
-        run: python3 tools/migrate_markdown_batch.py --limit 4000 --max-bytes 33554432
-      - name: Commit verified Markdown sidecars
+      - name: Commit verified Markdown and Rizin artifacts
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add --all
           if git diff --cached --quiet; then
-            echo "No new Markdown sidecars in this batch."
+            echo "No new verified Markdown or Rizin artifacts in this batch."
             exit 0
           fi
-          git commit -m "docs: repair Rizin exports and convert bounded Markdown batch"
+          git commit -m "docs: restore six Rizin JSONL exports and advance Markdown migration"
           git fetch origin main
           git rebase origin/main
           git push origin HEAD:main
