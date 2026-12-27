@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Convert a bounded batch of tracked JSON/JSONL files to verified Markdown sidecars.
+"""Convert a bounded batch of tracked JSON/JSONL files to verified Markdown.
 
-Original files are deliberately retained until every producer and consumer has
-moved to Markdown. Existing human-authored Markdown is never treated as a
-migration result and is never overwritten.
+Existing human-authored Markdown is compared with the rendered candidate and
+is never overwritten. Conflicting renderings are stored deterministically in
+.data/sha256 so migration can continue without losing either document.
 """
 from __future__ import annotations
 
 import argparse
 import os
 import subprocess
+import tempfile
 from pathlib import Path
 
 try:
@@ -24,10 +25,10 @@ def tracked_sources(root: Path):
         cwd=root, check=True, stdout=subprocess.PIPE,
     ).stdout
     found = []
-    for item in raw.split(b"\0"):
+    for item in raw.split(b"\\0"):
         if not item:
             continue
-        metadata, raw_path = item.split(b"\t", 1)
+        metadata, raw_path = item.split(b"\\t", 1)
         _mode, kind, blob, size = metadata.split()
         path = Path(os.fsdecode(raw_path))
         if kind == b"blob" and path.suffix.lower() in {".json", ".jsonl"}:
@@ -35,49 +36,72 @@ def tracked_sources(root: Path):
     return sorted(found, key=lambda x: (x[2], x[0].as_posix()))
 
 
-def has_verified_sidecar(source: Path, destination: Path, blob: str) -> bool:
-    if not destination.exists():
-        return False
+def render_candidate(source: Path, blob: str, root: Path, scratch: Path) -> tuple[str, str]:
+    """Render without touching the destination; return source digest and text."""
     digest = sha256_file(source, blob)
-    marker = f"<!-- migrated-json-sha256: {digest} -->"
-    with destination.open("r", encoding="utf-8") as stream:
-        first_line = stream.readline().rstrip("\n")
-    if first_line != marker:
+    candidate = scratch / "candidate.md"
+    if source.suffix.lower() == ".json":
+        encode_json(source, candidate, digest)
+    else:
+        encode_jsonl(source, candidate, digest)
+    return digest, candidate.read_text(encoding="utf-8")
+
+
+def generated_destination(root: Path, digest: str, source: Path) -> Path:
+    kind = "document" if source.suffix.lower() == ".json" else "records"
+    return root / ".data" / "sha256" / f"{digest}-{kind}.md"
+
+
+def compare_or_write(destination: Path, candidate: str) -> str:
+    """Return 'reused' or 'written'; never overwrite differing content."""
+    if destination.exists():
+        existing = destination.read_text(encoding="utf-8")
+        if existing == candidate:
+            return "reused"
         raise FileExistsError(
-            f"Markdown destination is not a verified sidecar for {source}: {destination}"
+            f"Content-addressed Markdown collision; refusing to overwrite: {destination}"
         )
-    return True
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(candidate, encoding="utf-8", newline="\n")
+    if destination.read_text(encoding="utf-8") != candidate:
+        raise RuntimeError(f"Markdown write verification failed: {destination}")
+    return "written"
 
 
 def migrate_batch(root: Path, limit: int, max_bytes: int):
     sources = tracked_sources(root)
+    already = converted = converted_bytes = oversized = conflicts = 0
     pending = []
-    already = 0
-    oversized = 0
 
     for relative, blob, size in sources:
         source = root / relative
-        destination = source.with_suffix(".md")
-        if has_verified_sidecar(source, destination, blob):
-            already += 1
-        elif size > max_bytes:
+        if size > max_bytes:
             oversized += 1
         elif len(pending) < limit:
-            pending.append((source, destination, blob, size))
+            pending.append((source, blob, size))
 
-    converted = 0
-    converted_bytes = 0
-    for source, destination, blob, size in pending:
-        digest = sha256_file(source, blob)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        if source.suffix.lower() == ".json":
-            encode_json(source, destination, digest)
-        else:
-            encode_jsonl(source, destination, digest)
-        if not has_verified_sidecar(source, destination, blob):
-            raise RuntimeError(f"Markdown integrity marker mismatch: {destination}")
-        converted += 1
-        converted_bytes += size
+    with tempfile.TemporaryDirectory(prefix="markdown-batch-") as temp:
+        scratch = Path(temp)
+        for source, blob, size in pending:
+            digest, candidate = render_candidate(source, blob, root, scratch)
+            sibling = source.with_suffix(".md")
+            destination = sibling
+            if sibling.exists():
+                existing = sibling.read_text(encoding="utf-8")
+                if existing == candidate:
+                    already += 1
+                    continue
+                # Preserve the human-authored sibling; put the generated
+                # rendering in a deterministic content-addressed location.
+                destination = generated_destination(root, digest, source)
+                conflicts += 1
+
+            outcome = compare_or_write(destination, candidate)
+            if outcome == "reused":
+                already += 1
+            else:
+                converted += 1
+                converted_bytes += size
 
     remaining = len(sources) - already - converted
     return {
@@ -85,6 +109,7 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
         "converted": converted,
         "converted_source_bytes": converted_bytes,
         "already_has_verified_markdown": already,
+        "human_markdown_conflicts_preserved": conflicts,
         "oversized_deferred": oversized,
         "remaining_without_verified_markdown": remaining,
     }
