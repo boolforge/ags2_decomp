@@ -99,12 +99,12 @@ class MarkdownBatchMigrationTests(unittest.TestCase):
             root = Path(temp)
             source = self.make_repo(root)
             human = root / "sample.md"
-            human.write_text("# Human-authored notes\\n", encoding="utf-8")
+            human.write_text("# Human-authored notes\n", encoding="utf-8")
 
             first = migrate_batch(root, limit=1, max_bytes=1024)
             self.assertEqual(first["converted"], 1)
             self.assertEqual(first["human_markdown_conflicts_preserved"], 1)
-            self.assertEqual(human.read_text(encoding="utf-8"), "# Human-authored notes\\n")
+            self.assertEqual(human.read_text(encoding="utf-8"), "# Human-authored notes\n")
 
             digest = __import__("hashlib").sha256(source.read_bytes()).hexdigest()
             generated = root / ".data" / "sha256" / f"{digest}-document.md"
@@ -114,7 +114,7 @@ class MarkdownBatchMigrationTests(unittest.TestCase):
             second = migrate_batch(root, limit=1, max_bytes=1024)
             self.assertEqual(second["converted"], 0)
             self.assertEqual(second["already_has_verified_markdown"], 1)
-            self.assertEqual(human.read_text(encoding="utf-8"), "# Human-authored notes\\n")
+            self.assertEqual(human.read_text(encoding="utf-8"), "# Human-authored notes\n")
 
     def test_reuses_existing_sibling_when_rendered_content_matches(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -136,16 +136,16 @@ class MarkdownBatchMigrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             source = self.make_repo(root)
-            (root / "sample.md").write_text("# Human notes\\n", encoding="utf-8")
+            (root / "sample.md").write_text("# Human notes\n", encoding="utf-8")
             digest = __import__("hashlib").sha256(source.read_bytes()).hexdigest()
             canonical = root / ".data" / "sha256" / f"{digest}-document.md"
             canonical.parent.mkdir(parents=True)
-            canonical.write_text("# unrelated content\\n", encoding="utf-8")
+            canonical.write_text("# unrelated content\n", encoding="utf-8")
 
             with self.assertRaisesRegex(FileExistsError, "Content-addressed Markdown collision"):
                 migrate_batch(root, limit=1, max_bytes=1024)
-            self.assertEqual(canonical.read_text(encoding="utf-8"), "# unrelated content\\n")
-            self.assertEqual((root / "sample.md").read_text(encoding="utf-8"), "# Human notes\\n")
+            self.assertEqual(canonical.read_text(encoding="utf-8"), "# unrelated content\n")
+            self.assertEqual((root / "sample.md").read_text(encoding="utf-8"), "# Human notes\n")
 
     def test_defers_oversized_source_without_claiming_conversion(self):
         with tempfile.TemporaryDirectory() as temp:
