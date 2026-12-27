@@ -98,7 +98,7 @@ class MarkdownBatchMigrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             self.make_repo(root, "first.json")
-            (root / "second.json").write_text('{"value":8}\\n', encoding="utf-8")
+            (root / "second.json").write_text('{"value":8}\n', encoding="utf-8")
             subprocess.run(["git", "add", "second.json"], cwd=root, check=True)
             subprocess.run(["git", "commit", "-qm", "add second fixture"], cwd=root, check=True)
 
