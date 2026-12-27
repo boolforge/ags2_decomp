@@ -2,7 +2,7 @@ name: markdown-migration-batches
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/30 * * * *"
   push:
     branches: [main]
     paths:
@@ -19,7 +19,7 @@ permissions:
   contents: write
 concurrency:
   group: markdown-migration-batches-main
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   convert:
     if: github.actor != 'github-actions[bot]'
