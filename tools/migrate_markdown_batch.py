@@ -41,7 +41,7 @@ def has_verified_sidecar(source: Path, destination: Path, blob: str) -> bool:
     digest = sha256_file(source, blob)
     marker = f"<!-- migrated-json-sha256: {digest} -->"
     with destination.open("r", encoding="utf-8") as stream:
-        first_line = stream.readline().rstrip("\\n")
+        first_line = stream.readline().rstrip("\n")
     if first_line != marker:
         raise FileExistsError(
             f"Markdown destination is not a verified sidecar for {source}: {destination}"
