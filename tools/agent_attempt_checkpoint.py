@@ -15,10 +15,10 @@ _ALLOWED_STATUSES = {
 _HASH = re.compile(r"^[0-9a-f]{64}$")
 
 _SECRET_PATTERNS = (
-    (re.compile(r"(?i)(\\bauthorization\\s*[:=]\\s*bearer\\s+)[^\\s,;]+"), r"\\1[REDACTED]"),
-    (re.compile(r"(?i)(\\bbearer\\s+)[A-Za-z0-9._~+/-]{12,}"), r"\\1[REDACTED]"),
-    (re.compile(r"(?i)(\\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)\\s*[=:]\\s*)[\\"']?[^\\s,;&\\"']+"), r"\\1[REDACTED]"),
-    (re.compile(r"\\bsk-[A-Za-z0-9_-]{12,}\\b"), "[REDACTED]"),
+    (re.compile(r"(?i)(\bauthorization\s*[:=]\s*bearer\s+)[^\s,;]+"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)(\bbearer\s+)[A-Za-z0-9._~+/-]{12,}"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)(\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)\s*[=:]\s*)[\"']?[^\s,;&\"']+"), r"\1[REDACTED]"),
+    (re.compile(r"\bsk-[A-Za-z0-9_-]{12,}\b"), "[REDACTED]"),
 )
 
 
