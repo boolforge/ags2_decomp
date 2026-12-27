@@ -1,0 +1,92 @@
+<!-- migrated-json-sha256: f97f95f7a9c8a32b15a7f4232813ca5c698da5d38f3f96477e2229ecfbda8812 -->
+# stdout
+
+> Lossless structured metadata. Path uses JSON-Pointer escaping; Type preserves scalar and container types.
+
+| Path | Type | Value |
+|---|---|---|
+| . | object | 11 |
+| ./binary_id | string | f2daf7a0ed5a27cb33268793fc94dcf6f9cf2b7b630f69471e9ebab802095f73 |
+| ./candidate_count | integer | 1724 |
+| ./export_ms | integer | 215 |
+| ./exported | integer | 1724 |
+| ./prepare | object | 22 |
+| ./prepare/binary_id | string | f2daf7a0ed5a27cb33268793fc94dcf6f9cf2b7b630f69471e9ebab802095f73 |
+| ./prepare/candidate_count | integer | 1724 |
+| ./prepare/complete | integer | 0 |
+| ./prepare/complete_under_assumptions | integer | 0 |
+| ./prepare/complete_zero_assumptions | integer | 0 |
+| ./prepare/decoded_bytes | integer | 495239 |
+| ./prepare/decoded_instructions | integer | 148395 |
+| ./prepare/discovery_limits | object | 3 |
+| ./prepare/discovery_limits/max_candidates | integer | 1048576 |
+| ./prepare/discovery_limits/max_instructions | integer | 134217728 |
+| ./prepare/discovery_limits/max_scan_bytes | integer | 536870912 |
+| ./prepare/discovery_status | string | partial |
+| ./prepare/discovery_warnings | array | 3 |
+| ./prepare/discovery_warnings/0 | string | control flow has unresolved successors |
+| ./prepare/discovery_warnings/1 | string | indirect calls have unresolved targets |
+| ./prepare/discovery_warnings/2 | string | reachable instruction is invalid or truncated |
+| ./prepare/failed | integer | 0 |
+| ./prepare/function_limits | object | 2 |
+| ./prepare/function_limits/max_blocks | integer | 2048 |
+| ./prepare/function_limits/max_instructions | integer | 8192 |
+| ./prepare/large_pe_x64_function_limits | object | 2 |
+| ./prepare/large_pe_x64_function_limits/max_blocks | integer | 2048 |
+| ./prepare/large_pe_x64_function_limits/max_instructions | integer | 16384 |
+| ./prepare/partial | integer | 0 |
+| ./prepare/pending | integer | 1724 |
+| ./prepare/scanned_bytes | integer | 181149 |
+| ./prepare/status | string | pending |
+| ./prepare/sweep_id | string | ea66abef0712440200668c0247d8ffda2c5c0456fe6dd518fa7a22a86eb97553 |
+| ./prepare/unexplored_bytes | integer | 180353 |
+| ./prepare/unexplored_range_count | integer | 5030 |
+| ./prepare/unsupported | integer | 0 |
+| ./prepare/user_definitions | string | 7200239e623c3da6fbe9a8c3fd6d88e5b30e93f6d40711ff2118152f553aa655 |
+| ./prepare_ms | integer | 30 |
+| ./prepared_pending | integer | 1724 |
+| ./status | string | partial |
+| ./sweep | object | 10 |
+| ./sweep/abandoned_workers | integer | 0 |
+| ./sweep/deadline_expired | integer | 0 |
+| ./sweep/elapsed_ms | integer | 1433 |
+| ./sweep/panicked | integer | 0 |
+| ./sweep/progress | object | 21 |
+| ./sweep/progress/binary_id | string | f2daf7a0ed5a27cb33268793fc94dcf6f9cf2b7b630f69471e9ebab802095f73 |
+| ./sweep/progress/candidate_count | integer | 1724 |
+| ./sweep/progress/complete | integer | 868 |
+| ./sweep/progress/decoded_bytes | integer | 495239 |
+| ./sweep/progress/decoded_instructions | integer | 148395 |
+| ./sweep/progress/discovery_limits | object | 3 |
+| ./sweep/progress/discovery_limits/max_candidates | integer | 1048576 |
+| ./sweep/progress/discovery_limits/max_instructions | integer | 134217728 |
+| ./sweep/progress/discovery_limits/max_scan_bytes | integer | 536870912 |
+| ./sweep/progress/discovery_status | string | partial |
+| ./sweep/progress/discovery_warnings | array | 3 |
+| ./sweep/progress/discovery_warnings/0 | string | control flow has unresolved successors |
+| ./sweep/progress/discovery_warnings/1 | string | indirect calls have unresolved targets |
+| ./sweep/progress/discovery_warnings/2 | string | reachable instruction is invalid or truncated |
+| ./sweep/progress/failed | integer | 0 |
+| ./sweep/progress/function_limits | object | 2 |
+| ./sweep/progress/function_limits/max_blocks | integer | 2048 |
+| ./sweep/progress/function_limits/max_instructions | integer | 8192 |
+| ./sweep/progress/large_pe_x64_function_limits | object | 2 |
+| ./sweep/progress/large_pe_x64_function_limits/max_blocks | integer | 2048 |
+| ./sweep/progress/large_pe_x64_function_limits/max_instructions | integer | 16384 |
+| ./sweep/progress/partial | integer | 856 |
+| ./sweep/progress/pending | integer | 0 |
+| ./sweep/progress/processed_this_call | integer | 1724 |
+| ./sweep/progress/scanned_bytes | integer | 181149 |
+| ./sweep/progress/status | string | partial |
+| ./sweep/progress/sweep_id | string | ea66abef0712440200668c0247d8ffda2c5c0456fe6dd518fa7a22a86eb97553 |
+| ./sweep/progress/unexplored_bytes | integer | 180353 |
+| ./sweep/progress/unexplored_range_count | integer | 5030 |
+| ./sweep/progress/unsupported | integer | 0 |
+| ./sweep/progress/user_definitions | string | 7200239e623c3da6fbe9a8c3fd6d88e5b30e93f6d40711ff2118152f553aa655 |
+| ./sweep/published | integer | 1724 |
+| ./sweep/retries_exhausted | integer | 0 |
+| ./sweep/stop_reason | string | finished |
+| ./sweep/transient_retries | integer | 0 |
+| ./sweep/workers | integer | 4 |
+| ./sweep_id | string | ea66abef0712440200668c0247d8ffda2c5c0456fe6dd518fa7a22a86eb97553 |
+| ./sweep_ms | integer | 1434 |

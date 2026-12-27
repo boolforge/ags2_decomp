@@ -1,0 +1,119 @@
+<!-- migrated-json-sha256: a125a0640227a029f7d336e9e2860043ed64917fc654f3064067ed9192485c8f -->
+# manifest
+
+> Lossless structured metadata. Path uses JSON-Pointer escaping; Type preserves scalar and container types.
+
+| Path | Type | Value |
+|---|---|---|
+| . | object | 14 |
+| ./analysis_identity | string | 9686e13605b5717448006ade1c5a1e17e78ba8b6d6c8c558f87afde6a3835188 |
+| ./analysis_input_path | string | raw/ags204/orig/acwin.exe |
+| ./analysis_wrapper | null |  |
+| ./engines | object | 1 |
+| ./engines/zword | object | 7 |
+| ./engines/zword/command | array | 9 |
+| ./engines/zword/command/0 | string | zword |
+| ./engines/zword/command/1 | string | sweep-export |
+| ./engines/zword/command/2 | string | work/decompiler-inputs/raw/ags204/orig/acwin.exe |
+| ./engines/zword/command/3 | string | --output |
+| ./engines/zword/command/4 | string | work/zword-artifacts/ags204-6bf6d42d0ec6/zword/sweep.tsv |
+| ./engines/zword/command/5 | string | --store |
+| ./engines/zword/command/6 | string | work/zword-store/6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1 |
+| ./engines/zword/command/7 | string | --workers |
+| ./engines/zword/command/8 | string | 4 |
+| ./engines/zword/elapsed_seconds | number | 0.428 |
+| ./engines/zword/exported | integer | 359 |
+| ./engines/zword/input_immutable | boolean | true |
+| ./engines/zword/returncode | integer | 0 |
+| ./engines/zword/status | string | partial |
+| ./engines/zword/summary | object | 11 |
+| ./engines/zword/summary/binary_id | string | 6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1 |
+| ./engines/zword/summary/candidate_count | integer | 359 |
+| ./engines/zword/summary/export_ms | integer | 51 |
+| ./engines/zword/summary/exported | integer | 359 |
+| ./engines/zword/summary/prepare | object | 21 |
+| ./engines/zword/summary/prepare/binary_id | string | 6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1 |
+| ./engines/zword/summary/prepare/candidate_count | integer | 359 |
+| ./engines/zword/summary/prepare/complete | integer | 0 |
+| ./engines/zword/summary/prepare/complete_under_assumptions | integer | 0 |
+| ./engines/zword/summary/prepare/complete_zero_assumptions | integer | 0 |
+| ./engines/zword/summary/prepare/decoded_bytes | integer | 72927 |
+| ./engines/zword/summary/prepare/decoded_instructions | integer | 25088 |
+| ./engines/zword/summary/prepare/discovery_limits | object | 3 |
+| ./engines/zword/summary/prepare/discovery_limits/max_candidates | integer | 1048576 |
+| ./engines/zword/summary/prepare/discovery_limits/max_instructions | integer | 134217728 |
+| ./engines/zword/summary/prepare/discovery_limits/max_scan_bytes | integer | 536870912 |
+| ./engines/zword/summary/prepare/discovery_status | string | partial |
+| ./engines/zword/summary/prepare/discovery_warnings | array | 2 |
+| ./engines/zword/summary/prepare/discovery_warnings/0 | string | control flow has unresolved successors |
+| ./engines/zword/summary/prepare/discovery_warnings/1 | string | indirect calls have unresolved targets |
+| ./engines/zword/summary/prepare/failed | integer | 0 |
+| ./engines/zword/summary/prepare/function_limits | object | 2 |
+| ./engines/zword/summary/prepare/function_limits/max_blocks | integer | 2048 |
+| ./engines/zword/summary/prepare/function_limits/max_instructions | integer | 8192 |
+| ./engines/zword/summary/prepare/large_pe_x64_function_limits | object | 2 |
+| ./engines/zword/summary/prepare/large_pe_x64_function_limits/max_blocks | integer | 2048 |
+| ./engines/zword/summary/prepare/large_pe_x64_function_limits/max_instructions | integer | 16384 |
+| ./engines/zword/summary/prepare/partial | integer | 0 |
+| ./engines/zword/summary/prepare/pending | integer | 359 |
+| ./engines/zword/summary/prepare/scanned_bytes | integer | 91128 |
+| ./engines/zword/summary/prepare/status | string | pending |
+| ./engines/zword/summary/prepare/sweep_id | string | d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6 |
+| ./engines/zword/summary/prepare/unexplored_bytes | integer | 26699 |
+| ./engines/zword/summary/prepare/unexplored_range_count | integer | 218 |
+| ./engines/zword/summary/prepare/unsupported | integer | 0 |
+| ./engines/zword/summary/prepare_ms | integer | 9 |
+| ./engines/zword/summary/prepared_pending | integer | 359 |
+| ./engines/zword/summary/status | string | partial |
+| ./engines/zword/summary/sweep | object | 10 |
+| ./engines/zword/summary/sweep/abandoned_workers | integer | 0 |
+| ./engines/zword/summary/sweep/deadline_expired | integer | 0 |
+| ./engines/zword/summary/sweep/elapsed_ms | integer | 340 |
+| ./engines/zword/summary/sweep/panicked | integer | 0 |
+| ./engines/zword/summary/sweep/progress | object | 20 |
+| ./engines/zword/summary/sweep/progress/binary_id | string | 6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1 |
+| ./engines/zword/summary/sweep/progress/candidate_count | integer | 359 |
+| ./engines/zword/summary/sweep/progress/complete | integer | 152 |
+| ./engines/zword/summary/sweep/progress/decoded_bytes | integer | 72927 |
+| ./engines/zword/summary/sweep/progress/decoded_instructions | integer | 25088 |
+| ./engines/zword/summary/sweep/progress/discovery_limits | object | 3 |
+| ./engines/zword/summary/sweep/progress/discovery_limits/max_candidates | integer | 1048576 |
+| ./engines/zword/summary/sweep/progress/discovery_limits/max_instructions | integer | 134217728 |
+| ./engines/zword/summary/sweep/progress/discovery_limits/max_scan_bytes | integer | 536870912 |
+| ./engines/zword/summary/sweep/progress/discovery_status | string | partial |
+| ./engines/zword/summary/sweep/progress/discovery_warnings | array | 2 |
+| ./engines/zword/summary/sweep/progress/discovery_warnings/0 | string | control flow has unresolved successors |
+| ./engines/zword/summary/sweep/progress/discovery_warnings/1 | string | indirect calls have unresolved targets |
+| ./engines/zword/summary/sweep/progress/failed | integer | 0 |
+| ./engines/zword/summary/sweep/progress/function_limits | object | 2 |
+| ./engines/zword/summary/sweep/progress/function_limits/max_blocks | integer | 2048 |
+| ./engines/zword/summary/sweep/progress/function_limits/max_instructions | integer | 8192 |
+| ./engines/zword/summary/sweep/progress/large_pe_x64_function_limits | object | 2 |
+| ./engines/zword/summary/sweep/progress/large_pe_x64_function_limits/max_blocks | integer | 2048 |
+| ./engines/zword/summary/sweep/progress/large_pe_x64_function_limits/max_instructions | integer | 16384 |
+| ./engines/zword/summary/sweep/progress/partial | integer | 207 |
+| ./engines/zword/summary/sweep/progress/pending | integer | 0 |
+| ./engines/zword/summary/sweep/progress/processed_this_call | integer | 359 |
+| ./engines/zword/summary/sweep/progress/scanned_bytes | integer | 91128 |
+| ./engines/zword/summary/sweep/progress/status | string | partial |
+| ./engines/zword/summary/sweep/progress/sweep_id | string | d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6 |
+| ./engines/zword/summary/sweep/progress/unexplored_bytes | integer | 26699 |
+| ./engines/zword/summary/sweep/progress/unexplored_range_count | integer | 218 |
+| ./engines/zword/summary/sweep/progress/unsupported | integer | 0 |
+| ./engines/zword/summary/sweep/published | integer | 359 |
+| ./engines/zword/summary/sweep/retries_exhausted | integer | 0 |
+| ./engines/zword/summary/sweep/stop_reason | string | finished |
+| ./engines/zword/summary/sweep/transient_retries | integer | 0 |
+| ./engines/zword/summary/sweep/workers | integer | 4 |
+| ./engines/zword/summary/sweep_id | string | d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6 |
+| ./engines/zword/summary/sweep_ms | integer | 340 |
+| ./input_immutable | boolean | true |
+| ./input_key | string | ags204-6bf6d42d0ec6 |
+| ./input_sha256 | string | 6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1 |
+| ./input_sha256_after | string | 6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1 |
+| ./input_size | integer | 131072 |
+| ./schema | integer | 1 |
+| ./source_analysis_sha256 | string | 6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1 |
+| ./source_path | string | ags204/orig/acwin.exe |
+| ./source_sha256 | string | 6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1 |
+| ./version | string | ags204 |
