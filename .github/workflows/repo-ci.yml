@@ -17,6 +17,13 @@ on:
       - "NOW.md"
       - "EXECUTION_PLAN.md"
       - "research/build_numbers.md"
+      # Markdown migration has its own focused validation workflow. Avoid
+      # launching the multi-gate decompiler CI for migration-only changes.
+      - ".github/workflows/markdown-migration-*.yml"
+      - "tools/markdown_*.py"
+      - "tools/migrate_json_to_markdown.py"
+      - "tools/migrate_markdown_batch.py"
+      - "tests/test_markdown_*.py"
   workflow_dispatch:
     inputs:
       regenerate_build_catalogue:
