@@ -57,7 +57,7 @@ jobs:
             python3 -m unittest discover -s tests -p "$test_file" -v
           done
       - name: Convert a large, resumable batch
-        run: python3 tools/migrate_markdown_batch.py --limit 1000 --max-bytes 33554432
+        run: python3 tools/migrate_markdown_batch.py --limit 4000 --max-bytes 33554432
       - name: Commit verified Markdown sidecars
         run: |
           set -euo pipefail

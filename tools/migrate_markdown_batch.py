@@ -116,6 +116,7 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
         "human_markdown_conflicts_preserved": conflicts,
         "oversized_deferred": oversized,
         "remaining_without_verified_markdown": remaining,
+        "conflict_details": conflict_details,
     }
 
 def main():
@@ -128,7 +129,13 @@ def main():
         parser.error("--limit and --max-bytes must be positive")
     result = migrate_batch(args.root.resolve(), args.limit, args.max_bytes)
     for key, value in result.items():
-        print(f"{key}={value}")
+        if key == "conflict_details":
+            for source, human_markdown, generated_markdown in value:
+                print(f"preserved_conflict_source={source}")
+                print(f"preserved_human_markdown={human_markdown}")
+                print(f"verified_generated_markdown={generated_markdown}")
+        else:
+            print(f"{key}={value}")
     return 0
 
 
