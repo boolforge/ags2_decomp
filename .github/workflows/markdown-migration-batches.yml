@@ -3,12 +3,18 @@ name: markdown-migration-batches
 on:
   workflow_dispatch:
   schedule:
-    - cron: "37 * * * *"
+    - cron: "*/5 * * * *"
   push:
     branches: [main]
     paths:
+      - "tools/markdown_*.py"
+      - "tools/migrate_json_to_markdown.py"
       - "tools/migrate_markdown_batch.py"
+      - "tests/test_markdown_*.py"
+      - "tests/test_agentic_decompile.py"
+      - "tools/agentic_decompile.py"
       - ".github/workflows/markdown-migration-batches.yml"
+      - ".github/workflows/markdown-migration-tests.yml"
 
 permissions:
   contents: write
@@ -21,7 +27,7 @@ jobs:
   convert:
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -40,8 +46,18 @@ jobs:
           if free < 2 * 1024**3:
               raise SystemExit("Runner has less than 2 GiB free; refusing conversion.")
           PY
-      - name: Convert a small, resumable batch
-        run: python3 tools/migrate_markdown_batch.py --limit 50 --max-bytes 33554432
+      - name: Install focused test dependency
+        run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5'
+      - name: Compile Markdown migration tools
+        run: python3 -m py_compile tools/markdown_tables.py tools/markdown_data.py tools/markdown_records.py tools/migrate_json_to_markdown.py tools/migrate_markdown_batch.py tools/agentic_decompile.py
+      - name: Validate migration, Markdown data and consumers
+        run: |
+          set -euo pipefail
+          for test_file in test_markdown_migration.py test_markdown_tables.py test_markdown_data.py test_agentic_decompile.py; do
+            python3 -m unittest discover -s tests -p "$test_file" -v
+          done
+      - name: Convert a large, resumable batch
+        run: python3 tools/migrate_markdown_batch.py --limit 1000 --max-bytes 33554432
       - name: Commit verified Markdown sidecars
         run: |
           set -euo pipefail
