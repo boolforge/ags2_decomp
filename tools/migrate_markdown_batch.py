@@ -71,28 +71,32 @@ def compare_or_write(destination: Path, candidate: str) -> str:
 def migrate_batch(root: Path, limit: int, max_bytes: int):
     sources = tracked_sources(root)
     already = converted = converted_bytes = oversized = conflicts = 0
-    pending = []
 
-    for relative, blob, size in sources:
-        source = root / relative
-        if size > max_bytes:
-            oversized += 1
-        elif len(pending) < limit:
-            pending.append((source, blob, size))
-
+    # Scan the complete tracked inventory on every run. Only newly written
+    # outputs consume the batch limit, so completed early paths cannot starve
+    # later sources on subsequent scheduled runs.
     with tempfile.TemporaryDirectory(prefix="markdown-batch-") as temp:
         scratch = Path(temp)
-        for source, blob, size in pending:
+        for relative, blob, size in sources:
+            if size > max_bytes:
+                oversized += 1
+                continue
+            if converted >= limit:
+                continue
+
+            source = root / relative
             digest, candidate = render_candidate(source, blob, root, scratch)
             sibling = source.with_suffix(".md")
             destination = sibling
+
             if sibling.exists():
                 existing = sibling.read_text(encoding="utf-8")
                 if existing == candidate:
                     already += 1
                     continue
-                # Preserve the human-authored sibling; put the generated
-                # rendering in a deterministic content-addressed location.
+                # A non-identical sibling is human-authored (or otherwise
+                # unrelated). Preserve it and compare at the deterministic
+                # generated destination instead.
                 destination = generated_destination(root, digest, source)
                 conflicts += 1
 
@@ -113,7 +117,6 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
         "oversized_deferred": oversized,
         "remaining_without_verified_markdown": remaining,
     }
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
