@@ -13,6 +13,11 @@ import tempfile
 from pathlib import Path
 
 try:
+    from .migrate_json_to_markdown import structured_kind, markdown_sibling
+except ImportError:
+    from migrate_json_to_markdown import structured_kind, markdown_sibling
+
+try:
     from .migrate_json_to_markdown import encode_json, encode_jsonl, sha256_file
 except ImportError:
     from migrate_json_to_markdown import encode_json, encode_jsonl, sha256_file
@@ -30,7 +35,7 @@ def tracked_sources(root: Path):
         metadata, raw_path = item.split(b"\t", 1)
         _mode, kind, blob, size = metadata.split()
         path = Path(os.fsdecode(raw_path))
-        if kind == b"blob" and path.suffix.lower() in {".json", ".jsonl"}:
+        if kind == b"blob" and structured_kind(path) is not None:
             found.append((path, blob.decode("ascii"), int(size)))
     return sorted(found, key=lambda x: (x[2], x[0].as_posix()))
 
@@ -38,7 +43,7 @@ def tracked_sources(root: Path):
 def render_candidate(source: Path, blob: str, root: Path, scratch: Path) -> tuple[str, str]:
     digest = sha256_file(source, blob)
     candidate = scratch / "candidate.md"
-    if source.suffix.lower() == ".json":
+    if structured_kind(source) == "json":
         encode_json(source, candidate, digest)
     else:
         encode_jsonl(source, candidate, digest)
@@ -46,7 +51,7 @@ def render_candidate(source: Path, blob: str, root: Path, scratch: Path) -> tupl
 
 
 def generated_destination(root: Path, digest: str, source: Path) -> Path:
-    kind = "document" if source.suffix.lower() == ".json" else "records"
+    kind = "document" if structured_kind(source) == "json" else "records"
     return root / ".data" / "sha256" / f"{digest}-{kind}.md"
 
 
@@ -83,7 +88,7 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
                 continue
             source = root / relative
             digest, candidate = render_candidate(source, blob, root, scratch)
-            sibling = source.with_suffix(".md")
+            sibling = markdown_sibling(source)
             destination = sibling
             if sibling.exists():
                 if sibling.read_text(encoding="utf-8") == candidate:
