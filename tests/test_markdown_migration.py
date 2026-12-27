@@ -2,6 +2,7 @@ import json, subprocess, tempfile, unittest
 from pathlib import Path
 from tools.migrate_json_to_markdown import encode_jsonl, escape_cell, flatten_nested, migrate
 from tools.markdown_records import load_markdown_records
+from tools.migrate_markdown_batch import migrate_batch
 
 class MarkdownMigrationTests(unittest.TestCase):
     def test_escape(self):
@@ -69,4 +70,45 @@ class MarkdownMigrationTests(unittest.TestCase):
             self.assertEqual(resumed["json_paths"],2)
             self.assertEqual(resumed["jsonl_paths"],1)
 
-if __name__=="__main__": unittest.main()
+
+
+class MarkdownBatchMigrationTests(unittest.TestCase):
+    def make_repo(self, root, filename="sample.json"):
+        source = root / filename
+        source.write_text('{"value":7}\\n', encoding="utf-8")
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=root, check=True)
+        subprocess.run(["git", "config", "user.name", "Migration test"], cwd=root, check=True)
+        subprocess.run(["git", "add", filename], cwd=root, check=True)
+        subprocess.run(["git", "commit", "-qm", "fixture"], cwd=root, check=True)
+        return source
+
+    def test_batch_converts_and_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = self.make_repo(root)
+            first = migrate_batch(root, limit=1, max_bytes=1024)
+            self.assertEqual(first["converted"], 1)
+            self.assertEqual(first["remaining_without_verified_markdown"], 0)
+            second = migrate_batch(root, limit=1, max_bytes=1024)
+            self.assertEqual(second["converted"], 0)
+            self.assertEqual(second["already_has_verified_markdown"], 1)
+
+    def test_refuses_to_count_or_overwrite_human_markdown(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_repo(root)
+            (root / "sample.md").write_text("# Human-authored notes\\n", encoding="utf-8")
+            with self.assertRaisesRegex(FileExistsError, "not a verified sidecar"):
+                migrate_batch(root, limit=1, max_bytes=1024)
+            self.assertEqual((root / "sample.md").read_text(encoding="utf-8"), "# Human-authored notes\\n")
+
+    def test_defers_oversized_source_without_claiming_conversion(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_repo(root)
+            result = migrate_batch(root, limit=1, max_bytes=1)
+            self.assertEqual(result["converted"], 0)
+            self.assertEqual(result["oversized_deferred"], 1)
+            self.assertEqual(result["remaining_without_verified_markdown"], 1)
+\n\nif __name__=="__main__": unittest.main()
