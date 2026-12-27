@@ -42,7 +42,7 @@ class MarkdownMigrationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"differs from committed Git blob"):
                 migrate(root,True)
 
-    def test_deduplicates_by_git_blob_and_migrates_all_files(self):
+    def test_deduplicates_by_git_blob_and_preserves_sources_until_verified_completion(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
             (root/"a.json").write_text('{"value":7}\n',encoding="utf-8")
@@ -59,9 +59,9 @@ class MarkdownMigrationTests(unittest.TestCase):
             self.assertEqual(measured["json_paths"],2)
             self.assertEqual(measured["jsonl_paths"],1)
             migrated=migrate(root,True)
-            self.assertFalse((root/"a.json").exists())
-            self.assertFalse((root/"b.json").exists())
-            self.assertFalse((root/"rows.jsonl").exists())
+            self.assertTrue((root/"a.json").is_file())
+            self.assertTrue((root/"b.json").is_file())
+            self.assertTrue((root/"rows.jsonl").is_file())
             self.assertEqual(load_markdown_records(root/"a.md"),{"value":7})
             self.assertEqual(load_markdown_records(root/"b.md"),{"value":7})
             self.assertEqual(load_markdown_records(root/"rows.md"),[{"address":"00401000"}])
