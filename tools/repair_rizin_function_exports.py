@@ -29,7 +29,7 @@ def render_markdown(existing, title, count, source, compressed_size, raw_size, d
     elif "The original machine-readable manifest" in existing:
         suffix = "\n\nThe original machine-readable manifest remains alongside this verified Markdown rendering for compatibility.\n"
     return (prefix + "\n\n## Export status\n\n| Field | Value |\n|---|---:|\n"
-        "| Schema version | 1 |\n| Status | OK |\n"
+        "| Schema version | 1 |\n| Status | Complete |\n"
         f"| Functions discovered | {count} |\n| Records written | {count} |\n"
         "| Source files represented | 1 |\n| Invalid files | 0 |\n"
         f"| Compressed payload size | {compressed_size} bytes |\n"
@@ -66,6 +66,8 @@ def main():
             raise ValueError(f"{title}: malformed function record")
         raw = "".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n" for x in functions).encode("utf-8")
         compressed = deterministic_gzip(raw)
+        if len(compressed) >= len(raw):
+            raise ValueError(f"{title}: gzip did not reduce the JSONL payload")
         digest = hashlib.sha256(compressed).hexdigest()
         payload_path = directory / "function_disassembly.jsonl.gz"
         payload_path.write_bytes(compressed)
