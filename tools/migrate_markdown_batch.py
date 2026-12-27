@@ -71,6 +71,7 @@ def compare_or_write(destination: Path, candidate: str) -> str:
 def migrate_batch(root: Path, limit: int, max_bytes: int):
     sources = tracked_sources(root)
     already = converted = converted_bytes = oversized = conflicts = 0
+    conflict_details = []
 
     # Scan the complete tracked inventory on every run. Only newly written
     # outputs consume the batch limit, so completed early paths cannot starve
@@ -99,6 +100,7 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
                 # generated destination instead.
                 destination = generated_destination(root, digest, source)
                 conflicts += 1
+                conflict_details.append((relative.as_posix(), sibling.relative_to(root).as_posix(), destination.relative_to(root).as_posix()))
 
             outcome = compare_or_write(destination, candidate)
             if outcome == "reused":
