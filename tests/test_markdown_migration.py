@@ -50,6 +50,7 @@ class MarkdownMigrationTests(unittest.TestCase):
             first=migrate_batch(root,1,1024); self.assertEqual(first["converted"],1)
             self.assertEqual(first["remaining_without_verified_markdown"],2)
             second=migrate_batch(root,1,1024); self.assertEqual(second["converted"],1)
+            third=migrate_batch(root,1,1024); self.assertEqual(third["converted"],1)
             self.assertTrue((root/"a.json").is_file()); self.assertTrue((root/"b.json").is_file()); self.assertTrue((root/"rows.jsonl").is_file())
             self.assertEqual(load_markdown_records(root/"a.md"),{"value":7})
             self.assertEqual(load_markdown_records(root/"b.md"),{"value":7})
