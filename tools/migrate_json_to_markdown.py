@@ -81,13 +81,13 @@ def encode_jsonl(source: Path, destination: Path, digest: str) -> None:
     nested_path = Path(nested.name)
     try:
         with destination.open("w", encoding="utf-8", newline="\n") as output, nested:
-            output.write(f"<!-- migrated-json-sha256: {digest} -->\n# {source.stem}\n\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
+            output.write(f"<!-- migrated-json-sha256: {digest} -->\n# {source_title(source)}\n\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
             if all_objects:
                 headers = ["Record", *fields]
                 output.write("| " + " | ".join(escape_cell(x) for x in headers) + " |\n")
                 output.write("|" + "|".join("---" for _ in headers) + "|\n")
                 nested.write("\n## Nested values\n\n| Record | Path | Type | Value |\n|---:|---|---|---|\n")
-                with source.open(encoding="utf-8") as stream:
+                with open_structured_text(source) as stream:
                     for index, line in enumerate(stream):
                         if not line.strip(): continue
                         value = json.loads(line); cells = [str(index)]
@@ -141,7 +141,7 @@ def candidates(root: Path):
         metadata, raw_path = item.split(b"\t", 1)
         mode, kind, blob, size = metadata.split()
         path = root / os.fsdecode(raw_path)
-        if kind == b"blob" and path.suffix.lower() in {".json", ".jsonl"}  :
+        if kind == b"blob" and structured_kind(path) is not None:
             result.append((path, blob.decode("ascii"), int(size)))
     return sorted(result, key=lambda item: item[0].as_posix())
 
