@@ -49,8 +49,12 @@ def render_markdown(existing, title, count, source, compressed_size, raw_size, d
 
 def recover_additional_empty_exports():
     """Recover every remaining 20-byte empty gzip placeholder from preserved Rizin output."""
-    from tools.migrate_json_to_markdown import encode_jsonl
-    from tools.markdown_records import load_markdown_records
+    try:
+        from .migrate_json_to_markdown import encode_jsonl
+        from .markdown_records import load_markdown_records
+    except ImportError:
+        from migrate_json_to_markdown import encode_jsonl
+        from markdown_records import load_markdown_records
 
     recovered = []
     for payload_path in sorted(ROOT.rglob("function_disassembly.jsonl.gz")):
