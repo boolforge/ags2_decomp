@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Repair six legacy Rizin JSONL exports from preserved command output."""
 from __future__ import annotations
-import gzip, hashlib, io, json
+import gzip, hashlib, io, json, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,6 +45,166 @@ def render_markdown(existing, title, count, source, compressed_size, raw_size, d
         f"The export contains all {count} function metadata records emitted by the successful Rizin aflj scan of one source binary. "
         "The record count matches the scan's function count. This validates preservation of the function catalog; it does not claim that every function has a complete instruction-level disassembly or that the game binary is fully decompiled."
         + suffix)
+
+
+def recover_additional_empty_exports():
+    """Recover every remaining 20-byte empty gzip placeholder from preserved Rizin output."""
+    from tools.migrate_json_to_markdown import encode_jsonl
+    from tools.markdown_records import load_markdown_records
+
+    recovered = []
+    for payload_path in sorted(ROOT.rglob("function_disassembly.jsonl.gz")):
+        if payload_path.stat().st_size != 20:
+            continue
+        placeholder = payload_path.read_bytes()
+        if hashlib.sha256(placeholder).hexdigest() != OLD_EMPTY_SHA256:
+            continue
+
+        directory = payload_path.parent
+        manifest_path = directory / "function_disassembly.manifest.json"
+        run_path = directory / "functions-run.json"
+        if not manifest_path.is_file() or not run_path.is_file():
+            raise FileNotFoundError(f"missing recovery evidence beside {payload_path}")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("sha256") != OLD_EMPTY_SHA256:
+            raise ValueError(f"{payload_path}: manifest does not identify the empty placeholder")
+        if manifest.get("compressed_size_bytes") != 20 or manifest.get("record_count") != 0:
+            raise ValueError(f"{payload_path}: placeholder metadata is inconsistent")
+
+        run = json.loads(run_path.read_text(encoding="utf-8"))
+        if run.get("status") != "ok" or run.get("returncode") != 0:
+            raise ValueError(f"{payload_path}: preserved Rizin command did not succeed")
+        functions = json.loads(run.get("stdout", ""))
+        expected = manifest.get("function_count")
+        if not isinstance(functions, list) or not isinstance(expected, int) or len(functions) != expected:
+            raise ValueError(f"{payload_path}: recovered function count does not match manifest")
+        if any(not isinstance(item, dict) or not isinstance(item.get("offset"), int) for item in functions):
+            raise ValueError(f"{payload_path}: malformed recovered function record")
+
+        raw = "".join(
+            json.dumps(item, ensure_ascii=False, separators=(",", ":")) + "\n"
+            for item in functions
+        ).encode("utf-8")
+        compressed = deterministic_gzip(raw)
+        if gzip.decompress(compressed) != raw:
+            raise ValueError(f"{payload_path}: gzip byte round trip failed")
+        digest = hashlib.sha256(compressed).hexdigest()
+        payload_path.write_bytes(compressed)
+
+        manifest.update({
+            "compressed_size_bytes": len(compressed),
+            "record_count": len(functions),
+            "source_file_count": 1,
+            "sha256": digest,
+            "status": "complete",
+            "uncompressed_size_bytes": len(raw),
+        })
+        manifest_path.write_text(
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+
+        source_arg = (run.get("argv") or [""])[-1]
+        source_parts = Path(source_arg).parts
+        source = "/".join(source_parts[source_parts.index("work"):]) if "work" in source_parts else Path(source_arg).name
+        manifest_md = directory / "function_disassembly.manifest.md"
+        if not manifest_md.is_file():
+            raise FileNotFoundError(f"missing Markdown manifest beside {payload_path}")
+        manifest_md.write_text(
+            render_markdown(
+                manifest_md.read_text(encoding="utf-8"),
+                payload_path.relative_to(ROOT).as_posix(),
+                len(functions),
+                source,
+                len(compressed),
+                len(raw),
+                digest,
+            ),
+            encoding="utf-8",
+        )
+
+        with tempfile.TemporaryDirectory(prefix="rizin-jsonl-md-") as temp:
+            candidate_path = Path(temp) / "function_disassembly.md"
+            encode_jsonl(payload_path, candidate_path, digest)
+            candidate = candidate_path.read_text(encoding="utf-8")
+        markdown_path = directory / "function_disassembly.md"
+        old_marker = f"<!-- migrated-json-sha256: {OLD_EMPTY_SHA256} -->"
+        new_marker = f"<!-- migrated-json-sha256: {digest} -->"
+        if markdown_path.exists():
+            current = markdown_path.read_text(encoding="utf-8")
+            if current == candidate or current.startswith(old_marker) or current.startswith(new_marker):
+                markdown_path.write_text(candidate, encoding="utf-8")
+                markdown_target = markdown_path
+            else:
+                canonical = ROOT / ".data" / "sha256" / f"{digest}-records.md"
+                if canonical.exists() and canonical.read_text(encoding="utf-8") != candidate:
+                    raise FileExistsError(f"recovered Markdown conflicts with {canonical}")
+                canonical.parent.mkdir(parents=True, exist_ok=True)
+                canonical.write_text(candidate, encoding="utf-8")
+                markdown_target = canonical
+        else:
+            markdown_path.write_text(candidate, encoding="utf-8")
+            markdown_target = markdown_path
+
+        if load_markdown_records(markdown_target) != functions:
+            raise ValueError(f"{payload_path}: recovered Markdown semantic round trip failed")
+        if hashlib.sha256(payload_path.read_bytes()).hexdigest() != manifest["sha256"]:
+            raise ValueError(f"{payload_path}: recovered payload SHA-256 mismatch")
+        if payload_path.stat().st_size != manifest["compressed_size_bytes"]:
+            raise ValueError(f"{payload_path}: recovered compressed size mismatch")
+        if len(gzip.decompress(payload_path.read_bytes())) != manifest["uncompressed_size_bytes"]:
+            raise ValueError(f"{payload_path}: recovered uncompressed size mismatch")
+
+        recovered.append({
+            "path": payload_path.relative_to(ROOT).as_posix(),
+            "records": len(functions),
+            "compressed_bytes": len(compressed),
+            "uncompressed_bytes": len(raw),
+            "sha256": digest,
+            "source": source,
+            "markdown": markdown_target.relative_to(ROOT).as_posix(),
+            "functions_run_sha256": hashlib.sha256(run_path.read_bytes()).hexdigest(),
+        })
+
+    if recovered:
+        lines = [
+            "# Additional Rizin JSONL Export Recovery",
+            "",
+            "Recovered empty 20-byte gzip placeholders from preserved successful Rizin command output.",
+            "",
+            f"**Recovered exports:** {len(recovered)}  ",
+            f"**Recovered function records:** {sum(item['records'] for item in recovered):,}",
+            "",
+            "| Export | Records | Compressed bytes | Uncompressed bytes | SHA-256 | Markdown |",
+            "|---|---:|---:|---:|---|---|",
+        ]
+        for item in recovered:
+            lines.append(
+                f"| {item['path']} | {item['records']} | {item['compressed_bytes']} | "
+                f"{item['uncompressed_bytes']} | {item['sha256']} | {item['markdown']} |"
+            )
+        lines += [
+            "",
+            "## Integrity and provenance",
+            "",
+            f"- Former placeholder SHA-256: {OLD_EMPTY_SHA256}.",
+            "- The former payload decompressed to zero bytes; it was not treated as a valid function export.",
+            "- Each replacement was regenerated from the sibling successful Rizin aflj stdout.",
+            "- Every function count was checked against its manifest before recovery.",
+            "- Gzip byte round trips, compressed and uncompressed sizes, SHA-256, and Markdown semantic round trips were verified.",
+            "- The original functions-run.json evidence was retained.",
+            "- These records are function metadata, not proof of complete instruction-level disassembly or binary identity.",
+            "",
+        ]
+        report = ROOT / "docs/rizin-jsonl-additional-recovery.md"
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text("\n".join(lines), encoding="utf-8")
+    print(json.dumps({
+        "additional_empty_exports_recovered": len(recovered),
+        "additional_function_records_recovered": sum(item["records"] for item in recovered),
+        "additional_payloads": recovered,
+    }, indent=2, sort_keys=True))
+    return recovered
 
 def main():
     report_rows, total, hashes = [], 0, {}
@@ -123,7 +283,8 @@ def main():
     out = ROOT / "docs/rizin-jsonl-export-recovery.md"
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text("\n".join(report),encoding="utf-8")
-    print(json.dumps({"snapshots":len(report_rows),"records":total,"distinct_payloads":len(hashes),
+    additional = recover_additional_empty_exports()
+    print(json.dumps({"snapshots":len(report_rows),"records":total,"additional_snapshots":len(additional),"distinct_payloads":len(hashes),
         "payload_hashes":hashes,"round_trip":"passed","old_empty_payload_sha256":OLD_EMPTY_SHA256},
         indent=2,sort_keys=True))
     return 0
