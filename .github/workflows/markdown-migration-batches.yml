@@ -3,7 +3,7 @@ name: markdown-migration-batches
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "37 * * * *"
   push:
     branches: [main]
     paths:
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   convert:
     if: github.actor != 'github-actions[bot]'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
