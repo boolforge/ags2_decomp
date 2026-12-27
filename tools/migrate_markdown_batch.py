@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Convert a bounded batch of tracked JSON/JSONL files to lossless Markdown sidecars.
+"""Convert a bounded batch of tracked JSON/JSONL files to verified Markdown sidecars.
 
-Original files are deliberately retained. This makes each CI batch resumable and
-keeps readers working until the repository-wide consumer migration is complete.
+Original files are deliberately retained until every producer and consumer has
+moved to Markdown. Existing human-authored Markdown is never treated as a
+migration result and is never overwritten.
 """
 from __future__ import annotations
 
 import argparse
-import hashlib
 import os
 import subprocess
 from pathlib import Path
@@ -24,10 +24,10 @@ def tracked_sources(root: Path):
         cwd=root, check=True, stdout=subprocess.PIPE,
     ).stdout
     found = []
-    for item in raw.split(b"\0"):
+    for item in raw.split(b"\\0"):
         if not item:
             continue
-        metadata, raw_path = item.split(b"\t", 1)
+        metadata, raw_path = item.split(b"\\t", 1)
         _mode, kind, blob, size = metadata.split()
         path = Path(os.fsdecode(raw_path))
         if kind == b"blob" and path.suffix.lower() in {".json", ".jsonl"}:
@@ -35,22 +35,35 @@ def tracked_sources(root: Path):
     return sorted(found, key=lambda x: (x[2], x[0].as_posix()))
 
 
+def has_verified_sidecar(source: Path, destination: Path, blob: str) -> bool:
+    if not destination.exists():
+        return False
+    digest = sha256_file(source, blob)
+    marker = f"<!-- migrated-json-sha256: {digest} -->"
+    with destination.open("r", encoding="utf-8") as stream:
+        first_line = stream.readline().rstrip("\\n")
+    if first_line != marker:
+        raise FileExistsError(
+            f"Markdown destination is not a verified sidecar for {source}: {destination}"
+        )
+    return True
+
+
 def migrate_batch(root: Path, limit: int, max_bytes: int):
+    sources = tracked_sources(root)
     pending = []
     already = 0
     oversized = 0
-    for relative, blob, size in tracked_sources(root):
+
+    for relative, blob, size in sources:
         source = root / relative
         destination = source.with_suffix(".md")
-        if destination.exists():
+        if has_verified_sidecar(source, destination, blob):
             already += 1
-            continue
-        if size > max_bytes:
+        elif size > max_bytes:
             oversized += 1
-            continue
-        if len(pending) >= limit:
-            break
-        pending.append((source, destination, blob, size))
+        elif len(pending) < limit:
+            pending.append((source, destination, blob, size))
 
     converted = 0
     converted_bytes = 0
@@ -61,24 +74,19 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
             encode_json(source, destination, digest)
         else:
             encode_jsonl(source, destination, digest)
-        # Re-read and validate the embedded digest before accepting the output.
-        marker = f"<!-- migrated-json-sha256: {digest} -->"
-        with destination.open("r", encoding="utf-8") as stream:
-            if stream.readline().rstrip("\n") != marker:
-                raise RuntimeError(f"Markdown integrity marker mismatch: {destination}")
+        if not has_verified_sidecar(source, destination, blob):
+            raise RuntimeError(f"Markdown integrity marker mismatch: {destination}")
         converted += 1
         converted_bytes += size
 
-    remaining = sum(
-        1 for relative, _blob, _size in tracked_sources(root)
-        if not (root / relative).with_suffix(".md").exists()
-    )
+    remaining = len(sources) - already - converted
     return {
+        "tracked_sources": len(sources),
         "converted": converted,
         "converted_source_bytes": converted_bytes,
-        "already_has_markdown": already,
+        "already_has_verified_markdown": already,
         "oversized_deferred": oversized,
-        "remaining_without_markdown": remaining,
+        "remaining_without_verified_markdown": remaining,
     }
 
 
