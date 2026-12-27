@@ -111,4 +111,6 @@ class MarkdownBatchMigrationTests(unittest.TestCase):
             self.assertEqual(result["converted"], 0)
             self.assertEqual(result["oversized_deferred"], 1)
             self.assertEqual(result["remaining_without_verified_markdown"], 1)
-\n\nif __name__=="__main__": unittest.main()
+
+
+if __name__=="__main__": unittest.main()
