@@ -1,3 +1,4 @@
+import hashlib
 import unittest
 
 from tools.markdown_data import dump_markdown_data, load_markdown_data
@@ -19,13 +20,9 @@ class MarkdownDataRoundTripTests(unittest.TestCase):
         self.assertEqual(load_markdown_data(dump_markdown_data(value, title="array")), value)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 class RizinEmptyPayloadRoundTripTests(unittest.TestCase):
     def test_six_manifests_round_trip_and_share_one_verified_empty_payload(self):
         import gzip
-        import hashlib
         import json
         from pathlib import Path
 
@@ -49,7 +46,9 @@ class RizinEmptyPayloadRoundTripTests(unittest.TestCase):
             manifest_path = root / directory / "function_disassembly.manifest.json"
             markdown_path = root / directory / "function_disassembly.manifest.md"
             payload_path = root / directory / "function_disassembly.jsonl.gz"
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest_bytes = manifest_path.read_bytes()
+            self.assertEqual(hashlib.sha256(manifest_bytes).hexdigest(), document_digest)
+            manifest = json.loads(manifest_bytes.decode("utf-8"))
             self.assertEqual(manifest["function_count"], expected_functions)
             self.assertEqual(manifest["record_count"], 0)
             self.assertEqual(manifest["source_file_count"], 0)
@@ -76,3 +75,7 @@ class RizinEmptyPayloadRoundTripTests(unittest.TestCase):
             self.assertIn(str(markdown_path.relative_to(root)), canonical_text)
 
         self.assertEqual(payload_digests, {"9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"})
+
+
+if __name__ == "__main__":
+    unittest.main()

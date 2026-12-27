@@ -1,59 +1,66 @@
 # Rizin Empty JSONL Payload Conflict Audit
 
-## Scope
+## Scope and authoritative six-snapshot set
 
-Six migrated Rizin function-disassembly manifests report different function counts (471, 415, 608, 1260, 1258, and 411) but the same compressed-payload SHA-256:
+This audit covers the six conflicting manifests previously tracked as the migration conflict set. They are six distinct snapshot manifests, each with its own discovered-function count and human-authored Markdown sibling, but all six payload paths resolve to the same Git blob.
 
-`9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64`
+| Snapshot | Discovered functions | JSON manifest | Human-authored Markdown | Payload |
+|---|---:|---|---|---|
+| AGS 2.06.053 | 471 | `ags206/decomp/2.06.053/2.06.053-4ffcb1356c49/3bb9bb400a0a7193/rizin/function_disassembly.manifest.json` | `ags206/decomp/2.06.053/2.06.053-4ffcb1356c49/3bb9bb400a0a7193/rizin/function_disassembly.manifest.md` | `ags206/decomp/2.06.053/2.06.053-4ffcb1356c49/3bb9bb400a0a7193/rizin/function_disassembly.jsonl.gz` |
+| AGS 2.04 | 415 | `ags204/decomp/source-tree/ags204-6bf6d42d0ec6/562712388064ba38/rizin/function_disassembly.manifest.json` | `ags204/decomp/source-tree/ags204-6bf6d42d0ec6/562712388064ba38/rizin/function_disassembly.manifest.md` | `ags204/decomp/source-tree/ags204-6bf6d42d0ec6/562712388064ba38/rizin/function_disassembly.jsonl.gz` |
+| AGS 2.10.087 | 608 | `ags210/decomp/2.10.087/2.10.087-cfff5384ebbc/f2fb303525258a2c/rizin/function_disassembly.manifest.json` | `ags210/decomp/2.10.087/2.10.087-cfff5384ebbc/f2fb303525258a2c/rizin/function_disassembly.manifest.md` | `ags210/decomp/2.10.087/2.10.087-cfff5384ebbc/f2fb303525258a2c/rizin/function_disassembly.jsonl.gz` |
+| AGS 2.01 | 1,260 | `ags201/decomp/source-tree/ags201-e3f5bca67f79/f2342671feef488d/rizin/function_disassembly.manifest.json` | `ags201/decomp/source-tree/ags201-e3f5bca67f79/f2342671feef488d/rizin/function_disassembly.manifest.md` | `ags201/decomp/source-tree/ags201-e3f5bca67f79/f2342671feef488d/rizin/function_disassembly.jsonl.gz` |
+| AGS 2.00 | 1,258 | `ags200/decomp/source-tree/ags200-74a7f0ffecbe/2567657b1e00a75d/rizin/function_disassembly.manifest.json` | `ags200/decomp/source-tree/ags200-74a7f0ffecbe/2567657b1e00a75d/rizin/function_disassembly.manifest.md` | `ags200/decomp/source-tree/ags200-74a7f0ffecbe/2567657b1e00a75d/rizin/function_disassembly.jsonl.gz` |
+| AGS 2.03 | 411 | `ags203/decomp/source-tree/ags203-fe9086511549/4fce3c063e8f338a/rizin/function_disassembly.manifest.json` | `ags203/decomp/source-tree/ags203-fe9086511549/4fce3c063e8f338a/rizin/function_disassembly.manifest.md` | `ags203/decomp/source-tree/ags203-fe9086511549/4fce3c063e8f338a/rizin/function_disassembly.jsonl.gz` |
 
-Their Markdown derivatives are:
+The six JSON files have distinct content SHA-256 values, matching the six content-addressed migration documents. All six human-authored Markdown siblings were retrieved and compared with their corresponding JSON metadata. Their discovery counts and empty-export statements agree. The six generated Markdown records retain the original JSON fields/types, source paths, and substantive human notes.
 
-- `.data/sha256/181c6c672711c087a70e2f436577901fa262d095e1820c204bdec7e6dda90fa9-document.md`
-- `.data/sha256/50ac57c9ce5c9aa561c60b625601371c9611a8330b0a3d4af8bacbb2636087da-document.md`
-- `.data/sha256/83743d54b1a4a0bca3546d3d68bd1b8294d213128b42036ad8a1373acc368be7-document.md`
-- `.data/sha256/af8bb5685fb3c3b62905f4468f68233b4e757b057d99b6e118bc3464cab8c549-document.md`
-- `.data/sha256/b6149e1e0d71dc1ac1b553c79f06b7f4536ea14ef08c310d0bb3615a0b17aae5-document.md`
-- `.data/sha256/ce67015883cf537c4b26482e46db3f75cd5a301fe10cfae0a3fc5a379f4fd4be-document.md`
+## Payload integrity
 
-## Verified payload
-
-The recorded digest resolves to a valid 20-byte gzip stream whose decoded content is empty:
-
-- SHA-256: `9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64`
+- Git blob: `86e43ea3218b5890302b754bbf8927f94e79f7ee`
+- Payload SHA-256: `9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64`
 - Compressed size: 20 bytes
+- Gzip bytes (hex): `1f8b08000000000002ff03000000000000000000`
 - Decompressed size: 0 bytes
 - JSONL records: 0
-- Gzip bytes (hex): `1f8b08000000000002ff03000000000000000000`
 
-The digest was recomputed from the canonical empty gzip stream and matched exactly.
+The exact 20-byte content was retrieved from GitHub, its SHA-256 recomputed, and gzip decompression executed. The digest matches. A 20-byte gzip stream is valid when it encodes an empty DEFLATE stream plus its header and trailer; this is not evidence of truncation.
 
-Two exact payload instances were located:
+The repository tree contains **52 paths** referencing this same Git blob. Those are 52 path references to one byte-identical object, not 52 distinct payload contents. The six rows above are the specific conflict set being reconciled here. Other paths that happen to reference the same blob are separate snapshot references and must not be silently substituted for one of these six.
 
-1. `ags200/decomp/source-tree/ags200-74a7f0ffecbe/2567657b1e00a75d/rizin/function_disassembly.jsonl.gz`
-   - Adjacent manifest: `ags200/decomp/source-tree/ags200-74a7f0ffecbe/2567657b1e00a75d/rizin/function_disassembly.manifest.json`
-   - Metadata: `function_count=1258`, `record_count=0`, `source_file_count=0`, 20 compressed bytes, 0 uncompressed bytes.
+## Count and provenance reconciliation
 
-2. `ags203/decomp/source-tree/ags203-d41c40ecc1f8/fec27b816e928359/rizin/function_disassembly.jsonl.gz`
-   - Adjacent manifest reports `function_count=1302`, `record_count=0`, and `source_file_count=0`, with the same digest and sizes.
+The manifests consistently report:
 
-## Root cause
+- `function_count`: scan discovery count (471, 415, 608, 1,260, 1,258, and 411).
+- `record_count`: exported JSONL records (0).
+- `source_file_count`: source files represented in the export (0).
+- `compressed_size_bytes`: 20.
+- `uncompressed_size_bytes`: 0.
+- `status`: `partial`.
 
-A 20-byte gzip file can validly encode an empty stream. Thus, 20 compressed bytes and zero uncompressed bytes are consistent. The invalid field is the nonzero `function_count`: it is not supported by the payload, which contains zero JSONL records and represents zero source files.
+The nonzero discovery counts are preserved in the original manifests and human-authored notes. They are not counts of JSONL records and cannot be verified from this empty payload. No function body or source-file provenance can be recovered from it. Do not set `function_count` to zero: that would erase the recorded discovery result and conflate discovery with export. Do not sum the counts, merge the manifests, or report these counts as recovered disassemblies.
 
-For the two located instances, the counts 1258 and 1302 are stale or copied inventory metadata, not counts derived from the payload. They must not be reported as recovered/disassembled functions or as source-file provenance.
+## Deduplication and disposition
 
-The six manifests are not interchangeable documents. Their source JSON hashes and metadata differ, so they must not be deduplicated as manifests. Only the byte-identical empty gzip payload is a safe content-level duplicate.
+- Deduplicate the payload by content identity: one Git blob and one SHA-256.
+- Keep all six JSON manifests because they belong to distinct source snapshots.
+- Keep all six human-authored Markdown siblings.
+- Keep all six canonical migrated Markdown documents.
+- Do not delete any source JSON, Markdown, or gzip file.
+- Do not fabricate function records or source-file provenance.
 
-## Handling and safety
+The existing metadata is already the correct payload-derived description of an empty partial export. A non-empty manifest cannot be regenerated from a zero-byte decompressed payload. To recover the discovered functions, rerun Rizin against each original executable/source snapshot, persist the actual JSONL records, and regenerate each manifest from those verified records. Until then, the export status remains partial and coverage remains unproven.
 
-- Preserve all six original JSON manifests and all Markdown siblings.
-- Do not infer records from `function_count`.
-- Regenerate each manifest from verified records. For an empty payload, derived `function_count`, `record_count`, and `source_file_count` must all be zero.
-- If an inventory count from another source is intentionally retained, store it separately with explicit provenance; never label it as a count derived from this JSONL payload.
-- Deduplicate only identical payload bytes after checking consumers and references.
-- Re-run the JSON-to-Markdown round-trip validator after regeneration.
-- Do not delete source JSON or gzip files until all six paths, human Markdown siblings, consumers, and regenerated outputs have been individually verified.
+## Round-trip validation
 
-## Remaining work
+A regression test was added to `tests/test_markdown_data.py`. For each of the six snapshots it checks:
 
-This audit establishes the empty-payload root cause and locates two exact instances. It does not yet map all six source JSON hashes to their individual manifest and gzip paths, nor complete a semantic merge of all six pre-existing Markdown siblings. Those mappings remain required before altering or deleting any of the six source JSON files.
+1. The source JSON manifest's SHA-256 matches its content-addressed migration document identifier.
+2. The expected discovery count and all empty-export metadata values.
+3. The payload is exactly 20 bytes, hashes to the recorded digest, and decompresses to an empty byte sequence.
+4. `dump_markdown_data` followed by `load_markdown_data` reproduces the complete JSON manifest exactly.
+5. The human-authored Markdown retains the discovery count and zero-record statement.
+6. The canonical migrated Markdown points back to the exact JSON and human-Markdown source paths.
+
+The automated test must pass in CI before this change is considered fully validated. The separate Rizin extraction/recovery task remains open; this audit does not claim that missing function records have been recreated.
