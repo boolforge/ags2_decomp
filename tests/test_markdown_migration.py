@@ -75,7 +75,7 @@ class MarkdownMigrationTests(unittest.TestCase):
 class MarkdownBatchMigrationTests(unittest.TestCase):
     def make_repo(self, root, filename="sample.json"):
         source = root / filename
-        source.write_text('{"value":7}\\n', encoding="utf-8")
+        source.write_text('{"value":7}\n', encoding="utf-8")
         subprocess.run(["git", "init", "-q"], cwd=root, check=True)
         subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=root, check=True)
         subprocess.run(["git", "config", "user.name", "Migration test"], cwd=root, check=True)
@@ -98,10 +98,10 @@ class MarkdownBatchMigrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             self.make_repo(root)
-            (root / "sample.md").write_text("# Human-authored notes\\n", encoding="utf-8")
+            (root / "sample.md").write_text("# Human-authored notes\n", encoding="utf-8")
             with self.assertRaisesRegex(FileExistsError, "not a verified sidecar"):
                 migrate_batch(root, limit=1, max_bytes=1024)
-            self.assertEqual((root / "sample.md").read_text(encoding="utf-8"), "# Human-authored notes\\n")
+            self.assertEqual((root / "sample.md").read_text(encoding="utf-8"), "# Human-authored notes\n")
 
     def test_defers_oversized_source_without_claiming_conversion(self):
         with tempfile.TemporaryDirectory() as temp:
