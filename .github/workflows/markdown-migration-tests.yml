@@ -4,7 +4,8 @@ on:
     branches: [main]
     paths:
       - "tools/markdown_*.py"
-      - "tools/migrate_json_to_markdown.py"\n      - "tools/migrate_markdown_batch.py"
+      - "tools/migrate_json_to_markdown.py"
+      - "tools/migrate_markdown_batch.py"
       - "tools/agentic_decompile.py"
       - "tests/test_markdown_*.py"
       - "tests/test_agentic_decompile.py"
