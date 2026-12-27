@@ -5,37 +5,29 @@
 | Field | Value |
 |---|---:|
 | Schema version | 1 |
-| Status | Partial |
+| Status | Complete |
 | Functions discovered | 608 |
-| Records written | 0 |
-| Source files represented | 0 |
+| Records written | 608 |
+| Source files represented | 1 |
 | Invalid files | 0 |
-| Compressed payload size | 20 bytes |
-| Uncompressed payload size | 0 bytes |
-| Payload format | `jsonl.gz` |
+| Compressed payload size | 153225 bytes |
+| Uncompressed payload size | 1479171 bytes |
+| Payload format | jsonl.gz |
 
 ## Integrity
 
-- **SHA-256:** `9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64`
+- SHA-256: 20c0d16c840aaa8e1029453cb05a2329a1bfeec08923272854902f2e869260eb
+
+## Provenance
+
+- Snapshot: AGS 2.10.087
+- Rizin source input: work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/recovered/2.10.087/ACWIN.EXE
+- Producer command: rizin -q -c aaa -c aflj -c q
+- Record type: Rizin aflj function metadata, not per-function pdfj instruction listings.
+- Source evidence: preserved functions-run.json has status=ok, returncode=0, and a parseable JSON array.
 
 ## Interpretation
 
-The scan identified 608 functions, but the export contains no records and
-represents no source files. The `partial` status must not be mistaken for
-successful disassembly coverage.
+The export contains all 608 function metadata records emitted by the successful Rizin aflj scan of one source binary. The record count matches the scan's function count. This validates preservation of the function catalog; it does not claim that every function has a complete instruction-level disassembly or that the game binary is fully decompiled.
 
-The original JSON manifest remains in place until all consumers and producers
-have been migrated and verified.
-
-## Verified export repair
-
-- Export status: `complete` (Rizin exited successfully).
-- Source binary: `ACWIN.EXE`.
-- Source provenance: `work/decompiler-inputs/raw/recovered/2.10.087/ACWIN.EXE`.
-- Function records: 608.
-- JSONL records: 608.
-- Source files represented: 1.
-- Uncompressed JSONL size: 1479171 bytes.
-- Compressed gzip size: 1479304 bytes.
-- Gzip SHA-256: `3095495c60598544f591c81716fffcf57f30428895fbb564316905dfbb0504fd`.
-- Records were reconstructed from preserved `functions-run.json` stdout; no records were synthesized.
+The original JSON manifest remains alongside this verified Markdown rendering for compatibility.
