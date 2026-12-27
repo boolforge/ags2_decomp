@@ -24,10 +24,10 @@ def tracked_sources(root: Path):
         cwd=root, check=True, stdout=subprocess.PIPE,
     ).stdout
     found = []
-    for item in raw.split(b"\\0"):
+    for item in raw.split(b"\0"):
         if not item:
             continue
-        metadata, raw_path = item.split(b"\\t", 1)
+        metadata, raw_path = item.split(b"\t", 1)
         _mode, kind, blob, size = metadata.split()
         path = Path(os.fsdecode(raw_path))
         if kind == b"blob" and path.suffix.lower() in {".json", ".jsonl"}:
