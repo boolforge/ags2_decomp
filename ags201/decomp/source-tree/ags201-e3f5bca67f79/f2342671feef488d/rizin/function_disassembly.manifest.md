@@ -26,3 +26,16 @@ successful disassembly coverage.
 
 The original JSON manifest remains in place until all consumers and producers
 have been migrated and verified.
+
+## Verified export repair
+
+- Export status: `complete` (Rizin exited successfully).
+- Source binary: `ac-c2cd7e7060b5.coff`.
+- Source provenance: `work/decompiler-inputs/normalized/ags201/ac-c2cd7e7060b5.coff`.
+- Function records: 1260.
+- JSONL records: 1260.
+- Source files represented: 1.
+- Uncompressed JSONL size: 2768021 bytes.
+- Compressed gzip size: 2768254 bytes.
+- Gzip SHA-256: `e19c94e19cbe4315a4f34c4f4eb3e4764eb11c31941a9b19f16e7b3c8f6c398a`.
+- Records were reconstructed from preserved `functions-run.json` stdout; no records were synthesized.

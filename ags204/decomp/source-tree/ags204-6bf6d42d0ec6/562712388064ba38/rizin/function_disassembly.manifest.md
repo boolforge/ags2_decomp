@@ -26,3 +26,16 @@ successful disassembly coverage.
 
 The original JSON manifest remains in place until all consumers and producers
 have been migrated and verified.
+
+## Verified export repair
+
+- Export status: `complete` (Rizin exited successfully).
+- Source binary: `acwin.exe`.
+- Source provenance: `work/decompiler-inputs/raw/ags204/orig/acwin.exe`.
+- Function records: 415.
+- JSONL records: 415.
+- Source files represented: 1.
+- Uncompressed JSONL size: 652310 bytes.
+- Compressed gzip size: 652378 bytes.
+- Gzip SHA-256: `051cd1d5020d74f8c9fe063c2a9c174e99bc0a99d78585a95c6e68b0eac1e571`.
+- Records were reconstructed from preserved `functions-run.json` stdout; no records were synthesized.
