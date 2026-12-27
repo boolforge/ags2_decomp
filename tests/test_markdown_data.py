@@ -50,7 +50,7 @@ class RizinExportRoundTripTests(unittest.TestCase):
             self.assertEqual(manifest["compressed_size_bytes"], len(payload))
             self.assertEqual(manifest["uncompressed_size_bytes"], len(raw))
             self.assertEqual(manifest["sha256"], hashlib.sha256(payload).hexdigest())
-            self.assertEqual(manifest["status"], "ok")
+            self.assertEqual(manifest["status"], "complete")
 
             structured = dump_markdown_data(manifest, title="Rizin function-disassembly manifest")
             self.assertEqual(load_markdown_data(structured), manifest)
@@ -70,8 +70,8 @@ class RizinExportRoundTripTests(unittest.TestCase):
 
         self.assertEqual(total_records, 4423)
         self.assertGreater(len(payload_digests), 1)
-        report = (root / "research" / "rizin_function_export_reconciliation.md").read_text(encoding="utf-8")
-        self.assertIn("Verified records: 4423.", report)
+        report = (root / "docs" / "rizin-jsonl-export-recovery.md").read_text(encoding="utf-8")
+        self.assertIn("Total recovered records: 4,423.", report)
         self.assertIn("Distinct regenerated payloads:", report)
 
 

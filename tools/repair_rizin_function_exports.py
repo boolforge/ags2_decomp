@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Repair six legacy Rizin JSONL exports from preserved command output."""
 from __future__ import annotations
-import gzip, hashlib, io, json, re
+import gzip, hashlib, io, json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,7 +54,7 @@ def main():
         if run.get("status") != "ok" or run.get("returncode") != 0:
             raise ValueError(f"{title}: Rizin process was not successful")
         argv = run.get("argv", [])
-        source = argv[-1] if argv else ""
+        source_arg = argv[-1] if argv else ""\n        source_parts = Path(source_arg).parts\n        source = "/".join(source_parts[source_parts.index("work"):]) if "work" in source_parts else Path(source_arg).name
         if not source:
             raise ValueError(f"{title}: missing source binary in argv")
         functions = json.loads(run.get("stdout", ""))
@@ -70,7 +70,7 @@ def main():
         manifest_path = directory / "function_disassembly.manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest.update({"compressed_size_bytes":len(compressed),"function_count":len(functions),
-            "record_count":len(functions),"source_file_count":1,"sha256":digest,"status":"ok",
+            "record_count":len(functions),"source_file_count":1,"sha256":digest,"status":"complete",
             "uncompressed_size_bytes":len(raw)})
         manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         md_path = directory / "function_disassembly.manifest.md"
@@ -105,9 +105,9 @@ def main():
         total += len(functions)
     if total != 4423:
         raise ValueError(f"aggregate count mismatch: {total}")
-    report = ["# Rizin function-export reconciliation","","Date: 2026-12-27","",
-      "The six legacy exports shared one valid but empty 20-byte gzip payload. Their functions-run.json files preserve successful Rizin aflj output. This repair regenerates each JSONL stream from those exact arrays and verifies gzip integrity, byte counts, SHA-256, and JSONL semantic equality.",
-      "",f"**Verified records: {total}.**","","| Snapshot | Records | Compressed bytes | Uncompressed bytes | SHA-256 | Source binary |",
+    report = ["# Rizin JSONL Export Recovery","","Date: 2026-12-27","",
+      "Six legacy exports shared one valid but empty 20-byte gzip payload. Their preserved functions-run.json files contain successful Rizin aflj output. This repair regenerates each JSONL stream from those exact arrays and verifies gzip integrity, byte counts, SHA-256, and JSONL semantic equality.",
+      "",f"**Total recovered records: {total:,}.**","","| Snapshot | Records | Compressed bytes | Uncompressed bytes | SHA-256 | Source binary |",
       "|---|---:|---:|---:|---|---|"]
     for row in report_rows:
         report.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} |")
@@ -115,8 +115,8 @@ def main():
       "- Deduplication is by SHA-256 of the complete compressed payload; only byte-identical payloads share storage.",
       "- The previous shared empty payload is not reused as a substitute for recovered records.","",
       "## Scope","",
-      "The records are Rizin aflj function metadata. A successful export proves that the function catalog was preserved; it does not prove complete pdfj instruction listings, complete decompilation, or binary identity.",""]
-    out = ROOT / "research/rizin_function_export_reconciliation.md"
+      "The records are Rizin aflj function metadata. A successful export proves that the function catalog was preserved; it does not prove complete pdfj instruction listings, complete decompilation, or binary identity. The repository Markdown round-trip tests are run after this repair step in the same workflow.",""]
+    out = ROOT / "docs/rizin-jsonl-export-recovery.md"
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text("\n".join(report),encoding="utf-8")
     print(json.dumps({"snapshots":len(report_rows),"records":total,"distinct_payloads":len(hashes),
