@@ -14,6 +14,21 @@ _ALLOWED_STATUSES = {
 }
 _HASH = re.compile(r"^[0-9a-f]{64}$")
 
+_SECRET_PATTERNS = (
+    (re.compile(r"(?i)(\\bauthorization\\s*[:=]\\s*bearer\\s+)[^\\s,;]+"), r"\\1[REDACTED]"),
+    (re.compile(r"(?i)(\\bbearer\\s+)[A-Za-z0-9._~+/-]{12,}"), r"\\1[REDACTED]"),
+    (re.compile(r"(?i)(\\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)\\s*[=:]\\s*)[\\"']?[^\\s,;&\\"']+"), r"\\1[REDACTED]"),
+    (re.compile(r"\\bsk-[A-Za-z0-9_-]{12,}\\b"), "[REDACTED]"),
+)
+
+
+def _redact_text(value: str) -> str:
+    """Remove common credential forms before checkpoint data reaches CI caches."""
+    for pattern, replacement in _SECRET_PATTERNS:
+        value = pattern.sub(replacement, value)
+    return value
+
+
 
 def _bounded_usage(value):
     """Keep only small numeric token/cost counters; discard provider-specific payloads."""
@@ -106,7 +121,7 @@ def make_attempt_checkpoint(attempts, feedback, oracle_attempted):
         raise ValueError("checkpoint feedback must be a list of strings")
     if type(oracle_attempted) is not bool:
         raise ValueError("oracle_attempted must be boolean")
-    clean_feedback = [item[:MAX_FEEDBACK_CHARS] for item in feedback[-MAX_FEEDBACK_ITEMS:]]
+    clean_feedback = [_redact_text(item)[:MAX_FEEDBACK_CHARS] for item in feedback[-MAX_FEEDBACK_ITEMS:]]
     return {
         "schema": 1,
         "attempts": [_clean_attempt(item) for item in attempts],
