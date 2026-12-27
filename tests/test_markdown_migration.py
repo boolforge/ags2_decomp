@@ -94,14 +94,58 @@ class MarkdownBatchMigrationTests(unittest.TestCase):
             self.assertEqual(second["converted"], 0)
             self.assertEqual(second["already_has_verified_markdown"], 1)
 
-    def test_refuses_to_count_or_overwrite_human_markdown(self):
+    def test_preserves_human_markdown_and_stores_generated_content(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            self.make_repo(root)
-            (root / "sample.md").write_text("# Human-authored notes\n", encoding="utf-8")
-            with self.assertRaisesRegex(FileExistsError, "not a verified sidecar"):
+            source = self.make_repo(root)
+            human = root / "sample.md"
+            human.write_text("# Human-authored notes\\n", encoding="utf-8")
+
+            first = migrate_batch(root, limit=1, max_bytes=1024)
+            self.assertEqual(first["converted"], 1)
+            self.assertEqual(first["human_markdown_conflicts_preserved"], 1)
+            self.assertEqual(human.read_text(encoding="utf-8"), "# Human-authored notes\\n")
+
+            digest = __import__("hashlib").sha256(source.read_bytes()).hexdigest()
+            generated = root / ".data" / "sha256" / f"{digest}-document.md"
+            self.assertTrue(generated.is_file())
+            self.assertIn("migrated-json-sha256: " + digest, generated.read_text(encoding="utf-8"))
+
+            second = migrate_batch(root, limit=1, max_bytes=1024)
+            self.assertEqual(second["converted"], 0)
+            self.assertEqual(second["already_has_verified_markdown"], 1)
+            self.assertEqual(human.read_text(encoding="utf-8"), "# Human-authored notes\\n")
+
+    def test_reuses_existing_sibling_when_rendered_content_matches(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = self.make_repo(root)
+            blob = subprocess.check_output(
+                ["git", "rev-parse", "HEAD:sample.json"], cwd=root, text=True
+            ).strip()
+            from tools.migrate_json_to_markdown import encode_json, sha256_file
+            digest = sha256_file(source, blob)
+            encode_json(source, root / "sample.md", digest)
+
+            result = migrate_batch(root, limit=1, max_bytes=1024)
+            self.assertEqual(result["converted"], 0)
+            self.assertEqual(result["already_has_verified_markdown"], 1)
+            self.assertFalse((root / ".data" / "sha256").exists())
+
+    def test_refuses_to_overwrite_different_content_at_canonical_path(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = self.make_repo(root)
+            (root / "sample.md").write_text("# Human notes\\n", encoding="utf-8")
+            digest = __import__("hashlib").sha256(source.read_bytes()).hexdigest()
+            canonical = root / ".data" / "sha256" / f"{digest}-document.md"
+            canonical.parent.mkdir(parents=True)
+            canonical.write_text("# unrelated content\\n", encoding="utf-8")
+
+            with self.assertRaisesRegex(FileExistsError, "Content-addressed Markdown collision"):
                 migrate_batch(root, limit=1, max_bytes=1024)
-            self.assertEqual((root / "sample.md").read_text(encoding="utf-8"), "# Human-authored notes\n")
+            self.assertEqual(canonical.read_text(encoding="utf-8"), "# unrelated content\\n")
+            self.assertEqual((root / "sample.md").read_text(encoding="utf-8"), "# Human notes\\n")
 
     def test_defers_oversized_source_without_claiming_conversion(self):
         with tempfile.TemporaryDirectory() as temp:
