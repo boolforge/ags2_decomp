@@ -10,10 +10,10 @@ class MarkdownMigrationTests(unittest.TestCase):
             root=Path(temp)
             jsonl=root/"rizin.jsonl.gz"
             records=[{"address":"00401000","bytes":"90 c3","nested":{"ok":True}}, {"address":"00401002","bytes":"c3","empty":[]}]
-            with gzip.open(jsonl,"wt",encoding="utf-8",newline="\\n") as stream:
-                for record in records: stream.write(json.dumps(record)+"\\n")
+            with gzip.open(jsonl,"wt",encoding="utf-8",newline="\n") as stream:
+                for record in records: stream.write(json.dumps(record)+"\n")
             document=root/"manifest.json.gz"
-            with gzip.open(document,"wt",encoding="utf-8",newline="\\n") as stream:
+            with gzip.open(document,"wt",encoding="utf-8",newline="\n") as stream:
                 json.dump({"version":"2.06","records":records},stream)
             subprocess.run(["git","init","-q"],cwd=root,check=True)
             subprocess.run(["git","config","user.email","test@example.invalid"],cwd=root,check=True)
