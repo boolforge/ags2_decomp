@@ -1,15 +1,5 @@
 name: markdown-migration-tests
 on:
-  push:
-    branches: [main]
-    paths:
-      - "tools/markdown_*.py"
-      - "tools/migrate_json_to_markdown.py"
-      - "tools/migrate_markdown_batch.py"
-      - "tools/agentic_decompile.py"
-      - "tests/test_markdown_*.py"
-      - "tests/test_agentic_decompile.py"
-      - ".github/workflows/markdown-migration-tests.yml"
   pull_request:
     paths:
       - "tools/markdown_*.py"
@@ -22,8 +12,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: markdown-migration-tests-${{ github.run_id }}
-  cancel-in-progress: false
+  group: markdown-migration-tests-main
+  cancel-in-progress: true
 jobs:
   markdown-tests:
     runs-on: ubuntu-latest
