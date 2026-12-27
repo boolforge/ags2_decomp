@@ -1,0 +1,19 @@
+<!-- migrated-json-sha256: 3a93783f1234185d7646b25df731835bc806bce252e76231109b0d4b265f6a35 -->
+# sections
+
+> Lossless structured metadata. Path uses JSON-Pointer escaping; Type preserves scalar and container types.
+
+| Path | Type | Value |
+|---|---|---|
+| . | object | 8 |
+| ./argv | array | 3 |
+| ./argv/0 | string | /home/runner/work/_temp/rizin/bin/rz-bin |
+| ./argv/1 | string | -Sj |
+| ./argv/2 | string | /home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/normalized/ags204/ac-01c5844c0338.coff |
+| ./elapsed_seconds | number | 0.042 |
+| ./parsed_count | integer | 1 |
+| ./parsed_type | string | dict |
+| ./returncode | integer | 0 |
+| ./status | string | ok |
+| ./stderr | string |  |
+| ./stdout | string | {"sections":[{"name":".text","size":721672,"vsize":721672,"perm":"-r-x","flags":["CNT_CODE","MEM_NO_READ"],"paddr":248,"vaddr":4344},{"name":".data","size":211456,"vsize":211456,"perm":"-rw-","flags":["CNT_INIT_DATA","MEM_NO_READ"],"paddr":721920,"vaddr":726016},{"name":".bss","size":202752,"vsize":202752,"perm":"-rw-","flags":["CNT_UNIN_DATA","MEM_NO_READ"],"paddr":0,"vaddr":937472}]}\n |
