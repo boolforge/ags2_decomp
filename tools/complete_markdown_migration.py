@@ -9,6 +9,7 @@ caller explicitly confirms consumer checks with auditable evidence.
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -20,8 +21,10 @@ from urllib.parse import quote
 
 try:
     from .markdown_records import load_markdown_records
+    from .migrate_json_to_markdown import structured_kind, open_structured_text
 except ImportError:
     from markdown_records import load_markdown_records
+    from migrate_json_to_markdown import structured_kind, open_structured_text
 
 
 def git_blob(root: Path, source: Path) -> str:
@@ -43,11 +46,13 @@ def canonical(value: object) -> str:
 
 
 def read_source(source: Path):
-    if source.suffix.lower() == ".json":
-        return json.loads(source.read_text(encoding="utf-8"))
-    if source.suffix.lower() == ".jsonl":
+    kind = structured_kind(source)
+    if kind == "json":
+        with open_structured_text(source) as stream:
+            return json.load(stream)
+    if kind == "jsonl":
         records = []
-        with source.open(encoding="utf-8") as stream:
+        with open_structured_text(source) as stream:
             for number, line in enumerate(stream, 1):
                 if line.strip():
                     try:
