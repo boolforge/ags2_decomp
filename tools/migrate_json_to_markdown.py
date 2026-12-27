@@ -102,7 +102,7 @@ def encode_jsonl(source: Path, destination: Path, digest: str) -> None:
                         output.write("| " + " | ".join(escape_cell(x) for x in cells) + " |\n")
             else:
                 output.write("| Record | Path | Type | Value |\n|---:|---|---|---|\n")
-                with source.open(encoding="utf-8") as stream:
+                with open_structured_text(source) as stream:
                     for index, line in enumerate(stream):
                         if not line.strip(): continue
                         for row in flatten_nested(json.loads(line), index):
