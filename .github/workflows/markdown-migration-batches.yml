@@ -13,6 +13,7 @@ on:
       - "tests/test_markdown_*.py"
       - "tests/test_agentic_decompile.py"
       - "tools/agentic_decompile.py"
+      - "tools/repair_rizin_function_exports.py"
       - ".github/workflows/markdown-migration-batches.yml"
       - ".github/workflows/markdown-migration-tests.yml"
 
@@ -68,5 +69,7 @@ jobs:
             echo "No new Markdown sidecars in this batch."
             exit 0
           fi
-          git commit -m "docs: convert next bounded JSON batch to Markdown"
+          git commit -m "docs: repair Rizin exports and convert bounded Markdown batch"
+          git fetch origin main
+          git rebase origin/main
           git push origin HEAD:main
