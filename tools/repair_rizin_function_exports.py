@@ -54,7 +54,9 @@ def main():
         if run.get("status") != "ok" or run.get("returncode") != 0:
             raise ValueError(f"{title}: Rizin process was not successful")
         argv = run.get("argv", [])
-        source_arg = argv[-1] if argv else ""\n        source_parts = Path(source_arg).parts\n        source = "/".join(source_parts[source_parts.index("work"):]) if "work" in source_parts else Path(source_arg).name
+        source_arg = argv[-1] if argv else ""
+        source_parts = Path(source_arg).parts
+        source = "/".join(source_parts[source_parts.index("work"):]) if "work" in source_parts else Path(source_arg).name
         if not source:
             raise ValueError(f"{title}: missing source binary in argv")
         functions = json.loads(run.get("stdout", ""))
