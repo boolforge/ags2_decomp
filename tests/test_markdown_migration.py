@@ -94,6 +94,24 @@ class MarkdownBatchMigrationTests(unittest.TestCase):
             self.assertEqual(second["converted"], 0)
             self.assertEqual(second["already_has_verified_markdown"], 1)
 
+    def test_later_batches_do_not_starve_behind_completed_sources(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_repo(root, "first.json")
+            (root / "second.json").write_text('{"value":8}\\n', encoding="utf-8")
+            subprocess.run(["git", "add", "second.json"], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "add second fixture"], cwd=root, check=True)
+
+            first = migrate_batch(root, limit=1, max_bytes=1024)
+            self.assertEqual(first["converted"], 1)
+            self.assertEqual(first["remaining_without_verified_markdown"], 1)
+
+            second = migrate_batch(root, limit=1, max_bytes=1024)
+            self.assertEqual(second["converted"], 1)
+            self.assertEqual(second["remaining_without_verified_markdown"], 0)
+            self.assertTrue((root / "first.md").is_file())
+            self.assertTrue((root / "second.md").is_file())
+
     def test_preserves_human_markdown_and_stores_generated_content(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
