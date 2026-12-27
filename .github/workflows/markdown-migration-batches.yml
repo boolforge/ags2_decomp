@@ -37,11 +37,11 @@ jobs:
           import shutil
           free = shutil.disk_usage(".").free
           print(f"free_bytes={free}")
-          if free < 8 * 1024**3:
-              raise SystemExit("Runner has less than 8 GiB free; refusing conversion.")
+          if free < 2 * 1024**3:
+              raise SystemExit("Runner has less than 2 GiB free; refusing conversion.")
           PY
       - name: Convert a small, resumable batch
-        run: python3 tools/migrate_markdown_batch.py --limit 50 --max-bytes 2097152
+        run: python3 tools/migrate_markdown_batch.py --limit 50 --max-bytes 33554432
       - name: Commit verified Markdown sidecars
         run: |
           set -euo pipefail
