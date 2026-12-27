@@ -9,6 +9,10 @@ on:
         type: string
   schedule:
     - cron: "*/10 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cancel-stale-actions-run.yml"
 
 permissions:
   actions: write
