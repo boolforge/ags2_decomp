@@ -1,10 +1,33 @@
-import hashlib, json, subprocess, tempfile, unittest
+import gzip, hashlib, json, subprocess, tempfile, unittest
 from pathlib import Path
 from tools.migrate_json_to_markdown import encode_json, encode_jsonl, escape_cell, flatten_nested, sha256_file
 from tools.markdown_records import load_markdown_records
 from tools.migrate_markdown_batch import migrate_batch
 
 class MarkdownMigrationTests(unittest.TestCase):
+    def test_gzip_json_and_jsonl_are_migrated_losslessly_from_committed_bytes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            jsonl=root/"rizin.jsonl.gz"
+            records=[{"address":"00401000","bytes":"90 c3","nested":{"ok":True}}, {"address":"00401002","bytes":"c3","empty":[]}]
+            with gzip.open(jsonl,"wt",encoding="utf-8",newline="\n") as stream:
+                for record in records: stream.write(json.dumps(record)+"\n")
+            document=root/"manifest.json.gz"
+            with gzip.open(document,"wt",encoding="utf-8",newline="\n") as stream:
+                json.dump({"version":"2.06","records":records},stream)
+            subprocess.run(["git","init","-q"],cwd=root,check=True)
+            subprocess.run(["git","config","user.email","test@example.invalid"],cwd=root,check=True)
+            subprocess.run(["git","config","user.name","Migration test"],cwd=root,check=True)
+            subprocess.run(["git","add","."],cwd=root,check=True)
+            subprocess.run(["git","commit","-qm","compressed fixtures"],cwd=root,check=True)
+            result=migrate_batch(root,10,1024*1024)
+            self.assertEqual(result["tracked_sources"],2)
+            self.assertEqual(result["converted"],2)
+            self.assertEqual(load_markdown_records(root/"rizin.md"),records)
+            from tools.markdown_data import load_markdown_data
+            self.assertEqual(load_markdown_data((root/"manifest.md").read_text(encoding="utf-8")),{"version":"2.06","records":records})
+            self.assertTrue(jsonl.is_file()); self.assertTrue(document.is_file())
+
     def test_escape(self):
         self.assertEqual(escape_cell("a|b\\c\nnext"), r"a\|b\\c\nnext")
     def test_nested_paths_and_types(self):

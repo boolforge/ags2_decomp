@@ -1,10 +1,29 @@
 #!/usr/bin/env python3
 """Stream JSON/JSONL into lossless Markdown tables and deduplicate identical inputs."""
 from __future__ import annotations
-import argparse, hashlib, json, os, subprocess, tempfile
+import argparse, gzip, hashlib, json, os, subprocess, tempfile
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Iterable
+
+def structured_kind(path: Path) -> str | None:
+    name = path.name.lower()
+    if name.endswith((".jsonl.gz", ".jsonl")): return "jsonl"
+    if name.endswith((".json.gz", ".json")): return "json"
+    return None
+
+def markdown_sibling(path: Path) -> Path:
+    name = path.name[:-3] if path.name.lower().endswith(".gz") else path.name
+    return path.with_name(Path(name).with_suffix(".md").name)
+
+def source_title(path: Path) -> str:
+    name = path.name[:-3] if path.name.lower().endswith(".gz") else path.name
+    return Path(name).stem
+
+def open_structured_text(path: Path):
+    if path.name.lower().endswith(".gz"):
+        return gzip.open(path, "rt", encoding="utf-8", newline="")
+    return path.open(encoding="utf-8", newline="")
 
 def escape_cell(value: object) -> str:
     return str(value).replace("\\", "\\\\").replace("|", r"\|").replace("\r", r"\r").replace("\n", r"\n")
@@ -39,13 +58,13 @@ def encode_json(source: Path, destination: Path, digest: str) -> None:
         from .markdown_data import dump_markdown_data
     except ImportError:
         from markdown_data import dump_markdown_data
-    value = json.loads(source.read_text(encoding="utf-8"))
+    with open_structured_text(source) as stream: value = json.load(stream)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(f"<!-- migrated-json-sha256: {digest} -->\n" + dump_markdown_data(value, title=source.stem), encoding="utf-8")
+    destination.write_text(f"<!-- migrated-json-sha256: {digest} -->\n" + dump_markdown_data(value, title=source_title(source)), encoding="utf-8")
 
 def _jsonl_pass(source: Path):
     fields, seen, count, objects = [], set(), 0, True
-    with source.open(encoding="utf-8") as stream:
+    with open_structured_text(source) as stream:
         for line_number, line in enumerate(stream, 1):
             if not line.strip(): continue
             value = json.loads(line); count += 1
@@ -62,13 +81,13 @@ def encode_jsonl(source: Path, destination: Path, digest: str) -> None:
     nested_path = Path(nested.name)
     try:
         with destination.open("w", encoding="utf-8", newline="\n") as output, nested:
-            output.write(f"<!-- migrated-json-sha256: {digest} -->\n# {source.stem}\n\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
+            output.write(f"<!-- migrated-json-sha256: {digest} -->\n# {source_title(source)}\n\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
             if all_objects:
                 headers = ["Record", *fields]
                 output.write("| " + " | ".join(escape_cell(x) for x in headers) + " |\n")
                 output.write("|" + "|".join("---" for _ in headers) + "|\n")
                 nested.write("\n## Nested values\n\n| Record | Path | Type | Value |\n|---:|---|---|---|\n")
-                with source.open(encoding="utf-8") as stream:
+                with open_structured_text(source) as stream:
                     for index, line in enumerate(stream):
                         if not line.strip(): continue
                         value = json.loads(line); cells = [str(index)]
@@ -83,7 +102,7 @@ def encode_jsonl(source: Path, destination: Path, digest: str) -> None:
                         output.write("| " + " | ".join(escape_cell(x) for x in cells) + " |\n")
             else:
                 output.write("| Record | Path | Type | Value |\n|---:|---|---|---|\n")
-                with source.open(encoding="utf-8") as stream:
+                with open_structured_text(source) as stream:
                     for index, line in enumerate(stream):
                         if not line.strip(): continue
                         for row in flatten_nested(json.loads(line), index):
@@ -122,17 +141,17 @@ def candidates(root: Path):
         metadata, raw_path = item.split(b"\t", 1)
         mode, kind, blob, size = metadata.split()
         path = root / os.fsdecode(raw_path)
-        if kind == b"blob" and path.suffix.lower() in {".json", ".jsonl"}  :
+        if kind == b"blob" and structured_kind(path) is not None:
             result.append((path, blob.decode("ascii"), int(size)))
     return sorted(result, key=lambda item: item[0].as_posix())
 
 def migrate(root: Path, apply: bool):
     tracked = candidates(root); paths = [path for path, _, _ in tracked]; groups = defaultdict(list); blob_groups = defaultdict(list)
     for path, blob, size in tracked:
-        groups[(blob, path.suffix.lower())].append((path, size))
+        groups[(blob, structured_kind(path))].append((path, size))
         blob_groups[blob].append((path, size))
     duplicates = {key: values for key, values in blob_groups.items() if len(values) > 1}
-    destinations = {path: path.with_suffix(".md") for path in paths}
+    destinations = {path: markdown_sibling(path) for path in paths}
     seen_destinations = set()
     for path, dest in destinations.items():
         if dest in seen_destinations: raise FileExistsError(f"Multiple structured files map to {dest}")
@@ -146,7 +165,7 @@ def migrate(root: Path, apply: bool):
         values = [path for path, _ in entries]
         digest = (sha256_file(values[0], blob) if values[0].is_file() else sha256_git_blob(root, blob)) if apply else ""
         if len(values) > 1:
-            canonical_suffix = "records" if kind == ".jsonl" else "document"
+            canonical_suffix = "records" if kind == "jsonl" else "document"
             canonical = canonical_root / f"{blob}-{canonical_suffix}.md"
             actions.append((values[0], canonical, kind, digest))
             for path in values: actions.append((path, destinations[path], "alias", (canonical, digest)))
@@ -167,15 +186,15 @@ def migrate(root: Path, apply: bool):
                     marker = f"<!-- migrated-json-sha256: {digest} -->"
                     if not dest.read_text(encoding="utf-8", errors="ignore").startswith(marker): raise FileExistsError(dest)
                 elif not source.is_file(): raise FileNotFoundError(f"source and completed Markdown output are both missing: {source}")
-                elif kind == ".json": encode_json(source, dest, digest)
+                elif kind == "json": encode_json(source, dest, digest)
                 else: encode_jsonl(source, dest, digest)
         # Source deletion is intentionally delegated to
         # complete_markdown_migration.py, which verifies round-trip data,
         # committed Git identity, consumer checks, and durable evidence.
         # Conversion alone must never destroy the only source copy.
     return {
-        "json_paths": sum(p.suffix.lower()==".json" for p in paths),
-        "jsonl_paths": sum(p.suffix.lower()==".jsonl" for p in paths),
+        "json_paths": sum(structured_kind(p)=="json" for p in paths),
+        "jsonl_paths": sum(structured_kind(p)=="jsonl" for p in paths),
         "duplicate_groups": len(duplicates),
         "duplicate_paths": sum(len(v) for v in duplicates.values()),
         "duplicate_bytes": sum(size for values in duplicates.values() for _, size in values[1:]),
