@@ -50,7 +50,7 @@ def render_markdown(existing, title, count, source, compressed_size, raw_size, d
 def tracked_rizin_payloads():
     """Enumerate tracked Rizin payloads without recursively walking generated trees."""
     result = subprocess.run(
-        ["git", "ls-files", "-z", "--", "function_disassembly.jsonl.gz"],
+        ["git", "ls-files", "-z", "--", ":(glob)**/function_disassembly.jsonl.gz"],
         cwd=ROOT, check=True, stdout=subprocess.PIPE,
     )
     return [
