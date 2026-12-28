@@ -7,7 +7,7 @@ WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "engi
 
 
 class EngineGateAgentConcurrencyTests(unittest.TestCase):
-    def test_agent_runs_share_one_queue_per_version_across_toolchains(self):
+    def test_agent_runs_share_one_concurrency_group_per_version_across_toolchains(self):
         text = WORKFLOW.read_text(encoding="utf-8")
         expected = (
             "group: engine-gate-${{ inputs.agent_drafts && 'agent-ledger' || "
@@ -18,7 +18,8 @@ class EngineGateAgentConcurrencyTests(unittest.TestCase):
             "${{ inputs.agent_drafts && 'shared' || inputs.compiler_variant }}"
         )
         self.assertIn(expected, text)
-        self.assertIn("queue: max", text)
+        self.assertNotIn("queue: max", text)
+        self.assertIn("one pending run per concurrency group", text)
 
     def test_agent_ledger_runs_are_never_cancelled_while_holding_a_lease(self):
         text = WORKFLOW.read_text(encoding="utf-8")
