@@ -90,7 +90,7 @@ def _clean_attempt(item):
     if reason is not None:
         if not isinstance(reason, str):
             raise ValueError("invalid checkpoint attempt reason")
-        clean["reason"] = reason[:500]
+        clean["reason"] = _redact_text(reason)[:500]
     return clean
 
 
