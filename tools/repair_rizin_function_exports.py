@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Repair six legacy Rizin JSONL exports from preserved command output."""
 from __future__ import annotations
-import gzip, hashlib, io, json, tempfile
+import gzip, hashlib, io, json, subprocess, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,8 +47,45 @@ def render_markdown(existing, title, count, source, compressed_size, raw_size, d
         + suffix)
 
 
+def tracked_rizin_payloads():
+    """Enumerate tracked Rizin payloads without recursively walking generated trees."""
+    result = subprocess.run(
+        ["git", "ls-files", "-z", "--", "function_disassembly.jsonl.gz"],
+        cwd=ROOT, check=True, stdout=subprocess.PIPE,
+    )
+    return [
+        ROOT / Path(raw.decode("utf-8"))
+        for raw in result.stdout.split(b"\0")
+        if raw and (ROOT / Path(raw.decode("utf-8"))).is_file()
+    ]
+
+
+def source_provenance(argv):
+    """Return a stable repository-relative source path, independent of runner layout."""
+    source_arg = (argv or [""])[-1]
+    if not source_arg:
+        raise ValueError("missing source binary in preserved Rizin argv")
+    candidate = Path(source_arg)
+    if candidate.is_absolute():
+        try:
+            return candidate.resolve().relative_to(ROOT.resolve()).as_posix()
+        except ValueError:
+            pass
+    parts = candidate.parts
+    # GitHub-hosted runners use <workspace>/<repo>/<repo>/...; strip that
+    # machine-specific prefix instead of publishing it as source provenance.
+    if "work" in parts:
+        work_index = parts.index("work")
+        tail = parts[work_index + 1:]
+        if len(tail) >= 3 and tail[0] == tail[1]:
+            return Path(*tail[2:]).as_posix()
+        if len(tail) >= 2:
+            return Path(*tail[1:]).as_posix()
+    return candidate.name
+
+
 def recover_additional_empty_exports():
-    """Recover every remaining 20-byte empty gzip placeholder from preserved Rizin output."""
+    """Recover tracked 20-byte empty gzip placeholders from preserved Rizin output."""
     try:
         from .migrate_json_to_markdown import encode_jsonl
         from .markdown_records import load_markdown_records
@@ -57,7 +94,7 @@ def recover_additional_empty_exports():
         from markdown_records import load_markdown_records
 
     recovered = []
-    for payload_path in sorted(ROOT.rglob("function_disassembly.jsonl.gz")):
+    for payload_path in tracked_rizin_payloads():
         if payload_path.stat().st_size != 20:
             continue
         placeholder = payload_path.read_bytes()
@@ -108,9 +145,7 @@ def recover_additional_empty_exports():
             encoding="utf-8",
         )
 
-        source_arg = (run.get("argv") or [""])[-1]
-        source_parts = Path(source_arg).parts
-        source = "/".join(source_parts[source_parts.index("work"):]) if "work" in source_parts else Path(source_arg).name
+        source = source_provenance(run.get("argv"))
         manifest_md = directory / "function_disassembly.manifest.md"
         if not manifest_md.is_file():
             raise FileNotFoundError(f"missing Markdown manifest beside {payload_path}")
@@ -218,11 +253,7 @@ def main():
         if run.get("status") != "ok" or run.get("returncode") != 0:
             raise ValueError(f"{title}: Rizin process was not successful")
         argv = run.get("argv", [])
-        source_arg = argv[-1] if argv else ""
-        source_parts = Path(source_arg).parts
-        source = "/".join(source_parts[source_parts.index("work"):]) if "work" in source_parts else Path(source_arg).name
-        if not source:
-            raise ValueError(f"{title}: missing source binary in argv")
+        source = source_provenance(argv)
         functions = json.loads(run.get("stdout", ""))
         if not isinstance(functions, list) or len(functions) != expected:
             raise ValueError(f"{title}: expected {expected} records")
@@ -234,9 +265,26 @@ def main():
             raise ValueError(f"{title}: gzip did not reduce the JSONL payload")
         digest = hashlib.sha256(compressed).hexdigest()
         payload_path = directory / "function_disassembly.jsonl.gz"
-        payload_path.write_bytes(compressed)
         manifest_path = directory / "function_disassembly.manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        current_payload = payload_path.read_bytes() if payload_path.exists() else b""
+        current_digest = hashlib.sha256(current_payload).hexdigest() if current_payload else None
+        if current_digest not in (None, OLD_EMPTY_SHA256, digest):
+            raise ValueError(
+                f"{title}: refusing to overwrite unexpected existing payload "
+                f"(sha256={current_digest})"
+            )
+        if manifest.get("sha256") not in (OLD_EMPTY_SHA256, digest):
+            raise ValueError(
+                f"{title}: refusing to overwrite manifest with unexpected "
+                f"payload digest {manifest.get('sha256')!r}"
+            )
+        if current_digest == OLD_EMPTY_SHA256 and (
+            manifest.get("compressed_size_bytes") != 20
+            or manifest.get("record_count") != 0
+        ):
+            raise ValueError(f"{title}: empty placeholder metadata is inconsistent")
+        payload_path.write_bytes(compressed)
         manifest.update({"compressed_size_bytes":len(compressed),"function_count":len(functions),
             "record_count":len(functions),"source_file_count":1,"sha256":digest,"status":"complete",
             "uncompressed_size_bytes":len(raw)})
