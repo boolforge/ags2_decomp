@@ -253,6 +253,42 @@ class ShardPartitionTests(unittest.TestCase):
             self.assertEqual(summary["results"][0]["status"], "partial")
             self.assertFalse(summary["results"][0]["cache_complete"])
 
+    def test_failed_optional_angr_does_not_fail_core_shard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "tools/agentic_decompile.py").write_text("# fixture")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            (inputs / "one.exe").write_bytes(b"MZ")
+            rows = [{"key": "one", "path": "one.exe", "version": "2.06"}]
+
+            def fake_runner(argv, **kwargs):
+                out = Path(argv[argv.index("--out") + 1])
+                out.mkdir(parents=True)
+                (out / "manifest.json").write_text(json.dumps({
+                    "input_immutable": True,
+                    "required_engines": ["ghidra", "rizin", "angr"],
+                    "optional_engines": ["angr"],
+                    "engines": {
+                        "ghidra": {"status": "ok"},
+                        "rizin": {"status": "ok"},
+                        "angr": {"status": "unsupported_or_failed"},
+                    },
+                }))
+                return SimpleNamespace(returncode=2, stdout="core engines succeeded", stderr="optional angr unavailable")
+
+            result = target.run_shard(rows, root, inputs, root / "outputs",
+                                      root / "ghidra", 60, runner=fake_runner)
+            self.assertEqual(result, 0)
+            summary = json.loads((root / "outputs/shard-summary.json").read_text())
+            self.assertEqual(summary["passed"], 1)
+            self.assertEqual(summary["complete"], 0)
+            self.assertEqual(summary["partial"], 1)
+            self.assertEqual(summary["failed"], 0)
+            self.assertEqual(summary["results"][0]["status"], "partial")
+            self.assertFalse(summary["results"][0]["cache_complete"])
+
     def test_failed_core_engine_still_fails_the_shard(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
