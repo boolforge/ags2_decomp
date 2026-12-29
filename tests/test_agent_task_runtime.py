@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from tools.agent_task_runtime import run_bounded_cycles
 from tools.task_ledger import TaskLedger
