@@ -270,6 +270,8 @@ class LedgerTests(unittest.TestCase):
         destination = Path(self.tmp.name) / "portable" / "ledger.sqlite"
         exported = self.ledger.export_snapshot(destination)
         self.assertEqual(exported["size"], destination.stat().st_size)
+        import stat
+        self.assertEqual(stat.S_IMODE(destination.stat().st_mode), 0o600)
         from hashlib import sha256
         self.assertEqual(exported["sha256"], sha256(destination.read_bytes()).hexdigest())
 
