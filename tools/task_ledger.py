@@ -359,6 +359,11 @@ class TaskLedger:
         source = self._connect()
         snapshot = None
         try:
+            # Ledger snapshots can contain task payloads and checkpoint data.
+            # Create the temporary inode with private permissions before SQLite
+            # opens it, rather than briefly exposing a default-umask file.
+            fd = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
+            os.close(fd)
             snapshot = sqlite3.connect(str(temporary), timeout=30)
             source.backup(snapshot)
             check = snapshot.execute("PRAGMA integrity_check").fetchone()
@@ -374,8 +379,13 @@ class TaskLedger:
                 os.fsync(directory_fd)
             finally:
                 os.close(directory_fd)
-            data = target.read_bytes()
-            return {"sha256": digest(data), "size": len(data), "path": str(target)}
+            hasher = hashlib.sha256()
+            size = 0
+            with target.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    hasher.update(chunk)
+                    size += len(chunk)
+            return {"sha256": hasher.hexdigest(), "size": size, "path": str(target)}
         finally:
             if snapshot is not None:
                 snapshot.close()
