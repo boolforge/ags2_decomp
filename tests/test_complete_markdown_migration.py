@@ -82,12 +82,12 @@ class CompleteMarkdownMigrationTests(unittest.TestCase):
             with self.subTest(filename=filename), tempfile.TemporaryDirectory() as temp:
                 root = Path(temp)
                 source = root / filename
-                with gzip.open(source, "wt", encoding="utf-8", newline="\\n") as stream:
+                with gzip.open(source, "wt", encoding="utf-8", newline="\n") as stream:
                     if kind == "json":
                         json.dump(value, stream)
                     else:
                         for record in value:
-                            stream.write(json.dumps(record) + "\\n")
+                            stream.write(json.dumps(record) + "\n")
                 subprocess.run(["git", "init", "-q"], cwd=root, check=True)
                 subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=root, check=True)
                 subprocess.run(["git", "config", "user.name", "Migration test"], cwd=root, check=True)

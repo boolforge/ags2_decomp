@@ -73,13 +73,13 @@ def run_bounded_cycles(
         if not isinstance(previous, dict):
             raise RuntimeError("checkpoint evidence must decode to an object")
 
-    deadline = time.monotonic() + lease_seconds
     for number in range(int(checkpoint.get("cycle", 0)) + 1, max_cycles + 1):
-        if time.monotonic() >= deadline:
-            return _fail_or_report_lease_loss(ledger, task_id, worker, token, "cycle lease budget exhausted")
         try:
             ledger.heartbeat(task_id, worker, token, lease_seconds=lease_seconds)
+            deadline = time.monotonic() + lease_seconds
             output = cycle(spec, previous, number)
+            if time.monotonic() >= deadline:
+                raise TimeoutError("cycle exceeded its renewed lease execution budget")
             if not isinstance(output, dict) or type(output.get("done")) is not bool:
                 raise ValueError("cycle must return an object with a boolean 'done'")
             state = output.get("checkpoint", {})

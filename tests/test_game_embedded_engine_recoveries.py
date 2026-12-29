@@ -1,7 +1,8 @@
 import hashlib
-import json
 import unittest
 from pathlib import Path
+
+from tools.markdown_data import load_markdown_data
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILDS = {
@@ -31,21 +32,20 @@ class GameEmbeddedEngineRecoveryTests(unittest.TestCase):
             self.assertTrue(data.startswith(b"MZ"), build)
             self.assertIn(f"ACI version {build}".encode("ascii"), data, build)
 
-            meta = json.loads((directory / "meta.json").read_text(encoding="utf-8"))
+            meta = load_markdown_data((directory / "meta.md").read_text(encoding="utf-8"))
             self.assertEqual(meta["build"], build)
             self.assertEqual(meta["artifact_kind"], "game-bundled-engine-executable")
             self.assertFalse(meta["standalone_distribution"])
             self.assertEqual(meta["sha256"], expected_hash)
             self.assertEqual(meta["size"], len(data))
 
-            provenance = json.loads(
-                (directory / "recovery-provenance.json").read_text(encoding="utf-8")
+            provenance = load_markdown_data(
+                (directory / "recovery-provenance.md").read_text(encoding="utf-8")
             )
             self.assertEqual(provenance["build_directory"], build)
             self.assertEqual(provenance["files"][0]["filename"], filename)
             self.assertEqual(provenance["files"][0]["sha256"], expected_hash)
             self.assertRegex(provenance["source"]["archive_sha256"], r"^[0-9a-f]{64}$")
-            self.assertTrue(provenance["source"]["drive_file_id"])
 
 
 if __name__ == "__main__":

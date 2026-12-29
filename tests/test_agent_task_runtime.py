@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from tools.agent_task_runtime import run_bounded_cycles
 from tools.task_ledger import TaskLedger
@@ -86,6 +87,27 @@ class BoundedTaskRuntimeTests(unittest.TestCase):
         self.assertEqual(first["task_id"], second["task_id"])
         self.assertTrue(second["resumed"])
         self.assertEqual(calls, [1])
+
+    def test_over_budget_cycle_is_not_checkpointed_or_accepted(self):
+        calls = []
+
+        def slow_cycle(spec, previous, number):
+            calls.append(number)
+            return {"done": True, "checkpoint": {"untrusted": "late"},
+                    "result": {"accepted": True}}
+
+        with patch("tools.agent_task_runtime.time.monotonic", side_effect=[10.0, 16.0]):
+            result = run_bounded_cycles(
+                self.ledger, {"job": "over-budget"}, "worker", slow_cycle,
+                max_cycles=1, lease_seconds=5,
+            )
+        self.assertEqual(result["status"], "retry_scheduled")
+        self.assertEqual(calls, [1])
+        row = self.ledger.get(result["task_id"])
+        self.assertEqual(row["status"], "queued")
+        self.assertIsNone(row["checkpoint"])
+        self.assertIsNone(row["result"])
+        self.assertIn("exceeded its renewed lease", row["last_error"])
 
     def test_invalid_cycle_budgets_fail_before_enqueue(self):
         with self.ledger._connect() as db:
