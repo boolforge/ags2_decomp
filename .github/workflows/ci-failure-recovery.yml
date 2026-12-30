@@ -54,6 +54,28 @@ jobs:
             echo "No retry: status=$status conclusion=$conclusion attempt=$attempt"
             exit 0
           fi
+          # Never spend a retry on a stale commit. Main pushes must still be
+          # current; PR runs must still match the live PR head SHA.
+          head_branch="$(jq -r '.head_branch' <<<"$run")"
+          head_sha="$(jq -r '.head_sha' <<<"$run")"
+          if [[ "$head_branch" == "main" ]]; then
+            current_sha="$(gh api "repos/$REPOSITORY/commits/main" --jq .sha)"
+            if [[ "$head_sha" != "$current_sha" ]]; then
+              echo "No retry: source run is stale ($head_sha != $current_sha)."
+              exit 0
+            fi
+          else
+            pr_number="$(jq -r '.pull_requests[0].number // empty' <<<"$run")"
+            if [[ -z "$pr_number" ]]; then
+              echo "No retry: non-main run has no associated pull request."
+              exit 0
+            fi
+            current_sha="$(gh api "repos/$REPOSITORY/pulls/$pr_number" --jq .head.sha)"
+            if [[ "$head_sha" != "$current_sha" ]]; then
+              echo "No retry: PR source run is stale ($head_sha != $current_sha)."
+              exit 0
+            fi
+          fi
           jobs="$(gh api "repos/$REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?per_page=100")"
           failed="$(jq '[.jobs[] |
             select(.conclusion == "failure" or .conclusion == "timed_out")]' <<<"$jobs")"
