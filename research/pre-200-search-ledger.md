@@ -113,10 +113,10 @@ The CDX listing for `/dosuser/*` shows no directly captured original `ac*.zip` o
 
 - Versioned pre-2.00 distribution artifacts: **27 unique files / 3,019,881 bytes** (22 EXE + 5 additional OVL/DLL/DAT support artifacts).
 - Separately classified contemporary game donor sample: [Final Conflict 1998 `FC.EXE`](pre-200-donor-samples/final-conflict-1998/README.md), 585,728 bytes.
-- Separately classified Space Station Keeper 1999 donor: original ZIP (763,518 bytes), installer (61,554 bytes), and five exact payload files extracted by running the original installer (1,123,962 bytes total). Details and SHA-256 values: [Space Station Keeper donor dossier](pre-200-donor-samples/space-station-keeper-1999/README.md).
-- Combined stored files after the five-file extraction: **35 files / 5,554,643 bytes** (34 executable/binary/data artifacts = 4,791,125 bytes, plus the 763,518-byte original SSK ZIP container). This count retains the 27 versioned AGS distribution artifacts separately from both Chris Jones game donor samples.
+- Separately classified Space Station Keeper 1999 donor: original ZIP (763,518 bytes), installer (61,554 bytes), and five game payload files (1,123,962 bytes), plus `REMSETUP.INI` (105 bytes). The original `SSK.DOC` is represented by `SSK.md`. Details and SHA-256 values: [Space Station Keeper donor dossier](pre-200-donor-samples/space-station-keeper-1999/README.md).
+- Combined stored artifacts after the seven-output extraction: **37 files**, comprising 35 binary/data artifacts totalling **4,791,230 bytes** plus the 763,518-byte original SSK ZIP container; this count excludes Markdown documentation files. This count retains the 27 versioned AGS distribution artifacts separately from both Chris Jones game donor samples.
 
-The SSK payload is a game/toolchain donor, not an AGS editor distribution or proven AGS runtime. `SSK.EXE` fingerprints WGT2Allegro/CLIB32/DJGPP and Chris Jones's game-development libraries; do not merge it into the AGS versioned build corpus. The installer config names `CWSDPMI.EXE`, `SSK.DOC`, and `NETSETUP.EXE`, but the original installer did not emit those three files in the recovered output.
+The SSK payload is a game/toolchain donor, not an AGS editor distribution or proven AGS runtime. `SSK.EXE` fingerprints WGT2Allegro/CLIB32/DJGPP and Chris Jones's game-development libraries; do not merge it into the AGS versioned build corpus. The installer emitted `SSK.DOC` (converted to `SSK.md`) and `REMSETUP.INI`. It did not emit `CWSDPMI.EXE`, `NETSETUP.EXE`, or the separately mentioned optional `REMSETUP.EXE`.
 
 
 ## Xoom author archive and exact 1999 release index
@@ -138,7 +138,7 @@ The official changelog has a May 1999 1.14a section, but the author's archived X
 
 ## Additional 1999 Chris Jones DOS donor package
 
-Preserved [Space Station Keeper (DOS)](pre-200-donor-samples/space-station-keeper-1999/README.md) as an unchanged original ZIP (763,518 bytes; Internet Archive SHA-1 verified) and extracted its 61,554-byte installer. Its custom-compressed payload identifies candidate files `SSK.EXE`, `VIEW.EXE`, `CWSDPMI.EXE`, and `SSK.DAT`. This is a contemporaneous donor candidate, **not yet confirmed as an AGS runtime**; the proprietary `CHRISCOMPRESSED` payload still needs decoding. It is intentionally excluded from AGS-version binary counts.
+Preserved [Space Station Keeper (DOS)](pre-200-donor-samples/space-station-keeper-1999/README.md) as an unchanged original ZIP (763,518 bytes; Internet Archive SHA-1 verified) and extracted its 61,554-byte installer. Its custom-compressed payload was decoded by running the original installer. Seven outputs are now published, including the game executable `SSK.EXE`, viewer `VIEW.EXE`, data/music/graphics files, `REMSETUP.INI`, and Markdown-converted documentation. Fingerprints identify a WGT2Allegro/CLIB32/DJGPP game toolchain, not a proven AGS runtime. It is intentionally excluded from AGS-version binary counts.
 
 
 ## First-release chronology cross-check (30 December 2026)
@@ -184,3 +184,24 @@ The five preserved ZIPs were independently downloaded from the repository and SH
 This confirms the existing repository copies are byte-identical to the files listed by Archive.org. It does not supply the missing releases. The archive's separate `Adventure Creator 1.0.rar` candidate was also extracted: all 31 member sizes and SHA-256 hashes exactly matched the canonical SR-1 ZIP. Its internal `CHANGES.TXT` explicitly says “SERVICE RELEASE 1, December 1998”, and `AC.DOC` identifies “Adventure Creator v1.00 SR-1”. The redundant RAR container was removed after this exact member-level deduplication.
 
 Current unresolved pre-2.00 distribution targets remain: original 1.00 (February 1997), plain 1.12, and 1.14a (May 1999), plus the historical patch/runtime packages `acpatch.zip`, `acrt114.zip`, and `sq4.zip`. These remain un-recovered; no synthetic replacements were created.
+
+
+## SSK extraction publication and corpus-count correction (30 December 2026)
+
+The original installer was rerun under DOSBox Staging 0.83.1 and the complete seven-output result is now published on `main`:
+
+- Five byte-preserved game payload files: `SSK.EXE`, `VIEW.EXE`, `SSK.DAT`, `SSK.MID`, and `SSKFN.PCX` (1,123,962 bytes total).
+- `REMSETUP.INI`: 105 bytes, preserved byte-for-byte; SHA-256 `29c73cd4ec751ae66b6406fbc828cb12524f50790800d9fcd56bf85412b2bd1a`.
+- `SSK.DOC`: 7,666-byte source converted to `SSK.md`; source SHA-256 `97d1d4f47079a6431f67467a240272ba7e86e532e573058013e0d9fdef79b850`.
+
+The five binary payloads were published in commit `cbcdb4b`; the two additional outputs were published in commit [`8b6aa88`](https://github.com/boolforge/ags2_decomp/commit/8b6aa88f8085d46c1b9429dbb2396c056c961ecf), following successful Actions run [52772153847](https://github.com/boolforge/ags2_decomp/actions/runs/52772153847). The donor dossier now records the seven-output inventory and the successful publication. SSK remains outside the versioned AGS build corpus: its executable is a game binary, not a verified editor/runtime.
+
+The corpus total is corrected accordingly: 27 versioned AGS artifacts (3,019,881 bytes), one Final Conflict game donor (585,728 bytes), one SSK original ZIP (763,518 bytes), one SSK installer (61,554 bytes), five SSK game payloads (1,123,962 bytes), and one INI (105 bytes). That is 36 non-Markdown stored artifacts, or 37 files if the original `SSK.md` conversion is counted; total non-Markdown bytes: 5,554,748. Do not mix the Markdown file size into the binary/data byte total.
+
+## Search pass: exact-name collisions and historical package status (30 December 2026)
+
+Fresh exact-name web searches for `acpatch.zip`, `acrt114.zip`, and `sq4.zip` did not surface a verified mirror or downloadable copy. They did surface unrelated Sierra Space Quest IV archives and patches. In particular, results for `sq4.zip` include the 1991 Sierra game itself; that is **not** the Chris Jones Xoom resource described in the Xoom dossier. Keep the two identities separate and reject filename-only matches.
+
+The upstream changelog continues to identify the relevant release chronology: original 1.00 (February 1997), 1.12a (February 1999), 1.14 (April 1999), and 1.14a (May 1999). The changelog's May 1999 1.14a section is not evidence that the April 1.14 archive contains that build. Source: [upstream Changes.txt](https://github.com/adventuregamestudio/ags/blob/master/Changes.txt).
+
+No bytes for the missing original 1.00, plain 1.12, 1.14a, `acpatch.zip`, `acrt114.zip`, or the Xoom `sq4.zip` bundle were acquired in this search pass. The three release archives and three auxiliary packages remain open acquisition targets. Next search priority: obtain the historical Xoom resources page body and exact outgoing URLs through alternate web archives/mirrors, then search the link targets and their hashes; do not broaden `sq4.zip` into unrelated Sierra game downloads.
