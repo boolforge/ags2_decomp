@@ -75,6 +75,7 @@ def objdump_executable():
     toolchain = os.environ.get("AGS_TOOLCHAIN", "/opt/djgpp")
     candidates = sorted(Path(toolchain).glob("bin/*msdosdjgpp*objdump"))
     candidates += sorted(Path(toolchain).glob("bin/*djgpp*objdump"))
+    candidates.append(Path(toolchain) / "bin" / "objdump")
     for candidate in candidates:
         if candidate.is_file() and os.access(candidate, os.X_OK):
             return str(candidate)
