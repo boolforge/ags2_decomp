@@ -143,7 +143,7 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        version: ['2.00', '2.01', '2.02', '2.03', '2.04', '2.05']
+        version: ['2.00', '2.01', '2.02', '2.03', '2.04', '2.05', '2.07']
     uses: ./.github/workflows/engine-gate.yml
     with:
       version: ${{ matrix.version }}

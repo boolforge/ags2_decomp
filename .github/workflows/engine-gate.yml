@@ -60,7 +60,7 @@ jobs:
           sparse-checkout: |
             /tools/
             /tests/
-            /DECOMPILATIONS.json
+            /DECOMPILATIONS.md
             /toolchain/run2.exe
           sparse-checkout-cone-mode: false
 
@@ -74,7 +74,7 @@ jobs:
             "/ags203/orig/" "/ags204/orig/" "/ags205/orig/"
           test -d "ags${VERSION_TAG}/src"
           test -f "ags${VERSION_TAG}/orig/ac.coff"
-          test -f DECOMPILATIONS.json
+          test -f DECOMPILATIONS.md
           echo "Sparse checkout size:"
           du -sh .
           echo "Sparse checkout paths:"

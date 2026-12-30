@@ -1992,8 +1992,10 @@ def classify_bitmatch(reasons, padding_repair_count):
     }
 
 
-def collect_unresolved_relocation_notes(relocation_apply_errors, object_notes):
-    """Keep heuristic/fallback symbol guesses out of strict byte-identity verdicts."""
+def collect_unresolved_relocation_notes(
+        relocation_apply_errors, object_notes,
+        relocation_record_count=None, relocation_applied_count=None):
+    """Keep heuristic guesses and unapplied COFF records out of strict matches."""
     unresolved = list(relocation_apply_errors or ())
     markers = (
         'unresolved relocation', 'guessed', 'no immediate token',
@@ -2003,6 +2005,13 @@ def collect_unresolved_relocation_notes(relocation_apply_errors, object_notes):
         note for note in (object_notes or ())
         if any(marker in str(note).lower() for marker in markers)
     )
+    if (relocation_record_count is not None and
+            relocation_applied_count is not None and
+            int(relocation_applied_count) != int(relocation_record_count)):
+        unresolved.append(
+            'only %d of %d COFF relocation records were applied' %
+            (int(relocation_applied_count), int(relocation_record_count))
+        )
     # A note may be reported by both the object parser and relocation applier.
     return list(dict.fromkeys(unresolved))
 
@@ -2174,7 +2183,9 @@ def compare_one(name, start, end, cand):
             'linked_object_length': len(linked_object_raw),
         }
     unresolved_relocations = collect_unresolved_relocation_notes(
-        relocation_apply_errors, notes
+        relocation_apply_errors, notes,
+        relocation_record_count=relocation_record_count,
+        relocation_applied_count=relocation_applied_count,
     )
     res['object_relocations'] = [
         {

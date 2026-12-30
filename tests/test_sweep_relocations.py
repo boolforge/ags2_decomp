@@ -32,6 +32,23 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
         )
         self.assertEqual(unresolved, ["relocation used fallback section base"])
 
+    def test_unapplied_coff_relocation_record_disqualifies_strict_match(self):
+        unresolved = collect_unresolved_relocation_notes(
+            [], [], relocation_record_count=3, relocation_applied_count=2
+        )
+        self.assertEqual(
+            unresolved,
+            ["only 2 of 3 COFF relocation records were applied"],
+        )
+
+    def test_all_coff_relocation_records_applied_does_not_add_warning(self):
+        self.assertEqual(
+            collect_unresolved_relocation_notes(
+                [], [], relocation_record_count=3, relocation_applied_count=3
+            ),
+            [],
+        )
+
     def test_exact_relocation_notes_are_deduplicated(self):
         note = "unresolved relocation symbol '_screen' -> guessed G"
         self.assertEqual(
