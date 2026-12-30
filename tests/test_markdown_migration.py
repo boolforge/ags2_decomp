@@ -125,6 +125,9 @@ class MarkdownMigrationTests(unittest.TestCase):
             self.assertTrue((root/"a.md").is_file())
             self.assertEqual(len(list((root/".data"/"sha256").glob("*-document.md"))),1)
             self.assertEqual(len(list((root/".data"/"sha256").glob("*-alias-*.md"))),1)
+            alias=list((root/".data"/"sha256").glob("*-alias-*.md"))[0]
+            link=alias.read_text(encoding="utf-8").split("](",1)[1].split(")",1)[0]
+            self.assertTrue((alias.parent/link).is_file())
 
     def test_does_not_expand_an_already_shared_markdown_blob(self):
         with tempfile.TemporaryDirectory() as temp:
