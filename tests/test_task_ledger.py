@@ -260,6 +260,31 @@ class LedgerTests(unittest.TestCase):
                     base_delay=base_delay, max_delay=max_delay,
                 )
 
+    def test_export_snapshot_is_consistent_and_reopens_with_journal(self):
+        task_id = self.ledger.enqueue({"work": "snapshot", "generation": 7})
+        claimed = self.ledger.claim("snapshot-worker", lease_seconds=60)
+        self.ledger.checkpoint(
+            task_id, "snapshot-worker", claimed["lease_token"],
+            {"phase": "candidate-validation"},
+        )
+        destination = Path(self.tmp.name) / "portable" / "ledger.sqlite"
+        exported = self.ledger.export_snapshot(destination)
+        self.assertEqual(exported["size"], destination.stat().st_size)
+        import stat
+        self.assertEqual(stat.S_IMODE(destination.stat().st_mode), 0o600)
+        from hashlib import sha256
+        self.assertEqual(exported["sha256"], sha256(destination.read_bytes()).hexdigest())
+
+        restored = TaskLedger(destination, Path(self.tmp.name) / "restored-evidence")
+        task = restored.get(task_id)
+        self.assertEqual(task["status"], "running")
+        self.assertEqual(task["checkpoint"], {"phase": "candidate-validation"})
+        self.assertTrue(restored.journal.verify(task_id)["valid"])
+
+    def test_export_snapshot_rejects_live_database_destination(self):
+        with self.assertRaises(ValueError):
+            self.ledger.export_snapshot(self.ledger.database)
+
     def test_evidence_is_content_addressed_and_durable(self):
         a = self.ledger.put_evidence(b"immutable bytes")
         b = self.ledger.put_evidence(b"immutable bytes")
