@@ -5,7 +5,8 @@
 - Archive size: 529,999 bytes.
 - Git blob SHA-1: `878797b2354e6fe8ca83bdd9b7ffe88b1056868e`.
 - Archive-specific provenance and handling: [archive README](orig/archives/unattributed/README.md).
-- Release/build recovery status: [missing-build record](orig/builds/missing-binaries.md) where present.
+- Extracted SR-1 executables: [build inventory](orig/builds/sr1-1998/README.md).
+- Original February 1997 release status: [missing-binary record](orig/builds/missing-binaries.md).
 
 ## Verification boundary
 
