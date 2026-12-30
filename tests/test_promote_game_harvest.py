@@ -263,6 +263,68 @@ class PromoteGameHarvestTests(unittest.TestCase):
             self.assertTrue((repo / "research" / "harvest_batches" / "128.md").is_file())
             self.assertTrue(result["new_or_updated_evidence"])
 
+    def test_delayed_archive_batch_does_not_rewind_newer_cursor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            batch = root / "batch"
+            repo = root / "repo"
+            (batch / "raw").mkdir(parents=True)
+            raw = b"MZ" + bytes(80) + b"ACI version 2.14.118"
+            sha = hashlib.sha256(raw).hexdigest()
+            (batch / "raw" / (sha + ".exe")).write_bytes(raw)
+            write_batch_manifest(batch, {
+                "total_archive_count": 10,
+                "offset": 0,
+                "limit": 5,
+                "archives_selected": 5,
+                "archives_attempted": 1,
+                "archives_processed": 1,
+                "archives_failed": 0,
+                "inputs": [{
+                    "sha256": sha,
+                    "path": "raw/" + sha + ".exe",
+                    "version": "2.14.118",
+                }],
+                "archives": [{
+                    "drive_file_id": "older-batch-id",
+                    "path": "games/older.zip",
+                    "status": "ok",
+                    "executables": [{
+                        "build": "2.14.118",
+                        "raw_path": "raw/" + sha + ".exe",
+                        "raw_sha256": sha,
+                        "sha256": sha,
+                        "raw_format": "dos-mz",
+                        "member": "ac.exe",
+                    }],
+                }],
+            })
+            state_path = repo / "research" / "game_archive_harvest_state.md"
+            state_path.parent.mkdir(parents=True)
+            state_path.write_text(dump_markdown_data({
+                "schema": 1,
+                "processed_archive_ids": ["newer-batch-id"],
+                "processed_archive_count": 1,
+                "failed_archive_ids": [],
+                "failed_archive_count": 0,
+                "archive_retry_after": {},
+                "next_offset": 8,
+                "last_run_id": "99999999999",
+                "last_batch": {"offset": 5, "limit": 3, "next_offset": 8},
+            }, title="AGS game archive harvest state"), encoding="utf-8")
+
+            promote(batch, repo, root / "evidence", "88888888888")
+
+            state = load_markdown_data(state_path.read_text(encoding="utf-8"))
+            self.assertEqual(state["next_offset"], 8)
+            self.assertEqual(state["last_run_id"], "99999999999")
+            self.assertEqual(state["last_batch"]["offset"], 5)
+            self.assertEqual(
+                set(state["processed_archive_ids"]),
+                {"older-batch-id", "newer-batch-id"},
+            )
+
+
     def test_rejects_250_and_newer_builds(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
