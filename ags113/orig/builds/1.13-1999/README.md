@@ -22,4 +22,7 @@ Shared members:
 - `VIEW.EXE`: [canonical 1.12a copy](../../../../ags112/orig/builds/1.12a-1999/VIEW.EXE), SHA-256 `df3351294b5a85f36f664dcecc13b83679fc7f5c6af892628132c99b611c4310`.
 - `CWSDPMI.EXE`: [canonical SR-1 copy](../../../../ags100/orig/builds/sr1-1998/CWSDPMI.EXE), SHA-256 `78d410fc5751a4c85e9463453709370b70e2089eb230f70e241827f7ea073175`.
 
+Shared support data:
+- `ACVIEWS.DAT`: [canonical 1.12a copy](../../../../ags112/orig/builds/1.12a-1999/ACVIEWS.DAT), SHA-256 `e37e243453bcbc192092f20c240a3038b000edd56efbcd3ac26a1d5eed38f920` (byte-identical in 1.13).
+
 No binary was rebuilt, patched, or normalized.

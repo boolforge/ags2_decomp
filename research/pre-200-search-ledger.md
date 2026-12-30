@@ -80,3 +80,18 @@ A 1998 Chris Jones game archive, [Final Conflict (Windows)](https://archive.org/
 The MZ/PE file contains `WGT2Allegro (c) 1997,1998 Chris Jones`, `CLIB32 v1.2`, and `MouseLib32` fingerprints. It is preserved as a **game executable donor sample** at [`research/pre-200-donor-samples/final-conflict-1998/`](pre-200-donor-samples/final-conflict-1998/README.md), not misrepresented as a standalone editor or clean engine release.
 
 A second contemporary archive, [Space Station Keeper (DOS)](https://archive.org/details/chris-jones-space-station-keeper-dos), was inspected. Its only executable member is `INSTALL.EXE`; it is an installer, not an engine sample, and was not added to the engine corpus.
+
+
+## Full binary-member audit: support artifacts recovered
+
+A second pass enumerated every member in the five original ZIPs, not just `.EXE` and `.COM`. It found five additional unique machine-code/runtime/data artifacts, now extracted into the version workspaces:
+
+| Artifact | Version | Bytes | SHA-256 |
+|---|---|---:|---|
+| `DPMI16BI.OVL` | SR-1 | 50,576 | `0fe794b348b3bf8b2f7283df0dda8b48ffbcd0e5030d59c4f0d9443ebbf264e9` |
+| `ACDRV.DLL` | SR-1 | 20,008 | `611e31c035a0f61d0f581844fbf0cc86f75ffb836cc48324c019a0cc9ef822e0` |
+| `AC.DAT` | SR-1 | 56,979 | `f62fca4d1981ad2bfac49d2a2bbf2a191c6d81eec88ca23d5a89a13c15af5bfc` |
+| `ACVIEWS.DAT` | 1.12a / 1.13 (same bytes) | 364 | `e37e243453bcbc192092f20c240a3038b000edd56efbcd3ac26a1d5eed38f920` |
+| `ACVIEWS.DAT` | 1.14 | 724 | `6e37d43b7911dc69e1100b046e8dfc4192fe4bba00d296bbee28a2e31f76d1fe` |
+
+The five previously extracted archives contain 22 unique `.EXE` members and these five additional unique support artifacts: **27 unique binary artifacts, 3,019,881 bytes**. This count excludes batch launchers and ordinary text/documentation files, and counts the shared 1.13 `ACVIEWS.DAT` only once.
