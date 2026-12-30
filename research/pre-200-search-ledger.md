@@ -47,3 +47,27 @@ The original 1.00 search now has a specific author-hosted target, rather than a 
 - At retrieval time the Wayback replay endpoint returned HTTP 429 and broad CDX prefix enumeration intermittently returned HTTP 503. Therefore the exact download links and original 1997 package bytes remain unverified.
 
 **Next acquisition step:** recover the captured `ac.htm` HTML through a working replay or independent mirror, extract its exact download URLs, then query those URLs and their file hashes. Do not infer a filename or mark 1.00 recovered until the bytes and internal version evidence are verified.
+
+
+## Extracted executable corpus (new)
+
+The five preserved distributions were downloaded from their named Internet Archive items. For each, the downloaded ZIP's Git blob SHA-1 was recomputed using Git's `blob <length>\0<bytes>` framing and matched the existing canonical archive blob exactly. Executables were extracted without rebuilding, patching, or normalization.
+
+| Workspace / release | Date | Unique executable files stored | Canonical build inventory |
+|---|---|---:|---|
+| `ags100` — Service Release 1 (not original 1.00) | December 1998 | 7 | [SR-1 build](../ags100/orig/builds/sr1-1998/README.md) |
+| `ags110` — 1.1 | January 1999 | 4 | [1.1 build](../ags110/orig/builds/1.1-1999/README.md) |
+| `ags112` — 1.12a (not plain 1.12) | February 1999 | 4 | [1.12a build](../ags112/orig/builds/1.12a-1999/README.md) |
+| `ags113` — 1.13 | March 1999 | 3 | [1.13 build](../ags113/orig/builds/1.13-1999/README.md) |
+| `ags114` — 1.14 (not 1.14a) | April 1999 | 4 | [1.14 build](../ags114/orig/builds/1.14-1999/README.md) |
+| **Total** | | **22 unique files** | **2,891,230 bytes** |
+
+Deduplication is by SHA-256 across all five distributions. Shared members are stored only at their earliest canonical occurrence and referenced by relative links in later build manifests. This avoids duplicate binary blobs while preserving per-release provenance.
+
+### Still missing as separate original distributions
+
+- Adventure Creator 1.00, February 1997: the recovered `ac_100.zip` is SR-1 from December 1998; the extracted SR-1 tools do not substitute for the original.
+- AGS 1.12, February 1999: `ac_112.zip` is 1.12a.
+- AGS 1.14a, May 1999: `ac_114.zip` is 1.14.
+
+The newly extracted executables materially expand the pre-2.00 analysis corpus, but they do not close these three missing-release gaps.
