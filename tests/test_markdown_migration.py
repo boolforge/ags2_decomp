@@ -63,9 +63,8 @@ class MarkdownMigrationTests(unittest.TestCase):
     def test_deduplicates_by_git_blob_and_preserves_sources_until_verified_completion(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
-            payload={"value":"x"*4096}
-            (root/"a.json").write_text(json.dumps(payload)+"\n",encoding="utf-8")
-            (root/"b.json").write_text(json.dumps(payload)+"\n",encoding="utf-8")
+            (root/"a.json").write_text('{"value":7}\n',encoding="utf-8")
+            (root/"b.json").write_text('{"value":7}\n',encoding="utf-8")
             (root/"rows.jsonl").write_text('{"address":"00401000"}\n',encoding="utf-8")
             subprocess.run(["git","init","-q"],cwd=root,check=True)
             subprocess.run(["git","config","user.email","test@example.invalid"],cwd=root,check=True)
@@ -83,8 +82,9 @@ class MarkdownMigrationTests(unittest.TestCase):
     def test_batch_deduplicates_exact_blob_group_with_one_canonical_payload(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
-            (root/"a.json").write_text('{"value":7}\n',encoding="utf-8")
-            (root/"b.json").write_text('{"value":7}\n',encoding="utf-8")
+            payload={"value":"x"*4096}
+            (root/"a.json").write_text(json.dumps(payload)+"\n",encoding="utf-8")
+            (root/"b.json").write_text(json.dumps(payload)+"\n",encoding="utf-8")
             subprocess.run(["git","init","-q"],cwd=root,check=True)
             subprocess.run(["git","config","user.email","test@example.invalid"],cwd=root,check=True)
             subprocess.run(["git","config","user.name","Migration test"],cwd=root,check=True)
