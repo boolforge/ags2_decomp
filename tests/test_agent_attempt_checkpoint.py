@@ -55,6 +55,20 @@ class AgentAttemptCheckpointTests(unittest.TestCase):
         self.assertTrue(all(len(item) == 3500 for item in feedback))
         self.assertFalse(oracle)
 
+    def test_checkpoint_redacts_common_credentials_from_feedback_and_errors(self):
+        value = make_attempt_checkpoint(
+            [dict(attempt(), reason="HTTP 401 api_key=sk-exampleCredential123456789")],
+            ["Authorization: Bearer abcdefghijklmnopqrstuvwxyz",
+             "request failed?access_token=very-secret-token"],
+            False,
+        )
+        attempts, feedback, _ = restore_attempt_state(value)
+        serialized = repr((attempts, feedback))
+        self.assertNotIn("sk-exampleCredential123456789", serialized)
+        self.assertNotIn("abcdefghijklmnopqrstuvwxyz", serialized)
+        self.assertNotIn("very-secret-token", serialized)
+        self.assertIn("[REDACTED]", serialized)
+
     def test_checkpoint_discards_provider_specific_or_secret_usage_fields(self):
         value = make_attempt_checkpoint(
             [dict(attempt(), usage={"input_tokens": 10, "authorization": "secret"})],
