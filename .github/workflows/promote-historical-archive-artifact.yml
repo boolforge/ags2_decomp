@@ -6,7 +6,7 @@ on:
       source_run_id:
         description: Completed archive-harvest run ID (defaults to retained batch 52664792206)
         required: false
-        default: "52664792206"
+        default: "52673771341"
         type: string
   push:
     branches: [main]
@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           run_id="$REQUESTED_RUN_ID"
           if [[ "$EVENT_NAME" == "push" || -z "$run_id" ]]; then
-            run_id="52664792206"
+            run_id="52673771341"
           fi
           [[ "$run_id" =~ ^[0-9]{6,20}$ ]] || {
             echo "::error::Invalid source run ID."
