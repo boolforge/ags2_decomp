@@ -71,3 +71,12 @@ Deduplication is by SHA-256 across all five distributions. Shared members are st
 - AGS 1.14a, May 1999: `ac_114.zip` is 1.14.
 
 The newly extracted executables materially expand the pre-2.00 analysis corpus, but they do not close these three missing-release gaps.
+
+
+## Contemporary game donor sample recovered
+
+A 1998 Chris Jones game archive, [Final Conflict (Windows)](https://archive.org/details/chris-jones-final-conflict-windows), yielded `FC.EXE` (585,728 bytes). The source ZIP was downloaded and hashed; its Git blob SHA-1 is `9da3c6fd0e3f9602529b76cb1c44c5de750d9e50`. The extracted executable SHA-256 is `7a32b196ef292cdcd62cab1e0d24df3c73f5bbb38be9d3167e3fc6386e47e155`.
+
+The MZ/PE file contains `WGT2Allegro (c) 1997,1998 Chris Jones`, `CLIB32 v1.2`, and `MouseLib32` fingerprints. It is preserved as a **game executable donor sample** at [`research/pre-200-donor-samples/final-conflict-1998/`](pre-200-donor-samples/final-conflict-1998/README.md), not misrepresented as a standalone editor or clean engine release.
+
+A second contemporary archive, [Space Station Keeper (DOS)](https://archive.org/details/chris-jones-space-station-keeper-dos), was inspected. Its only executable member is `INSTALL.EXE`; it is an installer, not an engine sample, and was not added to the engine corpus.
