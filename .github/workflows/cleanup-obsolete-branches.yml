@@ -1,0 +1,47 @@
+name: cleanup-obsolete-branches
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cleanup-obsolete-branches.yml"
+permissions:
+  contents: write
+jobs:
+  delete-verified-stale-refs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Delete only refs proven to have no unique commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_sha=4982d54e6c11868371b3e3b30f62fb4111ccb2f6
+          branches=(
+            "fix/optional-angr-failure-status-20261228"
+            "resilience/atomic-task-ledger-snapshot-20261229"
+            "resilience/redact-checkpoint-secrets-20261227"
+            "resilience/serialize-agent-ledger-runs-20261228"
+          )
+          for branch in "${branches[@]}"; do
+            ref="heads/${branch}"
+            current_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/${ref}" --jq '.object.sha' 2>/dev/null || true)"
+            if [[ -z "${current_sha}" ]]; then
+              echo "Already absent: ${branch}"
+              continue
+            fi
+            if [[ "${current_sha}" != "${expected_sha}" ]]; then
+              echo "Refusing to delete ${branch}: SHA changed to ${current_sha}." >&2
+              exit 1
+            fi
+            ahead_by="$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${branch}" --jq '.ahead_by')"
+            behind_by="$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${branch}" --jq '.behind_by')"
+            if [[ "${ahead_by}" != "0" || "${behind_by}" -lt 1 ]]; then
+              echo "Refusing to delete ${branch}: ahead_by=${ahead_by}, behind_by=${behind_by}." >&2
+              exit 1
+            fi
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/${ref}"
+            echo "Deleted verified stale ref: ${branch} (${current_sha}; 0 unique commits, ${behind_by} behind main)."
+          done
