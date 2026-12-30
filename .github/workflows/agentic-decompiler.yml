@@ -82,7 +82,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ags2-decompiler-${{ github.workflow_ref }}-${{ github.ref }}
+  group: ags2-decompiler-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
   prepare:
