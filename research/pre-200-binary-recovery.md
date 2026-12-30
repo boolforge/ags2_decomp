@@ -13,8 +13,8 @@ The upstream `Changes.txt` records the following dated releases and historical m
 | Priority | Release / milestone | Date stated upstream | Recovery rationale | Status |
 |---:|---|---|---|---|
 | 1 | Adventure Creator 1.00 | February 1997 | Earliest explicitly named release; highest historical scarcity and value. | Original binary still missing; only later SR-1 recovered |
-| 2 | Revision 10.07.97 | 10 July 1997 (revision label) | Intermediate 1997 build; preserve separately from 1.00. | Missing binary; date label documented |
-| 3 | Service Release 1 | December 1998 | First named service release in the surviving history; RoomMake changes and DPMI port. | Missing binary; date documented |
+| 2 | Revision 10.07.97 | 10 July 1997 (revision label) | Intermediate 1997 build; preserve separately from 1.00. | Evidenced in SR-1 history; no separate package found |
+| 3 | Service Release 1 | December 1998 | First named service release in the surviving history; RoomMake changes and DPMI port. | ZIP and alternate RAR recovered and verified |
 | 4 | 1.1 | January 1999 | Early release with DJGPP runtime port. | Original ZIP recovered and verified |
 | 5 | 1.12 | February 1999 | Early 1999 engine/editor milestone. | Exact 1.12 package not yet recovered; 1.12a recovered separately |
 | 6 | 1.12a | February 1999 | Separate maintenance release; do not merge with 1.12. | Original ZIP recovered and verified |
@@ -97,8 +97,6 @@ Search in this order because the earliest builds are likely scarcer and more val
 The old AGS Archives editor page listed only AGS 1.0, 1.1, 1.1.2, 1.1.3, and 1.1.4 in its 1.x selector; the Internet Archive contains corresponding catalog items for the recovered subset, but no catalog item was found for original 1.00, 1.12 (non-a), or 1.14a. The torrent's engine inventory also contains no separate 1.14a package. These absences are current search findings, not proof that no surviving copy exists.
 
 ## Recovered original binaries
-
-<badge not part of this Markdown>
 
 ### Adventure Creator 1.00 Service Release 1 (December 1998)
 
