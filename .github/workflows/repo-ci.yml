@@ -34,7 +34,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: repo-ci-${{ github.run_id }}
+  group: repo-ci-${{ github.event.pull_request.number || github.ref }}
   # Do not cancel a running multi-hour decompiler batch. GitHub retains only
   # one pending run per group, so the newest push supersedes older pending CI.
   cancel-in-progress: false
