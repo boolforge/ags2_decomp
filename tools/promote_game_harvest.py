@@ -517,10 +517,11 @@ def main(argv=None):
     parser.add_argument("--run-id", required=True)
     args = parser.parse_args(argv)
     result = promote(args.batch_root, args.repo_root, args.evidence_root, args.run_id)
-    print(json.dumps({key: result[key] for key in (
+    summary = {key: result[key] for key in (
         "run_id", "unique_verified_binaries", "rejected_candidates", "archives_processed",
         "processed_archive_count", "failed_archive_count", "next_offset",
-        "repository_files_present", "new_or_updated_evidence")}, sort_keys=True))
+        "repository_files_present", "new_or_updated_evidence")}
+    print(dump_markdown_data(summary, title="AGS historical archive promotion result"), end="")
     return 0
 
 
