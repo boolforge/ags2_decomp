@@ -37,10 +37,14 @@ jobs:
           )
           for branch in "${branches[@]}"; do
             ref="heads/${branch}"
-            current_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/${ref}" --jq '.object.sha' 2>/dev/null || true)"
-            if [[ -z "${current_sha}" ]]; then
+            if ! ref_response="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/${ref}" 2>/dev/null)"; then
               echo "Already absent: ${branch}"
               continue
+            fi
+            current_sha="$(jq -r '.object.sha // empty' <<<"${ref_response}")"
+            if [[ ! "${current_sha}" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "Refusing to act on ${branch}: GitHub returned no valid ref SHA." >&2
+              exit 1
             fi
             if [[ "${current_sha}" != "${expected_sha}" ]]; then
               echo "Refusing to delete ${branch}: SHA changed to ${current_sha}." >&2
