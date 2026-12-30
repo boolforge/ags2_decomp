@@ -5,7 +5,7 @@
 - Stored size: 857,820 bytes.
 - Git blob SHA-1: `1287b319fe75af4ef524b15ef41e127374356471`.
 - Canonical archive path: `orig/archives/unattributed/ac_113.zip`.
-- Version workspace: [`../../README.md`](../../README.md).
+- Version workspace: [`../../../README.md`](../../../README.md).
 
 ## Provenance and disposition
 

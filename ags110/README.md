@@ -5,7 +5,7 @@
 - Archive size: 781,871 bytes.
 - Git blob SHA-1: `1f18004bca653b8f92826347953fec5cc11baf6f`.
 - Archive-specific provenance and handling: [archive README](orig/archives/unattributed/README.md).
-- Release/build recovery status: [missing-build record](orig/builds/missing-binaries.md) where present.
+- Build-level executable verification: not yet recorded; see the archive-specific verification boundary below.
 
 ## Verification boundary
 
