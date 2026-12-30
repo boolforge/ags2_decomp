@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - research/pre-200-donor-samples/space-station-keeper-1999/recovery.trigger
+      - .github/workflows/recover-pre200-ssk.yml
 
 permissions:
   contents: write
