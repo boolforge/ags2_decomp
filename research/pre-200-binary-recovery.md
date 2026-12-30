@@ -71,7 +71,7 @@ Search in this order because the earliest builds are likely scarcer and more val
 - Adventure Creator 1.13 (March 1999): `originals/pre-200/1.13/ac_113.zip`.
 - Adventure Creator 1.14 (April 1999): `originals/pre-200/1.14/ac_114.zip`.
 - RoomMake 1.14 source: `sources/pre-200/1.14/rmakesrc.zip`.
-- All six repository blobs have been independently checked against the exact local Git object SHA-1 and byte length. Each ZIP passed integrity testing. Archive SHA-1 values for the Internet Archive releases match the catalog metadata.
+- All seven repository blobs have been independently checked against the exact local Git object SHA-1 and byte length. Each ZIP passed integrity testing. Archive SHA-1 values for the Internet Archive releases match the catalog metadata.
 
 ### Official AGS Archives torrent inspected
 
