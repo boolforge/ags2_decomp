@@ -59,6 +59,10 @@ class PromoteGameHarvestTests(unittest.TestCase):
             self.assertTrue(target.is_file())
             self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(), sha)
             self.assertTrue(evidence.is_file())
+            build_doc = repo / "ags214" / "orig" / "builds" / "2.14.118" / "archive-recovery.md"
+            self.assertTrue(build_doc.is_file())
+            self.assertIn("drive-id", build_doc.read_text(encoding="utf-8"))
+            self.assertIn(sha, build_doc.read_text(encoding="utf-8"))
             self.assertEqual(result["unique_verified_binaries"], 1)
             saved = load_markdown_data(evidence.read_text(encoding="utf-8"))
             self.assertEqual(saved["records"][0]["sources"][0]["archive_id"], "drive-id")
@@ -151,6 +155,11 @@ class PromoteGameHarvestTests(unittest.TestCase):
             result = promote(batch, repo, evidence_root, "126")
             self.assertEqual(result["unique_verified_binaries"], 1)
             self.assertEqual(result["records"][0]["analysis_sha256"], normalized_hash)
+            build_doc = repo / "ags214" / "orig" / "builds" / "2.14.118" / "archive-recovery.md"
+            rendered = build_doc.read_text(encoding="utf-8")
+            self.assertIn("normalized analysis copy", rendered)
+            self.assertIn(".coff", rendered)
+            self.assertIn(normalized_hash, rendered)
 
     def test_failed_engine_evidence_is_recorded_without_blocking_binary_catalogue(self):
         with tempfile.TemporaryDirectory() as tmp:
