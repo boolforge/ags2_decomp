@@ -24,7 +24,7 @@ The complete original ZIP is preserved unchanged as `original.zip`.
 
 ## AGS attribution status
 
-This is a contemporaneous Chris Jones DOS release, but it is **not yet proven to contain the Adventure Creator/AGS runtime**. The embedded `SSK.EXE` is a game executable candidate; `VIEW.EXE` and `CWSDPMI.EXE` are names found in the compressed payload, not yet extracted or identified by hash. Do not treat them as AGS engine binaries until the proprietary `CHRISCOMPRESSED` payload is decoded and the executable format/strings are checked against known AGS builds.
+This is a contemporaneous Chris Jones DOS game release, but it is **not proven to contain the Adventure Creator/AGS runtime**. The original installer has now emitted and preserved `SSK.EXE` and `VIEW.EXE`; analysis identifies them as the game executable and a text viewer, respectively. Their toolchain fingerprints do not match proof of an AGS editor/runtime. Do not classify either as an AGS engine binary.
 
 This package is kept outside the versioned AGS original-build corpus to avoid misattribution.
 
@@ -53,7 +53,7 @@ The original `SSK.DOC` was present in the installer output and is converted to `
 
 ### Reproducibility
 
-The exact DOSBox Staging 0.83.1 Linux x86_64 release was used (SHA-256 `3c7c925e28a5c88ae9f9f1a315ad07d91176b135fbe5f6f240eeee148ed176b0`). The recovery workflow is stored at [`.github/workflows/recover-pre200-ssk.yml`](../../../.github/workflows/recover-pre200-ssk.yml); it verifies the five binary payload hashes and the source-document hash before publishing the two additional outputs. Original ZIP and installer remain unchanged.
+The exact DOSBox Staging 0.83.1 Linux x86_64 release was used (SHA-256 `3c7c925e28a5c88ae9f9f1a315ad07d91176b135fbe5f6f240eeee148ed176b0`). The recovery workflow is stored at [`.github/workflows/recover-pre200-ssk.yml`](../../../.github/workflows/recover-pre200-ssk.yml); it verifies all five game-payload hashes, the `REMSETUP.INI` hash, and the original `SSK.DOC` source hash before publishing the additional outputs. Original ZIP and installer remain unchanged.
 
 
 ### Publication verification
