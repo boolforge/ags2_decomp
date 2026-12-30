@@ -45,7 +45,8 @@ On 30 December 2026, the preserved `INSTALL.EXE` was run under DOSBox Staging 0.
 | `VIEW.EXE` | 33,220 | `9830afcdbba057c88af17f7cec419d446bfcb3c5df5b0644185259621f29e79f` | DOS text viewer |
 | `SSK.DAT` | 815,862 | `4914294113c6d13bb0b3a6909334c8044197940576ad74cc5ece0a2b01dd8639` | Game data |
 | `SSK.MID` | 20,721 | `9d64c5ffb9789cf91e6dd274d1566d9531bd1901cefb783b19f7f0179195dcc4` | MIDI music |
-| `SSKFN.PCX` | 30,835 | `f3d0e8b9b78251a903a713f35ed5e3e115caffcf4263f85da63cfd97e35bfa93` | PCX graphics |\n| `REMSETUP.INI` | 105 | `29c73cd4ec751ae66b6406fbc828cb12524f50790800d9fcd56bf85412b2bd1a` | Installer configuration |\n| `SSK.md` | converted from 7,666-byte `SSK.DOC` | source SHA-256 `97d1d4f47079a6431f67467a240272ba7e86e532e573058013e0d9fdef79b850` | Markdown conversion of original game documentation |
+| `SSKFN.PCX` | 30,835 | `f3d0e8b9b78251a903a713f35ed5e3e115caffcf4263f85da63cfd97e35bfa93` | PCX graphics |
+| `REMSETUP.INI` | 105 | `29c73cd4ec751ae66b6406fbc828cb12524f50790800d9fcd56bf85412b2bd1a` | Installer configuration |\n| `SSK.md` | converted from 7,666-byte `SSK.DOC` | source SHA-256 `97d1d4f47079a6431f67467a240272ba7e86e532e573058013e0d9fdef79b850` | Markdown conversion of original game documentation |
 
 Both EXEs have an MZ header. `SSK.EXE` contains the strings/fingerprints `WGT2Allegro`, `CLIB32`, `MouseLib32`, `DJGPP`, `LZO 1.04`, and `CWSDPMI.EXE`, plus Chris Jones copyright markers. This identifies it as a Chris Jones DOS game built with his WGT2Allegro/CLIB32 toolchain; it does **not** establish that it is an AGS editor or runtime. `VIEW.EXE` identifies itself as `TEXTVIEW v1.00 (c) 1997 Chris Jones` and uses the Borland C/C++ 16-bit runtime.
 
