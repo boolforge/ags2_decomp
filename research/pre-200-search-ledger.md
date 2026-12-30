@@ -113,7 +113,7 @@ The CDX listing for `/dosuser/*` shows no directly captured original `ac*.zip` o
 
 - Versioned pre-2.00 distribution artifacts: **27 unique files / 3,019,881 bytes** (22 EXE + 5 additional OVL/DLL/DAT support artifacts).
 - Separately classified contemporary game donor sample: [Final Conflict 1998 `FC.EXE`](pre-200-donor-samples/final-conflict-1998/README.md), 585,728 bytes.
-- Combined stored pre-2.00-related binaries and donor samples: **28 files / 3,605,609 bytes**.
+- Combined stored files: **30 files / 4,430,681 bytes** (29 executable/binary files = 3,667,163 bytes, plus the 763,518-byte original SSK ZIP container). The SSK installer is a historical donor candidate, not confirmed AGS engine code.
 
 The donor sample is not counted as an editor distribution or clean engine release.
 
