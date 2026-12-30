@@ -41,11 +41,17 @@ def analyze(
         age = age_minutes(run["created_at"], now)
         threshold = running_stale_after if status == "in_progress" else queued_stale_after
         if age >= threshold:
-            errors.append(
-                f"stuck workflow run #{run.get('run_number')} "
+            message = (
+                f"workflow run #{run.get('run_number')} "
                 f"{run.get('name')} ({status}, {age:.0f} min; "
                 f"threshold {threshold} min): {run.get('html_url', '')}"
             )
+            # Queue delay is capacity pressure, not a failed build. Report it
+            # as a warning so the observer never marks healthy queued work red.
+            if status in {"queued", "waiting", "pending"}:
+                warnings.append("queued too long: " + message)
+            else:
+                errors.append("stuck active run: " + message)
 
     checked_prs = 0
     for pr in prs:

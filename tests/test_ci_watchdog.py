@@ -43,12 +43,13 @@ class WatchdogTests(unittest.TestCase):
         self.assertEqual(warnings, [])
         self.assertEqual(counts["open_prs_checked"], 1)
 
-    def test_old_queued_run_is_reported_as_stuck(self):
+    def test_old_queued_run_is_warning_not_build_failure(self):
         sha = "b" * 40
         old = run("repo-ci", sha, status="queued", conclusion=None, age=30)
-        errors, _, _ = analyze([], [old], NOW, queued_stale_after=20)
-        self.assertEqual(len(errors), 1)
-        self.assertIn("stuck workflow run", errors[0])
+        errors, warnings, _ = analyze([], [old], NOW, queued_stale_after=20)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("queued too long", warnings[0])
 
     def test_long_running_engine_gate_is_not_a_false_positive(self):
         sha = "c" * 40
