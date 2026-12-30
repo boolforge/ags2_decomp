@@ -5,7 +5,14 @@ import unittest
 from pathlib import Path
 
 from tools.promote_game_harvest import load_analysis_evidence, promote
-from tools.markdown_data import load_markdown_data
+from tools.markdown_data import dump_markdown_data, load_markdown_data
+
+
+def write_batch_manifest(batch, payload):
+    (batch / "manifest.md").write_text(
+        dump_markdown_data(payload, title="AGS historical archive batch manifest"),
+        encoding="utf-8",
+    )
 
 
 class PromoteGameHarvestTests(unittest.TestCase):
@@ -18,7 +25,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
             raw = b"MZ" + bytes(80) + b"ACI version 2.14.118"
             sha = hashlib.sha256(raw).hexdigest()
             (batch / "raw" / (sha + ".exe")).write_bytes(raw)
-            (batch / "manifest.json").write_text(json.dumps({
+            write_batch_manifest(batch, {
                 "inputs": [{
                     "sha256": sha, "path": "raw/" + sha + ".exe",
                     "version": "2.14.118",
@@ -35,7 +42,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                         "member": "game/ac.exe",
                     }],
                 }],
-            }), encoding="utf-8")
+            })
             evidence_root = root / "evidence"
             artifact = evidence_root / "ags-game-decompiler-test-123"
             artifact.mkdir(parents=True)
@@ -65,7 +72,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
             raw = b"MZ" + bytes(80) + b"ACI version 2.14.118"
             sha = hashlib.sha256(raw).hexdigest()
             (batch / "raw" / (sha + ".dat")).write_bytes(raw)
-            (batch / "manifest.json").write_text(json.dumps({
+            write_batch_manifest(batch, {
                 "inputs": [{
                     "sha256": sha, "path": "raw/" + sha + ".dat",
                     "version": "2.14.118",
@@ -83,7 +90,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                         "member": "DATA/ENGINE.DAT",
                     }],
                 }],
-            }), encoding="utf-8")
+            })
             result = promote(batch, repo, root / "evidence", "129")
             target = repo / "ags214" / "orig" / "builds" / "2.14.118" / "ENGINE.exe"
             self.assertTrue(target.is_file())
@@ -107,7 +114,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
             normalized_hash = hashlib.sha256(normalized).hexdigest()
             (batch / "raw" / (raw_hash + ".exe")).write_bytes(raw)
             (batch / "binaries" / (normalized_hash + ".coff")).write_bytes(normalized)
-            (batch / "manifest.json").write_text(json.dumps({
+            write_batch_manifest(batch, {
                 "inputs": [{
                     "sha256": normalized_hash,
                     "path": "binaries/" + normalized_hash + ".coff",
@@ -126,7 +133,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                         "member": "game/ac.exe",
                     }],
                 }],
-            }), encoding="utf-8")
+            })
             evidence_root = root / "evidence"
             artifact = evidence_root / "ags-game-decompiler-test-126"
             artifact.mkdir(parents=True)
@@ -157,7 +164,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
             raw = b"MZ" + bytes(80) + b"ACI version 2.14.118"
             sha = hashlib.sha256(raw).hexdigest()
             (batch / "raw" / (sha + ".exe")).write_bytes(raw)
-            (batch / "manifest.json").write_text(json.dumps({
+            write_batch_manifest(batch, {
                 "total_archive_count": 10, "offset": 0, "limit": 5,
                 "inputs": [{
                     "sha256": sha, "path": "raw/" + sha + ".exe",
@@ -175,7 +182,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                         "member": "game/ac.exe",
                     }],
                 }],
-            }), encoding="utf-8")
+            })
             (artifact / "manifest.json").write_text(json.dumps({
                 "input_sha256": sha,
                 "input_sha256_after": sha,
@@ -229,7 +236,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
             batch.mkdir()
             repo = root / "repo"
             evidence = root / "evidence"
-            (batch / "manifest.json").write_text(json.dumps({
+            write_batch_manifest(batch, {
                 "schema": 1,
                 "total_archive_count": 10,
                 "offset": 0,
@@ -246,7 +253,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                     "error": "temporary download failure",
                     "executables": [],
                 }],
-            }), encoding="utf-8")
+            })
             result = promote(batch, repo, evidence, "128")
             state = load_markdown_data((repo / "research" / "game_archive_harvest_state.md").read_text())
             self.assertEqual(state["next_offset"], 5)
@@ -265,7 +272,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
             raw = b"MZ" + bytes(80) + b"ACI version 2.50.395"
             sha = hashlib.sha256(raw).hexdigest()
             (batch / "raw" / (sha + ".exe")).write_bytes(raw)
-            (batch / "manifest.json").write_text(json.dumps({
+            write_batch_manifest(batch, {
                 "archives": [{"executables": [{
                     "build": "2.50.395",
                     "raw_path": "raw/" + sha + ".exe",
@@ -274,7 +281,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                     "raw_format": "dos-mz",
                     "member": "ac.exe",
                 }]}],
-            }), encoding="utf-8")
+            })
             with self.assertRaisesRegex(ValueError, "non-pre-2.50"):
                 promote(batch, repo, root / "evidence", "124")
 
@@ -287,7 +294,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
             raw = b"MZ" + bytes(80) + b"ACI version 2.14.118"
             sha = hashlib.sha256(raw).hexdigest()
             (batch / "raw" / (sha + ".exe")).write_bytes(raw)
-            (batch / "manifest.json").write_text(json.dumps({
+            write_batch_manifest(batch, {
                 "archives": [{"executables": [{
                     "build": "2.14.118",
                     "raw_path": "raw/" + sha + ".exe",
@@ -296,7 +303,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                     "raw_format": "dos-mz",
                     "member": "ac.exe",
                 }]}],
-            }), encoding="utf-8")
+            })
             with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                 promote(batch, repo, root / "evidence", "125")
 
