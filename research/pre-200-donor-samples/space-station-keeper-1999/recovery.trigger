@@ -6,3 +6,5 @@ Fourth attempt: corrected SSK.DAT expected hash against the successful extractio
 Fifth attempt: cancel stale concurrent recovery attempts so the corrected, hash-verified extraction can finish on the current main head.
 
 Sixth attempt: use rebase-and-retry publication so verified outputs survive concurrent main updates.
+
+Seventh attempt: sparse-checkout only the original donor workspace to avoid slow full-repository checkout.
