@@ -71,3 +71,22 @@ The same page's news archive dates the public 1.14 release to 10 April 1999 and 
 The official engine changelog identifies a `VERSION 1.14a, May 1999` section. However, the author's archived Xoom news page (captured 26 February 2000) announces **1.14 on 10 April 1999**, then jumps to the 2.00 release on 17 September 1999; it contains no 1.14a announcement. The comprehensive file index (9 October 1999) likewise lists only `ac_114.zip` (1.14), not a separate `ac_114a.zip`.
 
 Therefore, the evidence currently supports a May 1999 1.14a code/build revision, but does not establish that Chris Jones published a separate full editor ZIP under an `ac_114a.zip` name. Search for a patch, updated runtime, or repackaged 1.14 distribution instead of assuming that filename.
+
+
+## Exact resource-page links recovered from the archived HTML (30 December 2026)
+
+The archived resources page was successfully retrieved through the Google Translate proxy after direct Wayback replay failed. Its original HTML confirms the precise relative links (these are not filename guesses):
+
+| Label on Chris Jones's page | Exact original URL path | Listed size |
+|---|---|---:|
+| Version 1.14 run-time engine | `/dosuser/acstuff/acrt114.zip` | 338 kB |
+| Space Quest 4 Lite | `/dosuser/acstuff/sq4.zip` | 825 kB |
+| Extra language pack | `/dosuser/acstuff/acexlang.zip` | not recorded here |
+| 1.14 documentation | `/dosuser/acstuff/acdocwrd.zip` | not recorded here |
+| Contributions pack | `/dosuser/acstuff/contrib1.zip` | not recorded here |
+
+The resources page capture resolves to 14 October 1999; its translated mirror reports the underlying capture timestamp as 1999-10-14 02:10:44 UTC. The main page's 24 February 1999 capture was also fetched and confirms that `acpatch.zip` is a patch from 1.12 to 1.12a, linked relative to `/dosuser/` (not `/dosuser/acstuff/`).
+
+Exact Internet Archive CDX queries for the corrected paths `/dosuser/acstuff/acrt114.zip`, `/dosuser/acstuff/sq4.zip`, and `/dosuser/acpatch.zip` returned empty arrays. Wayback replay for the two `acstuff` files returned 404/503, and the original Xoom host did not respond successfully. These results establish the exact historical URLs but do not provide file bytes. In particular, do not claim the files are archived merely because their parent HTML page is archived.
+
+The original 1997 Xoom account prefix query returned no 1997 captures for `members.xoom.com/dosuser/*`. This is a limited result for that exact account/path, not proof that the original upload was never archived under another host or URL. Continue mirror searches using the exact paths above, the page's listed sizes, and the known release dates.
