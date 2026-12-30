@@ -12,15 +12,15 @@ The upstream `Changes.txt` records the following dated releases and historical m
 
 | Priority | Release / milestone | Date stated upstream | Recovery rationale | Status |
 |---:|---|---|---|---|
-| 1 | Adventure Creator 1.00 | February 1997 | Earliest explicitly named release; highest historical scarcity and value. | Missing binary; date documented |
+| 1 | Adventure Creator 1.00 | February 1997 | Earliest explicitly named release; highest historical scarcity and value. | Original binary still missing; only later SR-1 recovered |
 | 2 | Revision 10.07.97 | 10 July 1997 (revision label) | Intermediate 1997 build; preserve separately from 1.00. | Missing binary; date label documented |
 | 3 | Service Release 1 | December 1998 | First named service release in the surviving history; RoomMake changes and DPMI port. | Missing binary; date documented |
-| 4 | 1.1 | January 1999 | Early release with DJGPP runtime port. | Missing binary; date documented |
-| 5 | 1.12 | February 1999 | Early 1999 engine/editor milestone. | Missing binary; date documented |
-| 6 | 1.12a | February 1999 | Separate maintenance release; do not merge with 1.12. | Missing binary; date documented |
-| 7 | 1.13 | March 1999 | Separate release with save-game and scripting changes. | Missing binary; date documented |
-| 8 | 1.14 | April 1999 | Separate release; script-system overhaul. | Missing binary; date documented |
-| 9 | 1.14a | May 1999 | Latest explicitly dated 1.x release in the cited history. | Missing binary; date documented |
+| 4 | 1.1 | January 1999 | Early release with DJGPP runtime port. | Original ZIP recovered and verified |
+| 5 | 1.12 | February 1999 | Early 1999 engine/editor milestone. | Exact 1.12 package not yet recovered; 1.12a recovered separately |
+| 6 | 1.12a | February 1999 | Separate maintenance release; do not merge with 1.12. | Original ZIP recovered and verified |
+| 7 | 1.13 | March 1999 | Separate release with save-game and scripting changes. | Original ZIP recovered and verified |
+| 8 | 1.14 | April 1999 | Separate release; script-system overhaul. | Original ZIP recovered and verified; RoomMake source also recovered |
+| 9 | 1.14a | May 1999 | Latest explicitly dated 1.x release in the cited history. | Original binary still missing |
 | 10 | 2.00 | September 1999 | Boundary release; not pre-2.00, retain as comparison baseline. | Existing project scope |
 
 **Important:** the change history is a release chronology, not proof that any matching installer/archive has been recovered. The exact date for Revision 10.07.97 is encoded in the revision label; it is not represented as a separately dated numbered release.
@@ -71,13 +71,14 @@ Search in this order because the earliest builds are likely scarcer and more val
 
 <badge not part of this Markdown>
 
-### Adventure Creator 1.00
+### Adventure Creator 1.00 Service Release 1 (December 1998)
 
 - Original archive name: `ac_100.zip`
-- Repository path: `originals/pre-200/1.00/ac_100.zip`
-- Source: Internet Archive replay of the AGS Archives legacy download endpoint.
-- Source URL: `https://web.archive.org/web/20110502090656id_/http://www.agsarchives.com/download-file/EngineID/1/AGS%201.html`
-- Capture timestamp: 2011-05-02 09:06:56 UTC.
+- Repository path: `originals/pre-200/1.00-SR1/ac_100.zip`
+- Source: AGS Archives legacy download endpoint, preserved by the Internet Archive.
+- Source URL: `https://archive.org/download/ags-v1/ac_100.zip` (catalog item `ags-v1`, titled *Adventure Creator (AGS prototype) v1.00 SR-1*).
+- Original download capture: `https://web.archive.org/web/20110502090656id_/http://www.agsarchives.com/download-file/EngineID/1/AGS%201.html` (2011-05-02 09:06:56 UTC).
+- Internal `CHANGES.TXT` identifies `SERVICE RELEASE 1, December 1998` and includes `REVISION 10.07.97`; therefore this is **not** the original February 1997 v1.00 release.
 - Downloaded bytes: 529,999 (matches the AGS Archives torrent manifest).
 - SHA-256: `8bbdd538fe69e6bc7bfa28bc25b4284af9813e0d2df01fdc9368867a6aa53a3d`
 - Validation: ZIP integrity test passed; internal `LICENSE.TXT` explicitly names `ac_100.zip`; package contains `ADVEN.EXE`, `ROOMMAKE.EXE`, `MAKEDATA.EXE`, `ROOMMAKE.CLB`, and the DOS runtime support files.
@@ -86,11 +87,65 @@ Search in this order because the earliest builds are likely scarcer and more val
 
 - Original archive name: `ac_11.zip`
 - Repository path: `originals/pre-200/1.1/ac_11.zip`
-- Source: Internet Archive replay of the AGS Archives legacy download endpoint.
-- Source URL: `https://web.archive.org/web/20120621032918id_/http://agsarchives.com/download-file/EngineID/2/AGS%201.1.html`
-- Capture timestamp: 2012-06-21 03:29:18 UTC.
+- Source: AGS Archives legacy download endpoint, preserved by the Internet Archive.
+- Source URL: `https://archive.org/download/ags-v1_1/ac_11.zip` (catalog item `ags-v1_1`, titled *Adventure Creator (AGS prototype) v1.1*).
+- Original download capture: `https://web.archive.org/web/20120621032918id_/http://agsarchives.com/download-file/EngineID/2/AGS%201.1.html` (2012-06-21 03:29:18 UTC).
 - Downloaded bytes: 781,871 (matches the AGS Archives torrent manifest).
 - SHA-256: `49cd2d96f1800d53080e05e587d244f8f51d482dde3b3f35af0f50610cb1d71d`
 - Validation: ZIP integrity test passed; internal `LICENSE.TXT` explicitly names `ac_11.zip`; package contains `ADVEN.EXE`, `ROOMMAKE.EXE`, `MAKEDATA.EXE`, `ROOMMAKE.CLB`, and the DOS runtime support files.
 
 These are original archives, not reconstructed executables. The version attribution is corroborated by the archive's internal license text and by exact byte-length agreement with the official AGS Archives torrent manifest. The original ZIP files are preserved unchanged.
+
+### AGS 1.12a
+
+- Original archive: `ac_112.zip`
+- Repository path: `originals/pre-200/1.12a/ac_112.zip`
+- Source: [Internet Archive item ags-v1_1_2](https://archive.org/details/ags-v1_1_2).
+- Direct file: `https://archive.org/download/ags-v1_1_2/ac_112.zip`
+- Size: 804,442 bytes.
+- SHA-1 (matches IA metadata): `5e0abd78727f9bbdb90e4cb6d04d2ff09ea2bc67`
+- SHA-256: `96d66ca8307433d092f311eb1030ee81094af9ca4dfa15479021f5cf4d6f724b`
+- Internal `CHANGES.TXT`: `VERSION 1.12a, February 1999`.
+- ZIP integrity: passed.
+
+### AGS 1.13
+
+- Original archive: `ac_113.zip`
+- Repository path: `originals/pre-200/1.13/ac_113.zip`
+- Source: [Internet Archive item ags-v1_1_3](https://archive.org/details/ags-v1_1_3).
+- Direct file: `https://archive.org/download/ags-v1_1_3/ac_113.zip`
+- Size: 857,820 bytes.
+- SHA-1 (matches IA metadata): `10bfef5b2ab6d9cf6bb4fb33166d7f24f1165f0c`
+- SHA-256: `0e4afb13543a5f42d4becbfe4153a1a4d2cc97e9ed17b366afa1b209adfeb196`
+- Internal `CHANGES.TXT`: `VERSION 1.13, March 1999`.
+- ZIP integrity: passed.
+
+### AGS 1.14
+
+- Original archive: `ac_114.zip`
+- Repository path: `originals/pre-200/1.14/ac_114.zip`
+- Source: [Internet Archive item ags-v1_1_4](https://archive.org/details/ags-v1_1_4).
+- Direct file: `https://archive.org/download/ags-v1_1_4/ac_114.zip`
+- Size: 926,619 bytes.
+- SHA-1 (matches IA metadata): `610d3b5e02fa127a5e83a9078cde35d907b71602`
+- SHA-256: `621ada638937930a4b400fefe78428d042edab68958bf2ecd2f3d4c423482589`
+- Internal `CHANGES.TXT`: `VERSION 1.14, April 1999`.
+- ZIP integrity: passed.
+
+### RoomMake 1.14 source code
+
+- Archive: `rmakesrc.zip`
+- Repository path: `sources/pre-200/1.14/rmakesrc.zip`
+- Source: [Internet Archive item rmakesrc](https://archive.org/details/rmakesrc).
+- Direct file: `https://archive.org/download/rmakesrc/rmakesrc.zip`
+- Size: 108,464 bytes.
+- SHA-1 (matches IA metadata): `c616ed8b47ac1e5b534c09a6b176cf570f87245a`
+- SHA-256: `8efc60a5474c219ef76d20d7069e319c18453c84a4fdece04253e49fe4711049`
+- Description in IA catalog identifies this as RoomMake source code from Adventure Creator v1.14.
+- ZIP integrity: passed.
+
+## Updated recovery status
+
+- Recovered and committed: 1.00 SR-1 (1998), 1.1 (1999), 1.12a (1999), 1.13 (1999), and 1.14 (1999).
+- Also recovered and committed: RoomMake 1.14 source code.
+- Still missing: original Adventure Creator 1.00 (February 1997), Revision 10.07.97 as a distinct package, 1.12 (non-a), 1.14a (May 1999), and Service Release 1's pre-December 1998 base if distinct from the 1.00 archive.
