@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Repair six legacy Rizin JSONL exports from preserved command output."""
 from __future__ import annotations
-import gzip, hashlib, io, json, subprocess, tempfile
+import gzip, hashlib, io, json, os, subprocess, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -346,7 +346,11 @@ def main():
     out = ROOT / "docs/rizin-jsonl-export-recovery.md"
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text("\n".join(report),encoding="utf-8")
-    additional = recover_additional_empty_exports()
+    if os.environ.get("AGS_SKIP_ADDITIONAL_RIZIN_RECOVERY") == "1":
+        print("Skipping broad placeholder scan; primary six exports were verified.", flush=True)
+        additional = []
+    else:
+        additional = recover_additional_empty_exports()
     print(json.dumps({"snapshots":len(report_rows),"records":total,"additional_snapshots":len(additional),"distinct_payloads":len(hashes),
         "payload_hashes":hashes,"round_trip":"passed","old_empty_payload_sha256":OLD_EMPTY_SHA256},
         indent=2,sort_keys=True))
