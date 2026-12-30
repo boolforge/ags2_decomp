@@ -43,7 +43,7 @@ On 30 December 2026, the preserved `INSTALL.EXE` was run under DOSBox Staging 0.
 |---|---:|---|---|
 | `SSK.EXE` | 223,324 | `3aff8ae51d3411061e1a20a29644c8d2837850168e480e713e447f35ae609b95` | Main DOS game executable |
 | `VIEW.EXE` | 33,220 | `9830afcdbba057c88af17f7cec419d446bfcb3c5df5b0644185259621f29e79f` | DOS text viewer |
-| `SSK.DAT` | 446,464 | `8b9fc594ad3ef34ab159da7d74680cb2f4bb0bd75d84ec726584b3c2d3742a87` | Game data |
+| `SSK.DAT` | 815,862 | `4914294113c6d13bb0b3a6909334c8044197940576ad74cc5ece0a2b01dd8639` | Game data |
 | `SSK.MID` | 20,721 | `9d64c5ffb9789cf91e6dd274d1566d9531bd1901cefb783b19f7f0179195dcc4` | MIDI music |
 | `SSKFN.PCX` | 30,835 | `f3d0e8b9b78251a903a713f35ed5e3e115caffcf4263f85da63cfd97e35bfa93` | PCX graphics |
 
