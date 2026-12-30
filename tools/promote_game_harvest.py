@@ -237,13 +237,57 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
 
             major, minor = build.split(".")[:2]
             version_dir = f"ags{int(major)}{int(minor):02d}"
-            destination_rel = Path(version_dir) / "orig" / "builds" / build / (actual_hash + suffix)
+            member_name = PurePosixPath(str(item.get("member") or "")).name
+            if not member_name:
+                member_name = actual_hash + suffix
+            elif Path(member_name).suffix.lower() != suffix:
+                member_name = Path(member_name).stem + suffix
+            build_root = Path(version_dir) / "orig" / "builds" / build
+            destination_rel = build_root / member_name
             destination = repo_root / destination_rel
             if destination.exists() and digest(destination) != actual_hash:
-                raise ValueError("destination collision with different bytes: " + str(destination_rel))
+                member_name = Path(member_name).stem + "." + actual_hash[:12] + suffix
+                destination_rel = build_root / member_name
+                destination = repo_root / destination_rel
+                if destination.exists() and digest(destination) != actual_hash:
+                    raise ValueError("destination collision with different bytes: " + str(destination_rel))
             if not destination.exists():
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, destination)
+
+            normalized_record = None
+            normalized_hash = item.get("normalized_sha256")
+            if normalized_hash:
+                if analysis_row is None:
+                    raise ValueError("normalized binary has no matching staged input: " + str(normalized_hash))
+                normalized_rel = analysis_row.get("path")
+                normalized_source = safe_batch_path(batch_root, normalized_rel)
+                if not normalized_source.is_file() or digest(normalized_source) != normalized_hash:
+                    raise ValueError("normalized candidate SHA-256 mismatch: " + str(normalized_rel))
+                normalized_bytes = normalized_source.read_bytes()
+                if pre250_version(normalized_bytes) != build:
+                    raise ValueError("normalized candidate ACI build mismatch: " + str(normalized_rel))
+                normalized_format = detect_format(normalized_source)["format"]
+                normalized_suffix = canonical_binary_suffix(normalized_source.suffix, normalized_format)
+                normalized_name = Path(member_name).stem + normalized_suffix
+                normalized_relpath = build_root / normalized_name
+                normalized_destination = repo_root / normalized_relpath
+                if normalized_destination.exists() and digest(normalized_destination) != normalized_hash:
+                    normalized_name = Path(member_name).stem + "." + normalized_hash[:12] + normalized_suffix
+                    normalized_relpath = build_root / normalized_name
+                    normalized_destination = repo_root / normalized_relpath
+                    if normalized_destination.exists() and digest(normalized_destination) != normalized_hash:
+                        raise ValueError("normalized destination collision: " + str(normalized_relpath))
+                if not normalized_destination.exists():
+                    normalized_destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(normalized_source, normalized_destination)
+                normalized_record = {
+                    "bytes": normalized_destination.stat().st_size,
+                    "sha256": normalized_hash,
+                    "format": normalized_format,
+                    "repository_path": normalized_relpath.as_posix(),
+                    "transformation": item.get("unpack"),
+                }
 
             record = by_hash.setdefault(actual_hash, {
                 "build": build,
@@ -265,6 +309,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
                     if isinstance(value, dict)
                 },
                 "repository_path": destination_rel.as_posix(),
+                "normalized_artifacts": [],
                 "sources": [],
             })
             if record["build"] != build:
@@ -272,10 +317,45 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
             source_record = {
                 "archive_id": archive.get("drive_file_id"),
                 "archive_path": archive.get("path"),
+                "archive_sha256": archive.get("archive_sha256"),
+                "archive_size": archive.get("archive_size"),
                 "member": item.get("member"),
+                "transformation": item.get("unpack"),
             }
             if source_record not in record["sources"]:
                 record["sources"].append(source_record)
+            if normalized_record is not None and normalized_record not in record["normalized_artifacts"]:
+                record["normalized_artifacts"].append(normalized_record)
+
+    # Remove hash-named aliases when an original-name file has identical bytes.
+    deduplicated_aliases = []
+    touched_build_dirs = {
+        repo_root / Path(row["repository_path"]).parent for row in by_hash.values()
+    }
+    for build_dir in sorted(touched_build_dirs):
+        if not build_dir.is_dir():
+            continue
+        aliases = [
+            path for path in build_dir.iterdir()
+            if path.is_file() and path.suffix.lower() in ALLOWED_SUFFIXES
+            and re.fullmatch(r"[0-9a-f]{64}", path.stem)
+        ]
+        for alias in aliases:
+            alias_hash = digest(alias)
+            retained = next((
+                path for path in build_dir.iterdir()
+                if path.is_file() and path != alias
+                and path.suffix.lower() in ALLOWED_SUFFIXES
+                and not re.fullmatch(r"[0-9a-f]{64}", path.stem)
+                and digest(path) == alias_hash
+            ), None)
+            if retained is not None:
+                alias.unlink()
+                deduplicated_aliases.append({
+                    "removed_path": alias.relative_to(repo_root).as_posix(),
+                    "retained_path": retained.relative_to(repo_root).as_posix(),
+                    "sha256": alias_hash,
+                })
 
     records = sorted(by_hash.values(), key=lambda row: (row["build"], row["sha256"]))
     rejected.sort(key=lambda row: (row["build"], row["sha256"], row.get("archive_path") or ""))
@@ -395,6 +475,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
             "archive_results": archive_results,
             "records": records,
             "rejected": rejected,
+            "deduplicated_aliases": deduplicated_aliases,
         }
         evidence_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n",
                                  encoding="utf-8")
@@ -408,10 +489,14 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
         "failed_archive_count": len(failed),
         "next_offset": next_offset,
         "repository_files_present": sum(
-            (repo_root / row["repository_path"]).is_file() for row in records),
+            int((repo_root / row["repository_path"]).is_file())
+            + sum(int((repo_root / item["repository_path"]).is_file())
+                  for item in row.get("normalized_artifacts", []))
+            for row in records),
         "new_or_updated_evidence": bool(records or archive_rows),
         "records": records,
         "rejected": rejected,
+        "deduplicated_aliases": deduplicated_aliases,
     }
 
 

@@ -15,12 +15,17 @@ on:
         type: string
   schedule:
     - cron: "11 */2 * * *"
+  push:
+    branches: [main]
+    paths:
+      - tools/promote_game_harvest.py
+      - tests/test_promote_game_harvest.py
 
 permissions:
   contents: read
 
 concurrency:
-  group: ags-game-archive-harvest
+  group: ags-game-archive-harvest-v2
   cancel-in-progress: false
 
 jobs:
