@@ -27,7 +27,7 @@ jobs:
       - name: Compile audit and test modules
         run: python3 -m py_compile tools/audit_repository_dedup.py tests/test_repository_dedup_audit.py
       - name: Run semantic and exact dedup regression tests
-        run: python3 -m unittest tests.test_repository_dedup_audit -v
+        run: python3 -m unittest discover -s tests -p test_repository_dedup_audit.py -v
       - name: Audit every tracked Git blob
         run: python3 tools/audit_repository_dedup.py --output work/dedup/repository-dedup-audit.json
       - name: Publish measured audit summary
