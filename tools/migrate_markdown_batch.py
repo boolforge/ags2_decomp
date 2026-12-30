@@ -74,40 +74,120 @@ def compare_or_write(destination: Path, candidate: str) -> tuple[str, Path]:
     return "written", destination
 
 
+def alias_content(source: Path, canonical: Path, digest: str) -> str:
+    relative = os.path.relpath(canonical, source.parent).replace(os.sep, "/")
+    return (
+        f"<!-- migrated-source-sha256: {digest} -->\n"
+        "# Shared Markdown data\n\n"
+        f"- Canonical data: [{canonical.name}]({relative})\n"
+        f"- Original SHA-256: {digest}\n"
+    )
+
+
+def write_duplicate_alias(root: Path, source: Path, canonical: Path, digest: str):
+    sibling = markdown_sibling(source)
+    candidate = alias_content(source, canonical, digest)
+    if sibling.exists():
+        current = sibling.read_text(encoding="utf-8", errors="ignore")
+        if current == candidate:
+            return "reused", sibling, False
+        generated = current.startswith((
+            "<!-- migrated-json-sha256:",
+            "<!-- migrated-source-sha256:",
+        ))
+        if not generated:
+            # Preserve human-authored Markdown and publish the alias at a
+            # deterministic, content-addressed fallback path instead.
+            relative = source.relative_to(root).as_posix()
+            path_key = hashlib.sha256(relative.encode("utf-8")).hexdigest()[:16]
+            kind = "document" if structured_kind(source) == "json" else "records"
+            fallback = root / ".data" / "sha256" / f"{digest}-{kind}-alias-{path_key}.md"
+            outcome, actual = compare_or_write(fallback, candidate)
+            return outcome, actual, True
+    sibling.parent.mkdir(parents=True, exist_ok=True)
+    sibling.write_text(candidate, encoding="utf-8", newline="\n")
+    if sibling.read_text(encoding="utf-8") != candidate:
+        raise RuntimeError(f"Markdown alias write verification failed: {sibling}")
+    return "written", sibling, False
+
+
 def migrate_batch(root: Path, limit: int, max_bytes: int):
     sources = tracked_sources(root)
+    groups = {}
+    for item in sources:
+        groups.setdefault((item[1], structured_kind(item[0])), []).append(item)
+
     already = converted = converted_bytes = oversized = conflicts = 0
     conflict_details = []
     with tempfile.TemporaryDirectory(prefix="markdown-batch-") as temp:
         scratch = Path(temp)
-        for relative, blob, size in sources:
-            if size > max_bytes:
-                oversized += 1
+        for (_blob, _kind), group in groups.items():
+            eligible = [item for item in group if item[2] <= max_bytes]
+            oversized += len(group) - len(eligible)
+            if not eligible:
                 continue
-            if converted >= limit:
+            remaining = limit - converted
+            if remaining <= 0:
+                break
+            # If a group is larger than the entire batch limit, fall back to
+            # per-source conversion so tiny limits remain resumable. Otherwise
+            # keep exact-blob aliases together and never split that group.
+            if len(eligible) > limit:
+                # Keep the whole ordered group available so later runs can
+                # skip completed members and reach the next missing alias.
+                deduplicate_group = False
+            elif len(eligible) > remaining:
                 continue
-            source = root / relative
-            digest, candidate = render_candidate(source, blob, root, scratch)
-            sibling = markdown_sibling(source)
-            destination = sibling
-            if sibling.exists():
-                if sibling.read_text(encoding="utf-8") == candidate:
-                    already += 1
-                    continue
-                destination = generated_destination(root, digest, source)
-                conflicts += 1
-            outcome, actual_destination = compare_or_write(destination, candidate)
-            if outcome == "reused":
-                already += 1
             else:
-                converted += 1
-                converted_bytes += size
-            if destination != sibling:
-                conflict_details.append((
-                    relative.as_posix(),
-                    sibling.relative_to(root).as_posix(),
-                    actual_destination.relative_to(root).as_posix(),
-                ))
+                deduplicate_group = len(eligible) > 1
+
+            if deduplicate_group:
+                first_source, blob, _ = eligible[0]
+                digest, candidate = render_candidate(first_source, blob, root, scratch)
+                canonical = generated_destination(root, digest, first_source)
+                _canonical_outcome, canonical_actual = compare_or_write(canonical, candidate)
+                for source, _source_blob, size in eligible:
+                    outcome, actual, human_conflict = write_duplicate_alias(
+                        root, source, canonical_actual, digest
+                    )
+                    if human_conflict:
+                        conflicts += 1
+                        conflict_details.append((
+                            source.as_posix(),
+                            markdown_sibling(source).relative_to(root).as_posix(),
+                            actual.relative_to(root).as_posix(),
+                        ))
+                    if outcome == "reused":
+                        already += 1
+                    else:
+                        converted += 1
+                        converted_bytes += size
+                continue
+
+            for source, blob, size in eligible:
+                if converted >= limit:
+                    break
+                digest, candidate = render_candidate(source, blob, root, scratch)
+                sibling = markdown_sibling(source)
+                destination = sibling
+                if sibling.exists():
+                    if sibling.read_text(encoding="utf-8") == candidate:
+                        already += 1
+                        continue
+                    destination = generated_destination(root, digest, source)
+                    conflicts += 1
+                outcome, actual_destination = compare_or_write(destination, candidate)
+                if outcome == "reused":
+                    already += 1
+                else:
+                    converted += 1
+                    converted_bytes += size
+                if destination != sibling:
+                    conflict_details.append((
+                        source.as_posix(),
+                        sibling.relative_to(root).as_posix(),
+                        actual_destination.relative_to(root).as_posix(),
+                    ))
     return {
         "tracked_sources": len(sources),
         "converted": converted,
@@ -118,7 +198,6 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
         "remaining_without_verified_markdown": len(sources) - already - converted,
         "conflict_details": conflict_details,
     }
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
