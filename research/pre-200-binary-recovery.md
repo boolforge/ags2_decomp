@@ -62,10 +62,35 @@ Search in this order because the earliest builds are likely scarcer and more val
 
 ## Current verified state
 
-- Release chronology documented from the upstream change history.
-- No pre-2.00 original binary has been downloaded or committed by this recovery task yet.
-- The AGS Legacy Archives GitHub repository is a lead for later releases only; its README explicitly directs users to a separate torrent for the rest.
-- Next blocking acquisition lead: obtain and inspect the AGS Archives torrent instructions and identify whether its payload includes the 1997–1999 Adventure Creator distributions.
+### Recovered and committed
+
+- Adventure Creator 1.00 Service Release 1 (December 1998): `originals/pre-200/1.00-SR1/ac_100.zip`.
+- Adventure Creator 1.1 (1999): `originals/pre-200/1.1/ac_11.zip`.
+- Adventure Creator 1.12a (February 1999): `originals/pre-200/1.12a/ac_112.zip`.
+- Adventure Creator 1.13 (March 1999): `originals/pre-200/1.13/ac_113.zip`.
+- Adventure Creator 1.14 (April 1999): `originals/pre-200/1.14/ac_114.zip`.
+- RoomMake 1.14 source: `sources/pre-200/1.14/rmakesrc.zip`.
+- All six repository blobs have been independently checked against the exact local Git object SHA-1 and byte length. Each ZIP passed integrity testing. Archive SHA-1 values for the Internet Archive releases match the catalog metadata.
+
+### Official AGS Archives torrent inspected
+
+- Forum announcement: https://www.adventuregamestudio.co.uk/forums/ags-archives/ags-archives-archive-torrent/
+- Torrent URL: `https://www.agsarchives.com/agsarchives.torrent`.
+- Torrent infohash: `2a02ef771085752c54f1a15e942ddbbd476f3657`.
+- Torrent metainfo size: 850,425 bytes.
+- Manifest: 3,938 files, 57,845,421,853 total payload bytes.
+- Dedicated `engines/` directory: 54 archives. Seven pre-2.00 candidate package entries are present: `ac_100.zip`, `ac_11.zip`, `ac_112.zip`, `ac_113.zip`, `ac_114.zip`, `Adventure Creator 1.0.rar`, and `Adventure Creator 1.1.rar`.
+- The RAR named `Adventure Creator 1.0.rar` was inspected: its internal `CHANGES.TXT` identifies Service Release 1, December 1998, and Revision 10.07.97. It is not evidence of the original February 1997 binary.
+- The RAR is an alternate package for the already recovered SR-1 release, not a distinct original 1.00 build.
+
+### Still missing; search priority
+
+1. Original Adventure Creator 1.00 (February 1997). This is the highest-priority gap.
+2. Exact 1.12 (non-a) package; do not substitute 1.12a.
+3. 1.14a (May 1999); do not substitute 1.14.
+4. A separate binary snapshot for Revision 10.07.97, if one was distributed. At present it is evidenced as a historical revision entry inside the SR-1 change log, not as a distinct package.
+
+The old AGS Archives editor page listed only AGS 1.0, 1.1, 1.1.2, 1.1.3, and 1.1.4 in its 1.x selector; the Internet Archive contains corresponding catalog items for the recovered subset, but no catalog item was found for original 1.00, 1.12 (non-a), or 1.14a. The torrent's engine inventory also contains no separate 1.14a package. These absences are current search findings, not proof that no surviving copy exists.
 
 ## Recovered original binaries
 
