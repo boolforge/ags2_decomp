@@ -34,3 +34,16 @@ Dates and exact labels come from the upstream [AGS Changes.txt](https://github.c
 ## Search discipline
 
 A search result, release-history line, game binary, or version string is a lead, not a recovered original distribution. Accept a binary only after the actual bytes are downloaded, integrity-tested, hashed, and attributed from internal evidence. A game-bundled runtime may be retained as a donor sample, but must be labelled as such, never as the editor distribution.
+
+
+## Xoom primary-host lead (new)
+
+The original 1.00 search now has a specific author-hosted target, rather than a generic Xoom hypothesis:
+
+- Chris Jones said he uploaded Adventure Creator to his Xoom website in mid-1997; the contemporary interview in *The Inventory*, issue 14, records this account: [issue text](https://doczz.net/doc/3253151/issue-%2314-of-the-inventory).
+- The surviving Xoom account is identified as Chris Jones's by contemporaneous software documentation: [LFNDOS Filesystems HOWTO entry](https://www.faqs.org/docs/Linux-HOWTO/Filesystems-HOWTO.html), which names Chris Jones and gives `http://members.xoom.com/dosuser/`.
+- A May 2000 GameDev.net post directly links `http://members.xoom.com/dosuser/ac.htm` and describes it as Chris Jones's DOS-first adventure engine: [thread](https://gamedev.net/forums/topic/13229-list-of-quotallquot-the-opensource-engines/).
+- Wayback CDX confirms captures of the exact `/dosuser/ac.htm` page on 1999-02-24, 1999-04-28, 1999-04-29, 1999-10-13, 1999-11-11, 2000-03-13, 2000-05-20, 2000-06-08, and 2000-08-22. The account root has captures on 1999-10-13 and 2000-08-17. These are capture-index records, not recovered page contents.
+- At retrieval time the Wayback replay endpoint returned HTTP 429 and broad CDX prefix enumeration intermittently returned HTTP 503. Therefore the exact download links and original 1997 package bytes remain unverified.
+
+**Next acquisition step:** recover the captured `ac.htm` HTML through a working replay or independent mirror, extract its exact download URLs, then query those URLs and their file hashes. Do not infer a filename or mark 1.00 recovered until the bytes and internal version evidence are verified.
