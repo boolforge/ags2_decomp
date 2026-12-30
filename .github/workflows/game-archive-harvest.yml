@@ -227,6 +227,7 @@ jobs:
           retention-days: 30
 
   required:
+    timeout-minutes: 5
     if: always()
     needs: [prepare, analyze]
     runs-on: ubuntu-latest
