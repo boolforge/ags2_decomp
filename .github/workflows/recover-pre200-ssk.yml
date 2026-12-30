@@ -114,7 +114,7 @@ jobs:
               elif i + 1 < len(lines) and re.fullmatch(r"-{3,}", lines[i + 1].strip()):
                   out.extend(["## " + line, ""])
                   i += 1
-              elif line and line.isupper() and len(line) < 80:
+              elif line and line.isupper() and len(line) < 40 and not any(mark in line for mark in '.!?'):
                   out.extend(["### " + line.title(), ""])
               elif line.lstrip().startswith("- "):
                   out.append(line.lstrip())
