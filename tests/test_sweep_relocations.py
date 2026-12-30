@@ -3,13 +3,42 @@ from unittest.mock import patch
 
 import tools.sweep as sweep
 
-from tools.sweep import (apply_linked_instruction_bytes, make_object_item,
+from tools.sweep import (apply_linked_instruction_bytes, make_object_item, collect_unresolved_relocation_notes,
                          section_base_samples, infer_section_base_consensus,
                          section_bases_for_object, _object_section_bases_by_path, classify_bitmatch,
                          relocation_alignment_signature)
 
 
 class LinkedRelocationAndPaddingTests(unittest.TestCase):
+    def test_guessed_global_relocation_is_unresolved_even_when_other_relocations_exist(self):
+        notes = [
+            "1 trailing non-code instructions ignored",
+            "unresolved relocation symbol '_screen' -> guessed G",
+        ]
+        unresolved = collect_unresolved_relocation_notes([], notes)
+        self.assertEqual(
+            unresolved,
+            ["unresolved relocation symbol '_screen' -> guessed G"],
+        )
+        verdict = classify_bitmatch(
+            [f"{len(unresolved)} COFF relocation(s) could not be resolved exactly"],
+            padding_repair_count=0,
+        )
+        self.assertEqual(verdict["strict_status"], "not_exact")
+
+    def test_fallback_symbol_resolution_is_never_strict_exact(self):
+        unresolved = collect_unresolved_relocation_notes(
+            [], ["relocation used fallback section base"]
+        )
+        self.assertEqual(unresolved, ["relocation used fallback section base"])
+
+    def test_exact_relocation_notes_are_deduplicated(self):
+        note = "unresolved relocation symbol '_screen' -> guessed G"
+        self.assertEqual(
+            collect_unresolved_relocation_notes([note], [note]),
+            [note],
+        )
+
     def test_padding_canonicalization_is_not_counted_as_strict_exact(self):
         verdict = classify_bitmatch([], padding_repair_count=1)
         self.assertEqual(verdict["strict_status"], "not_exact")

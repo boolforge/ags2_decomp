@@ -1992,6 +1992,21 @@ def classify_bitmatch(reasons, padding_repair_count):
     }
 
 
+def collect_unresolved_relocation_notes(relocation_apply_errors, object_notes):
+    """Keep heuristic/fallback symbol guesses out of strict byte-identity verdicts."""
+    unresolved = list(relocation_apply_errors or ())
+    markers = (
+        'unresolved relocation', 'guessed', 'no immediate token',
+        'stored value', 'fallback',
+    )
+    unresolved.extend(
+        note for note in (object_notes or ())
+        if any(marker in str(note).lower() for marker in markers)
+    )
+    # A note may be reported by both the object parser and relocation applier.
+    return list(dict.fromkeys(unresolved))
+
+
 def compare_one(name, start, end, cand):
     """Compare against one object candidate. Returns result dict."""
     objpath, sym, sec, off = cand
@@ -2158,10 +2173,9 @@ def compare_one(name, start, end, cand):
             'target_length': len(target_raw),
             'linked_object_length': len(linked_object_raw),
         }
-    unresolved_relocations = list(relocation_apply_errors)
-    if not relocation_record_count:
-        unresolved_relocations.extend(n for n in notes if any(t in n.lower() for t in
-            ('unresolved relocation', 'guessed', 'no immediate token', 'stored value', 'fallback')))
+    unresolved_relocations = collect_unresolved_relocation_notes(
+        relocation_apply_errors, notes
+    )
     res['object_relocations'] = [
         {
             'instruction_addr': hex(insn['addr']),
