@@ -149,3 +149,57 @@ These are original archives, not reconstructed executables. The version attribut
 - Recovered and committed: 1.00 SR-1 (1998), 1.1 (1999), 1.12a (1999), 1.13 (1999), and 1.14 (1999).
 - Also recovered and committed: RoomMake 1.14 source code.
 - Still missing: original Adventure Creator 1.00 (February 1997), Revision 10.07.97 as a distinct package, 1.12 (non-a), 1.14a (May 1999), and Service Release 1's pre-December 1998 base if distinct from the 1.00 archive.
+
+### AGS 1.12a
+
+- Original archive: `ac_112.zip`
+- Repository path: `originals/pre-200/1.12a/ac_112.zip`
+- Source: [Internet Archive item ags-v1_1_2](https://archive.org/details/ags-v1_1_2).
+- Direct file: `https://archive.org/download/ags-v1_1_2/ac_112.zip`
+- Size: 804,442 bytes.
+- SHA-1 (matches IA metadata): `5e0abd78727f9bbdb90e4cb6d04d2ff09ea2bc67`
+- SHA-256: `96d66ca8307433d092f311eb1030ee81094af9ca4dfa15479021f5cf4d6f724b`
+- Internal `CHANGES.TXT`: `VERSION 1.12a, February 1999`.
+- ZIP integrity: passed.
+
+### AGS 1.13
+
+- Original archive: `ac_113.zip`
+- Repository path: `originals/pre-200/1.13/ac_113.zip`
+- Source: [Internet Archive item ags-v1_1_3](https://archive.org/details/ags-v1_1_3).
+- Direct file: `https://archive.org/download/ags-v1_1_3/ac_113.zip`
+- Size: 857,820 bytes.
+- SHA-1 (matches IA metadata): `10bfef5b2ab6d9cf6bb4fb33166d7f24f1165f0c`
+- SHA-256: `0e4afb13543a5f42d4becbfe4153a1a4d2cc97e9ed17b366afa1b209adfeb196`
+- Internal `CHANGES.TXT`: `VERSION 1.13, March 1999`.
+- ZIP integrity: passed.
+
+### AGS 1.14
+
+- Original archive: `ac_114.zip`
+- Repository path: `originals/pre-200/1.14/ac_114.zip`
+- Source: [Internet Archive item ags-v1_1_4](https://archive.org/details/ags-v1_1_4).
+- Direct file: `https://archive.org/download/ags-v1_1_4/ac_114.zip`
+- Size: 926,619 bytes.
+- SHA-1 (matches IA metadata): `610d3b5e02fa127a5e83a9078cde35d907b71602`
+- SHA-256: `621ada638937930a4b400fefe78428d042edab68958bf2ecd2f3d4c423482589`
+- Internal `CHANGES.TXT`: `VERSION 1.14, April 1999`.
+- ZIP integrity: passed.
+
+### RoomMake 1.14 source code
+
+- Archive: `rmakesrc.zip`
+- Repository path: `sources/pre-200/1.14/rmakesrc.zip`
+- Source: [Internet Archive item rmakesrc](https://archive.org/details/rmakesrc).
+- Direct file: `https://archive.org/download/rmakesrc/rmakesrc.zip`
+- Size: 108,464 bytes.
+- SHA-1 (matches IA metadata): `c616ed8b47ac1e5b534c09a6b176cf570f87245a`
+- SHA-256: `8efc60a5474c219ef76d20d7069e319c18453c84a4fdece04253e49fe4711049`
+- Description in IA catalog identifies this as RoomMake source code from Adventure Creator v1.14.
+- ZIP integrity: passed.
+
+## Updated recovery status
+
+- Recovered and committed: 1.00 SR-1 (1998), 1.1 (1999), 1.12a (1999), 1.13 (1999), and 1.14 (1999).
+- Also recovered and committed: RoomMake 1.14 source code.
+- Still missing: original Adventure Creator 1.00 (February 1997), Revision 10.07.97 as a distinct package, 1.12 (non-a), 1.14a (May 1999), and Service Release 1's pre-December 1998 base if distinct from the 1.00 archive.
