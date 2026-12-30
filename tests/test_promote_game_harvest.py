@@ -248,7 +248,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                 }],
             }), encoding="utf-8")
             result = promote(batch, repo, evidence, "128")
-            state = json.loads((repo / "research" / "game_archive_harvest_state.md").read_text())
+            state = load_markdown_data((repo / "research" / "game_archive_harvest_state.md").read_text())
             self.assertEqual(state["next_offset"], 5)
             self.assertEqual(state["processed_archive_ids"], [])
             self.assertEqual(state["failed_archive_ids"], ["unavailable-drive-id"])
