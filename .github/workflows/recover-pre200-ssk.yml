@@ -108,4 +108,16 @@ jobs:
             exit 0
           fi
           git commit -m "recover five Space Station Keeper donor payloads"
-          git push origin HEAD:main
+          # Documentation or other automation may advance main while the installer runs.
+          # Rebase the verified binary-only commit onto the latest main and retry a
+          # non-fast-forward race instead of losing the recovered payloads.
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            sleep "$((attempt * 2))"
+          done
+          echo "Unable to publish verified payloads after five fast-forward retries." >&2
+          exit 1
