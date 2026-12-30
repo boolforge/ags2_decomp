@@ -1,0 +1,53 @@
+# Chris Jones Xoom archive — historical AGS download index
+
+## Captured source pages
+
+The author's historical Xoom site is `http://members.xoom.com/dosuser/`. The following pages are preserved in Wayback captures and were recovered through the Google Translate proxy because direct Wayback replay currently returns HTTP 429:
+
+- [Adventure Creator main page, 24 February 1999](https://web-archive-org.translate.goog/web/19990224193345id_/http://members.xoom.com/dosuser/ac.htm?_x_tr_sl=auto&_x_tr_tl=en&_x_tr_hl=en)
+- [Downloadable DOS utilities and games, 8 October 1999](https://web-archive-org.translate.goog/web/19991008022246id_/http://members.xoom.com/dosuser/download.htm?_x_tr_sl=auto&_x_tr_tl=en&_x_tr_hl=en)
+- [Comprehensive downloadable-files index, 9 October 1999](https://web-archive-org.translate.goog/web/19991009013833id_/http://members.xoom.com/dosuser/webindex.htm?_x_tr_sl=auto&_x_tr_tl=en&_x_tr_hl=en)
+- [Adventure Creator history, 14 October 1999](https://web-archive-org.translate.goog/web/19991014000800id_/http://members.xoom.com/dosuser/achist.htm?_x_tr_sl=auto&_x_tr_tl=en&_x_tr_hl=en)
+
+The page metadata identifies Chris Jones as author. The history page says development began in 1995, the first public upload to Xoom was in October 1997, the first update was October 1998, and SR-1 was released 18 December 1998.
+
+## Exact distribution names listed by the author's 1999 index
+
+The comprehensive index lists the following AGS packages. These are historical filenames and sizes as transcribed from the captured index, not claims that the corresponding binary files were captured by Wayback.
+
+| Filename | Listed size | Index date | Description |
+|---|---:|---|---|
+| `ac_100.zip` | 529,999 | Dec 1998 | Adventure Creator v1.00 SR-1 |
+| `ac_11.zip` | 781,871 | 16 Jan | Adventure Creator v1.1 |
+| `ac_112.zip` | 804,442 | 13 Feb | Adventure Creator v1.12a |
+| `ac_113.zip` | 857,820 | 19 Mar | Adventure Creator v1.13 |
+| `ac_114.zip` | 926,619 | 9 Apr | Adventure Creator v1.14 |
+| `ags_200x.zip` | 1,337,705 | 17 Sep | Adventure Game Studio v2.00 |
+| `ags_201.zip` | 1,358,217 | 26 Sep | Adventure Game Studio v2.01 |
+| `ags_202.zip` | 1,366,544 | 2 Oct | Adventure Game Studio v2.02 |
+
+The five pre-2.00 ZIPs match the distribution archives already preserved in the version workspaces by their exact sizes and filenames. The 1999 index does **not** list a distinct original February 1997 1.00 package, plain 1.12, or 1.14a package.
+
+## Release chronology from the author's main page
+
+The 24 February 1999 page explicitly records:
+- 1.12a online 13 February 1999, with a patch link to upgrade from 1.12.
+- 1.12 online 31 January 1999.
+- 1.1 online 16 January 1999.
+- SR-1 online 18 December 1998.
+- 2 December 1998 minor update: a patch (listed as 102 kB) for users whose version pre-dated revision 10.07.97.A.
+
+The linked `acpatch.zip` is not present in the Wayback CDX index and replaying that URL returns a 404. It has not been recovered. It is a patch from 1.12 to 1.12a, not a standalone original 1.12 distribution.
+
+The history page says the Creator was uploaded to Xoom in October 1997. That is the most promising lead for the missing original 1.00: search older mirrors, old FTP snapshots, and captures of the author's first 1997 site rather than relabeling the December 1998 SR-1 package.
+
+## Non-AGS files excluded from the engine corpus
+
+The same index lists other Chris Jones utilities and games. A check of the archived 1997 Cars package found only a generic `INSTALL.EXE`, identical to the installer stub in a separate Future Conflict patch archive; it did not yield an AGS runtime or editor executable. It is therefore not included as an AGS donor binary.
+
+## Search implications
+
+1. Prioritize a 1997 Xoom/FTP mirror for the original 1.00 upload.
+2. Recover the exact `acpatch.zip` if a mirror exists; it may reveal differences between 1.12 and 1.12a, but cannot by itself be treated as the original full 1.12 distribution.
+3. Search the May 1999 1.14a release specifically for an update/patch package, since the author's October 1999 comprehensive index still lists only `ac_114.zip` (1.14).
+4. Treat the 1999 index as strong provenance for filenames, dates, and sizes, not as evidence that missing ZIP bytes have been recovered.

@@ -116,3 +116,10 @@ The CDX listing for `/dosuser/*` shows no directly captured original `ac*.zip` o
 - Combined stored pre-2.00-related binaries and donor samples: **28 files / 3,605,609 bytes**.
 
 The donor sample is not counted as an editor distribution or clean engine release.
+
+
+## Xoom author archive and exact 1999 release index
+
+Recovered the author's Xoom site pages through the translation proxy, including the 1999 comprehensive file index. The index confirms the exact five preserved pre-2.00 archive names and sizes, dates the 1.12 and 1.12a uploads, and explicitly links a patch from 1.12 to 1.12a. It does not list a separate original 1.00, plain 1.12, or 1.14a distribution. Full evidence and source links: [Xoom historical download index](pre-200-xoom-index.md).
+
+The author's history page says the first public upload to Xoom was in October 1997. This creates a more precise next search target for the missing original 1.00: old captures and mirrors of that initial upload, not the December 1998 SR-1 archive.
