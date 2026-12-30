@@ -40,6 +40,8 @@ class RepositoryDedupAuditTests(unittest.TestCase):
                 gzip.compress(b'{"x":1}\n{"x":2}\n', mtime=0)
             )
             (root / "reversed.jsonl").write_text('{"x":2}\n{"x":1}\n', encoding="utf-8")
+            (root / "integer.jsonl").write_text('{"value":1}\n', encoding="utf-8")
+            (root / "decimal.jsonl").write_text('{"value":1.0}\n', encoding="utf-8")
             (root / "binary-a.bin").write_bytes(b"\x00\x01\xff")
             (root / "binary-b.bin").write_bytes(b"\x00\x01\xff")
             self.commit(root)
@@ -58,6 +60,10 @@ class RepositoryDedupAuditTests(unittest.TestCase):
             self.assertEqual(set(json_group["paths"]), {"a.json", "a-copy.json", "b.json"})
             self.assertEqual(set(jsonl_group["paths"]), {"ordered.jsonl", "ordered-copy.jsonl.gz"})
             self.assertNotIn("reversed.jsonl", jsonl_group["paths"])
+            self.assertFalse(any(
+                {"integer.jsonl", "decimal.jsonl"}.issubset(set(group["paths"]))
+                for group in groups
+            ))
             self.assertGreater(report["semantic_candidate_bytes_if_canonicalized"], 0)
             self.assertEqual(report["semantic_parse_failures"], [])
 
