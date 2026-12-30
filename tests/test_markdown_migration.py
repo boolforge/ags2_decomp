@@ -91,7 +91,7 @@ class MarkdownMigrationTests(unittest.TestCase):
             subprocess.run(["git","add","."],cwd=root,check=True)
             subprocess.run(["git","commit","-qm","duplicate fixture"],cwd=root,check=True)
 
-            result=migrate_batch(root,2,1024)
+            result=migrate_batch(root,2,16*1024)
             self.assertEqual(result["converted"],2)
             self.assertEqual(result["remaining_without_verified_markdown"],0)
             self.assertTrue((root/"a.json").is_file())
@@ -103,7 +103,7 @@ class MarkdownMigrationTests(unittest.TestCase):
             canonical=list((root/".data"/"sha256").glob("*-document.md"))
             self.assertEqual(len(canonical),1)
             self.assertEqual(load_markdown_records(canonical[0]),payload)
-            self.assertEqual(migrate_batch(root,2,1024)["converted"],0)
+            self.assertEqual(migrate_batch(root,2,16*1024)["converted"],0)
 
     def test_duplicate_aliases_preserve_human_markdown(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -118,7 +118,7 @@ class MarkdownMigrationTests(unittest.TestCase):
             subprocess.run(["git","add","."],cwd=root,check=True)
             subprocess.run(["git","commit","-qm","duplicate fixture with notes"],cwd=root,check=True)
 
-            result=migrate_batch(root,2,1024)
+            result=migrate_batch(root,2,16*1024)
             self.assertEqual(result["converted"],2)
             self.assertEqual(result["human_markdown_conflicts_preserved"],1)
             self.assertEqual((root/"b.md").read_text(encoding="utf-8"),"# Curated notes\n")
