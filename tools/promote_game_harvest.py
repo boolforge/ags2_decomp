@@ -599,6 +599,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
                   for item in row.get("normalized_artifacts", []))
             for row in records),
         "new_or_updated_evidence": bool(records or archive_rows),
+        "provenance_documents": provenance_docs,
         "records": records,
         "rejected": rejected,
         "deduplicated_aliases": deduplicated_aliases,
@@ -616,7 +617,7 @@ def main(argv=None):
     summary = {key: result[key] for key in (
         "run_id", "unique_verified_binaries", "rejected_candidates", "archives_processed",
         "processed_archive_count", "failed_archive_count", "next_offset",
-        "repository_files_present", "new_or_updated_evidence")}
+        "repository_files_present", "new_or_updated_evidence", "provenance_documents")}
     print(dump_markdown_data(summary, title="AGS historical archive promotion result"), end="")
     return 0
 
