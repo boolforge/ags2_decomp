@@ -259,7 +259,7 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
                     converted_bytes += size
                 if destination != sibling:
                     conflict_details.append((
-                        source.as_posix(),
+                        source.relative_to(root).as_posix(),
                         sibling.relative_to(root).as_posix(),
                         actual_destination.relative_to(root).as_posix(),
                     ))
