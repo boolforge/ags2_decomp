@@ -1,2 +1,4 @@
 One-time push trigger for .github/workflows/recover-pre200-ssk.yml. The workflow leaves this marker unchanged so its binary-output commit does not retrigger itself.
 Third attempt: rerun the original installer under pinned DOSBox Staging, verify all five extracted payload hashes, and commit only exact matching outputs.
+
+Fourth attempt: corrected SSK.DAT expected hash against the successful extraction log; commit only after all five checks pass.
