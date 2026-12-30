@@ -67,6 +67,23 @@ def _objdump_compatible_path(path):
     return str(target), True
 
 
+def objdump_executable():
+    """Prefer the installed DJGPP cross-objdump for GO32 COFF inputs."""
+    configured = os.environ.get("AGS_OBJDUMP") or os.environ.get("OBJDUMP")
+    if configured:
+        return configured
+    toolchain = os.environ.get("AGS_TOOLCHAIN", "/opt/djgpp")
+    candidates = sorted(Path(toolchain).glob("bin/*msdosdjgpp*objdump"))
+    candidates += sorted(Path(toolchain).glob("bin/*djgpp*objdump"))
+    for candidate in candidates:
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    cross = shutil.which("i586-pc-msdosdjgpp-objdump")
+    if cross:
+        return cross
+    return shutil.which("objdump") or "objdump"
+
+
 def run_objdump(args):
     """Run objdump, sanitizing only invalid COFF symbol-table pointers in a temp copy."""
     actual = list(args)
@@ -78,7 +95,8 @@ def run_objdump(args):
         if changed:
             actual[index] = replacement
             sanitized.append(value)
-    attempts = [["objdump", *actual]]
+    executable = objdump_executable()
+    attempts = [[executable, *actual]]
     i386_coff_inputs = []
     for value in actual:
         if value.startswith("-"):
@@ -91,7 +109,7 @@ def run_objdump(args):
         except OSError:
             continue
     if sanitized or i386_coff_inputs:
-        attempts.extend([["objdump", "-b", target, *actual] for target in ("coff-go32", "coff-i386")])
+        attempts.extend([[executable, "-b", target, *actual] for target in ("coff-go32", "coff-i386")])
     failures = []
     for command in attempts:
         timeout = 10 if "-h" in args else 30
