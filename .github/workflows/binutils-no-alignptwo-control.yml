@@ -26,7 +26,7 @@ permissions:
 
 concurrency:
   group: binutils-no-alignptwo-control
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   source-build-and-align-probe:

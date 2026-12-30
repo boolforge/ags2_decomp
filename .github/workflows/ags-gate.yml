@@ -59,7 +59,7 @@ permissions:
 concurrency:
   group: ags-gate-${{ github.ref }}
   # Each main commit supersedes the previous read-only calibration matrix.
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   probe-historical-gcc-archives:
     name: Verify archived DJGPP GCC and G++ candidate packages

@@ -14,7 +14,7 @@ permissions:
 concurrency:
   group: repository-dedup-audit-main
   # The audit is read-only; prefer the latest main tree over stale queued scans.
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   audit:
     runs-on: ubuntu-24.04

@@ -9,7 +9,7 @@ permissions:
   contents: write
 concurrency:
   group: cleanup-obsolete-branches-main
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   delete-verified-stale-refs:
     runs-on: ubuntu-24.04
