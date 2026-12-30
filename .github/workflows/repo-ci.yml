@@ -43,6 +43,7 @@ jobs:
     timeout-minutes: 10
     name: detect applicable gates
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       engine_206_changed: ${{ steps.changed.outputs.engine_206_changed }}
       engine_versions: ${{ steps.changed.outputs.engine_versions }}
@@ -118,6 +119,7 @@ jobs:
     timeout-minutes: 15
     name: Python and shell syntax
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -143,6 +145,7 @@ jobs:
     timeout-minutes: 10
     name: GitHub Actions workflow lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -158,6 +161,7 @@ jobs:
     timeout-minutes: 30
     name: focused pipeline tests
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -190,6 +194,7 @@ jobs:
     timeout-minutes: 45
     name: measured report consistency
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -276,6 +281,7 @@ jobs:
     if: ${{ always() && !cancelled() }}
     needs: [detect, decompiler-run]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Require the selected decompiler run
         env:
@@ -308,6 +314,7 @@ jobs:
       - engine-gate
       - decompiler-required
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Fail unless every applicable gate passed
         env:

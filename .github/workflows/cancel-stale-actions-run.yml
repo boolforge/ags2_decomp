@@ -1,36 +1,90 @@
-name: CI queue observer (read-only)
+name: Observe AGS2 Actions queue
 
 on:
-  schedule:
-    - cron: "*/15 * * * *"
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: Optional exact queued run ID to cancel manually after six hours
+        required: false
+        type: string
+  schedule:
+    - cron: "*/10 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cancel-stale-actions-run.yml"
 
 permissions:
-  actions: read
+  actions: write
   contents: read
-  pull-requests: read
 
 concurrency:
-  group: ci-queue-observer-${{ github.run_id }}
+  group: ags2-actions-queue-observer
   cancel-in-progress: false
 
 jobs:
-  inspect:
-    name: Report stuck and queued work without cancelling it
+  observe:
+    name: Observe queue; never cancel work automatically
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - name: Inspect CI queue and current PR heads
+      - name: Report queue pressure and allow only explicit manual cancellation
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REQUESTED_RUN_ID: ${{ inputs.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          python3 tools/ci_watchdog.py \
-            --repo "$GITHUB_REPOSITORY" \
-            --queued-stale-after-minutes 60 \
-            --running-stale-after-minutes 150 \
-            --missing-check-grace-minutes 20
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from urllib.request import Request, urlopen
+
+          token=os.environ["GH_TOKEN"]
+          repo=os.environ["REPOSITORY"]
+          requested=os.environ.get("REQUESTED_RUN_ID","").strip()
+          event=os.environ["EVENT_NAME"]
+
+          def api(path, method="GET"):
+              req=Request("https://api.github.com"+path, method=method, headers={
+                  "Authorization":f"Bearer {token}",
+                  "Accept":"application/vnd.github+json",
+                  "X-GitHub-Api-Version":"2022-11-28",
+              })
+              with urlopen(req, timeout=20) as response:
+                  raw=response.read()
+                  return json.loads(raw) if raw else {}
+
+          def age_minutes(run):
+              created=datetime.fromisoformat(run["created_at"].replace("Z","+00:00"))
+              return max(0,(datetime.now(timezone.utc)-created).total_seconds()/60)
+
+          lines=[]
+          if requested:
+              if event!="workflow_dispatch" or not requested.isdecimal():
+                  raise SystemExit("Manual cancellation requires a numeric run_id.")
+              run=api(f"/repos/{repo}/actions/runs/{requested}")
+              if run.get("status") not in {"queued","pending"}:
+                  raise SystemExit("Refusing: selected run is not queued/pending.")
+              if run.get("name") not in {"AGS game archive batch harvest","agentic-decompiler"}:
+                  raise SystemExit("Refusing: selected workflow is protected.")
+              age=age_minutes(run)
+              if age<360:
+                  raise SystemExit(f"Refusing: queued age {age:.1f}m is below the 360m manual threshold.")
+              api(f"/repos/{repo}/actions/runs/{requested}/cancel","POST")
+              lines.append(f"Manual cancellation requested for #{requested} after {age:.0f} queued minutes.")
+          else:
+              listing=api(f"/repos/{repo}/actions/runs?status=queued&per_page=100")
+              queued=listing.get("workflow_runs",[])
+              queued.sort(key=lambda item:item.get("created_at",""))
+              lines.append(f"Observed {len(queued)} queued/pending runs. No runs were cancelled.")
+              for run in queued:
+                  lines.append(f"- #{run['id']} {run.get('name')} — {run.get('status')}, {age_minutes(run):.0f} min — {run.get('html_url','')}")
+              lines.append("Automatic cancellation is disabled; queue age alone is not proof of a stale job.")
+          print("\n".join(lines))
+          summary=os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary,"a",encoding="utf-8") as out:
+                  out.write("## AGS2 Actions queue observer\n\n"+"\n".join(lines)+"\n")
+          PY

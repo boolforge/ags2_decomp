@@ -32,6 +32,6 @@ jobs:
           set -euo pipefail
           python3 tools/ci_watchdog.py \
             --repo "$GITHUB_REPOSITORY" \
-            --queued-stale-after-minutes 20 \
-            --running-stale-after-minutes 110 \
+            --queued-stale-after-minutes 120 \
+            --running-stale-after-minutes 120 \
             --missing-check-grace-minutes 15

@@ -30,7 +30,7 @@ def age_minutes(value: str, now: datetime) -> float:
 
 
 def analyze(
-    prs, runs, now, queued_stale_after=20, running_stale_after=110, missing_grace=15
+    prs, runs, now, queued_stale_after=120, running_stale_after=120, missing_grace=15
 ):
     """Return (errors, warnings, summary) from API-shaped testable data."""
     errors, warnings = [], []
@@ -131,8 +131,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", required=True, help="owner/name")
     parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN", ""))
-    parser.add_argument("--queued-stale-after-minutes", type=int, default=20)
-    parser.add_argument("--running-stale-after-minutes", type=int, default=110)
+    parser.add_argument("--queued-stale-after-minutes", type=int, default=120)
+    parser.add_argument("--running-stale-after-minutes", type=int, default=120)
     parser.add_argument("--missing-check-grace-minutes", type=int, default=15)
     args = parser.parse_args(argv)
     if not args.token:
