@@ -51,11 +51,16 @@ and avoid rewriting curated Markdown.
 
 ## Checkout footprint snapshot
 
-At the same tree snapshot, the repository had 18,234 tree entries and 8,174
-unique Git blobs totaling 10,319,990,580 bytes (9.61 GiB). The structured
-JSON/JSONL scope comprised 3,836 paths, 3,132 distinct blobs and
-4,241,701,375 bytes (3.95 GiB). The audit workflow therefore uses a
-blobless partial checkout: it reads the complete Git tree but fetches blob
+At the same tree snapshot, the repository had 18,234 tree entries,
+16,351 tracked blob paths and 8,174 unique Git blobs totaling
+10,319,991,991 bytes (9.61 GiB). It contained 1,419 exact duplicate blob
+groups, representing 8,177 extra path entries and 7,689,929,810 bytes of
+repeated path content. Those repeated path bytes are **not** reclaimable
+Git-object bytes: Git already stores each identical blob once.
+
+The structured JSON/JSONL scope comprised 3,836 paths, 3,132 distinct blobs
+and 4,241,701,375 bytes (3.95 GiB). The audit workflow therefore uses a
+blobless sparse checkout: it reads the complete Git tree but fetches blob
 contents only for JSON/JSONL objects needed for semantic comparison.
 
 ## Rizin recovery inventory snapshot
