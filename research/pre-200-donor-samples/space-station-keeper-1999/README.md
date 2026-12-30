@@ -54,3 +54,8 @@ The installer configuration also describes `CWSDPMI.EXE`, `SSK.DOC`, and `NETSET
 ### Reproducibility
 
 The exact DOSBox Staging 0.83.1 Linux x86_64 release was used (SHA-256 `3c7c925e28a5c88ae9f9f1a315ad07d91176b135fbe5f6f240eeee148ed176b0`). The recovery workflow is stored at [`.github/workflows/recover-pre200-ssk.yml`](../../../.github/workflows/recover-pre200-ssk.yml); it verifies all five output hashes before committing the extracted files. Original ZIP and installer remain unchanged.
+
+
+### Repository verification
+
+The five files above are now committed under `extracted/` on `main` by successful GitHub Actions run [52755970053](https://github.com/boolforge/ags2_decomp/actions/runs/52755970053). The run re-executed the original installer with a 120-second limit, verified all five SHA-256 values (including the complete 815,862-byte `SSK.DAT`), and committed them in [7fb281c](https://github.com/boolforge/ags2_decomp/commit/7fb281c). The earlier 446,464-byte `SSK.DAT` was an incomplete output caused by terminating the first local extraction too early; it is not stored in the repository.
