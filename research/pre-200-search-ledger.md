@@ -138,3 +138,18 @@ The official changelog has a May 1999 1.14a section, but the author's archived X
 ## Additional 1999 Chris Jones DOS donor package
 
 Preserved [Space Station Keeper (DOS)](pre-200-donor-samples/space-station-keeper-1999/README.md) as an unchanged original ZIP (763,518 bytes; Internet Archive SHA-1 verified) and extracted its 61,554-byte installer. Its custom-compressed payload identifies candidate files `SSK.EXE`, `VIEW.EXE`, `CWSDPMI.EXE`, and `SSK.DAT`. This is a contemporaneous donor candidate, **not yet confirmed as an AGS runtime**; the proprietary `CHRISCOMPRESSED` payload still needs decoding. It is intentionally excluded from AGS-version binary counts.
+
+
+## First-release chronology cross-check (30 December 2026)
+
+A newly located Chris Jones interview gives a second first-person account of the original 1.00 and narrows the historical search, but it also exposes conflicting dates that must not be silently collapsed:
+
+- The official changelog labels VERSION 1.00, FEBRUARY 1997 as the original release.
+- The Russian-language interview reproduces Jones's account that he wrote Adventure Creator v1.00 around the end of 1996, then uploaded it to his Xoom site around mid-1997: [PSCD interview](https://pscd.ru/interview/5096-intervyu-s-krisom-dzhonsom.html).
+- A separate 2008 English interview says he finished AC 1.00 in 1995 and left it on his computer for a couple of years before release: [Adventure Classic Gaming interview](https://www.adventureclassicgaming.com/index.php/site/interviews/324/); [English mirror](https://www.hebrewquest.osherbligvulot.com/WWW/ChrisJonesEnglish.htm).
+- The author's archived Xoom history page, already documented above, says the first public upload to Xoom was October 1997.
+- A contemporary interview in The Inventory independently places the Xoom upload in mid-1997: [issue 14](https://doczz.net/doc/3253151/issue-%2314-of-the-inventory).
+
+These accounts disagree on when the code was first completed (1995 versus late 1996), and public-upload dating varies between mid-1997 and October 1997. Treat February 1997 as the changelog's release label, not proof of a surviving archive timestamp. The original 1.00 may have existed privately before its first public upload; search for the first Xoom publication and for any pre-upload prototype separately. No new original binary was recovered in this pass.
+
+**Search consequence:** the 1997 Xoom capture window is the primary acquisition target; also search mirrors of the dosuser account and the exact ac.htm / download.htm link targets. Keep the 1995/late-1996 completion discrepancy visible in provenance notes rather than selecting one date without primary artifact evidence.
