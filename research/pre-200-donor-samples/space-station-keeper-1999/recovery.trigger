@@ -1,2 +1,2 @@
 One-time push trigger for .github/workflows/recover-pre200-ssk.yml. The workflow leaves this marker unchanged so its binary-output commit does not retrigger itself.
-Second attempt: allow up to 120 seconds for full extraction; verify output hashes and sizes before committing.
+Third attempt: rerun the original installer under pinned DOSBox Staging, verify all five extracted payload hashes, and commit only exact matching outputs.
