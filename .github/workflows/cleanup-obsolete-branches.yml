@@ -7,6 +7,9 @@ on:
       - ".github/workflows/cleanup-obsolete-branches.yml"
 permissions:
   contents: write
+concurrency:
+  group: cleanup-obsolete-branches-main
+  cancel-in-progress: true
 jobs:
   delete-verified-stale-refs:
     runs-on: ubuntu-24.04
@@ -19,6 +22,13 @@ jobs:
         run: |
           set -euo pipefail
           expected_sha=4982d54e6c11868371b3e3b30f62fb4111ccb2f6
+          comparison="$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${expected_sha}")"
+          ahead_by="$(jq -r '.ahead_by' <<<"${comparison}")"
+          behind_by="$(jq -r '.behind_by' <<<"${comparison}")"
+          if [[ "${ahead_by}" != "0" || "${behind_by}" -lt 1 ]]; then
+            echo "Expected obsolete commit is not strictly behind main: ahead_by=${ahead_by}, behind_by=${behind_by}." >&2
+            exit 1
+          fi
           branches=(
             "fix/optional-angr-failure-status-20261228"
             "resilience/atomic-task-ledger-snapshot-20261229"
@@ -34,12 +44,6 @@ jobs:
             fi
             if [[ "${current_sha}" != "${expected_sha}" ]]; then
               echo "Refusing to delete ${branch}: SHA changed to ${current_sha}." >&2
-              exit 1
-            fi
-            ahead_by="$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${branch}" --jq '.ahead_by')"
-            behind_by="$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${branch}" --jq '.behind_by')"
-            if [[ "${ahead_by}" != "0" || "${behind_by}" -lt 1 ]]; then
-              echo "Refusing to delete ${branch}: ahead_by=${ahead_by}, behind_by=${behind_by}." >&2
               exit 1
             fi
             gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/${ref}"
