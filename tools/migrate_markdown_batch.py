@@ -119,7 +119,6 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
 
     already = converted = converted_bytes = oversized = conflicts = 0
     conflict_details = []
-    processed_sources = 0
     with tempfile.TemporaryDirectory(prefix="markdown-batch-") as temp:
         scratch = Path(temp)
         for (_blob, _kind), group in groups.items():
@@ -127,7 +126,7 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
             oversized += len(group) - len(eligible)
             if not eligible:
                 continue
-            remaining = limit - processed_sources
+            remaining = limit - converted
             if remaining <= 0:
                 break
             # If a group is larger than the entire batch limit, fall back to
@@ -150,7 +149,6 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
                     outcome, actual, human_conflict = write_duplicate_alias(
                         root, source, canonical_actual, digest
                     )
-                    processed_sources += 1
                     if human_conflict:
                         conflicts += 1
                         conflict_details.append((
@@ -166,7 +164,7 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
                 continue
 
             for source, blob, size in eligible:
-                if processed_sources >= limit:
+                if converted >= limit:
                     break
                 digest, candidate = render_candidate(source, blob, root, scratch)
                 sibling = markdown_sibling(source)
@@ -174,7 +172,6 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
                 if sibling.exists():
                     if sibling.read_text(encoding="utf-8") == candidate:
                         already += 1
-                        processed_sources += 1
                         continue
                     destination = generated_destination(root, digest, source)
                     conflicts += 1
@@ -190,7 +187,6 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
                         sibling.relative_to(root).as_posix(),
                         actual_destination.relative_to(root).as_posix(),
                     ))
-                processed_sources += 1
     return {
         "tracked_sources": len(sources),
         "converted": converted,
