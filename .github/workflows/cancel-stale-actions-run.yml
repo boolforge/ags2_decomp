@@ -79,6 +79,60 @@ jobs:
               created = datetime.fromisoformat(run["created_at"].replace("Z", "+00:00"))
               return (datetime.now(timezone.utc) - created).total_seconds() / 60
 
+          def age_of(value):
+              timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+              return (datetime.now(timezone.utc) - timestamp).total_seconds() / 60
+
+          # One explicitly identified migration run exceeded its own
+          # 180-minute job timeout by a wide margin. Never sweep active
+          # migration jobs generally: only recover this exact run, and only
+          # when both the run update and its active job are >210 minutes old.
+          if not requested:
+              migration_run_id = 52635189077
+              _, migration = api(f"/repos/{repo}/actions/runs/{migration_run_id}")
+              if (
+                  migration.get("id") == migration_run_id
+                  and migration.get("name") == "markdown-migration-batches"
+                  and migration.get("workflow_id") == 469779973
+                  and migration.get("status") == "in_progress"
+                  and age_of(migration["updated_at"]) > 210
+              ):
+                  _, job_payload = api(
+                      f"/repos/{repo}/actions/runs/{migration_run_id}/jobs?per_page=100"
+                  )
+                  stale_jobs = [
+                      job for job in job_payload.get("jobs", [])
+                      if job.get("status") == "in_progress"
+                      and job.get("started_at")
+                      and age_of(job["started_at"]) > 210
+                  ]
+                  if stale_jobs:
+                      print(
+                          f"RECOVERY: exact migration run {migration_run_id}; "
+                          f"stale active jobs={len(stale_jobs)}"
+                      )
+                      api(f"/repos/{repo}/actions/runs/{migration_run_id}/cancel", "POST")
+                      state = None
+                      for _ in range(4):
+                          time.sleep(5)
+                          _, state = api(f"/repos/{repo}/actions/runs/{migration_run_id}")
+                          if state.get("status") == "completed":
+                              break
+                      if not state or state.get("status") != "completed":
+                          api(f"/repos/{repo}/actions/runs/{migration_run_id}/force-cancel", "POST")
+                          for _ in range(4):
+                              time.sleep(5)
+                              _, state = api(f"/repos/{repo}/actions/runs/{migration_run_id}")
+                              if state.get("status") == "completed":
+                                  break
+                      if state and state.get("status") == "completed" and state.get("conclusion") == "cancelled":
+                          print("VERIFIED: stale migration run cancelled")
+                      else:
+                          raise SystemExit(
+                              "GitHub did not confirm cancellation of the exact stale migration run; "
+                              "no further cancellation attempts will be made."
+                          )
+
           if requested:
               if not requested.isdecimal():
                   raise SystemExit("run_id must contain decimal digits only")
