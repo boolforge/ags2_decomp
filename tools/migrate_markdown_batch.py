@@ -102,7 +102,8 @@ def write_duplicate_alias(root: Path, source: Path, canonical: Path, digest: str
             path_key = hashlib.sha256(relative.encode("utf-8")).hexdigest()[:16]
             kind = "document" if structured_kind(source) == "json" else "records"
             fallback = root / ".data" / "sha256" / f"{digest}-{kind}-alias-{path_key}.md"
-            outcome, actual = compare_or_write(fallback, candidate)
+            fallback_candidate = alias_content(fallback, canonical, digest)
+            outcome, actual = compare_or_write(fallback, fallback_candidate)
             return outcome, actual, True
     sibling.parent.mkdir(parents=True, exist_ok=True)
     sibling.write_text(candidate, encoding="utf-8", newline="\n")
