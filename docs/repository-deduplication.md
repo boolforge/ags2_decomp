@@ -28,12 +28,15 @@ object packing and the chosen canonical representation.
 
 tools/migrate_markdown_batch.py now groups exact-blob JSON and JSONL sources
 by both blob identity and structured format. For a group that fits in the
-current batch limit, it:
+current batch limit, it compares the distinct current Markdown content with
+the proposed canonical-plus-alias representation. It only switches to aliases
+when that estimate reduces distinct Markdown content bytes; identical Markdown
+blobs already shared by Git are left alone. When the change is beneficial, it:
 
 - renders and verifies one canonical Markdown payload;
 - writes small source-side Markdown aliases pointing to that canonical payload;
 - preserves human-authored Markdown and places a conflicting alias at a
-  deterministic content-addressed fallback path;
+  deterministic content-addressed fallback path with a verified relative link;
 - leaves every original JSON/JSONL source in place.
 
 Small batch limits remain resumable. Groups larger than the batch limit fall
