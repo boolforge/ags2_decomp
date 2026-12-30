@@ -163,6 +163,21 @@ class MarkdownMigrationTests(unittest.TestCase):
             root=Path(temp); self.make_repo(root)
             first=migrate_batch(root,1,1024); self.assertEqual(first["converted"],1); self.assertEqual(first["remaining_without_verified_markdown"],0)
             second=migrate_batch(root,1,1024); self.assertEqual(second["converted"],0); self.assertEqual(second["already_has_verified_markdown"],1)
+    def test_largest_first_prioritizes_expensive_compressed_exports(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "small.jsonl").write_text('{"v":1}\\n', encoding="utf-8")
+            (root / "large.jsonl").write_text('{"v":"' + ("x" * 8192) + '"}\\n', encoding="utf-8")
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "Migration test"], cwd=root, check=True)
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "large-first fixture"], cwd=root, check=True)
+            result = migrate_batch(root, 1, 1024 * 1024, largest_first=True)
+            self.assertEqual(result["converted"], 1)
+            self.assertTrue((root / "large.md").is_file())
+            self.assertFalse((root / "small.md").exists())
+
     def test_later_batches_do_not_starve_behind_completed_sources(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp); self.make_repo(root,"first.json")

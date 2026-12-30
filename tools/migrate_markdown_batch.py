@@ -23,7 +23,7 @@ except ImportError:
     from migrate_json_to_markdown import encode_json, encode_jsonl, sha256_file
 
 
-def tracked_sources(root: Path):
+def tracked_sources(root: Path, largest_first: bool = False):
     raw = subprocess.run(
         ["git", "ls-tree", "-r", "-l", "-z", "HEAD"],
         cwd=root, check=True, stdout=subprocess.PIPE,
@@ -37,7 +37,7 @@ def tracked_sources(root: Path):
         path = root / Path(os.fsdecode(raw_path))
         if kind == b"blob" and structured_kind(path) is not None:
             found.append((path, blob.decode("ascii"), int(size)))
-    return sorted(found, key=lambda x: (x[2], x[0].as_posix()))
+    return sorted(found, key=lambda x: (-x[2] if largest_first else x[2], x[0].as_posix()))
 
 
 def render_candidate(source: Path, blob: str, root: Path, scratch: Path) -> tuple[str, str]:
@@ -112,8 +112,10 @@ def write_duplicate_alias(root: Path, source: Path, canonical: Path, digest: str
     return "written", sibling, False
 
 
-def migrate_batch(root: Path, limit: int, max_bytes: int):
-    sources = tracked_sources(root)
+def migrate_batch(root: Path, limit: int, max_bytes: int, largest_first: bool = False):
+    # Large compressed Rizin exports are the expensive tail; opt-in priority
+    # prevents small files from consuming every bounded CI batch first.
+    sources = tracked_sources(root, largest_first=largest_first)
     groups = {}
     for item in sources:
         groups.setdefault((item[1], structured_kind(item[0])), []).append(item)
@@ -279,10 +281,11 @@ def main():
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--limit", type=int, default=50)
     parser.add_argument("--max-bytes", type=int, default=2 * 1024 * 1024)
+    parser.add_argument("--largest-first", action="store_true", help="prioritize the largest compressed exports")
     args = parser.parse_args()
     if args.limit < 1 or args.max_bytes < 1:
         parser.error("--limit and --max-bytes must be positive")
-    result = migrate_batch(args.root.resolve(), args.limit, args.max_bytes)
+    result = migrate_batch(args.root.resolve(), args.limit, args.max_bytes, largest_first=args.largest_first)
     for key, value in result.items():
         if key == "conflict_details":
             for source, human_markdown, generated_markdown in value:
