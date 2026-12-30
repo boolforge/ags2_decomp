@@ -21,8 +21,8 @@ class RepositoryDedupAuditTests(unittest.TestCase):
 
     def test_normalizes_object_order_whitespace_and_decimal_spelling(self):
         self.assertEqual(
-            canonical_json({"b": 2, "a": 1}),
-            canonical_json({"a": 1.0, "b": 2.0}),
+            canonical_json({"b": Decimal("2"), "a": Decimal("1")}),
+            canonical_json({"a": Decimal("1.0"), "b": Decimal("2.0")}),
         )
         exact = Decimal("0.123456789012345678901234567890123456789")
         self.assertEqual(canonical_json(exact), canonical_json(Decimal("123456789012345678901234567890123456789e-39")))
