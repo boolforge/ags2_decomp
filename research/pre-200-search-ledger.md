@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Adventure Creator 1.00 | February 1997 | SR-1 archive present, but not the original | Original missing |
 | Revision 10.07.97 | 10 July 1997 revision label | Mentioned in SR-1 change history | No separate package located |
-| Service Release 1 | December 1998 | ZIP and RAR archives preserved | Recovered |
+| Service Release 1 | December 1998 | canonical ZIP preserved; duplicate RAR removed | Recovered |
 | Adventure Creator 1.1 | January 1999 | `ac_11.zip` | Recovered |
 | AGS 1.12 | February 1999 | `ac_112.zip` is 1.12a | Plain 1.12 missing |
 | AGS 1.12a | February 1999 | `ac_112.zip` | Recovered |
@@ -79,7 +79,7 @@ A 1998 Chris Jones game archive, [Final Conflict (Windows)](https://archive.org/
 
 The MZ/PE file contains `WGT2Allegro (c) 1997,1998 Chris Jones`, `CLIB32 v1.2`, and `MouseLib32` fingerprints. It is preserved as a **game executable donor sample** at [`research/pre-200-donor-samples/final-conflict-1998/`](pre-200-donor-samples/final-conflict-1998/README.md), not misrepresented as a standalone editor or clean engine release.
 
-A second contemporary archive, [Space Station Keeper (DOS)](https://archive.org/details/chris-jones-space-station-keeper-dos), was inspected. Its only executable member is `INSTALL.EXE`; it is an installer, not an engine sample, and was not added to the engine corpus.
+A second contemporary archive, [Space Station Keeper (DOS)](https://archive.org/details/chris-jones-space-station-keeper-dos), was inspected. Its ZIP contains only `INSTALL.EXE` as an executable member; running that original installer later decoded the custom payload and yielded `SSK.EXE` plus a text viewer and game data. These are game/toolchain donor outputs, not proven AGS engine samples, and remain excluded from the versioned engine corpus.
 
 
 ## Full binary-member audit: support artifacts recovered
