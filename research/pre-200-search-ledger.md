@@ -128,3 +128,8 @@ The author's history page says the first public upload to Xoom was in October 19
 ## New Xoom runtime-package lead
 
 The Xoom resources page identifies a separate `acrt114.zip` (338 kB) as the **Adventure Creator 1.14 run-time engine** and a `sq4.zip` (825 kB) Space Quest 4 Lite bundle whose engine is included. These are not the editor archives and may provide a standalone 1.14 runtime sample. Both Wayback replay attempts returned 404 and neither file is in the capture index, so no binary has been added from them. The exact page links, descriptions, and retrieval status are recorded in [the Xoom index dossier](pre-200-xoom-index.md).
+
+
+## Refined 1.14a recovery target
+
+The official changelog has a May 1999 1.14a section, but the author's archived Xoom news page and October 1999 comprehensive file index do not announce or list a separate 1.14a package. The recovery target is therefore an **unlocated 1.14a patch/build or repackaged distribution**, not a presumed `ac_114a.zip`. Evidence is in [the Xoom dossier](pre-200-xoom-index.md).

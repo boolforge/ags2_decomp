@@ -64,3 +64,10 @@ The 14 October 1999 resources page explicitly advertises:
 The two runtime-bearing packages were tested through the corresponding Wayback replay URLs but returned 404; the CDX listing has no capture for either archive. They are therefore **documented leads, not recovered binaries**. The runtime package is a valuable target for other mirrors because it may contain a standalone 1.14 engine binary suitable for comparison against the extracted `ADVEN.EXE`.
 
 The same page's news archive dates the public 1.14 release to 10 April 1999 and the 2.00 release to 17 September 1999.
+
+
+## 1.14a discrepancy: changelog versus author's public download history
+
+The official engine changelog identifies a `VERSION 1.14a, May 1999` section. However, the author's archived Xoom news page (captured 26 February 2000) announces **1.14 on 10 April 1999**, then jumps to the 2.00 release on 17 September 1999; it contains no 1.14a announcement. The comprehensive file index (9 October 1999) likewise lists only `ac_114.zip` (1.14), not a separate `ac_114a.zip`.
+
+Therefore, the evidence currently supports a May 1999 1.14a code/build revision, but does not establish that Chris Jones published a separate full editor ZIP under an `ac_114a.zip` name. Search for a patch, updated runtime, or repackaged 1.14 distribution instead of assuming that filename.
