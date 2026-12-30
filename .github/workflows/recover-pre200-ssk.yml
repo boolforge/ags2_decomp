@@ -116,8 +116,8 @@ jobs:
                   out.extend(["## " + line, ""])
                   i += 1
               elif re.fullmatch(r"-{3,}", line.strip()):
-              out.append("---")
-          elif line and line.isupper() and len(line) < 40 and not any(mark in line for mark in '.!?'):
+                  out.append("---")
+              elif line and line.isupper() and len(line) < 40 and not any(mark in line for mark in '.!?'):
                   out.extend(["### " + line.title(), ""])
               elif line.lstrip().startswith("- "):
                   out.append(line.lstrip())
@@ -147,9 +147,9 @@ jobs:
             echo "All recovered files already match main."
             exit 0
           fi
-          git commit -m "recover five Space Station Keeper donor payloads"
+          git commit -m "verify Space Station Keeper installer extraction"
           # Documentation or other automation may advance main while the installer runs.
-          # Rebase the verified binary-only commit onto the latest main and retry a
+          # Rebase the verified extraction commit onto the latest main and retry a
           # non-fast-forward race instead of losing the recovered payloads.
           for attempt in 1 2 3 4 5; do
             git fetch origin main
