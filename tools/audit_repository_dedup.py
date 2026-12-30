@@ -129,7 +129,7 @@ def semantic_digest(root: Path, blob: str, kind: str, path: str) -> tuple[str, s
                 try:
                     value = json.loads(
                         line,
-                        parse_int=Decimal,
+                        parse_int=int,
                         parse_float=Decimal,
                         parse_constant=parse_constant,
                         object_pairs_hook=reject_duplicate_keys,
