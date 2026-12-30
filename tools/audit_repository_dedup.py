@@ -78,10 +78,16 @@ def canonical_json(value: Any) -> str:
     if isinstance(value, Decimal):
         if not value.is_finite():
             raise ValueError("non-finite JSON number")
-        normalized = value.normalize()
-        if normalized == 0:
+        sign, digits, exponent = value.as_tuple()
+        digits = list(digits)
+        if not any(digits):
             return "0"
-        return format(normalized, "f")
+        while len(digits) > 1 and digits[-1] == 0:
+            digits.pop()
+            exponent += 1
+        coefficient = "".join(str(digit) for digit in digits)
+        prefix = "-" if sign else ""
+        return prefix + coefficient + (f"e{exponent}" if exponent else "")
     if isinstance(value, str):
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     if isinstance(value, list):
