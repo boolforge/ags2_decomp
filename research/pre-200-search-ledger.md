@@ -123,3 +123,8 @@ The donor sample is not counted as an editor distribution or clean engine releas
 Recovered the author's Xoom site pages through the translation proxy, including the 1999 comprehensive file index. The index confirms the exact five preserved pre-2.00 archive names and sizes, dates the 1.12 and 1.12a uploads, and explicitly links a patch from 1.12 to 1.12a. It does not list a separate original 1.00, plain 1.12, or 1.14a distribution. Full evidence and source links: [Xoom historical download index](pre-200-xoom-index.md).
 
 The author's history page says the first public upload to Xoom was in October 1997. This creates a more precise next search target for the missing original 1.00: old captures and mirrors of that initial upload, not the December 1998 SR-1 archive.
+
+
+## New Xoom runtime-package lead
+
+The Xoom resources page identifies a separate `acrt114.zip` (338 kB) as the **Adventure Creator 1.14 run-time engine** and a `sq4.zip` (825 kB) Space Quest 4 Lite bundle whose engine is included. These are not the editor archives and may provide a standalone 1.14 runtime sample. Both Wayback replay attempts returned 404 and neither file is in the capture index, so no binary has been added from them. The exact page links, descriptions, and retrieval status are recorded in [the Xoom index dossier](pre-200-xoom-index.md).

@@ -51,3 +51,16 @@ The same index lists other Chris Jones utilities and games. A check of the archi
 2. Recover the exact `acpatch.zip` if a mirror exists; it may reveal differences between 1.12 and 1.12a, but cannot by itself be treated as the original full 1.12 distribution.
 3. Search the May 1999 1.14a release specifically for an update/patch package, since the author's October 1999 comprehensive index still lists only `ac_114.zip` (1.14).
 4. Treat the 1999 index as strong provenance for filenames, dates, and sizes, not as evidence that missing ZIP bytes have been recovered.
+
+
+## Runtime and game bundles listed on the resources page
+
+The 14 October 1999 resources page explicitly advertises:
+- `acrt114.zip` — “Version 1.14 run-time engine”, listed as 338 kB.
+- `sq4.zip` — “Space Quest 4 Lite”, listed as 825 kB; the links page says the engine is included in this download.
+- `acexlang.zip` — extra language pack.
+- `acdocwrd.zip` — 1.14 documentation in Word format.
+
+The two runtime-bearing packages were tested through the corresponding Wayback replay URLs but returned 404; the CDX listing has no capture for either archive. They are therefore **documented leads, not recovered binaries**. The runtime package is a valuable target for other mirrors because it may contain a standalone 1.14 engine binary suitable for comparison against the extracted `ADVEN.EXE`.
+
+The same page's news archive dates the public 1.14 release to 10 April 1999 and the 2.00 release to 17 September 1999.
