@@ -46,6 +46,20 @@ first measured by the read-only audit. Any later semantic canonicalization
 must preserve the per-source raw digest/provenance, verify typed round trips,
 and avoid rewriting curated Markdown.
 
+## Rizin recovery inventory snapshot
+
+At main commit b0ba7e921dd7f24321059be70103228a5b9113f2 (2026-12-30),
+the recursive Git tree contained 220 tracked
+function_disassembly.jsonl.gz payloads. Of these, 46 were the known 20-byte
+empty placeholders. All 46 had both a sibling functions-run.json and a
+function_disassembly.manifest.json. The preserved functions-run.json evidence
+for those 46 placeholders totals 160,276,846 bytes.
+
+This is an inventory, not a recovery-success claim. The active recovery run
+must still validate each preserved Rizin result, regenerate the compressed
+JSONL payload, verify its manifest and Markdown round trip, and commit the
+verified outputs.
+
 ## Safety invariants
 
 - Never delete a structured source during conversion.
