@@ -86,11 +86,44 @@ jobs:
           OUT="$WORK/SSK"
           test -d "$OUT"
           mkdir -p "$SRC/extracted"
-          for name in SSK.EXE VIEW.EXE SSK.DAT SSK.MID SSKFN.PCX; do
+          for name in SSK.EXE VIEW.EXE SSK.DAT SSK.MID SSKFN.PCX REMSETUP.INI; do
             test -s "$OUT/$name"
             cp "$OUT/$name" "$SRC/extracted/$name"
           done
-          echo "Extracted file sizes and hashes before validation:"
+          # Keep the recovered documentation readable and Markdown-only in the repository.
+          python3 - "$OUT/SSK.DOC" "$SRC/extracted/SSK.md" <<'PY'
+          import re, sys
+          from pathlib import Path
+          source, target = map(Path, sys.argv[1:])
+          raw = source.read_bytes()
+          if len(raw) != 7666:
+              raise SystemExit(f"unexpected SSK.DOC size: {len(raw)}")
+          import hashlib
+          digest = hashlib.sha256(raw).hexdigest()
+          if digest != "97d1d4f47079a6431f67467a240272ba7e86e532e573058013e0d9fdef79b850":
+              raise SystemExit(f"unexpected SSK.DOC SHA-256: {digest}")
+          lines = raw.decode("cp437").replace("\r\n", "\n").replace("\r", "\n").replace("\x1a", "").splitlines()
+          out = []
+          i = 0
+          while i < len(lines):
+              line = lines[i].rstrip()
+              if i == 0:
+                  out.append("# " + line)
+              elif i == 2:
+                  out.append("*" + line + "*")
+              elif i + 1 < len(lines) and re.fullmatch(r"-{3,}", lines[i + 1].strip()):
+                  out.extend(["## " + line, ""])
+                  i += 1
+              elif line and line.isupper() and len(line) < 80:
+                  out.extend(["### " + line.title(), ""])
+              elif line.lstrip().startswith("- "):
+                  out.append(line.lstrip())
+              else:
+                  out.append(line)
+              i += 1
+          target.write_text("\n".join(out).rstrip() + "\n", encoding="utf-8")
+          PY
+          echo "Extracted files and converted documentation:"
           find "$SRC/extracted" -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
           sha256sum "$SRC/extracted"/*
           cd "$SRC/extracted"
@@ -100,6 +133,7 @@ jobs:
           4914294113c6d13bb0b3a6909334c8044197940576ad74cc5ece0a2b01dd8639  SSK.DAT
           9d64c5ffb9789cf91e6dd274d1566d9531bd1901cefb783b19f7f0179195dcc4  SSK.MID
           f3d0e8b9b78251a903a713f35ed5e3e115caffcf4263f85da63cfd97e35bfa93  SSKFN.PCX
+          29c73cd4ec751ae66b6406fbc828cb12524f50790800d9fcd56bf85412b2bd1a  REMSETUP.INI
           EOF
           sha256sum --check /tmp/expected.sha256
           cd "$GITHUB_WORKSPACE"
