@@ -95,3 +95,24 @@ A second pass enumerated every member in the five original ZIPs, not just `.EXE`
 | `ACVIEWS.DAT` | 1.14 | 724 | `6e37d43b7911dc69e1100b046e8dfc4192fe4bba00d296bbee28a2e31f76d1fe` |
 
 The five previously extracted archives contain 22 unique `.EXE` members and these five additional unique support artifacts: **27 unique binary artifacts, 3,019,881 bytes**. This count excludes batch launchers and ordinary text/documentation files, and counts the shared 1.13 `ACVIEWS.DAT` only once.
+
+
+## Original Xoom account recovered as a search lead
+
+A historical URL from a 1998 Chris Jones game record identifies the Xoom account `members.xoom.com/dosuser/`. The Wayback CDX index confirms archived AGS pages on that account:
+
+- `/dosuser/ac.htm` — captured 1999-02-24 (`B45CPMKJTSLNPS57ZN3GFLDXPTDECYRF`, 3,313 bytes).
+- `/dosuser/achist.htm` — captured 1999-10-14 (`H4JQW7CRJX2ZP4STYULRA5HQI6AIMCXX`, 1,842 bytes).
+- `/dosuser/acres.htm` — captured 1999-10-14 (`QGBIEOLB5E5LKPG5BRX5KUABCCHVPOGQ`, 1,653 bytes).
+- `/dosuser/aclinks.htm` — captured 1999-10-14 (`WVFKUFL54QQPSD3OEUY2TH7PFHSES65C`, 1,849 bytes).
+- `/dosuser/acfaq.htm` — captured 2000-02-25 (`6LI7KLXSVS6UZBAC4RFYWLICKFSK2MG6`, 2,585 bytes).
+
+The CDX listing for `/dosuser/*` shows no directly captured original `ac*.zip` or `ags*.zip` distribution under that directory; the only `ac*.zip` hit is `acstuff/acexlang.zip`, an extension package rather than the engine. Direct Wayback replay of the HTML captures currently returns HTTP 429, so their outgoing download URLs could not yet be recovered. The account is nevertheless a stronger historical lead than blind filename guessing. Keep pursuing its links and mirrors; do not claim a binary recovered from these page captures.
+
+## Current binary corpus totals
+
+- Versioned pre-2.00 distribution artifacts: **27 unique files / 3,019,881 bytes** (22 EXE + 5 additional OVL/DLL/DAT support artifacts).
+- Separately classified contemporary game donor sample: [Final Conflict 1998 `FC.EXE`](pre-200-donor-samples/final-conflict-1998/README.md), 585,728 bytes.
+- Combined stored pre-2.00-related binaries and donor samples: **28 files / 3,605,609 bytes**.
+
+The donor sample is not counted as an editor distribution or clean engine release.
