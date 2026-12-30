@@ -102,12 +102,12 @@ def _resolve(path: Path, depth: int = 0) -> Path:
 
 
 def _load_sharded_records(path: Path, source: str):
-    marker = re.search(r"^<!-- migrated-jsonl-shards: (\\d+) -->$", source, re.MULTILINE)
+    marker = re.search(r"^<!-- migrated-jsonl-shards: (\d+) -->$", source, re.MULTILINE)
     if not marker:
         return None
     expected_shards = int(marker.group(1))
-    expected_records = re.search(r"^> Records: (\\d+)\\.$", source, re.MULTILINE)
-    links = re.findall(r"^- Shard: \\[[^\\]]+\\]\\(([^)]+)\\)$", source, re.MULTILINE)
+    expected_records = re.search(r"^> Records: (\d+)\.$", source, re.MULTILINE)
+    links = re.findall(r"^- Shard: \[[^\]]+\]\(([^)]+)\)$", source, re.MULTILINE)
     if not expected_records or len(links) != expected_shards or len(set(links)) != len(links):
         raise ValueError(f"invalid Markdown shard index: {path}")
     root = path.resolve().parent

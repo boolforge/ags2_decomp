@@ -29,15 +29,15 @@ class MarkdownDataRoundTripTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "part-000.md").write_text(
-                "# Part 0\\n\\n| Record | address | mnemonic |\\n|---:|---|---|\\n| 0 | s:00001000 | s:PUSH |\\n", encoding="utf-8")
+                "# Part 0\n\n| Record | address | mnemonic |\n|---:|---|---|\n| 0 | s:00001000 | s:PUSH |\n", encoding="utf-8")
             (root / "part-001.md").write_text(
-                "# Part 1\\n\\n| Record | address | mnemonic |\\n|---:|---|---|\\n| 1 | s:00001001 | s:POP |\\n", encoding="utf-8")
+                "# Part 1\n\n| Record | address | mnemonic |\n|---:|---|---|\n| 1 | s:00001001 | s:POP |\n", encoding="utf-8")
             index = root / "listing.md"
             index.write_text(
-                "<!-- migrated-jsonl-shards: 2 -->\\n"
-                "# Instruction listing\\n\\n> Records: 2.\\n\\n"
-                "- Shard: [part 0](part-000.md)\\n"
-                "- Shard: [part 1](part-001.md)\\n", encoding="utf-8")
+                "<!-- migrated-jsonl-shards: 2 -->\n"
+                "# Instruction listing\n\n> Records: 2.\n\n"
+                "- Shard: [part 0](part-000.md)\n"
+                "- Shard: [part 1](part-001.md)\n", encoding="utf-8")
             self.assertEqual(load_markdown_records(index), [
                 {"address": "00001000", "mnemonic": "PUSH"},
                 {"address": "00001001", "mnemonic": "POP"},
@@ -50,13 +50,13 @@ class MarkdownDataRoundTripTests(unittest.TestCase):
             root = Path(temp)
             index = root / "listing.md"
             index.write_text(
-                "<!-- migrated-jsonl-shards: 1 -->\\n# Listing\\n\\n> Records: 1.\\n\\n"
-                "- Shard: [outside](../outside.md)\\n", encoding="utf-8")
+                "<!-- migrated-jsonl-shards: 1 -->\n# Listing\n\n> Records: 1.\n\n"
+                "- Shard: [outside](../outside.md)\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "escapes index directory"):
                 load_markdown_records(index)
             index.write_text(
-                "<!-- migrated-jsonl-shards: 2 -->\\n# Listing\\n\\n> Records: 1.\\n\\n"
-                "- Shard: [part](missing.md)\\n", encoding="utf-8")
+                "<!-- migrated-jsonl-shards: 2 -->\n# Listing\n\n> Records: 1.\n\n"
+                "- Shard: [part](missing.md)\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "invalid Markdown shard index"):
                 load_markdown_records(index)
 
