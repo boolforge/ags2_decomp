@@ -6,7 +6,7 @@
 **Record identity:** full SHA-256 of the run identity, not a shortened display prefix.  
 **Source:** hash-bound decompiler run evidence; this file is the only persistent index source.
 
-A run is current for a shipped build only when its input SHA-256 equals a catalogue hash for the exact source path. Old hashes remain historical evidence but are not counted as current-build coverage. Version-level anchors are deliberately not assigned to a specific build. The Input join column records the classification computed at the last verified catalogue join; rerun the join checker after either source changes.
+A run is current for a shipped build only when its input SHA-256 equals a catalogue hash for the exact source path. Old hashes remain historical evidence but are not counted as current-build coverage. Version-level anchors are deliberately not assigned to a specific build. Input join classifications are recomputed from the build catalogue when this report is checked.
 
 ## Input join summary
 
