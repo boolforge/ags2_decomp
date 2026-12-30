@@ -2,7 +2,7 @@ name: markdown-migration-batches
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/5 * * * *"
   push:
     branches: [main]
     paths:
@@ -24,7 +24,7 @@ jobs:
   convert:
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -48,7 +48,7 @@ jobs:
       - name: Compile Markdown migration tools
         run: python3 -m py_compile tools/markdown_tables.py tools/markdown_data.py tools/markdown_records.py tools/migrate_json_to_markdown.py tools/migrate_markdown_batch.py tools/complete_markdown_migration.py tools/agentic_decompile.py tools/repair_rizin_function_exports.py
       - name: Convert a large, resumable batch
-        run: python3 tools/migrate_markdown_batch.py --limit 50 --max-bytes 2097152
+        run: python3 tools/migrate_markdown_batch.py --limit 10 --max-bytes 16777216
       - name: Restore and verify the six Rizin exports
         env:
           AGS_SKIP_ADDITIONAL_RIZIN_RECOVERY: "1"
@@ -69,7 +69,7 @@ jobs:
             echo "No new verified Markdown or Rizin artifacts in this batch."
             exit 0
           fi
-          git commit -m "docs: restore six Rizin JSONL exports and advance Markdown migration"
+          git commit -m "docs: convert deferred large JSONL exports to lossless Markdown"
           git fetch origin main
           git merge --no-edit origin/main
           git push origin HEAD:main
