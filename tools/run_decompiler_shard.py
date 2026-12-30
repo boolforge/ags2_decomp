@@ -384,7 +384,7 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                 valid = (rc in {0, 2} and immutable and bool(core_required)
                          and all(status in {"ok", "partial"} for status in core_statuses)
                          and all(value in {"ok", "not_applicable", "partial", "timeout",
-                                           "failed", "unavailable", "deferred"}
+                                           "failed", "unavailable", "deferred", "unsupported_or_failed"}
                                  for name, value in engine_status.items()
                                  if name in optional or (name not in required and value is not None)))
                 optional_complete = all(engine_status.get(name) == "ok" for name in optional)
