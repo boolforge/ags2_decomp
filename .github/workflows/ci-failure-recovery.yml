@@ -1,0 +1,67 @@
+name: CI failure recovery
+
+on:
+  workflow_run:
+    workflows:
+      - repo-ci
+      - independent-security-review
+      - markdown-migration-batches
+      - AGS game archive batch harvest
+      - Verify Archive.org provenance for historical AGS builds
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  # One recovery execution per source attempt; never cancel another recovery.
+  group: ci-failure-recovery-${{ github.event.workflow_run.id }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  retry-transient-failures:
+    if: >-
+      (github.event.workflow_run.conclusion == 'failure' ||
+       github.event.workflow_run.conclusion == 'timed_out') &&
+      github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Retry failed jobs once and preserve the original failure record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          SOURCE_WORKFLOW: ${{ github.event.workflow_run.name }}
+        run: |
+          set -euo pipefail
+          test "$SOURCE_ATTEMPT" = "1"
+          case "$SOURCE_WORKFLOW" in
+            repo-ci|independent-security-review|markdown-migration-batches|"AGS game archive batch harvest"|"Verify Archive.org provenance for historical AGS builds") ;;
+            *) echo "Refusing unapproved workflow retry: $SOURCE_WORKFLOW" >&2; exit 2 ;;
+          esac
+          run="$(gh api "repos/$REPOSITORY/actions/runs/$SOURCE_RUN_ID")"
+          status="$(jq -r '.status' <<<"$run")"
+          conclusion="$(jq -r '.conclusion' <<<"$run")"
+          attempt="$(jq -r '.run_attempt' <<<"$run")"
+          if [[ "$status" != "completed" ||
+                ( "$conclusion" != "failure" && "$conclusion" != "timed_out" ) ||
+                "$attempt" != "1" ]]; then
+            echo "No retry: status=$status conclusion=$conclusion attempt=$attempt"
+            exit 0
+          fi
+          jobs="$(gh api "repos/$REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?per_page=100")"
+          jq -r '.jobs[] |
+            select(.conclusion == "failure" or .conclusion == "timed_out") |
+            "Failed job: (.name) [(.conclusion)]"' <<<"$jobs"
+          count="$(jq '[.jobs[] |
+            select(.conclusion == "failure" or .conclusion == "timed_out")] |
+            length' <<<"$jobs")"
+          if [[ "$count" == "0" ]]; then
+            echo "No failed/timed-out jobs eligible for retry."
+            exit 0
+          fi
+          gh api --method POST "repos/$REPOSITORY/actions/runs/$SOURCE_RUN_ID/rerun-failed-jobs"
+          echo "Requested one bounded retry of $count failed job(s). Attempt 2 is terminal; no retry loop."
