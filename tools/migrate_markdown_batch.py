@@ -143,27 +143,101 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
                 deduplicate_group = len(eligible) > 1
 
             if deduplicate_group:
-                first_source, blob, _ = eligible[0]
-                digest, candidate = render_candidate(first_source, blob, root, scratch)
-                canonical = generated_destination(root, digest, first_source)
-                _canonical_outcome, canonical_actual = compare_or_write(canonical, candidate)
-                for source, _source_blob, size in eligible:
-                    outcome, actual, human_conflict = write_duplicate_alias(
-                        root, source, canonical_actual, digest
+                first_source, first_blob, _ = eligible[0]
+                first_digest, canonical_candidate = render_candidate(
+                    first_source, first_blob, root, scratch
+                )
+                canonical = generated_destination(root, first_digest, first_source)
+                canonical_actual = canonical
+                if canonical.exists() and canonical.read_text(encoding="utf-8") != canonical_candidate:
+                    suffix = hashlib.sha256(canonical_candidate.encode("utf-8")).hexdigest()[:16]
+                    canonical_actual = canonical.with_name(
+                        f"{canonical.stem}-{suffix}{canonical.suffix}"
                     )
-                    if human_conflict:
-                        conflicts += 1
-                        conflict_details.append((
-                            source.as_posix(),
-                            markdown_sibling(source).relative_to(root).as_posix(),
-                            actual.relative_to(root).as_posix(),
-                        ))
-                    if outcome == "reused":
-                        already += 1
+
+                rendered = []
+                baseline_contents = set()
+                alias_candidates = []
+                all_aliases_current = True
+                for source, blob, size in eligible:
+                    source_digest, source_candidate = render_candidate(
+                        source, blob, root, scratch
+                    )
+                    rendered.append((source, blob, size, source_digest, source_candidate))
+                    sibling = markdown_sibling(source)
+                    current = (
+                        sibling.read_text(encoding="utf-8", errors="ignore")
+                        if sibling.exists() else None
+                    )
+                    if current is None:
+                        all_aliases_current = False
+                        baseline_contents.add(source_candidate)
+                        alias_path = sibling
+                    elif current.startswith((
+                        "<!-- migrated-json-sha256:",
+                        "<!-- migrated-source-sha256:",
+                    )):
+                        baseline_contents.add(current)
+                        alias_path = sibling
+                        if current != alias_content(sibling, canonical_actual, source_digest):
+                            all_aliases_current = False
                     else:
-                        converted += 1
-                        converted_bytes += size
-                continue
+                        all_aliases_current = False
+                        baseline_contents.add(source_candidate)
+                        relative = source.relative_to(root).as_posix()
+                        path_key = hashlib.sha256(relative.encode("utf-8")).hexdigest()[:16]
+                        kind = "document" if structured_kind(source) == "json" else "records"
+                        alias_path = root / ".data" / "sha256" / (
+                            f"{source_digest}-{kind}-alias-{path_key}.md"
+                        )
+                    alias_candidates.append(
+                        alias_content(alias_path, canonical_actual, source_digest)
+                    )
+
+                canonical_exists = (
+                    canonical_actual.is_file()
+                    and canonical_actual.read_text(encoding="utf-8") == canonical_candidate
+                )
+                if canonical_exists:
+                    baseline_contents.add(canonical_candidate)
+
+                if all_aliases_current:
+                    if not canonical_exists:
+                        _outcome, canonical_actual = compare_or_write(
+                            canonical_actual, canonical_candidate
+                        )
+                    already += len(eligible)
+                    continue
+
+                baseline_bytes = sum(len(item.encode("utf-8")) for item in baseline_contents)
+                after_bytes = (
+                    len(canonical_candidate.encode("utf-8"))
+                    + sum(len(item.encode("utf-8")) for item in set(alias_candidates))
+                )
+                # Git already stores identical Markdown blobs once. Do not
+                # replace a shared existing rendering with many path-specific
+                # aliases unless the distinct-content estimate actually falls.
+                if after_bytes < baseline_bytes:
+                    _canonical_outcome, canonical_actual = compare_or_write(
+                        canonical_actual, canonical_candidate
+                    )
+                    for source, _blob, size, source_digest, _source_candidate in rendered:
+                        outcome, actual, human_conflict = write_duplicate_alias(
+                            root, source, canonical_actual, source_digest
+                        )
+                        if human_conflict:
+                            conflicts += 1
+                            conflict_details.append((
+                                source.as_posix(),
+                                markdown_sibling(source).relative_to(root).as_posix(),
+                                actual.relative_to(root).as_posix(),
+                            ))
+                        if outcome == "reused":
+                            already += 1
+                        else:
+                            converted += 1
+                            converted_bytes += size
+                    continue
 
             for source, blob, size in eligible:
                 if converted >= limit:
