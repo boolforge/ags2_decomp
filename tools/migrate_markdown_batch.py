@@ -74,7 +74,7 @@ def compare_or_write(destination: Path, candidate: str) -> tuple[str, Path]:
     return "written", destination
 
 
-def alias_content(root: Path, source: Path, canonical: Path, digest: str) -> str:
+def alias_content(source: Path, canonical: Path, digest: str) -> str:
     relative = os.path.relpath(canonical, source.parent).replace(os.sep, "/")
     return (
         f"<!-- migrated-source-sha256: {digest} -->\n"
@@ -86,7 +86,7 @@ def alias_content(root: Path, source: Path, canonical: Path, digest: str) -> str
 
 def write_duplicate_alias(root: Path, source: Path, canonical: Path, digest: str):
     sibling = markdown_sibling(source)
-    candidate = alias_content(root, source, canonical, digest)
+    candidate = alias_content(source, canonical, digest)
     if sibling.exists():
         current = sibling.read_text(encoding="utf-8", errors="ignore")
         if current == candidate:
@@ -145,7 +145,7 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
                 first_source, blob, _ = eligible[0]
                 digest, candidate = render_candidate(first_source, blob, root, scratch)
                 canonical = generated_destination(root, digest, first_source)
-                canonical_outcome, canonical_actual = compare_or_write(canonical, candidate)
+                _canonical_outcome, canonical_actual = compare_or_write(canonical, candidate)
                 for source, _source_blob, size in eligible:
                     outcome, actual, human_conflict = write_duplicate_alias(
                         root, source, canonical_actual, digest
