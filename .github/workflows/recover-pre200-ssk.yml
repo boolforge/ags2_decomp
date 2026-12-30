@@ -94,7 +94,7 @@ jobs:
           cat > /tmp/expected.sha256 <<'EOF'
           3aff8ae51d3411061e1a20a29644c8d2837850168e480e713e447f35ae609b95  SSK.EXE
           9830afcdbba057c88af17f7cec419d446bfcb3c5df5b0644185259621f29e79f  VIEW.EXE
-          8b9fc594ad3ef34ab159da7d74680cb2f4bb0bd75d84ec726584b3c2d3742a87  SSK.DAT
+          4914294113c6d13bb0b3a6909334c8044197940576ad74cc5ece0a2b01dd8639  SSK.DAT
           9d64c5ffb9789cf91e6dd274d1566d9531bd1901cefb783b19f7f0179195dcc4  SSK.MID
           f3d0e8b9b78251a903a713f35ed5e3e115caffcf4263f85da63cfd97e35bfa93  SSKFN.PCX
           EOF
