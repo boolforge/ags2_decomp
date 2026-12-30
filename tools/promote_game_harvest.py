@@ -11,6 +11,11 @@ import time
 from pathlib import Path, PurePosixPath
 
 try:
+    from tools.markdown_data import dump_markdown_data, load_markdown_data
+except ModuleNotFoundError:
+    from markdown_data import dump_markdown_data, load_markdown_data
+
+try:
     from tools.corpus_inventory import detect_format
 except ModuleNotFoundError:
     from corpus_inventory import detect_format
@@ -363,10 +368,10 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
         record["sources"].sort(key=lambda row: (
             row.get("archive_path") or "", row.get("member") or ""))
 
-    state_path = repo_root / "research" / "game_archive_harvest_state.json"
+    state_path = repo_root / "research" / "game_archive_harvest_state.md"
     state_path.parent.mkdir(parents=True, exist_ok=True)
     if state_path.exists():
-        state = json.loads(state_path.read_text(encoding="utf-8"))
+        state = load_markdown_data(state_path.read_text(encoding="utf-8"))
         if not isinstance(state, dict):
             raise ValueError("archive harvest state must be a JSON object")
     else:
@@ -440,13 +445,15 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
                 "archives_failed": manifest.get("archives_failed", 0),
             },
         })
-        state_path.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n",
-                              encoding="utf-8")
+        state_path.write_text(
+            dump_markdown_data(state, title="AGS game archive harvest state"),
+            encoding="utf-8",
+        )
 
     if records or archive_rows:
         evidence_dir = repo_root / "research" / "harvest_batches"
         evidence_dir.mkdir(parents=True, exist_ok=True)
-        evidence_path = evidence_dir / (str(run_id) + ".json")
+        evidence_path = evidence_dir / (str(run_id) + ".md")
         archive_results = [{
             "drive_file_id": row.get("drive_file_id"),
             "path": row.get("path"),
@@ -477,8 +484,10 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
             "rejected": rejected,
             "deduplicated_aliases": deduplicated_aliases,
         }
-        evidence_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n",
-                                 encoding="utf-8")
+        evidence_path.write_text(
+            dump_markdown_data(payload, title=f"AGS archive harvest batch {run_id}"),
+            encoding="utf-8",
+        )
 
     return {
         "run_id": str(run_id),

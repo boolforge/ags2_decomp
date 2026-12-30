@@ -1,5 +1,4 @@
-<!-- migrated-json-sha256: a8ec771578893a37102beb2af1eac196609c0d4d3cd73272665c76830f727c88 -->
-# game_archive_harvest_state
+# AGS game archive harvest state
 
 > Lossless structured metadata. Path uses JSON-Pointer escaping; Type preserves scalar and container types.
 

@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import argparse
 import csv
-import json
 import time
 from pathlib import Path
+
+try:
+    from tools.markdown_data import load_markdown_data
+except ModuleNotFoundError:
+    from markdown_data import load_markdown_data
 
 
 def select_next_offset(rows, processed_ids=(), next_offset=0,
@@ -39,9 +43,9 @@ def select_from_files(inventory_path, state_path):
     with Path(inventory_path).open(encoding="utf-8", newline="") as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     state_file = Path(state_path)
-    state = json.loads(state_file.read_text(encoding="utf-8")) if state_file.exists() else {}
+    state = load_markdown_data(state_file.read_text(encoding="utf-8")) if state_file.exists() else {}
     if not isinstance(state, dict):
-        raise ValueError("archive harvest state must be a JSON object")
+        raise ValueError("archive harvest state must be a Markdown object")
     processed_ids = state.get("processed_archive_ids", [])
     retry_after = state.get("archive_retry_after", {})
     if not isinstance(processed_ids, list) or any(not isinstance(x, str) for x in processed_ids):

@@ -76,7 +76,7 @@ jobs:
           else
             OFFSET="$(python3 tools/select_archive_batch.py \
             --inventory research/game_archive_inventory.tsv \
-            --state research/game_archive_harvest_state.json)"
+            --state research/game_archive_harvest_state.md)"
             if [[ "$OFFSET" == "COMPLETE" ]]; then
               {
                 echo "skip=true"
@@ -105,7 +105,7 @@ jobs:
             --offset "${{ steps.batch.outputs.offset }}" \
             --limit "${{ steps.batch.outputs.limit }}" \
             --upx "$UPX_BIN" \
-            --processed-state research/game_archive_harvest_state.json \
+            --processed-state research/game_archive_harvest_state.md \
             --output work/game-batch)"
           echo "$SUMMARY"
           echo "### Archive harvest batch" >> "$GITHUB_STEP_SUMMARY"
@@ -272,7 +272,7 @@ jobs:
             --evidence-root work/decompiler-evidence \
             --repo-root "$GITHUB_WORKSPACE" \
             --run-id "$GITHUB_RUN_ID"
-          if [[ -n "$(git status --porcelain -- ags*/orig/builds research/harvest_batches research/game_archive_harvest_state.json)" ]]; then
+          if [[ -n "$(git status --porcelain -- ags*/orig/builds research/harvest_batches research/game_archive_harvest_state.md)" ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -282,7 +282,7 @@ jobs:
           set -euo pipefail
           git config user.name "ags-archive-harvester"
           git config user.email "ags-archive-harvester@users.noreply.github.com"
-          git add -f research/harvest_batches research/game_archive_harvest_state.json
+          git add -f research/harvest_batches research/game_archive_harvest_state.md
           if compgen -G 'ags*/orig/builds' >/dev/null; then git add -f -- 'ags*/orig/builds'; fi
           git diff --cached --check
           if git diff --cached --quiet; then

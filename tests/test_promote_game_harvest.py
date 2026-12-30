@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from tools.promote_game_harvest import load_analysis_evidence, promote
+from tools.markdown_data import load_markdown_data
 
 
 class PromoteGameHarvestTests(unittest.TestCase):
@@ -47,12 +48,12 @@ class PromoteGameHarvestTests(unittest.TestCase):
             }), encoding="utf-8")
             result = promote(batch, repo, evidence_root, "123")
             target = repo / "ags214" / "orig" / "builds" / "2.14.118" / "ac.exe"
-            evidence = repo / "research" / "harvest_batches" / "123.json"
+            evidence = repo / "research" / "harvest_batches" / "123.md"
             self.assertTrue(target.is_file())
             self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(), sha)
             self.assertTrue(evidence.is_file())
             self.assertEqual(result["unique_verified_binaries"], 1)
-            saved = json.loads(evidence.read_text(encoding="utf-8"))
+            saved = load_markdown_data(evidence.read_text(encoding="utf-8"))
             self.assertEqual(saved["records"][0]["sources"][0]["archive_id"], "drive-id")
 
     def test_promotes_mz_engine_hidden_under_dat_suffix_as_exe(self):
@@ -187,7 +188,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
             self.assertEqual(result["rejected_candidates"], 0)
             self.assertEqual(result["records"][0]["analysis_status"], "failed")
             self.assertTrue((repo / "ags214" / "orig" / "builds" / "2.14.118" / "ac.exe").is_file())
-            state = json.loads((repo / "research" / "game_archive_harvest_state.json").read_text())
+            state = load_markdown_data((repo / "research" / "game_archive_harvest_state.md").read_text())
             self.assertEqual(state["processed_archive_ids"], ["failed-archive"])
             self.assertEqual(state["next_offset"], 5)
             self.assertEqual(state["failed_archive_ids"], [])
@@ -247,7 +248,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
                 }],
             }), encoding="utf-8")
             result = promote(batch, repo, evidence, "128")
-            state = json.loads((repo / "research" / "game_archive_harvest_state.json").read_text())
+            state = json.loads((repo / "research" / "game_archive_harvest_state.md").read_text())
             self.assertEqual(state["next_offset"], 5)
             self.assertEqual(state["processed_archive_ids"], [])
             self.assertEqual(state["failed_archive_ids"], ["unavailable-drive-id"])

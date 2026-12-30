@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from tools.select_archive_batch import select_from_files, select_next_offset
+from tools.markdown_data import dump_markdown_data
 
 
 class SelectArchiveBatchTests(unittest.TestCase):
@@ -48,9 +49,10 @@ class SelectArchiveBatchTests(unittest.TestCase):
                 writer.writeheader()
                 writer.writerow({"drive_file_id": "a", "path": "a.zip"})
                 writer.writerow({"drive_file_id": "b", "path": "b.zip"})
-            state = root / "state.json"
-            state.write_text(json.dumps({"next_offset": 1,
-                                         "processed_archive_ids": ["a"]}))
+            state = root / "state.md"
+            state.write_text(dump_markdown_data({"next_offset": 1,
+                                                  "processed_archive_ids": ["a"]},
+                                                 title="archive state"))
             self.assertEqual(select_from_files(inventory, state), 1)
 
 
