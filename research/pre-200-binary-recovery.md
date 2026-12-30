@@ -66,3 +66,31 @@ Search in this order because the earliest builds are likely scarcer and more val
 - No pre-2.00 original binary has been downloaded or committed by this recovery task yet.
 - The AGS Legacy Archives GitHub repository is a lead for later releases only; its README explicitly directs users to a separate torrent for the rest.
 - Next blocking acquisition lead: obtain and inspect the AGS Archives torrent instructions and identify whether its payload includes the 1997–1999 Adventure Creator distributions.
+
+## Recovered original binaries
+
+<badge not part of this Markdown>
+
+### Adventure Creator 1.00
+
+- Original archive name: `ac_100.zip`
+- Repository path: `originals/pre-200/1.00/ac_100.zip`
+- Source: Internet Archive replay of the AGS Archives legacy download endpoint.
+- Source URL: `https://web.archive.org/web/20110502090656id_/http://www.agsarchives.com/download-file/EngineID/1/AGS%201.html`
+- Capture timestamp: 2011-05-02 09:06:56 UTC.
+- Downloaded bytes: 529,999 (matches the AGS Archives torrent manifest).
+- SHA-256: `8bbdd538fe69e6bc7bfa28bc25b4284af9813e0d2df01fdc9368867a6aa53a3d`
+- Validation: ZIP integrity test passed; internal `LICENSE.TXT` explicitly names `ac_100.zip`; package contains `ADVEN.EXE`, `ROOMMAKE.EXE`, `MAKEDATA.EXE`, `ROOMMAKE.CLB`, and the DOS runtime support files.
+
+### Adventure Creator 1.1
+
+- Original archive name: `ac_11.zip`
+- Repository path: `originals/pre-200/1.1/ac_11.zip`
+- Source: Internet Archive replay of the AGS Archives legacy download endpoint.
+- Source URL: `https://web.archive.org/web/20120621032918id_/http://agsarchives.com/download-file/EngineID/2/AGS%201.1.html`
+- Capture timestamp: 2012-06-21 03:29:18 UTC.
+- Downloaded bytes: 781,871 (matches the AGS Archives torrent manifest).
+- SHA-256: `49cd2d96f1800d53080e05e587d244f8f51d482dde3b3f35af0f50610cb1d71d`
+- Validation: ZIP integrity test passed; internal `LICENSE.TXT` explicitly names `ac_11.zip`; package contains `ADVEN.EXE`, `ROOMMAKE.EXE`, `MAKEDATA.EXE`, `ROOMMAKE.CLB`, and the DOS runtime support files.
+
+These are original archives, not reconstructed executables. The version attribution is corroborated by the archive's internal license text and by exact byte-length agreement with the official AGS Archives torrent manifest. The original ZIP files are preserved unchanged.
