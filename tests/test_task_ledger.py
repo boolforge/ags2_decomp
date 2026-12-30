@@ -314,5 +314,39 @@ class LedgerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.ledger.get_evidence(invalid)
 
+
+    def test_dead_letter_can_be_explicitly_requeued_with_audited_attempt_reset(self):
+        task_id = self.ledger.enqueue({"work": "manual-recovery"}, max_attempts=1)
+        first = self.ledger.claim("worker-a", lease_seconds=60)
+        self.assertEqual(
+            self.ledger.fail(task_id, "worker-a", first["lease_token"], "permanent"),
+            "dead",
+        )
+        self.assertTrue(self.ledger.requeue_dead(task_id))
+        row = self.ledger.get(task_id)
+        self.assertEqual(row["status"], "queued")
+        self.assertEqual(row["attempts"], 0)
+        self.assertEqual(row["max_attempts"], 1)
+        self.assertIsNone(row["last_error"])
+        self.assertEqual(row["spec"], {"work": "manual-recovery"})
+
+        # A second operator request is idempotent and cannot reset an active task.
+        self.assertFalse(self.ledger.requeue_dead(task_id))
+        recovered = self.ledger.claim("worker-b", lease_seconds=60)
+        self.assertEqual(recovered["task_id"], task_id)
+        self.assertEqual(recovered["attempts"], 1)
+        self.assertEqual(
+            [event["event_type"] for event in self.ledger.journal.read(task_id)],
+            ["queued", "claimed", "dead_lettered", "dead_letter_requeued", "claimed"],
+        )
+        self.assertTrue(self.ledger.journal.verify(task_id)["valid"])
+
+    def test_dead_letter_requeue_rejects_malformed_or_non_dead_tasks(self):
+        queued_id = self.ledger.enqueue({"work": "still-queued"})
+        self.assertFalse(self.ledger.requeue_dead(queued_id))
+        for invalid in ("../" + "0" * 61, "A" * 64, None):
+            with self.assertRaises(ValueError):
+                self.ledger.requeue_dead(invalid)
+
 if __name__ == "__main__":
     unittest.main()
