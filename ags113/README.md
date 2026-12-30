@@ -5,7 +5,7 @@
 - Archive size: 857,820 bytes.
 - Git blob SHA-1: `1287b319fe75af4ef524b15ef41e127374356471`.
 - Archive-specific provenance and handling: [archive README](orig/archives/unattributed/README.md).
-- Build-level executable verification: not yet recorded; see the archive-specific verification boundary below.
+- Extracted 1.13 executables: [build inventory](orig/builds/1.13-1999/README.md).
 
 ## Verification boundary
 
