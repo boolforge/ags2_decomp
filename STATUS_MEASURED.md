@@ -11,7 +11,7 @@
 | Roots with original input evidence | 44 |
 | Roots with source trees | 15 |
 | Makefile-checked compilation-unit maps | 2 |
-| Recorded decompiler runs | 277 |
+| Recorded decompiler runs | 429 |
 
 This is an aggregate only. The release-by-release and version-root tables live in [VERSIONS.md](VERSIONS.md); run identities and input hashes live in [DECOMPILATIONS.md](DECOMPILATIONS.md).
 
