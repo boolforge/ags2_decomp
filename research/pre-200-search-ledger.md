@@ -113,9 +113,10 @@ The CDX listing for `/dosuser/*` shows no directly captured original `ac*.zip` o
 
 - Versioned pre-2.00 distribution artifacts: **27 unique files / 3,019,881 bytes** (22 EXE + 5 additional OVL/DLL/DAT support artifacts).
 - Separately classified contemporary game donor sample: [Final Conflict 1998 `FC.EXE`](pre-200-donor-samples/final-conflict-1998/README.md), 585,728 bytes.
-- Combined stored files: **30 files / 4,430,681 bytes** (29 executable/binary files = 3,667,163 bytes, plus the 763,518-byte original SSK ZIP container). The SSK installer is a historical donor candidate, not confirmed AGS engine code.
+- Separately classified Space Station Keeper 1999 donor: original ZIP (763,518 bytes), installer (61,554 bytes), and five exact payload files extracted by running the original installer (754,564 bytes total). Details and SHA-256 values: [Space Station Keeper donor dossier](pre-200-donor-samples/space-station-keeper-1999/README.md).
+- Combined stored files after the five-file extraction: **35 files / 5,185,245 bytes** (34 executable/binary/data artifacts = 4,421,727 bytes, plus the 763,518-byte original SSK ZIP container). This count retains the 27 versioned AGS distribution artifacts separately from both Chris Jones game donor samples.
 
-The donor sample is not counted as an editor distribution or clean engine release.
+The SSK payload is a game/toolchain donor, not an AGS editor distribution or proven AGS runtime. `SSK.EXE` fingerprints WGT2Allegro/CLIB32/DJGPP and Chris Jones's game-development libraries; do not merge it into the AGS versioned build corpus. The installer config names `CWSDPMI.EXE`, `SSK.DOC`, and `NETSETUP.EXE`, but the original installer did not emit those three files in the recovered output.
 
 
 ## Xoom author archive and exact 1999 release index
