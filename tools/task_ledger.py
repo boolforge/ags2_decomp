@@ -395,3 +395,41 @@ class TaskLedger:
     def get(self, task_id: str) -> dict | None:
         with self._connect() as db:
             return self._row(db.execute("SELECT * FROM tasks WHERE task_id=?", (task_id,)).fetchone())
+
+
+    def requeue_dead(self, task_id: str) -> bool:
+        """Explicitly recover one dead-lettered task without changing its identity.
+
+        This is an operator action, not an automatic retry: it resets the
+        attempt counter while preserving the original spec, max-attempt policy,
+        checkpoint and task ID. The transition and audit event are atomic.
+        Returns False when the task is not currently dead.
+        """
+        if (not isinstance(task_id, str) or len(task_id) != 64
+                or any(char not in "0123456789abcdef" for char in task_id)):
+            raise ValueError("task_id must be a lowercase SHA-256 digest")
+        now = time.time()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT attempts,max_attempts FROM tasks WHERE task_id=? AND status='dead'",
+                (task_id,),
+            ).fetchone()
+            if row is None:
+                db.commit()
+                return False
+            changed = db.execute("""UPDATE tasks SET status='queued',attempts=0,
+                available_at=?,lease_owner=NULL,lease_token=NULL,lease_until=NULL,
+                last_error=NULL,updated_at=?
+                WHERE task_id=? AND status='dead'""",
+                (now, now, task_id)).rowcount
+            if changed != 1:
+                db.rollback()
+                return False
+            self.journal.append_in_transaction(
+                db, task_id, "dead_letter_requeued",
+                {"previous_attempts": row["attempts"],
+                 "max_attempts": row["max_attempts"]}, now
+            )
+            db.commit()
+            return True
