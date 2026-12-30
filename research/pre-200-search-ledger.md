@@ -133,3 +133,8 @@ The Xoom resources page identifies a separate `acrt114.zip` (338 kB) as the **Ad
 ## Refined 1.14a recovery target
 
 The official changelog has a May 1999 1.14a section, but the author's archived Xoom news page and October 1999 comprehensive file index do not announce or list a separate 1.14a package. The recovery target is therefore an **unlocated 1.14a patch/build or repackaged distribution**, not a presumed `ac_114a.zip`. Evidence is in [the Xoom dossier](pre-200-xoom-index.md).
+
+
+## Additional 1999 Chris Jones DOS donor package
+
+Preserved [Space Station Keeper (DOS)](pre-200-donor-samples/space-station-keeper-1999/README.md) as an unchanged original ZIP (763,518 bytes; Internet Archive SHA-1 verified) and extracted its 61,554-byte installer. Its custom-compressed payload identifies candidate files `SSK.EXE`, `VIEW.EXE`, `CWSDPMI.EXE`, and `SSK.DAT`. This is a contemporaneous donor candidate, **not yet confirmed as an AGS runtime**; the proprietary `CHRISCOMPRESSED` payload still needs decoding. It is intentionally excluded from AGS-version binary counts.
