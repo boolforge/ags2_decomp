@@ -111,10 +111,10 @@ jobs:
                   out.append("# " + line)
               elif i == 2:
                   out.append("*" + line + "*")
-              elif i + 1 < len(lines) and re.fullmatch(r"-{3,}", lines[i + 1].strip()):
+              elif line and i + 1 < len(lines) and re.fullmatch(r"-{3,}", lines[i + 1].strip()):
                   out.extend(["## " + line, ""])
                   i += 1
-              elif line and line.isupper() and len(line) < 40 and not any(mark in line for mark in '.!?'):
+              elif re.fullmatch(r"-{3,}", line.strip()):\n              out.append("---")\n          elif line and line.isupper() and len(line) < 40 and not any(mark in line for mark in '.!?'):
                   out.extend(["### " + line.title(), ""])
               elif line.lstrip().startswith("- "):
                   out.append(line.lstrip())
