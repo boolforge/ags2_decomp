@@ -90,3 +90,39 @@ The resources page capture resolves to 14 October 1999; its translated mirror re
 Exact Internet Archive CDX queries for the corrected paths `/dosuser/acstuff/acrt114.zip`, `/dosuser/acstuff/sq4.zip`, and `/dosuser/acpatch.zip` returned empty arrays. Wayback replay for the two `acstuff` files returned 404/503, and the original Xoom host did not respond successfully. These results establish the exact historical URLs but do not provide file bytes. In particular, do not claim the files are archived merely because their parent HTML page is archived.
 
 The original 1997 Xoom account prefix query returned no 1997 captures for `members.xoom.com/dosuser/*`. This is a limited result for that exact account/path, not proof that the original upload was never archived under another host or URL. Continue mirror searches using the exact paths above, the page's listed sizes, and the known release dates.
+
+
+## Expanded mirror and preservation-index sweep (30 December 2026)
+
+A second, broader search pass checked the exact filenames, historical Xoom paths, release descriptions, and listed byte sizes against general search indexes and independent preservation catalogs.
+
+### New evidence
+
+- The archived Xoom comprehensive index (`webindex.htm`, captured 9 October 1999) explicitly lists:
+  - `ac_100.zip`, 529,999 bytes, December 1998, Adventure Creator v1.00 SR-1.
+  - `ac_11.zip`, 781,871 bytes, 16 January (v1.1).
+  - `ac_112.zip`, 804,442 bytes, 13 February (v1.12a).
+  - `ac_113.zip`, 857,820 bytes, 19 March (v1.13).
+  - `ac_114.zip`, 926,619 bytes, 9 April (v1.14).
+  - `sskalpha.zip`, 763,518 bytes, Space Station Keeper alpha.
+  This corroborates the exact historical Xoom archive filenames, dates, and original upload sizes. It does not expose a distinct 1997 original-release archive.
+- The archived Xoom history page says Chris Jones first uploaded Adventure Creator to his site in October 1997, then issued the first update in October 1998, followed by SR-1 on 18 December 1998. This independently supports treating the 1997 upload and December 1998 SR-1 as different artifacts.
+- The Xoom download index also links the 1999 AGS v2.02 package and Space Station Keeper alpha; these are not substitutes for the missing pre-1.00 or runtime packages.
+- Internet Archive advanced search for `title:"Adventure Creator" AND creator:"Chris Jones"` still returns exactly six records: v1.00 SR-1, v1.1, v1.12a, v1.13, v1.14, and RoomMake source. It does not return the February 1997 original, plain 1.12, v1.14a, `acpatch.zip`, `acrt114.zip`, or `sq4.zip`.
+- Internet Archive exact-identifier searches for `acrt114`, `acpatch`, and `sq4` returned no items. A broad quoted full-text search for the filenames is noisy and returns unrelated records; those results are not evidence of a matching file.
+- Arquivo.pt exact version-history searches for the three historical ZIP URLs returned zero results. Its full-text search for the filenames also returned zero results.
+- Wayback CDX exact-path checks for `/dosuser/acstuff/acrt114.zip`, `/dosuser/acstuff/sq4.zip`, and `/dosuser/acpatch.zip` again returned empty arrays. CDX broad prefix enumeration was intermittently unavailable, so no claim is made that every path under the Xoom account has been exhaustively enumerated.
+- General search engines did not surface a verified independent mirror for these exact filenames. Results for `sq4.zip` were dominated by Sierra's unrelated 1991 Space Quest IV game; exclude those false positives.
+
+### Current recovery state
+
+| Target | Current evidence | Binary recovered? |
+|---|---|---:|
+| Original Adventure Creator 1.00 (February 1997) | Release documented by upstream changelog; original upload described in author history; no matching archive identified | No |
+| Plain 1.12 | Xoom index documents 1.12a only; upstream changelog distinguishes 1.12 and 1.12a | No |
+| 1.14a (May 1999) | Upstream changelog documents release; no matching archive found | No |
+| `acpatch.zip` | Historical page identifies patch from 1.12 to 1.12a; exact path known; no captured bytes found | No |
+| `acrt114.zip` | Historical resources page identifies 1.14 runtime, 338 kB; exact path known; no captured bytes found | No |
+| `sq4.zip` | Historical links page identifies Space Quest 4 Lite, 825 kB, remade with AC 1.14 and engine included; exact path known; no captured bytes found | No |
+
+Do not import unrelated Sierra SQ4 archives, generated reconstructions, or SR-1 as substitutes. A candidate only becomes recovered after obtaining its bytes, validating its archive structure and contents, computing hashes, establishing provenance, and committing it to `main`.
