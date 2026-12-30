@@ -1,0 +1,257 @@
+# AGS204 Windows binary-matching inventory
+
+## Matched functions and symbols
+
+- `wsetscreen`
+- `wsetrgb`
+- `wcolrotate`
+- `wnewblock`
+- `getshort`
+- `wloadsprites`
+- `wloadfont`
+- `printchar`
+- `wgettextwidth`
+- `wgettextheight`
+- `wouttextxy`
+- `wgtprintf`
+- `wputblock`
+- `wbutt`
+- `DisplayAlert` — marked partial in source
+- `cunpackbitl`
+- `fputstring`
+- `fgetstring`
+- `allocall`
+- `freemessage`
+- `load_lzw`
+- `loadcompressed_allegro`
+- `freadmissout`
+- `add_to_eventblock`
+- `load_main_block`
+- `load_room` — marked partial in source
+- `unload_amp`
+- `cd_player_control`
+- `amp_decode`
+- `my_readkey`
+- `INIerror`
+- `INIeof`
+- `INIreadchar`
+- `INIreaditem`
+- `INIreadint`
+- `INIgetdirec`
+- `roomstruct`
+- `AnimationStruct`
+- `GameStruct`
+- `RoomStatus`
+- `GameSetup`
+- `restart_game`
+- `dj_timer_handler`
+- `set_game_speed`
+- `write_screen`
+- `cremovemenu`
+- `setup_for_dialog`
+- `restore_after_dialog`
+- `restore_game_dialog`
+- `save_game_dialog`
+- `prepare_text_script`
+- `post_script_cleanup`
+- `run_text_script` — marked partial in source
+- `run_text_script_iparam`
+- `run_text_script_2iparam`
+- `remove_screen_overlay` — marked partial in source
+- `add_screen_overlay` — marked partial in source
+- `my_fade_from_range`
+- `my_fade_out`
+- `FadeOut`
+- `my_fade_in`
+- `fix_bitmap_size`
+- `save_room_data_segment`
+- `load_new_room` — marked partial in source
+- `new_room`
+- `main_loop_until`
+- `run_animation_stage`
+- `run_animation`
+- `setevent`
+- `process_event`
+- `processallevents`
+- `set_mouse_cursor`
+- `set_default_cursor`
+- `find_next_enabled_cursor`
+- `set_cursor_mode`
+- `enable_cursor_mode`
+- `disable_cursor_mode`
+- `remove_popup_interface`
+- `process_interface_click`
+- `offset_over_inv`
+- `run_event_block_inv`
+- `check_controls`
+- `fix_player_sprite`
+- `update_stuff` — marked partial in source
+- `printtext`
+- `update_invorder`
+- `draw_interface`
+- `sort_out_walk_behinds`
+- `clear_sprite_list`
+- `add_to_sprite_list`
+- `draw_sprite_list`
+- `draw_screen_background` — marked partial in source
+- `draw_topbar` — marked partial in source
+- `update_screen`
+- `atexit_handler` — marked partial in source
+- `quit` — marked partial in source
+- `setup_sierra_interface`
+- `load_game_file`
+- `poll_mp3`
+- `do_corner`
+- `draw_button_background` — marked partial in source
+- `break_up_text_into_lines`
+- `ensure_text_valid`
+- `_display_at` — marked partial in source
+- `DisplayAt`
+- `DisplaySpeech` — marked partial in source
+- `Display`
+- `__sc_displayspeech`
+- `DisplayMessage` — marked partial in source
+- `CaptureScreen` — marked partial in source
+- `EndCapture` — marked partial in source
+- `CapturedPrint` — marked partial in source
+- `SaveScreenShot` — marked partial in source
+- `SetObjectView`
+- `SetObjectFrame`
+- `AnimateCharacter`
+- `AnimateObject`
+- `ObjectOff`
+- `ObjectOn`
+- `SetObjectGraphic`
+- `make_ts_func_name`
+- `fli_callback`
+- `play_flc_file`
+- `play_sound`
+- `play_audio_clip_by_index`
+- `add_inventory`
+- `RunDialog`
+- `run_event_block` — marked partial in source
+- `isposinbox`
+- `is_pos_in_sprite` — marked partial in source
+- `check_click_on_object` — marked partial in source
+- `is_pos_on_character` — marked partial in source
+- `check_click_on_character`
+- `move_object`
+- `walk_character`
+- `ProcessClick` — marked partial in source
+- `do_movelist_move`
+- `stopmusic`
+- `update_music_volume`
+- `newmusic`
+- `SetPlayerCharacter`
+- `QuitGame`
+- `FileOpen`
+- `FileClose`
+- `FileWrite`
+- `FileRead`
+- `InterfaceOn`
+- `InterfaceOff`
+- `IsGamePaused`
+- `NewRoom`
+- `NewRoomEx`
+- `SetGameSpeed`
+- `SetDialogOption`
+- `CyclePalette`
+- `SetPalRGB`
+- `FadeIn`
+- `__Rand`
+- `RefreshMouse`
+- `GetCursorMode`
+- `GiveScore`
+- `GetLocationName` — marked partial in source
+- `GetInvName`
+- `MoveCharacter`
+- `MoveObject`
+- `GetPlayerCharacter`
+- `SetCharacterView`
+- `ReleaseCharacterView`
+- `FaceLocation`
+- `FaceCharacter`
+- `MoveCharacterToObject`
+- `MoveCharacterToHotspot`
+- `StopMoving`
+- `GetLanguageString`
+- `script_debug`
+- `_sc_strcat`
+- `get_graph_variable`
+- `set_graph_variable`
+- `run_graph_commandlist`
+- `run_graph_script`
+- `run_dialog_request`
+- `do_conversation`
+- `find_highest_room_entered`
+- `save_game`
+- `load_game` — marked partial in source
+- `__actual_invscreen`
+- `invscreen`
+- `sc_invscreen`
+- `setup_script_exports` — marked partial in source
+- `mainloop`
+- `check_write_access`
+- `main_game_loop` — marked partial in source
+- `do_main_cycle`
+- `init_cd_player`
+- `main` — marked partial in source
+- `__my_wbutt`
+- `multiply_up`
+- `CSCIDrawWindow`
+- `CSCIEraseWindow`
+- `checkcontrols`
+- `finddefaultcontrol`
+- `CSCIWaitMessage`
+- `CSCICreateControl`
+- `draw`
+- `pressedon`
+- `processmessage`
+- `draw`
+- `pressedon`
+- `processmessage`
+- `draw`
+- `draw`
+- `pressedon`
+- `processmessage`
+- `CSCIDeleteControl`
+- `CSCISendControlMessage`
+- `findfirst`
+- `findclose`
+- `findnext`
+- `preparesavegamelist`
+- `loadgamedialog`
+- `enternumberwindow`
+- `savegamedialog`
+- `myscimessagebox`
+- `quitdialog`
+- `get_language_text`
+- `init_language_text`
+- `csetlib`
+- `clibfilesize`
+- `cliboffset`
+- `clibfopen`
+- `myputc`
+- `lzwexpand`
+- `mgetgraphpos` — marked partial in source
+- `domouse`
+- `ismouseinbox`
+- `mgetbutton`
+- `misbuttondown`
+- `mgraphconfine` — marked partial in source
+- `msetgraphpos`
+- `msethotspot`
+- `minstalled` — marked partial in source
+- `init_pathfinder`
+- `line_callback`
+- `can_see_from`
+- `is_route_possible`
+- `try_this_square`
+- `__find_route`
+- `find_route`
+- `getlong`
+- `load_script_configuration`
+- `load_graphical_scripts`
+## Remaining work
+
+
