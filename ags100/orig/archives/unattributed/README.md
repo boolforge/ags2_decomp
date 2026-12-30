@@ -26,3 +26,8 @@ Release date and version distinctions are checked against the upstream [AGS Chan
 - Metadata release month: December 1998.
 
 The archive-level SHA-1 match confirms the preserved ZIP bytes are identical to the file listed in the Internet Archive item. It does not change the release attribution: this is Adventure Creator 1.00 SR-1, not the missing original February 1997 1.00, plain 1.12, or May 1999 1.14a distribution.
+
+
+## Duplicate-container audit
+
+A separately stored file previously named `Adventure Creator 1.0.rar` was inspected with an independent RAR decoder. Its 31 extracted members were compared by SHA-256 against this canonical `ac_100.zip`; all 31 member hashes and sizes matched exactly. The RAR container itself had SHA-256 `0017e52573d44d9fd5a8da531e362cf5749549ec158acb85b8b886f4f9c9d05a`, but provided no distinct payload and no stronger provenance. It was therefore removed as a redundant container; retain this ZIP as the canonical archive. The RAR's internal `CHANGES.TXT` labels the contents “SERVICE RELEASE 1, December 1998” and `AC.DOC` identifies “Adventure Creator v1.00 SR-1”, confirming it is not the original 1997 1.00 release.
