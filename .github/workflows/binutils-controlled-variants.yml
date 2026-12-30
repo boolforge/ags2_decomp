@@ -2,12 +2,10 @@ name: AGS 2.00–2.04 Binutils 2.8.1 assembler-only extension
 
 on:
   push:
-    timeout-minutes: 60
     branches: [main]
     paths:
       - "research/binutils-200-204-as-request-20261226.json"
   workflow_dispatch:
-    timeout-minutes: 60
 
 permissions:
   contents: read
