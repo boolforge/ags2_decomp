@@ -126,3 +126,8 @@ A second, broader search pass checked the exact filenames, historical Xoom paths
 | `sq4.zip` | Historical links page identifies Space Quest 4 Lite, 825 kB, remade with AC 1.14 and engine included; exact path known; no captured bytes found | No |
 
 Do not import unrelated Sierra SQ4 archives, generated reconstructions, or SR-1 as substitutes. A candidate only becomes recovered after obtaining its bytes, validating its archive structure and contents, computing hashes, establishing provenance, and committing it to `main`.
+
+
+## False-positive catalog check: DOS Games Archive (30 December 2026)
+
+A newly surfaced DOS Games Archive entry titled “Adventure Game Studio” was checked rather than assumed to be the missing original. Its download page identifies the offered file as `ags-2.31.zip`, version 2.31, 1,960 kB. It is not Adventure Creator 1.00, 1.12, 1.14a, or any of the three auxiliary packages. Do not import it as a pre-2.00 recovery. The page's broad 1997 catalog year is not a version identifier; its explicit downloadable version is 2.31.
