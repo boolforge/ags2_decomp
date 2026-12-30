@@ -8,3 +8,5 @@ Fifth attempt: cancel stale concurrent recovery attempts so the corrected, hash-
 Sixth attempt: use rebase-and-retry publication so verified outputs survive concurrent main updates.
 
 Seventh attempt: sparse-checkout only the original donor workspace to avoid slow full-repository checkout.
+
+Eighth attempt: include all seven installer outputs, preserve REMSETUP.INI, and convert the recovered SSK.DOC to Markdown.
