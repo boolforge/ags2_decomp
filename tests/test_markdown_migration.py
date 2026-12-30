@@ -63,8 +63,9 @@ class MarkdownMigrationTests(unittest.TestCase):
     def test_deduplicates_by_git_blob_and_preserves_sources_until_verified_completion(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
-            (root/"a.json").write_text('{"value":7}\n',encoding="utf-8")
-            (root/"b.json").write_text('{"value":7}\n',encoding="utf-8")
+            payload={"value":"x"*4096}
+            (root/"a.json").write_text(json.dumps(payload)+"\n",encoding="utf-8")
+            (root/"b.json").write_text(json.dumps(payload)+"\n",encoding="utf-8")
             (root/"rows.jsonl").write_text('{"address":"00401000"}\n',encoding="utf-8")
             subprocess.run(["git","init","-q"],cwd=root,check=True)
             subprocess.run(["git","config","user.email","test@example.invalid"],cwd=root,check=True)
@@ -101,14 +102,15 @@ class MarkdownMigrationTests(unittest.TestCase):
             self.assertIn("Canonical data:",b)
             canonical=list((root/".data"/"sha256").glob("*-document.md"))
             self.assertEqual(len(canonical),1)
-            self.assertEqual(load_markdown_records(canonical[0]),{"value":7})
+            self.assertEqual(load_markdown_records(canonical[0]),payload)
             self.assertEqual(migrate_batch(root,2,1024)["converted"],0)
 
     def test_duplicate_aliases_preserve_human_markdown(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
-            (root/"a.json").write_text('{"value":7}\n',encoding="utf-8")
-            (root/"b.json").write_text('{"value":7}\n',encoding="utf-8")
+            payload={"value":"x"*4096}
+            (root/"a.json").write_text(json.dumps(payload)+"\n",encoding="utf-8")
+            (root/"b.json").write_text(json.dumps(payload)+"\n",encoding="utf-8")
             (root/"b.md").write_text("# Curated notes\n",encoding="utf-8")
             subprocess.run(["git","init","-q"],cwd=root,check=True)
             subprocess.run(["git","config","user.email","test@example.invalid"],cwd=root,check=True)
@@ -123,6 +125,28 @@ class MarkdownMigrationTests(unittest.TestCase):
             self.assertTrue((root/"a.md").is_file())
             self.assertEqual(len(list((root/".data"/"sha256").glob("*-document.md"))),1)
             self.assertEqual(len(list((root/".data"/"sha256").glob("*-alias-*.md"))),1)
+
+    def test_does_not_expand_an_already_shared_markdown_blob(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            raw=b'{"address":"00401000"}\n'
+            for folder in ("one","two"):
+                directory=root/folder/"rizin"
+                directory.mkdir(parents=True)
+                source=directory/"function_disassembly.jsonl.gz"
+                source.write_bytes(gzip.compress(raw,mtime=0))
+                digest=sha256_file(source)
+                encode_jsonl(source,directory/"function_disassembly.md",digest)
+            subprocess.run(["git","init","-q"],cwd=root,check=True)
+            subprocess.run(["git","config","user.email","test@example.invalid"],cwd=root,check=True)
+            subprocess.run(["git","config","user.name","Migration test"],cwd=root,check=True)
+            subprocess.run(["git","add","."],cwd=root,check=True)
+            subprocess.run(["git","commit","-qm","shared Rizin Markdown fixture"],cwd=root,check=True)
+
+            result=migrate_batch(root,2,1024*1024)
+            self.assertEqual(result["converted"],0)
+            self.assertEqual(result["already_has_verified_markdown"],2)
+            self.assertFalse((root/".data"/"sha256").exists())
 
     def make_repo(self,root,filename="sample.json"):
         source=root/filename; source.write_text('{"value":7}\n',encoding="utf-8")
