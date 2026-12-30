@@ -24,6 +24,10 @@ jobs:
         with:
           fetch-depth: 1
           filter: blob:none
+          sparse-checkout: |
+            /tools/audit_repository_dedup.py
+            /tests/test_repository_dedup_audit.py
+          sparse-checkout-cone-mode: false
           lfs: false
       - name: Compile audit and test modules
         run: python3 -m py_compile tools/audit_repository_dedup.py tests/test_repository_dedup_audit.py
