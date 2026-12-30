@@ -1,0 +1,60 @@
+name: repository-dedup-audit
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "tools/audit_repository_dedup.py"
+      - "tests/test_repository_dedup_audit.py"
+      - ".github/workflows/repository-dedup-audit.yml"
+permissions:
+  contents: read
+concurrency:
+  group: repository-dedup-audit-main
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout complete repository tree
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+          lfs: false
+      - name: Compile audit and test modules
+        run: python3 -m py_compile tools/audit_repository_dedup.py tests/test_repository_dedup_audit.py
+      - name: Run semantic and exact dedup regression tests
+        run: python3 -m unittest discover -s tests -p test_repository_dedup_audit.py -v
+      - name: Audit every tracked Git blob
+        run: python3 tools/audit_repository_dedup.py --output work/dedup/repository-dedup-audit.json
+      - name: Publish measured audit summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          report = json.loads(Path("work/dedup/repository-dedup-audit.json").read_text())
+          print("# Repository-wide deduplication audit")
+          print()
+          for key in (
+              "head", "tracked_blob_paths", "unique_git_blobs",
+              "unique_git_blob_bytes", "exact_duplicate_blob_groups",
+              "exact_duplicate_extra_paths", "exact_duplicate_extra_path_bytes",
+              "git_object_store_bytes_recoverable_from_exact_path_dedup",
+              "semantic_json_jsonl_groups_with_distinct_blobs",
+              "semantic_candidate_bytes_if_canonicalized",
+          ):
+              print(f"- **{key}:** {report[key]}")
+          print()
+          print(f"- **Semantic parse failures:** {len(report['semantic_parse_failures'])}")
+          print(f"- **Mutations performed:** {report['mutations_performed']}")
+          PY
+      - name: Upload full machine-readable report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: repository-dedup-audit-${{ github.run_id }}
+          path: work/dedup/repository-dedup-audit.json
+          if-no-files-found: error
+          retention-days: 90
