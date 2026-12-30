@@ -57,7 +57,9 @@ jobs:
             /reports/
             /tools/resolve_externals.py
             /tools/symtransfer.py
-            /ags*/
+            /ags*/orig/
+            /ags*/src/
+            /ags*/deps/
           sparse-checkout-cone-mode: false
           fetch-depth: 0
       - name: Restore pinned DJGPP toolchain archive
