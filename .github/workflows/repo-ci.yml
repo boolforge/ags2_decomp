@@ -40,7 +40,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   detect:
-    timeout-minutes: 10
     name: detect applicable gates
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -116,7 +115,6 @@ jobs:
           python3 tools/ci_decompiler_paths.py < "$DECOMPILER_CHANGES_FILE" >> "$GITHUB_OUTPUT"
 
   syntax:
-    timeout-minutes: 15
     name: Python and shell syntax
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -142,7 +140,6 @@ jobs:
           done < <(git ls-files -z '*.sh')
 
   workflow-lint:
-    timeout-minutes: 10
     name: GitHub Actions workflow lint
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -158,7 +155,6 @@ jobs:
         uses: rhysd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca # v1.7.12
 
   unit-tests:
-    timeout-minutes: 35
     name: focused pipeline tests
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -191,7 +187,6 @@ jobs:
         run: python3 -m unittest discover -s tests -v
 
   measured-data:
-    timeout-minutes: 45
     name: measured report consistency
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -276,7 +271,6 @@ jobs:
       run_angr: ${{ needs.detect.outputs.decompiler_angr == 'true' }}
 
   decompiler-required:
-    timeout-minutes: 5
     name: decompiler-required
     if: ${{ always() && !cancelled() }}
     needs: [detect, decompiler-run]
@@ -302,7 +296,6 @@ jobs:
           fi
 
   required:
-    timeout-minutes: 5
     name: required
     if: ${{ always() && !cancelled() }}
     needs:
@@ -343,7 +336,6 @@ jobs:
           }
 
   branch-rescue-audit:
-    timeout-minutes: 10
     if: github.event_name == 'pull_request'
     name: lossless divergent-branch rescue bundle
     runs-on: ubuntu-latest
