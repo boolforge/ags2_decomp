@@ -18,7 +18,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: markdown-migration-batches-${{ github.run_id }}
+  group: markdown-migration-batches-main
   cancel-in-progress: false
 jobs:
   convert:
