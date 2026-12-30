@@ -53,15 +53,29 @@ jobs:
             exit 0
           fi
           jobs="$(gh api "repos/$REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?per_page=100")"
-          jq -r '.jobs[] |
-            select(.conclusion == "failure" or .conclusion == "timed_out") |
-            "Failed job: (.name) [(.conclusion)]"' <<<"$jobs"
-          count="$(jq '[.jobs[] |
-            select(.conclusion == "failure" or .conclusion == "timed_out")] |
-            length' <<<"$jobs")"
+          failed="$(jq '[.jobs[] |
+            select(.conclusion == "failure" or .conclusion == "timed_out")]' <<<"$jobs")"
+          count="$(jq 'length' <<<"$failed")"
           if [[ "$count" == "0" ]]; then
             echo "No failed/timed-out jobs eligible for retry."
             exit 0
           fi
+          # A timeout is retried once. A failed job is retried only when every
+          # failed step is a known runner/network/setup operation. Test,
+          # compiler, oracle and source failures are never blindly retried.
+          retryable="$(jq '
+            all(.[]; .conclusion == "timed_out" or
+              (([.steps[]? | select(.conclusion == "failure") | .name] | length) > 0 and
+               ([.steps[]? | select(.conclusion == "failure") | .name |
+                 ascii_downcase |
+                 select(test("checkout|download|restore|cache|install|setup|upload artifact|configure credentials|post "))] | length)
+               == ([.steps[]? | select(.conclusion == "failure") | .name] | length)))
+          ' <<<"$failed")"
+          if [[ "$retryable" != "true" ]]; then
+            echo "No retry: at least one failure is not a classified infrastructure/setup failure."
+            jq -r '.[] | "Not retried: \(.name) [\(.conclusion)]"' <<<"$failed"
+            exit 0
+          fi
+          jq -r '.[] | "Transient failure candidate: \(.name) [\(.conclusion)]"' <<<"$failed"
           gh api --method POST "repos/$REPOSITORY/actions/runs/$SOURCE_RUN_ID/rerun-failed-jobs"
-          echo "Requested one bounded retry of $count failed job(s). Attempt 2 is terminal; no retry loop."
+          echo "Requested one bounded infrastructure retry for $count failed job(s). Attempt 2 is terminal; no retry loop."
