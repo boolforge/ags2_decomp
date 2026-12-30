@@ -2,10 +2,8 @@
 
 *Alpha release 3, January 1999*
 
-### Note: Before Playing The Game, Please Read The Whole Of This File. It
-
-### Contains Important Information On Known Bugs And Other Matters.
-
+NOTE: BEFORE PLAYING THE GAME, PLEASE READ THE WHOLE OF THIS FILE. IT
+CONTAINS IMPORTANT INFORMATION ON KNOWN BUGS AND OTHER MATTERS.
 
 This document contains the following sections:
   1. Introduction
@@ -142,8 +140,8 @@ WINDOWS (tm)
 The game will run under Windows, however it will be slower because Windows
 will cause any program running under it to slow down. For best results
 exit Windows (Win9x  use DOS mode).
-## 
 
+---
 ## ACKNOWLEDGEMENTS & LEGAL STUFF
 
 Uses CWSDPMI DPMI host (c) 1995-1997 by Charles W. Sandmann
@@ -152,32 +150,20 @@ Built with DJGPP (c) 1995-1996 by DJ Delorie and others
 
 ### Disclaimer:
 
-### This Software Is Provided "As-Is" With Absolutely No Warranty.
+THIS SOFTWARE IS PROVIDED "AS-IS" WITH ABSOLUTELY NO WARRANTY.
+IN NO EVENT CAN CHRIS JONES OR ANYONE ELSE BE HELD RESPONSIBLE IF YOUR
+COMPUTER BLOWS UP, STARTS TELLING STRANGE JOKES, FILLS WITH WATER OR ANYTHING
+ELSE WHICH HAPPENS TO YOUR COMPUTER AFTER USING THE SOFTWARE.
 
-### In No Event Can Chris Jones Or Anyone Else Be Held Responsible If Your
+THIS FILE AND THE SOFTWARE ARE THE COPYRIGHT OF CHRIS JONES. MODIFICATION OF
+THE SOFTWARE OR SELLING FOR PROFIT WITHOUT THE CONSENT OF THE AUTHOR IS
+NOT ALLOWED. DISOBEY AND YOU MAY BE HUNTED DOWN WITH SPEARS AND SUB-MACHINE
+GUNS AND THEN MAYBE PROSECUTED TO THE EXTENT OF THE LAW.
 
-### Computer Blows Up, Starts Telling Strange Jokes, Fills With Water Or Anything
-
-### Else Which Happens To Your Computer After Using The Software.
-
-
-### This File And The Software Are The Copyright Of Chris Jones. Modification Of
-
-### The Software Or Selling For Profit Without The Consent Of The Author Is
-
-### Not Allowed. Disobey And You May Be Hunted Down With Spears And Sub-Machine
-
-### Guns And Then Maybe Prosecuted To The Extent Of The Law.
-
-
-### Add-Ons To The Software ("Extra Levels") Created By The User Are The User'S
-
-### Property And Are Distributed Under Whatever Scheme The User States.
-
-### Chris Jones Is Not Responsible For These Add-Ons And Cannot Be Held
-
-### Responsible For Anything Which Happens Due To The Use Of Them.
-
+ADD-ONS TO THE SOFTWARE ("EXTRA LEVELS") CREATED BY THE USER ARE THE USER'S
+PROPERTY AND ARE DISTRIBUTED UNDER WHATEVER SCHEME THE USER STATES.
+CHRIS JONES IS NOT RESPONSIBLE FOR THESE ADD-ONS AND CANNOT BE HELD
+RESPONSIBLE FOR ANYTHING WHICH HAPPENS DUE TO THE USE OF THEM.
 
 Ahhh, that's better. Why do people always write disclaimers in capital
 letters, anyway?
