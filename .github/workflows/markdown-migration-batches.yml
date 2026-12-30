@@ -18,13 +18,13 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: markdown-migration-batches-main
-  cancel-in-progress: true
+  group: markdown-migration-batches-${{ github.run_id }}
+  cancel-in-progress: false
 jobs:
   convert:
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -48,7 +48,7 @@ jobs:
       - name: Compile Markdown migration tools
         run: python3 -m py_compile tools/markdown_tables.py tools/markdown_data.py tools/markdown_records.py tools/migrate_json_to_markdown.py tools/migrate_markdown_batch.py tools/complete_markdown_migration.py tools/agentic_decompile.py tools/repair_rizin_function_exports.py
       - name: Convert a large, resumable batch
-        run: python3 tools/migrate_markdown_batch.py --limit 4000 --max-bytes 33554432
+        run: python3 tools/migrate_markdown_batch.py --limit 1000 --max-bytes 33554432
       - name: Restore and verify the six Rizin exports
         env:
           AGS_SKIP_ADDITIONAL_RIZIN_RECOVERY: "1"

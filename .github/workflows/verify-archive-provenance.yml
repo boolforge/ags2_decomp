@@ -14,8 +14,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: archive-provenance-main
-  cancel-in-progress: true
+  group: archive-provenance-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   verify:
