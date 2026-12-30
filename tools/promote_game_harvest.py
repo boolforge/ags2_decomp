@@ -163,7 +163,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
     batch_root = batch_root.resolve()
     repo_root = repo_root.resolve()
     evidence_root = evidence_root.resolve()
-    manifest = json.loads((batch_root / "manifest.json").read_text(encoding="utf-8"))
+    manifest = load_markdown_data((batch_root / "manifest.md").read_text(encoding="utf-8"))
 
     # Recheck the staged analysis bytes, but never let a single unsupported
     # decompiler engine discard an otherwise hash-verified pre-2.50 binary.

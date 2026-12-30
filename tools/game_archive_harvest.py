@@ -16,6 +16,11 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 try:
+    from tools.markdown_data import dump_markdown_data, load_markdown_data
+except ModuleNotFoundError:
+    from markdown_data import dump_markdown_data, load_markdown_data
+
+try:
     from tools.harvest_unpack import unpack_one
     from tools.corpus_inventory import detect_format
 except ModuleNotFoundError:
@@ -418,8 +423,14 @@ def process_batch(records, offset, limit, output, upx="upx", seven_zip="7zz",
         "inputs": sorted(unique.values(), key=lambda row: (row["version"], row["sha256"])),
     }
     output.mkdir(parents=True, exist_ok=True)
-    (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    (output / "inputs.json").write_text(json.dumps(manifest["inputs"], indent=2) + "\n", encoding="utf-8")
+    (output / "manifest.md").write_text(
+        dump_markdown_data(manifest, title="AGS historical archive batch manifest"),
+        encoding="utf-8",
+    )
+    (output / "inputs.md").write_text(
+        dump_markdown_data(manifest["inputs"], title="AGS historical archive inputs"),
+        encoding="utf-8",
+    )
     return manifest
 
 
@@ -432,14 +443,14 @@ def main(argv=None):
     parser.add_argument("--upx", default="upx")
     parser.add_argument("--seven-zip", default="7zz")
     parser.add_argument("--processed-state", type=Path,
-                        default=Path("research/game_archive_harvest_state.json"))
+                        default=Path("research/game_archive_harvest_state.md"))
     args = parser.parse_args(argv)
     records = read_manifest(args.manifest)
     processed_ids = set()
     if args.processed_state.exists():
-        state = json.loads(args.processed_state.read_text(encoding="utf-8"))
+        state = load_markdown_data(args.processed_state.read_text(encoding="utf-8"))
         if not isinstance(state, dict):
-            raise ValueError("archive harvest state must be a JSON object")
+            raise ValueError("archive harvest state must be a Markdown object")
         saved_ids = state.get("processed_archive_ids", [])
         if not isinstance(saved_ids, list) or any(not isinstance(value, str) for value in saved_ids):
             raise ValueError("archive harvest state has invalid processed_archive_ids")

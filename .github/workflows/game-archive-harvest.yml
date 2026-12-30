@@ -122,10 +122,10 @@ jobs:
             exit 0
           fi
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
           from pathlib import Path
+          from tools.markdown_data import load_markdown_data
           from tools.run_decompiler_shard import partition_inputs
-          manifest=json.loads(Path("work/game-batch/manifest.json").read_text())
+          manifest=load_markdown_data(Path("work/game-batch/manifest.md").read_text())
           rows=manifest["inputs"]
           shards=partition_inputs(rows,16) if rows else []
           matrix=[{
@@ -155,7 +155,7 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
