@@ -63,6 +63,9 @@ jobs:
           cat > /tmp/ssk-dosbox.conf <<EOF
           [sdl]
           output=surface
+          [cpu]
+          cycles=max
+          core=dynamic
           [autoexec]
           mount c $WORK
           c:
@@ -70,7 +73,7 @@ jobs:
           exit
           EOF
           set +e
-          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 25s "$DOSBOX" -noconsole -conf /tmp/ssk-dosbox.conf >/tmp/ssk-dosbox.log 2>&1
+          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 120s "$DOSBOX" -noconsole -conf /tmp/ssk-dosbox.conf >/tmp/ssk-dosbox.log 2>&1
           rc=$?
           set -e
           if [[ "$rc" -ne 0 && "$rc" -ne 124 ]]; then
@@ -84,6 +87,9 @@ jobs:
             test -s "$OUT/$name"
             cp "$OUT/$name" "$SRC/extracted/$name"
           done
+          echo "Extracted file sizes and hashes before validation:"
+          find "$SRC/extracted" -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
+          sha256sum "$SRC/extracted"/*
           cd "$SRC/extracted"
           cat > /tmp/expected.sha256 <<'EOF'
           3aff8ae51d3411061e1a20a29644c8d2837850168e480e713e447f35ae609b95  SSK.EXE
