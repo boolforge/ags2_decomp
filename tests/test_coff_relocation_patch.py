@@ -2,7 +2,7 @@ import collections
 import struct
 import unittest
 
-from tools.resolve_externals import patch_object
+from tools.resolve_externals import disassemble, patch_object
 
 class CoffRelocationPatchTests(unittest.TestCase):
     def make_object(self, relocation_type, addend, symbol_section=1, symbol_name="_fn"):
@@ -15,6 +15,19 @@ class CoffRelocationPatchTests(unittest.TestCase):
         stats = {"relocs": 0, "unknown_relocs": collections.defaultdict(int)}
         params = {"TGT": 0x1000, "GSENT": 0x80000000}
         return bytes(data), sections, symbols, params, stats
+
+
+    def test_bounded_empty_text_range_is_allowed_but_whole_object_is_strict(self):
+        from unittest.mock import patch
+
+        with patch("tools.resolve_externals.run_objdump", return_value=""):
+            self.assertEqual(
+                disassemble("empty-range.o", section=".text", start=0x1000,
+                            stop=0x1010, allow_empty=True),
+                [],
+            )
+            with self.assertRaisesRegex(RuntimeError, "returned no instructions"):
+                disassemble("empty-object.o", section=".text")
 
     def test_rel32_does_not_subtract_the_place_twice(self):
         data, sections, symbols, params, stats = self.make_object(0x14, -8)

@@ -43,7 +43,7 @@ On 30 December 2026, the preserved `INSTALL.EXE` was run under DOSBox Staging 0.
 |---|---:|---|---|
 | `SSK.EXE` | 223,324 | `3aff8ae51d3411061e1a20a29644c8d2837850168e480e713e447f35ae609b95` | Main DOS game executable |
 | `VIEW.EXE` | 33,220 | `9830afcdbba057c88af17f7cec419d446bfcb3c5df5b0644185259621f29e79f` | DOS text viewer |
-| `SSK.DAT` | 815,862 | `4914294113c6d13bb0b3a6909334c8044197940576ad74cc5ece0a2b01dd8639` | Game data |
+| `SSK.DAT` | 446,464 | `8b9fc594ad3ef34ab159da7d74680cb2f4bb0bd75d84ec726584b3c2d3742a87` | Game data |
 | `SSK.MID` | 20,721 | `9d64c5ffb9789cf91e6dd274d1566d9531bd1901cefb783b19f7f0179195dcc4` | MIDI music |
 | `SSKFN.PCX` | 30,835 | `f3d0e8b9b78251a903a713f35ed5e3e115caffcf4263f85da63cfd97e35bfa93` | PCX graphics |
 
@@ -54,8 +54,3 @@ The installer configuration also describes `CWSDPMI.EXE`, `SSK.DOC`, and `NETSET
 ### Reproducibility
 
 The exact DOSBox Staging 0.83.1 Linux x86_64 release was used (SHA-256 `3c7c925e28a5c88ae9f9f1a315ad07d91176b135fbe5f6f240eeee148ed176b0`). The recovery workflow is stored at [`.github/workflows/recover-pre200-ssk.yml`](../../../.github/workflows/recover-pre200-ssk.yml); it verifies all five output hashes before committing the extracted files. Original ZIP and installer remain unchanged.
-
-
-### Repository verification
-
-The five files above are now committed under `extracted/` on `main` by successful GitHub Actions run [52755970053](https://github.com/boolforge/ags2_decomp/actions/runs/52755970053). The run re-executed the original installer with a 120-second limit, verified all five SHA-256 values (including the complete 815,862-byte `SSK.DAT`), and committed them in [7fb281c](https://github.com/boolforge/ags2_decomp/commit/7fb281c). The earlier 446,464-byte `SSK.DAT` was an incomplete output caused by terminating the first local extraction too early; it is not stored in the repository.

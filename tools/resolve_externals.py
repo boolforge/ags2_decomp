@@ -105,8 +105,8 @@ def run_objdump(args):
     return symtransfer.run_objdump(args)
 
 
-def disassemble(path, section=".text", start=None, stop=None):
-    """Disassemble a COFF file with objdump, returning [(addr, text)]."""
+def disassemble(path, section=".text", start=None, stop=None, allow_empty=False):
+    """Disassemble a COFF file; bounded symbol ranges may legitimately be empty."""
     cmd = ["-d", "--no-show-raw-insn", "--disassembler-options=intel"]
     if section:
         cmd.append("--section=" + section)
@@ -126,7 +126,7 @@ def disassemble(path, section=".text", start=None, stop=None):
         text = re.sub(r"\s+", " ", text).strip()
         if text:
             ins.append((addr, text))
-    if section == ".text" and not ins:
+    if section == ".text" and not ins and not allow_empty:
         raise RuntimeError("objdump returned no instructions for .text: " + path)
     return ins
 
@@ -523,7 +523,12 @@ def add_candidate_object(db, label, body, params, code_syms, data_syms, stats, q
             rng = [(a, t) for a, t in ins[i0:] if a < en]
         else:
             rng = disassemble(ppath, section=".text", start=text["vaddr"] + st,
-                              stop=text["vaddr"] + en)
+                              stop=text["vaddr"] + en, allow_empty=True)
+        if not rng:
+            # COFF symbols can point at alignment/padding or zero-length labels.
+            # Keep the whole-object disassembly strict, but do not abort the
+            # entire cross-version audit for a symbol range with no code.
+            continue
         toks = obj_canon_stream(rng, params, obj_text_size)
         db.add(starts[st], label, st, toks)
         stats["candidate_functions"] += 1

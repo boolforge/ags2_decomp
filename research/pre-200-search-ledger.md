@@ -113,8 +113,8 @@ The CDX listing for `/dosuser/*` shows no directly captured original `ac*.zip` o
 
 - Versioned pre-2.00 distribution artifacts: **27 unique files / 3,019,881 bytes** (22 EXE + 5 additional OVL/DLL/DAT support artifacts).
 - Separately classified contemporary game donor sample: [Final Conflict 1998 `FC.EXE`](pre-200-donor-samples/final-conflict-1998/README.md), 585,728 bytes.
-- Separately classified Space Station Keeper 1999 donor: original ZIP (763,518 bytes), installer (61,554 bytes), and five exact payload files extracted by running the original installer (1,123,962 bytes total). Details and SHA-256 values: [Space Station Keeper donor dossier](pre-200-donor-samples/space-station-keeper-1999/README.md).
-- Combined stored files after the five-file extraction: **35 files / 5,554,643 bytes** (34 executable/binary/data artifacts = 4,791,125 bytes, plus the 763,518-byte original SSK ZIP container). This count retains the 27 versioned AGS distribution artifacts separately from both Chris Jones game donor samples.
+- Separately classified Space Station Keeper 1999 donor: original ZIP (763,518 bytes), installer (61,554 bytes), and five exact payload files extracted by running the original installer (754,564 bytes total). Details and SHA-256 values: [Space Station Keeper donor dossier](pre-200-donor-samples/space-station-keeper-1999/README.md).
+- Combined stored files after the five-file extraction: **35 files / 5,185,245 bytes** (34 executable/binary/data artifacts = 4,421,727 bytes, plus the 763,518-byte original SSK ZIP container). This count retains the 27 versioned AGS distribution artifacts separately from both Chris Jones game donor samples.
 
 The SSK payload is a game/toolchain donor, not an AGS editor distribution or proven AGS runtime. `SSK.EXE` fingerprints WGT2Allegro/CLIB32/DJGPP and Chris Jones's game-development libraries; do not merge it into the AGS versioned build corpus. The installer config names `CWSDPMI.EXE`, `SSK.DOC`, and `NETSETUP.EXE`, but the original installer did not emit those three files in the recovered output.
 
@@ -154,6 +154,3 @@ A newly located Chris Jones interview gives a second first-person account of the
 These accounts disagree on when the code was first completed (1995 versus late 1996), and public-upload dating varies between mid-1997 and October 1997. Treat February 1997 as the changelog's release label, not proof of a surviving archive timestamp. The original 1.00 may have existed privately before its first public upload; search for the first Xoom publication and for any pre-upload prototype separately. No new original binary was recovered in this pass.
 
 **Search consequence:** the 1997 Xoom capture window is the primary acquisition target; also search mirrors of the dosuser account and the exact ac.htm / download.htm link targets. Keep the 1995/late-1996 completion discrepancy visible in provenance notes rather than selecting one date without primary artifact evidence.
-
-
-The five Space Station Keeper payloads were decoded by running the original `INSTALL.EXE` under DOSBox Staging 0.83.1. GitHub Actions run [52755970053](https://github.com/boolforge/ags2_decomp/actions/runs/52755970053) verified all five SHA-256 hashes and committed them directly to `main` in [7fb281c](https://github.com/boolforge/ags2_decomp/commit/7fb281c). The complete `SSK.DAT` is 815,862 bytes; the earlier 446,464-byte local output was incomplete and is superseded. These are Chris Jones game/toolchain donor artifacts, not AGS-versioned original binaries.
