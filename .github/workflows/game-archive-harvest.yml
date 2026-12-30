@@ -25,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ags-game-archive-harvest-v2
+  group: ags-game-archive-harvest-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:

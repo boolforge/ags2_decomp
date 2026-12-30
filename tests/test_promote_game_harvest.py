@@ -253,7 +253,7 @@ class PromoteGameHarvestTests(unittest.TestCase):
             self.assertEqual(state["processed_archive_ids"], [])
             self.assertEqual(state["failed_archive_ids"], ["unavailable-drive-id"])
             self.assertGreater(state["archive_retry_after"]["unavailable-drive-id"], 0)
-            self.assertTrue((repo / "research" / "harvest_batches" / "128.json").is_file())
+            self.assertTrue((repo / "research" / "harvest_batches" / "128.md").is_file())
             self.assertTrue(result["new_or_updated_evidence"])
 
     def test_rejects_250_and_newer_builds(self):
