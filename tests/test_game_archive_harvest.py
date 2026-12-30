@@ -92,14 +92,16 @@ class GameArchiveHarvestTests(unittest.TestCase):
         self.assertIsNone(pre250_version(b"no AGS version string"))
 
 
-    def test_reads_committed_tsv_format_column_as_suffix(self):
+    def test_reads_canonical_markdown_inventory_and_preserves_suffix(self):
         import tempfile
         from tools.game_archive_harvest import read_manifest
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "manifest.tsv"
+            path = Path(tmp) / "manifest.md"
             path.write_text(
-                "path\tsize_bytes\tdrive_file_id\tformat\taliases\n"
-                "games/old.zip\t1234\tfile-id\t.zip\t\n",
+                "# Archive inventory\n\n"
+                "| path | size_bytes | drive_file_id | format | aliases |\n"
+                "|---|---|---|---|---|\n"
+                "| games/old.zip | 1234 | file-id | .zip | - |\n",
                 encoding="utf-8")
             rows = read_manifest(path)
             self.assertEqual(rows[0]["suffix"], ".zip")

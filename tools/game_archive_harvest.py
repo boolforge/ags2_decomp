@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import hashlib
 import json
 import re
@@ -17,8 +16,10 @@ from pathlib import Path, PurePosixPath
 
 try:
     from tools.markdown_data import dump_markdown_data, load_markdown_data
+    from tools.markdown_tables import iter_tables
 except ModuleNotFoundError:
     from markdown_data import dump_markdown_data, load_markdown_data
+    from markdown_tables import iter_tables
 
 try:
     from tools.harvest_unpack import unpack_one
@@ -45,8 +46,15 @@ def sha256(path):
 
 
 def read_manifest(path):
-    with Path(path).open(encoding="utf-8", newline="") as stream:
-        rows = list(csv.DictReader(stream, delimiter="\t"))
+    source = Path(path).read_text(encoding="utf-8")
+    tables = [
+        (headers, rows) for headers, rows in iter_tables(source)
+        if headers == ["path", "size_bytes", "drive_file_id", "format", "aliases"]
+    ]
+    if len(tables) != 1:
+        raise ValueError("archive inventory must contain exactly one canonical Markdown table")
+    headers, values = tables[0]
+    rows = [dict(zip(headers, value)) for value in values]
     for row in rows:
         row["size_bytes"] = int(row["size_bytes"])
         row["suffix"] = row.pop("format")

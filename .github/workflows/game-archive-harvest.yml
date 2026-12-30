@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       offset:
-        description: Starting row in research/game_archive_inventory.tsv
+        description: Starting row in research/game_archive_inventory.md
         required: false
         default: ""
         type: string
@@ -75,7 +75,7 @@ jobs:
             OFFSET="$REQUESTED_OFFSET"
           else
             OFFSET="$(python3 tools/select_archive_batch.py \
-            --inventory research/game_archive_inventory.tsv \
+            --inventory research/game_archive_inventory.md \
             --state research/game_archive_harvest_state.md)"
             if [[ "$OFFSET" == "COMPLETE" ]]; then
               {
@@ -101,7 +101,7 @@ jobs:
           set -euo pipefail
           UPX_BIN="$(command -v upx || command -v upx-ucl)"
           SUMMARY="$(python3 tools/game_archive_harvest.py \
-            --manifest research/game_archive_inventory.tsv \
+            --manifest research/game_archive_inventory.md \
             --offset "${{ steps.batch.outputs.offset }}" \
             --limit "${{ steps.batch.outputs.limit }}" \
             --upx "$UPX_BIN" \

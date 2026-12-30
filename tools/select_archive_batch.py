@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import time
 from pathlib import Path
 
 try:
     from tools.markdown_data import load_markdown_data
+    from tools.markdown_tables import iter_tables
 except ModuleNotFoundError:
     from markdown_data import load_markdown_data
+    from markdown_tables import iter_tables
 
 
 def select_next_offset(rows, processed_ids=(), next_offset=0,
@@ -40,8 +41,15 @@ def select_next_offset(rows, processed_ids=(), next_offset=0,
 
 
 def select_from_files(inventory_path, state_path):
-    with Path(inventory_path).open(encoding="utf-8", newline="") as stream:
-        rows = list(csv.DictReader(stream, delimiter="\t"))
+    source = Path(inventory_path).read_text(encoding="utf-8")
+    tables = [
+        (headers, values) for headers, values in iter_tables(source)
+        if headers == ["path", "size_bytes", "drive_file_id", "format", "aliases"]
+    ]
+    if len(tables) != 1:
+        raise ValueError("archive inventory must contain exactly one canonical Markdown table")
+    headers, values = tables[0]
+    rows = [dict(zip(headers, row)) for row in values]
     state_file = Path(state_path)
     state = load_markdown_data(state_file.read_text(encoding="utf-8")) if state_file.exists() else {}
     if not isinstance(state, dict):
