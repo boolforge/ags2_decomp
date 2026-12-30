@@ -100,7 +100,7 @@ def semantic_digest(root: Path, blob: str, kind: str, path: str) -> tuple[str, s
     process = read_git_blob(root, blob)
     assert process.stdout is not None
     raw = process.stdout
-    compressed = path.lower().endswith(".gz")
+    compressed = raw.peek(2).startswith(bytes((31, 139)))
     binary_stream = gzip.GzipFile(fileobj=raw, mode="rb") if compressed else raw
     text_stream = io.TextIOWrapper(binary_stream, encoding="utf-8", errors="strict", newline="")
     digest = hashlib.sha256()
@@ -133,14 +133,19 @@ def semantic_digest(root: Path, blob: str, kind: str, path: str) -> tuple[str, s
         text_stream.close()
         return digest.hexdigest(), None
     except (UnicodeError, OSError, EOFError, ValueError, TypeError) as exc:
+        # Drain the Git pipe after a parse error so cat-file can exit normally.
         try:
-            text_stream.close()
+            binary = text_stream.detach()
+            if binary is not raw:
+                binary.close()
+            while raw.read(1024 * 1024):
+                pass
         except Exception:
             pass
         return "", f"{type(exc).__name__}: {exc}"
     finally:
-        if process.poll() is None:
-            process.stdout.close()
+        if not raw.closed:
+            raw.close()
         return_code = process.wait()
         if return_code:
             # git cat-file failures are infrastructure errors, not bad JSON.
@@ -158,17 +163,20 @@ def audit(root: Path) -> dict[str, Any]:
         exact[blob].append((path, size))
         by_blob[blob] = (size, mode)
 
-    # Parse each unique structured blob once per format. A blob may have
-    # multiple paths/extensions, so format is part of the cache key.
-    seen: set[tuple[str, str]] = set()
+    # Parse each unique structured blob once per format, then account for
+    # every path that refers to that blob.
+    parsed: dict[tuple[str, str], tuple[str, str | None]] = {}
     for path, blob, size, _mode in entries:
         kind = structured_kind(path)
-        if kind is None or (blob, kind) in seen:
+        if kind is None:
             continue
-        seen.add((blob, kind))
-        digest, error = semantic_digest(root, blob, kind, path)
+        key = (blob, kind)
+        if key not in parsed:
+            parsed[key] = semantic_digest(root, blob, kind, path)
+        digest, error = parsed[key]
         if error:
-            failures.append({"path": path, "blob": blob, "kind": kind, "error": error})
+            if not any(item["blob"] == blob and item["kind"] == kind for item in failures):
+                failures.append({"path": path, "blob": blob, "kind": kind, "error": error})
             continue
         semantic[(kind, digest)].append((path, blob, size))
 
