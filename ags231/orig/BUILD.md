@@ -10,8 +10,7 @@ Measured, not named. The directory name is the version line we publish
 - sha256: `7f777f9854198d6c0cf9bde4fec1884cd1124b607f0354169546267563937f69`
 - bytes: 1558528
 
-This directory holds no engine binary; the symbols were taken from
-the image named above.
+This directory contains the recovered original distribution executables (DOS `acdos.exe` and Windows `acwin.exe`), recorded in the recovery manifest. The analyzed unpacked COFF image (`acdos.coff`) is a separate derived input and is not committed here.
 
 The full measurement is `research/build_numbers.md`; the
 machine-readable data is `research/build_numbers.json`.
