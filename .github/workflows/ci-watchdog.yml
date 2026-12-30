@@ -11,7 +11,7 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: ci-watchdog-${{ github.run_id }}
+  group: ci-watchdog
   cancel-in-progress: false
 
 jobs:
