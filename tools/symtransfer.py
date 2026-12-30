@@ -19,6 +19,7 @@ import atexit
 import difflib
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
