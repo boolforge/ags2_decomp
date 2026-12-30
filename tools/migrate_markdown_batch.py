@@ -133,7 +133,8 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
             # per-source conversion so tiny limits remain resumable. Otherwise
             # keep exact-blob aliases together and never split that group.
             if len(eligible) > limit:
-                eligible = eligible[:remaining]
+                # Keep the whole ordered group available so later runs can
+                # skip completed members and reach the next missing alias.
                 deduplicate_group = False
             elif len(eligible) > remaining:
                 continue
