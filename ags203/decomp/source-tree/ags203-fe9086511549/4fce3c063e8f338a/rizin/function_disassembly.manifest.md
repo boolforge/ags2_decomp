@@ -24,7 +24,7 @@ source-tree snapshot.
 ## Provenance
 
 - Snapshot: AGS 2.03
-- Rizin source input: work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/ags203/orig/acwin.exe
+- Rizin source input: work/decompiler-inputs/raw/ags203/orig/acwin.exe
 - Producer command: rizin -q -c aaa -c aflj -c q
 - Record type: Rizin aflj function metadata, not per-function pdfj instruction listings.
 - Source evidence: preserved functions-run.json has status=ok, returncode=0, and a parseable JSON array.

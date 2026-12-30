@@ -8,12 +8,12 @@ Six legacy exports shared one valid but empty 20-byte gzip payload. Their preser
 
 | Snapshot | Records | Compressed bytes | Uncompressed bytes | SHA-256 | Source binary |
 |---|---:|---:|---:|---|---|
-| AGS 2.06.053 | 471 | 76253 | 748357 | 5a2d2b6562001976f147d1cee16eebdacb851312758f7cbe65dbaa5d623d6f62 | work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/recovered/2.06.053/ACWIN.EXE |
-| AGS 2.04 | 415 | 67223 | 652310 | ee8ca9bfcf126d0c136333179e64b5868c36e5f09cd28fc54ec6dae245ef8af0 | work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/ags204/orig/acwin.exe |
-| AGS 2.10.087 | 608 | 153225 | 1479171 | 20c0d16c840aaa8e1029453cb05a2329a1bfeec08923272854902f2e869260eb | work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/recovered/2.10.087/ACWIN.EXE |
-| AGS 2.01 | 1260 | 274323 | 2768021 | 2c6650429511770ed8007f157308c38efad7ef58ae84fb10602a8ae040bb6d2f | work/ags2_decomp/ags2_decomp/work/decompiler-inputs/normalized/ags201/ac-c2cd7e7060b5.coff |
-| AGS 2.00 | 1258 | 273477 | 2757691 | f1a03b07a7e9f311e7f5249a08de71472c459e50ac13c25bd7b8c18a547033f8 | work/ags2_decomp/ags2_decomp/work/decompiler-inputs/normalized/ags200/ac-dee02ef12a7e.coff |
-| AGS 2.03 | 411 | 66438 | 643786 | 6331431557c7f5b0601226a66a33fe4b6646cddca1ac80e0d6e8bff428a5d6b0 | work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/ags203/orig/acwin.exe |
+| AGS 2.06.053 | 471 | 76253 | 748357 | 5a2d2b6562001976f147d1cee16eebdacb851312758f7cbe65dbaa5d623d6f62 | work/decompiler-inputs/raw/recovered/2.06.053/ACWIN.EXE |
+| AGS 2.04 | 415 | 67223 | 652310 | ee8ca9bfcf126d0c136333179e64b5868c36e5f09cd28fc54ec6dae245ef8af0 | work/decompiler-inputs/raw/ags204/orig/acwin.exe |
+| AGS 2.10.087 | 608 | 153225 | 1479171 | 20c0d16c840aaa8e1029453cb05a2329a1bfeec08923272854902f2e869260eb | work/decompiler-inputs/raw/recovered/2.10.087/ACWIN.EXE |
+| AGS 2.01 | 1260 | 274323 | 2768021 | 2c6650429511770ed8007f157308c38efad7ef58ae84fb10602a8ae040bb6d2f | work/decompiler-inputs/normalized/ags201/ac-c2cd7e7060b5.coff |
+| AGS 2.00 | 1258 | 273477 | 2757691 | f1a03b07a7e9f311e7f5249a08de71472c459e50ac13c25bd7b8c18a547033f8 | work/decompiler-inputs/normalized/ags200/ac-dee02ef12a7e.coff |
+| AGS 2.03 | 411 | 66438 | 643786 | 6331431557c7f5b0601226a66a33fe4b6646cddca1ac80e0d6e8bff428a5d6b0 | work/decompiler-inputs/raw/ags203/orig/acwin.exe |
 
 ## Deduplication
 

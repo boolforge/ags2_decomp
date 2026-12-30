@@ -21,7 +21,7 @@
 ## Provenance
 
 - Snapshot: AGS 2.01
-- Rizin source input: work/ags2_decomp/ags2_decomp/work/decompiler-inputs/normalized/ags201/ac-c2cd7e7060b5.coff
+- Rizin source input: work/decompiler-inputs/normalized/ags201/ac-c2cd7e7060b5.coff
 - Producer command: rizin -q -c aaa -c aflj -c q
 - Record type: Rizin aflj function metadata, not per-function pdfj instruction listings.
 - Source evidence: preserved functions-run.json has status=ok, returncode=0, and a parseable JSON array.
