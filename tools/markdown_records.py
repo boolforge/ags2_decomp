@@ -101,9 +101,38 @@ def _resolve(path: Path, depth: int = 0) -> Path:
     return _resolve(target, depth + 1)
 
 
+def _load_sharded_records(path: Path, source: str):
+    marker = re.search(r"^<!-- migrated-jsonl-shards: (\\d+) -->$", source, re.MULTILINE)
+    if not marker:
+        return None
+    expected_shards = int(marker.group(1))
+    expected_records = re.search(r"^> Records: (\\d+)\\.$", source, re.MULTILINE)
+    links = re.findall(r"^- Shard: \\[[^\\]]+\\]\\(([^)]+)\\)$", source, re.MULTILINE)
+    if not expected_records or len(links) != expected_shards or len(set(links)) != len(links):
+        raise ValueError(f"invalid Markdown shard index: {path}")
+    root = path.resolve().parent
+    result = []
+    for link in links:
+        target = (path.parent / unquote(link)).resolve()
+        if not target.is_relative_to(root):
+            raise ValueError(f"Markdown shard escapes index directory: {link}")
+        if not target.is_file():
+            raise FileNotFoundError(target)
+        records = load_markdown_records(target)
+        if not isinstance(records, list):
+            raise ValueError(f"Markdown shard is not a record list: {target}")
+        result.extend(records)
+    if len(result) != int(expected_records.group(1)):
+        raise ValueError(f"Markdown shard record count mismatch: {path}")
+    return result
+
+
 def load_markdown_records(path: str | Path):
     resolved = _resolve(Path(path))
     source = resolved.read_text(encoding="utf-8")
+    sharded = _load_sharded_records(resolved, source)
+    if sharded is not None:
+        return sharded
     tables = list(iter_tables(source))
     if not tables: raise ValueError(f"no Markdown data table in {resolved}")
     headers, rows = tables[0]
