@@ -4,3 +4,5 @@ Third attempt: rerun the original installer under pinned DOSBox Staging, verify 
 Fourth attempt: corrected SSK.DAT expected hash against the successful extraction log; commit only after all five checks pass.
 
 Fifth attempt: cancel stale concurrent recovery attempts so the corrected, hash-verified extraction can finish on the current main head.
+
+Sixth attempt: use rebase-and-retry publication so verified outputs survive concurrent main updates.
