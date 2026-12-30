@@ -10,6 +10,7 @@ on:
       - Verify Archive.org provenance for historical AGS builds
       - agentic-decompiler
       - agentic-reconstruction
+      - AGS 2.00–2.04 Binutils 2.8.1 assembler-only extension
     types: [completed]
 
 permissions:
@@ -41,7 +42,7 @@ jobs:
           set -euo pipefail
           test "$SOURCE_ATTEMPT" = "1"
           case "$SOURCE_WORKFLOW" in
-            repo-ci|independent-security-review|markdown-migration-batches|"AGS game archive batch harvest"|"Verify Archive.org provenance for historical AGS builds"|agentic-decompiler|agentic-reconstruction) ;;
+            repo-ci|independent-security-review|markdown-migration-batches|"AGS game archive batch harvest"|"Verify Archive.org provenance for historical AGS builds"|agentic-decompiler|agentic-reconstruction|"AGS 2.00–2.04 Binutils 2.8.1 assembler-only extension") ;;
             *) echo "Refusing unapproved workflow retry: $SOURCE_WORKFLOW" >&2; exit 2 ;;
           esac
           run="$(gh api "repos/$REPOSITORY/actions/runs/$SOURCE_RUN_ID")"
