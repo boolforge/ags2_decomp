@@ -11,7 +11,7 @@ Recover authentic pre-2.50 and pre-2.00 engine releases, reconstruct their origi
 | 2.20–2.50 | [Dates, builds and reconstruction coverage](VERSIONS.md#releases-220-to-250) | [2.20](ags220/README.md) · [2.21](ags221/README.md) · [2.22](ags222/README.md) · [2.30](ags230/) · [2.31](ags231/) · [2.40](ags240/) · [2.50](ags250/README.md) |
 | Other 2.x | [Measured roots and donor versions](VERSIONS.md#other-measured-2x-families) | [2.41](ags241/) · [2.51–2.72](VERSIONS.md#post-250-donor-and-reference-builds) |
 | AGS 3.x | [Reference builds](VERSIONS.md#ags-3x-reference-builds) | [3.x workspaces](VERSIONS.md#ags-3x-reference-builds) |
-| Pre-2.00 | [Inventory status and scope](VERSIONS.md#pre-200-engines) | [Execution plan](EXECUTION_PLAN.md) |
+| Pre-2.00 | [Dates, archives and recovery gaps](VERSIONS.md#pre-200-engines) | [1.00](ags100/README.md) · [1.1](ags110/README.md) · [1.12a](ags112/README.md) · [1.13](ags113/README.md) · [1.14](ags114/README.md) |
 
 ## Work from the evidence
 

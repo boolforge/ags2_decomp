@@ -127,7 +127,15 @@ These are forensic donors and corpus references, not completed reconstruction ta
 
 ## Pre-2.00 engines
 
-Pre-2.00 is an explicit reconstruction target, but the repository does not yet have a verified release/build table for the 1.x family. Add rows only after authentic binaries or authoritative release records are measured; do not infer identities from old folder labels. See the [execution plan](EXECUTION_PLAN.md) and [historical Drive inventory](research/drive_folder_engines.md).
+| Workspace | Historical release | Date | Preserved distribution | Status |
+|---|---|---|---|---|
+| [1.00](ags100/README.md) | Adventure Creator 1.00 SR-1 | 1998 attribution (not original Feb 1997 release) | [ac_100.zip](ags100/orig/archives/unattributed/ac_100.zip), [RAR](ags100/orig/archives/unattributed/Adventure%20Creator%201.0.rar) | Archive preserved; members not yet measured |
+| [1.1](ags110/README.md) | Adventure Creator 1.1 | December 1998 | [ac_11.zip](ags110/orig/archives/unattributed/ac_11.zip) | Archive preserved; members not yet measured |
+| [1.12a](ags112/README.md) | AGS 1.12a | 1999 | [ac_112.zip](ags112/orig/archives/unattributed/ac_112.zip) | Archive preserved; members not yet measured |
+| [1.13](ags113/README.md) | AGS 1.13 | 1999 | [ac_113.zip](ags113/orig/archives/unattributed/ac_113.zip) | Archive preserved; members not yet measured |
+| [1.14](ags114/README.md) | AGS 1.14 | May 1999 | [ac_114.zip](ags114/orig/archives/unattributed/ac_114.zip) | Archive preserved; members not yet measured |
+
+These are version workspaces and canonical archive locations, not claims of measured engine builds. The original Adventure Creator 1.00 distribution from February 1997, plain AGS 1.12, and AGS 1.14a remain separate recovery targets. See [pre-2.00 recovery log](research/pre-200-binary-recovery.md).
 
 ## Evidence sources
 
