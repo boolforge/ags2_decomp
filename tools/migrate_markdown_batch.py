@@ -34,7 +34,7 @@ def tracked_sources(root: Path):
             continue
         metadata, raw_path = item.split(b"\t", 1)
         _mode, kind, blob, size = metadata.split()
-        path = Path(os.fsdecode(raw_path))
+        path = root / Path(os.fsdecode(raw_path))
         if kind == b"blob" and structured_kind(path) is not None:
             found.append((path, blob.decode("ascii"), int(size)))
     return sorted(found, key=lambda x: (x[2], x[0].as_posix()))
@@ -228,7 +228,7 @@ def migrate_batch(root: Path, limit: int, max_bytes: int):
                         if human_conflict:
                             conflicts += 1
                             conflict_details.append((
-                                source.as_posix(),
+                                source.relative_to(root).as_posix(),
                                 markdown_sibling(source).relative_to(root).as_posix(),
                                 actual.relative_to(root).as_posix(),
                             ))
