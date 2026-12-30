@@ -165,3 +165,22 @@ Exact CDX lookups for `/dosuser/acpatch.zip` and `/dosuser/sq4.zip` returned emp
 A contemporary first-person history by Chris Jones says Adventure Creator v1.00 was created in late 1996 and uploaded to his Xoom site in mid-1997. This narrows the initial-release hunt to the original Xoom site and contemporaneous mirrors from 1997 onward; it does not establish a downloadable URL or filename. Source: *The Inventory*, issue 14, reproduced at https://doczz.net/doc/3253151/issue-%2314-of-the-inventory.
 
 Do not mark `acpatch.zip`, `acrt114.zip`, `sq4.zip`, or the original 1.00 distribution recovered on the basis of these index records. No bytes for those packages were obtained in this pass.
+
+
+## Internet Archive metadata audit of the preserved 1.x packages (30 December 2026)
+
+An exact metadata search for `title:"Adventure Creator" AND creator:"Chris Jones"` returned six Chris Jones items: `ags-v1` (1.00 SR-1, December 1998), `ags-v1_1` (1.1, January 1999), `ags-v1_1_2` (1.12a, February 1999), `ags-v1_1_3` (1.13, March 1999), `ags-v1_1_4` (1.14, April 1999), and `rmakesrc` (RoomMake source). No original February 1997 1.00, plain 1.12, or May 1999 1.14a item appeared in that exact search.
+
+The five preserved ZIPs were independently downloaded from the repository and SHA-1/SHA-256 hashed. Their SHA-1 values match the Internet Archive file metadata exactly:
+
+| Preserved release | Archive.org item/file | SHA-1 (verified) | SHA-256 (verified) |
+|---|---|---|---|
+| 1.00 SR-1 | [ags-v1/ac_100.zip](https://archive.org/download/ags-v1/ac_100.zip) | `92f7143643a2d0097b469411ee1302a997f44233` | `8bbdd538fe69e6bc7bfa28bc25b4284af9813e0d2df01fdc9368867a6aa53a3d` |
+| 1.1 | [ags-v1_1/ac_11.zip](https://archive.org/download/ags-v1_1/ac_11.zip) | `728382f5a386a1554fcc4af53d871947e5e6a34b` | `49cd2d96f1800d53080e05e587d244f8f51d482dde3b3f35af0f50610cb1d71d` |
+| 1.12a | [ags-v1_1_2/ac_112.zip](https://archive.org/download/ags-v1_1_2/ac_112.zip) | `5e0abd78727f9bbdb90e4cb6d04d2ff09ea2bc67` | `96d66ca8307433d092f311eb1030ee81094af9ca4dfa15479021f5cf4d6f724b` |
+| 1.13 | [ags-v1_1_3/ac_113.zip](https://archive.org/download/ags-v1_1_3/ac_113.zip) | `10bfef5b2ab6d9cf6bb4fb33166d7f24f1165f0c` | `0e4afb13543a5f42d4becbfe4153a1a4d2cc97e9ed17b366afa1b209adfeb196` |
+| 1.14 | [ags-v1_1_4/ac_114.zip](https://archive.org/download/ags-v1_1_4/ac_114.zip) | `610d3b5e02fa127a5e83a9078cde35d907b71602` | `621ada638937930a4b400fefe78428d042edab68958bf2ecd2f3d4c423482589` |
+
+This confirms the existing repository copies are byte-identical to the files listed by Archive.org. It does not supply the missing releases. The archive's separate `Adventure Creator 1.0.rar` candidate was also extracted: all 31 member sizes and SHA-256 hashes exactly matched the canonical SR-1 ZIP. Its internal `CHANGES.TXT` explicitly says “SERVICE RELEASE 1, December 1998”, and `AC.DOC` identifies “Adventure Creator v1.00 SR-1”. The redundant RAR container was removed after this exact member-level deduplication.
+
+Current unresolved pre-2.00 distribution targets remain: original 1.00 (February 1997), plain 1.12, and 1.14a (May 1999), plus the historical patch/runtime packages `acpatch.zip`, `acrt114.zip`, and `sq4.zip`. These remain un-recovered; no synthetic replacements were created.
