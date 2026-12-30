@@ -53,9 +53,9 @@ The original `SSK.DOC` was present in the installer output and is converted to `
 
 ### Reproducibility
 
-The exact DOSBox Staging 0.83.1 Linux x86_64 release was used (SHA-256 `3c7c925e28a5c88ae9f9f1a315ad07d91176b135fbe5f6f240eeee148ed176b0`). The recovery workflow is stored at [`.github/workflows/recover-pre200-ssk.yml`](../../../.github/workflows/recover-pre200-ssk.yml); it verifies all five output hashes before committing the extracted files. Original ZIP and installer remain unchanged.
+The exact DOSBox Staging 0.83.1 Linux x86_64 release was used (SHA-256 `3c7c925e28a5c88ae9f9f1a315ad07d91176b135fbe5f6f240eeee148ed176b0`). The recovery workflow is stored at [`.github/workflows/recover-pre200-ssk.yml`](../../../.github/workflows/recover-pre200-ssk.yml); it verifies the five binary payload hashes and the source-document hash before publishing the two additional outputs. Original ZIP and installer remain unchanged.
 
 
-### Latest publication attempt
+### Publication verification
 
-GitHub Actions run [52769040390](https://github.com/boolforge/ags2_decomp/actions/runs/52769040390) re-executed the original installer and verified all five payload SHA-256 values successfully, including the complete 815,862-byte `SSK.DAT`. The job then failed at publication because another commit advanced `main` while extraction was running (non-fast-forward rejection). Therefore this run proves reproducible extraction and checksum validation, but **does not prove the five files are currently present on `main`**. The workflow now rebases its verified binary-only commit onto the latest `main` and retries the push to avoid losing output to concurrent documentation updates.
+GitHub Actions run [52772153847](https://github.com/boolforge/ags2_decomp/actions/runs/52772153847) completed successfully on 30 December 2026. Its publication commit is [`8b6aa88`](https://github.com/boolforge/ags2_decomp/commit/8b6aa88f8085d46c1b9429dbb2396c056c961ecf), which added `REMSETUP.INI` and `SSK.md` to `main`. The five binary payload files had already been published in commit `cbcdb4b`. The current `main` therefore contains all seven extracted outputs. The run's successful extraction step and the commit's changed-file list confirm publication; the workflow no longer leaves the earlier five-file-only description as the current state.
