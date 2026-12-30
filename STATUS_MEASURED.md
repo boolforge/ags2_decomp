@@ -1,14 +1,14 @@
 # Measured repository snapshot
 
 **Schema:** ags-measured-summary/v1  
-**Version roots:** 39  
+**Version roots:** 44  
 **Source:** version-owned files and the decompilation index.
 
 | Measure | Count |
 |---|---:|
-| Target roots (2.00–2.50) | 21 |
+| Target roots (2.00–2.50) | 26 |
 | Donor/reference roots (after 2.50) | 18 |
-| Roots with original input evidence | 39 |
+| Roots with original input evidence | 44 |
 | Roots with source trees | 15 |
 | Makefile-checked compilation-unit maps | 2 |
 | Recorded decompiler runs | 429 |
