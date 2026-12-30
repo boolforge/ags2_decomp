@@ -12,7 +12,6 @@ permissions:
 
 jobs:
   assembler-only:
-    timeout-minutes: 60
     name: AGS ${{ matrix.version }} — Binutils 2.8.1 assembler only
     strategy:
       fail-fast: false
