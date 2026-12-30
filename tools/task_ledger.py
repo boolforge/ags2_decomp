@@ -343,6 +343,55 @@ class TaskLedger:
             raise RuntimeError("evidence object failed size or SHA-256 verification")
         return data
 
+    def export_snapshot(self, destination: str | Path) -> dict:
+        """Atomically export a consistent SQLite snapshot, including committed WAL data.
+
+        The destination is replaced only after SQLite's backup API has produced
+        an integrity-checked database and the file has been flushed to disk.
+        This creates a portable snapshot; callers still need an external
+        generation/fencing protocol before publishing it between live workers.
+        """
+        target = Path(destination)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.resolve() == Path(self.database).resolve():
+            raise ValueError("snapshot destination must differ from the live ledger")
+        temporary = target.with_name(target.name + "." + os.urandom(8).hex() + ".tmp")
+        source = self._connect()
+        snapshot = None
+        try:
+            # Ledger snapshots can contain task payloads and checkpoint data.
+            # Create the temporary inode with private permissions before SQLite
+            # opens it, rather than briefly exposing a default-umask file.
+            fd = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
+            os.close(fd)
+            snapshot = sqlite3.connect(str(temporary), timeout=30)
+            source.backup(snapshot)
+            check = snapshot.execute("PRAGMA integrity_check").fetchone()
+            if check is None or check[0] != "ok":
+                raise RuntimeError("SQLite snapshot failed integrity_check")
+            snapshot.close()
+            snapshot = None
+            with temporary.open("rb") as stream:
+                os.fsync(stream.fileno())
+            os.replace(temporary, target)
+            directory_fd = os.open(target.parent, os.O_RDONLY)
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
+            hasher = hashlib.sha256()
+            size = 0
+            with target.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    hasher.update(chunk)
+                    size += len(chunk)
+            return {"sha256": hasher.hexdigest(), "size": size, "path": str(target)}
+        finally:
+            if snapshot is not None:
+                snapshot.close()
+            source.close()
+            temporary.unlink(missing_ok=True)
+
     def get(self, task_id: str) -> dict | None:
         with self._connect() as db:
             return self._row(db.execute("SELECT * FROM tasks WHERE task_id=?", (task_id,)).fetchone())
