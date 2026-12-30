@@ -28,7 +28,8 @@ class TaskTransitionJournal:
 
     def __init__(self, database: str):
         self.database = str(database)
-        with sqlite3.connect(self.database, timeout=30) as db:
+        db = sqlite3.connect(self.database, timeout=30)
+        try:
             db.execute("PRAGMA busy_timeout=30000")
             db.execute("""
                 CREATE TABLE IF NOT EXISTS task_events (
@@ -47,6 +48,9 @@ class TaskTransitionJournal:
                 "CREATE INDEX IF NOT EXISTS task_events_by_task "
                 "ON task_events(task_id, sequence)"
             )
+            db.commit()
+        finally:
+            db.close()
 
     @staticmethod
     def _event_hash(task_id: str, sequence: int, event_type: str,
