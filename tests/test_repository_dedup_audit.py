@@ -25,7 +25,7 @@ class RepositoryDedupAuditTests(unittest.TestCase):
             canonical_json({"a": 1.0, "b": 2.0}),
         )
         exact = Decimal("0.123456789012345678901234567890123456789")
-        self.assertEqual(canonical_json(exact), canonical_json(exact + Decimal("0")))
+        self.assertEqual(canonical_json(exact), canonical_json(Decimal("123456789012345678901234567890123456789e-39")))
 
     def test_reports_exact_and_semantic_duplicates_without_mutation(self):
         with tempfile.TemporaryDirectory() as temp:
