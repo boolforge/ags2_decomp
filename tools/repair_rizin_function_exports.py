@@ -94,7 +94,11 @@ def recover_additional_empty_exports():
         from markdown_records import load_markdown_records
 
     recovered = []
-    for payload_path in tracked_rizin_payloads():
+    payloads = tracked_rizin_payloads()
+    print(f"Scanning {len(payloads)} tracked Rizin JSONL payloads for empty placeholders.", flush=True)
+    for scanned, payload_path in enumerate(payloads, 1):
+        if scanned % 100 == 0:
+            print(f"Rizin placeholder scan: {scanned}/{len(payloads)} payloads; recovered={len(recovered)}.", flush=True)
         if payload_path.stat().st_size != 20:
             continue
         placeholder = payload_path.read_bytes()
@@ -204,7 +208,13 @@ def recover_additional_empty_exports():
             "markdown": markdown_target.relative_to(ROOT).as_posix(),
             "functions_run_sha256": hashlib.sha256(run_path.read_bytes()).hexdigest(),
         })
+        print(
+            f"Recovered Rizin export {len(recovered)}: {payload_path.relative_to(ROOT)} "
+            f"({len(functions)} records).",
+            flush=True,
+        )
 
+    print(f"Rizin placeholder recovery complete: {len(recovered)} recovered.", flush=True)
     if recovered:
         lines = [
             "# Additional Rizin JSONL Export Recovery",
@@ -247,7 +257,8 @@ def recover_additional_empty_exports():
 
 def main():
     report_rows, total, hashes = [], 0, {}
-    for title, relative, expected, audit_relative in SNAPSHOTS:
+    for index, (title, relative, expected, audit_relative) in enumerate(SNAPSHOTS, 1):
+        print(f"Restoring primary Rizin snapshot {index}/{len(SNAPSHOTS)}: {title}.", flush=True)
         directory = ROOT / relative
         run = json.loads((directory / "functions-run.json").read_text(encoding="utf-8"))
         if run.get("status") != "ok" or run.get("returncode") != 0:
