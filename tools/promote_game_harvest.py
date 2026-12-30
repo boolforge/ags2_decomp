@@ -373,7 +373,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
     if state_path.exists():
         state = load_markdown_data(state_path.read_text(encoding="utf-8"))
         if not isinstance(state, dict):
-            raise ValueError("archive harvest state must be a JSON object")
+            raise ValueError("archive harvest state must be a Markdown object")
     else:
         state = {"schema": 1, "processed_archive_ids": []}
     processed_ids = state.get("processed_archive_ids", [])
@@ -417,24 +417,37 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
     limit = manifest.get("limit")
     if (isinstance(total, int) and total > 0 and isinstance(offset, int)
             and isinstance(limit, int) and limit > 0):
-        next_offset = 0 if offset + limit >= total else offset + limit
+        batch_next_offset = 0 if offset + limit >= total else offset + limit
     else:
-        next_offset = state.get("next_offset", 0)
+        batch_next_offset = state.get("next_offset", 0)
+
+    previous_run_id = str(state.get("last_run_id", ""))
+    incoming_run_id = str(run_id)
+    previous_numeric = int(previous_run_id) if previous_run_id.isdecimal() else None
+    incoming_numeric = int(incoming_run_id) if incoming_run_id.isdecimal() else None
+    stale_batch = (
+        previous_numeric is not None
+        and incoming_numeric is not None
+        and incoming_numeric < previous_numeric
+    )
+    # A delayed artifact may add missing provenance and binaries, but it must
+    # never move the durable archive cursor backwards over a newer batch.
+    next_offset = state.get("next_offset", batch_next_offset) if stale_batch else batch_next_offset
 
     if records or archive_rows:
         state.update({
             "schema": 1,
             "processed_archive_ids": sorted(processed),
             "processed_archive_count": len(processed),
-        "failed_archive_count": len(failed),
-        "next_offset": next_offset,
             "failed_archive_ids": sorted(failed),
             "failed_archive_count": len(failed),
             "archive_retry_after": retry_after,
             "next_offset": next_offset,
             "total_archive_count": total or state.get("total_archive_count"),
-            "last_run_id": str(run_id),
-            "last_batch": {
+        })
+        if not stale_batch:
+            state["last_run_id"] = incoming_run_id
+            state["last_batch"] = {
                 "offset": offset,
                 "limit": limit,
                 "next_offset": next_offset,
@@ -443,8 +456,7 @@ def promote(batch_root: Path, repo_root: Path, evidence_root: Path, run_id: str)
                 "archives_attempted": manifest.get("archives_attempted", 0),
                 "archives_processed": manifest.get("archives_processed", 0),
                 "archives_failed": manifest.get("archives_failed", 0),
-            },
-        })
+            }
         state_path.write_text(
             dump_markdown_data(state, title="AGS game archive harvest state"),
             encoding="utf-8",
