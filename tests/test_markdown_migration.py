@@ -79,6 +79,51 @@ class MarkdownMigrationTests(unittest.TestCase):
             self.assertEqual(load_markdown_records(root/"b.md"),{"value":7})
             self.assertEqual(load_markdown_records(root/"rows.md"),[{"address":"00401000"}])
             self.assertEqual(migrate_batch(root,1,1024)["converted"],0)
+    def test_batch_deduplicates_exact_blob_group_with_one_canonical_payload(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            (root/"a.json").write_text('{"value":7}\n',encoding="utf-8")
+            (root/"b.json").write_text('{"value":7}\n',encoding="utf-8")
+            subprocess.run(["git","init","-q"],cwd=root,check=True)
+            subprocess.run(["git","config","user.email","test@example.invalid"],cwd=root,check=True)
+            subprocess.run(["git","config","user.name","Migration test"],cwd=root,check=True)
+            subprocess.run(["git","add","."],cwd=root,check=True)
+            subprocess.run(["git","commit","-qm","duplicate fixture"],cwd=root,check=True)
+
+            result=migrate_batch(root,2,1024)
+            self.assertEqual(result["converted"],2)
+            self.assertEqual(result["remaining_without_verified_markdown"],0)
+            self.assertTrue((root/"a.json").is_file())
+            self.assertTrue((root/"b.json").is_file())
+            a=(root/"a.md").read_text(encoding="utf-8")
+            b=(root/"b.md").read_text(encoding="utf-8")
+            self.assertIn("Canonical data:",a)
+            self.assertIn("Canonical data:",b)
+            canonical=list((root/".data"/"sha256").glob("*-document.md"))
+            self.assertEqual(len(canonical),1)
+            self.assertEqual(load_markdown_records(canonical[0]),{"value":7})
+            self.assertEqual(migrate_batch(root,2,1024)["converted"],0)
+
+    def test_duplicate_aliases_preserve_human_markdown(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            (root/"a.json").write_text('{"value":7}\n',encoding="utf-8")
+            (root/"b.json").write_text('{"value":7}\n',encoding="utf-8")
+            (root/"b.md").write_text("# Curated notes\n",encoding="utf-8")
+            subprocess.run(["git","init","-q"],cwd=root,check=True)
+            subprocess.run(["git","config","user.email","test@example.invalid"],cwd=root,check=True)
+            subprocess.run(["git","config","user.name","Migration test"],cwd=root,check=True)
+            subprocess.run(["git","add","."],cwd=root,check=True)
+            subprocess.run(["git","commit","-qm","duplicate fixture with notes"],cwd=root,check=True)
+
+            result=migrate_batch(root,2,1024)
+            self.assertEqual(result["converted"],2)
+            self.assertEqual(result["human_markdown_conflicts_preserved"],1)
+            self.assertEqual((root/"b.md").read_text(encoding="utf-8"),"# Curated notes\n")
+            self.assertTrue((root/"a.md").is_file())
+            self.assertEqual(len(list((root/".data"/"sha256").glob("*-document.md"))),1)
+            self.assertEqual(len(list((root/".data"/"sha256").glob("*-alias-*.md"))),1)
+
     def make_repo(self,root,filename="sample.json"):
         source=root/filename; source.write_text('{"value":7}\n',encoding="utf-8")
         subprocess.run(["git","init","-q"],cwd=root,check=True)
