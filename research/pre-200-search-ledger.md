@@ -154,3 +154,14 @@ A newly located Chris Jones interview gives a second first-person account of the
 These accounts disagree on when the code was first completed (1995 versus late 1996), and public-upload dating varies between mid-1997 and October 1997. Treat February 1997 as the changelog's release label, not proof of a surviving archive timestamp. The original 1.00 may have existed privately before its first public upload; search for the first Xoom publication and for any pre-upload prototype separately. No new original binary was recovered in this pass.
 
 **Search consequence:** the 1997 Xoom capture window is the primary acquisition target; also search mirrors of the dosuser account and the exact ac.htm / download.htm link targets. Keep the 1995/late-1996 completion discrepancy visible in provenance notes rather than selecting one date without primary artifact evidence.
+
+
+## Exact Xoom archive-index checks (30 December 2026)
+
+The Internet Archive CDX endpoint was queried directly for the historical account `members.xoom.com/dosuser/`. It returns archived page captures for `ac.htm` (1999-02-24), `achist.htm` (1999-10-14), `aclinks.htm` and other site pages. The replay service returned its temporary-offline page during this investigation, so those HTML bodies and outgoing links could not be inspected live.
+
+Exact CDX lookups for `/dosuser/acpatch.zip` and `/dosuser/sq4.zip` returned empty result arrays. This is only a negative result for those exact historical URL paths; it does not rule out renamed files, other directories, mirrors, or unindexed copies. Other exact-path lookups were affected by the archive's temporary-offline response and are not classified as negative evidence.
+
+A contemporary first-person history by Chris Jones says Adventure Creator v1.00 was created in late 1996 and uploaded to his Xoom site in mid-1997. This narrows the initial-release hunt to the original Xoom site and contemporaneous mirrors from 1997 onward; it does not establish a downloadable URL or filename. Source: *The Inventory*, issue 14, reproduced at https://doczz.net/doc/3253151/issue-%2314-of-the-inventory.
+
+Do not mark `acpatch.zip`, `acrt114.zip`, `sq4.zip`, or the original 1.00 distribution recovered on the basis of these index records. No bytes for those packages were obtained in this pass.
