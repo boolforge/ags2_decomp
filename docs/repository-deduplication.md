@@ -46,6 +46,15 @@ first measured by the read-only audit. Any later semantic canonicalization
 must preserve the per-source raw digest/provenance, verify typed round trips,
 and avoid rewriting curated Markdown.
 
+## Checkout footprint snapshot
+
+At the same tree snapshot, the repository had 18,234 tree entries and 8,174
+unique Git blobs totaling 10,319,990,580 bytes (9.61 GiB). The structured
+JSON/JSONL scope comprised 3,836 paths, 3,132 distinct blobs and
+4,241,701,375 bytes (3.95 GiB). The audit workflow therefore uses a
+blobless partial checkout: it reads the complete Git tree but fetches blob
+contents only for JSON/JSONL objects needed for semantic comparison.
+
 ## Rizin recovery inventory snapshot
 
 At main commit b0ba7e921dd7f24321059be70103228a5b9113f2 (2026-12-30),
