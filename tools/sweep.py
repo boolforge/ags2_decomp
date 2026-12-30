@@ -2001,10 +2001,15 @@ def collect_unresolved_relocation_notes(
         'unresolved relocation', 'guessed', 'no immediate token',
         'stored value', 'fallback',
     )
-    unresolved.extend(
-        note for note in (object_notes or ())
-        if any(marker in str(note).lower() for marker in markers)
-    )
+    # These notes describe instruction-token normalization, not the
+    # relocation-applied bytes. When COFF records exist, the byte-level
+    # relocation applier is authoritative; only inspect parser notes when no
+    # relocation records were available to verify.
+    if not relocation_record_count:
+        unresolved.extend(
+            note for note in (object_notes or ())
+            if any(marker in str(note).lower() for marker in markers)
+        )
     if (relocation_record_count is not None and
             relocation_applied_count is not None and
             int(relocation_applied_count) != int(relocation_record_count)):

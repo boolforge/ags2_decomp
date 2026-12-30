@@ -26,6 +26,16 @@ class LinkedRelocationAndPaddingTests(unittest.TestCase):
         )
         self.assertEqual(verdict["strict_status"], "not_exact")
 
+    def test_normalization_guess_is_not_unresolved_when_all_relocations_apply(self):
+        note = "unresolved relocation symbol '_screen' -> guessed G"
+        self.assertEqual(
+            collect_unresolved_relocation_notes(
+                [], [note], relocation_record_count=6,
+                relocation_applied_count=6,
+            ),
+            [],
+        )
+
     def test_fallback_symbol_resolution_is_never_strict_exact(self):
         unresolved = collect_unresolved_relocation_notes(
             [], ["relocation used fallback section base"]
