@@ -23,7 +23,7 @@ The upstream `Changes.txt` records the following dated releases and historical m
 | 9 | 1.14a | May 1999 | Latest explicitly dated 1.x release in the cited history. | Original binary still missing |
 | 10 | 2.00 | September 1999 | Boundary release; not pre-2.00, retain as comparison baseline. | Existing project scope |
 
-**Important:** the change history is a release chronology, not proof that any matching installer/archive has been recovered. The exact date for Revision 10.07.97 is encoded in the revision label; it is not represented as a separately dated numbered release.
+**Important:** the change history is a release chronology, not proof that any matching installer/archive has been recovered. The exact date for Revision 10.07.97 is encoded in the revision label; it is not represented as a separately dated numbered release. Chris Jones later stated that he had finished Adventure Creator 1.00 in 1995, left it unused for a couple of years, and first uploaded it to his Xoom-hosted site in mid-1997 ([2008 interview](https://www.adventureclassicgaming.com/index.php/site/interviews/324/)). Thus 1995 is the development-completion date, while February 1997 is the release-history date; neither proves that a surviving original archive is in hand.
 
 ## Primary sources and archive leads
 
@@ -78,6 +78,8 @@ Search in this order because the earliest builds are likely scarcer and more val
 - Torrent URL: `https://www.agsarchives.com/agsarchives.torrent`.
 - Torrent infohash: `2a02ef771085752c54f1a15e942ddbbd476f3657`.
 - Torrent metainfo size: 850,425 bytes.
+- Torrent metainfo SHA-256: `6c18d7d4681b159674c0791f8ddb580ff319550e522f0a169e9a0800af348b7f`.
+- The full 57.8 GB torrent was **not** downloaded; only the metainfo and selected candidate archives were inspected.
 - Manifest: 3,938 files, 57,845,421,853 total payload bytes.
 - Dedicated `engines/` directory: 54 archives. Seven pre-2.00 candidate package entries are present: `ac_100.zip`, `ac_11.zip`, `ac_112.zip`, `ac_113.zip`, `ac_114.zip`, `Adventure Creator 1.0.rar`, and `Adventure Creator 1.1.rar`.
 - The RAR named `Adventure Creator 1.0.rar` was inspected: its internal `CHANGES.TXT` identifies Service Release 1, December 1998, and Revision 10.07.97. It is not evidence of the original February 1997 binary.
