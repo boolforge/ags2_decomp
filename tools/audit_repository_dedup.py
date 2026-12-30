@@ -16,7 +16,7 @@ import subprocess
 from collections import defaultdict
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 
 def tracked_blobs(root: Path) -> list[tuple[str, str, int, str]]:
@@ -75,6 +75,8 @@ def canonical_json(value: Any) -> str:
         return "true"
     if value is False:
         return "false"
+    if isinstance(value, int):
+        return "i:" + str(value)
     if isinstance(value, Decimal):
         if not value.is_finite():
             raise ValueError("non-finite JSON number")
@@ -87,7 +89,7 @@ def canonical_json(value: Any) -> str:
             exponent += 1
         coefficient = "".join(str(digit) for digit in digits)
         prefix = "-" if sign else ""
-        return prefix + coefficient + (f"e{exponent}" if exponent else "")
+        return "f:" + prefix + coefficient + (f"e{exponent}" if exponent else "")
     if isinstance(value, str):
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     if isinstance(value, list):
@@ -114,7 +116,7 @@ def semantic_digest(root: Path, blob: str, kind: str, path: str) -> tuple[str, s
         if kind == "json":
             value = json.load(
                 text_stream,
-                parse_int=Decimal,
+                parse_int=int,
                 parse_float=Decimal,
                 parse_constant=parse_constant,
                 object_pairs_hook=reject_duplicate_keys,
@@ -236,7 +238,7 @@ def audit(root: Path) -> dict[str, Any]:
         "semantic_scope": (
             "JSON and JSONL, including gzip variants. Object key order and "
             "insignificant whitespace are ignored; arrays, JSONL record order, "
-            "scalar types and numeric values are preserved. Other formats are "
+            "scalar types, integer-versus-decimal distinction and numeric values are preserved. Other formats are "
             "compared only by exact Git blob identity."
         ),
         "mutations_performed": 0,
