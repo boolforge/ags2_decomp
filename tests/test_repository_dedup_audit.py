@@ -2,6 +2,7 @@ import gzip
 import json
 import subprocess
 import tempfile
+from decimal import Decimal
 import unittest
 from pathlib import Path
 
@@ -23,6 +24,8 @@ class RepositoryDedupAuditTests(unittest.TestCase):
             canonical_json({"b": 2, "a": 1}),
             canonical_json({"a": 1.0, "b": 2.0}),
         )
+        exact = Decimal("0.123456789012345678901234567890123456789")
+        self.assertEqual(canonical_json(exact), canonical_json(exact + Decimal("0")))
 
     def test_reports_exact_and_semantic_duplicates_without_mutation(self):
         with tempfile.TemporaryDirectory() as temp:
