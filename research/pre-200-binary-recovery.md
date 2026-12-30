@@ -64,7 +64,8 @@ Search in this order because the earliest builds are likely scarcer and more val
 
 ### Recovered and committed
 
-- Adventure Creator 1.00 Service Release 1 (December 1998): `originals/pre-200/1.00-SR1/ac_100.zip`.
+- Adventure Creator 1.00 Service Release 1 (December 1998), ZIP: `originals/pre-200/1.00-SR1/ac_100.zip`.
+- Same SR-1 release, alternate RAR distribution: `originals/pre-200/1.00-SR1/Adventure Creator 1.0.rar`.
 - Adventure Creator 1.1 (1999): `originals/pre-200/1.1/ac_11.zip`.
 - Adventure Creator 1.12a (February 1999): `originals/pre-200/1.12a/ac_112.zip`.
 - Adventure Creator 1.13 (March 1999): `originals/pre-200/1.13/ac_113.zip`.
@@ -82,7 +83,8 @@ Search in this order because the earliest builds are likely scarcer and more val
 - The full 57.8 GB torrent was **not** downloaded; only the metainfo and selected candidate archives were inspected.
 - Manifest: 3,938 files, 57,845,421,853 total payload bytes.
 - Dedicated `engines/` directory: 54 archives. Seven pre-2.00 candidate package entries are present: `ac_100.zip`, `ac_11.zip`, `ac_112.zip`, `ac_113.zip`, `ac_114.zip`, `Adventure Creator 1.0.rar`, and `Adventure Creator 1.1.rar`.
-- The RAR named `Adventure Creator 1.0.rar` was inspected: its internal `CHANGES.TXT` identifies Service Release 1, December 1998, and Revision 10.07.97. It is not evidence of the original February 1997 binary.
+- The RAR named `Adventure Creator 1.0.rar` was fully downloaded, extracted, and committed at `originals/pre-200/1.00-SR1/Adventure Creator 1.0.rar`. It contains 31 files; its internal `CHANGES.TXT` identifies Service Release 1, December 1998, and Revision 10.07.97. It is not evidence of the original February 1997 binary.
+- RAR size: 482,252 bytes; SHA-1: `893812e38ae674e8386f956d37f30e2ffff39ad0`; SHA-256: `0017e52573d44d9fd5a8da531e362cf5749549ec158acb85b8b886f4f9c9d05a`. Extraction enumerated all 31 entries without an archive error.
 - The RAR is an alternate package for the already recovered SR-1 release, not a distinct original 1.00 build.
 
 ### Still missing; search priority
@@ -173,7 +175,7 @@ These are original archives, not reconstructed executables. The version attribut
 
 ## Updated recovery status
 
-- Recovered and committed: 1.00 SR-1 (1998), 1.1 (1999), 1.12a (1999), 1.13 (1999), and 1.14 (1999).
+- Recovered and committed: 1.00 SR-1 (1998, ZIP and RAR packaging), 1.1 (1999), 1.12a (1999), 1.13 (1999), and 1.14 (1999).
 - Also recovered and committed: RoomMake 1.14 source code.
 - Still missing: original Adventure Creator 1.00 (February 1997), Revision 10.07.97 as a distinct package, 1.12 (non-a), 1.14a (May 1999), and Service Release 1's pre-December 1998 base if distinct from the 1.00 archive.
 
