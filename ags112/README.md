@@ -1,11 +1,14 @@
 # AGS 1.12a
 
-- Historical date: 1999.
-- Preserved archive: [ac_112.zip](orig/archives/unattributed/ac_112.zip).
-- Size: 804,442 bytes.
+- Historical release date: February 1999.
+- Distribution archive: [`ac_112.zip`](orig/archives/unattributed/ac_112.zip).
+- Archive size: 804,442 bytes.
 - Git blob SHA-1: `bef296f68336f028954e97bbffe0fc2dc233cee7`.
-- Previous storage path: `originals/pre-200/1.12a/ac_112.zip`.
+- Archive-specific provenance and handling: [archive README](orig/archives/unattributed/README.md).
+- Release/build recovery status: [missing-build record](orig/builds/missing-binaries.md) where present.
 
-## Verification status
+## Verification boundary
 
-The archive blob is preserved unchanged. Its executable members and exact release/build identity have not yet been independently measured. Do not treat this archive as proof of a complete standalone editor binary. Extracted executables belong under `orig/builds/<measured-build-id>/` only after inspection.
+This archive is 1.12a. Plain 1.12 is a separate release and remains missing.
+
+Dates and release labels are cross-checked against the upstream [AGS Changes.txt](https://github.com/adventuregamestudio/ags/blob/master/Changes.txt).

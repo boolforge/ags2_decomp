@@ -1,11 +1,14 @@
 # AGS 1.14
 
-- Historical date: May 1999.
-- Preserved archive: [ac_114.zip](orig/archives/unattributed/ac_114.zip).
-- Size: 926,619 bytes.
+- Historical release date: April 1999.
+- Distribution archive: [`ac_114.zip`](orig/archives/unattributed/ac_114.zip).
+- Archive size: 926,619 bytes.
 - Git blob SHA-1: `b83073ababcebafdefc5409da698b5a3d3ddfb44`.
-- Previous storage path: `originals/pre-200/1.14/ac_114.zip`.
+- Archive-specific provenance and handling: [archive README](orig/archives/unattributed/README.md).
+- Release/build recovery status: [missing-build record](orig/builds/missing-binaries.md) where present.
 
-## Verification status
+## Verification boundary
 
-The archive blob is preserved unchanged. Its executable members and exact release/build identity have not yet been independently measured. Do not treat this archive as proof of a complete standalone editor binary. Extracted executables belong under `orig/builds/<measured-build-id>/` only after inspection.
+This archive is 1.14, not 1.14a. The May 1999 1.14a distribution remains missing.
+
+Dates and release labels are cross-checked against the upstream [AGS Changes.txt](https://github.com/adventuregamestudio/ags/blob/master/Changes.txt).
