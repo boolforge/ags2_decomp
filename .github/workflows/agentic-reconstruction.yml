@@ -51,6 +51,7 @@ permissions:
 
 jobs:
   discover-and-draft:
+    timeout-minutes: 60
     if: github.ref == 'refs/heads/main'
     name: Agentic AGS ${{ matrix.version }} evidence and candidates
     strategy:
@@ -74,6 +75,7 @@ jobs:
     secrets: inherit
 
   historical-205-baseline:
+    timeout-minutes: 20
     if: github.ref == 'refs/heads/main'
     name: AGS 2.05 strict donor baseline
     uses: ./.github/workflows/engine-gate.yml

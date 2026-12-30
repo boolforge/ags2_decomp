@@ -1,213 +1,36 @@
-name: Cancel stale AGS2 Actions runs
+name: CI queue observer (read-only)
 
 on:
-  workflow_dispatch:
-    inputs:
-      run_id:
-        description: Optional exact queued run ID; empty performs the safe stale-queue sweep
-        required: false
-        type: string
   schedule:
-    - cron: "*/10 * * * *"
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/cancel-stale-actions-run.yml"
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
 
 permissions:
-  actions: write
+  actions: read
   contents: read
+  pull-requests: read
 
 concurrency:
-  group: ags2-stale-actions-recovery
+  group: ci-queue-observer-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
-  recover:
-    name: Safely cancel stale queued legacy runs
+  inspect:
+    name: Report stuck and queued work without cancelling it
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Cancel stale runs and force-cancel only when necessary
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Inspect CI queue and current PR heads
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          REQUESTED_RUN_ID: ${{ inputs.run_id }}
-          EVENT_NAME: ${{ github.event_name }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import json
-          import os
-          import sys
-          import time
-          from datetime import datetime, timezone
-          from urllib.error import HTTPError, URLError
-          from urllib.request import Request, urlopen
-
-          token = os.environ["GH_TOKEN"]
-          repo = os.environ["REPOSITORY"]
-          requested = os.environ.get("REQUESTED_RUN_ID", "").strip()
-          event = os.environ["EVENT_NAME"]
-          base = f"https://api.github.com/repos/{repo}/actions/runs"
-          allowed = {"AGS game archive batch harvest", "agentic-decompiler"}
-          protected = {"markdown-migration-batches", "independent-security-review", "repo-ci"}
-
-          def api(path, method="GET"):
-              req = Request(
-                  "https://api.github.com" + path,
-                  method=method,
-                  headers={
-                      "Authorization": f"Bearer {token}",
-                      "Accept": "application/vnd.github+json",
-                      "X-GitHub-Api-Version": "2022-11-28",
-                  },
-              )
-              try:
-                  with urlopen(req, timeout=20) as response:
-                      raw = response.read()
-                      return response.status, json.loads(raw) if raw else {}
-              except HTTPError as exc:
-                  body = exc.read().decode("utf-8", "replace")
-                  if exc.code in (409, 422):
-                      return exc.code, {"message": body}
-                  raise RuntimeError(f"GitHub API {exc.code}: {body}") from exc
-              except (URLError, TimeoutError) as exc:
-                  raise RuntimeError(f"GitHub API transport error: {exc}") from exc
-
-          def age_minutes(run):
-              created = datetime.fromisoformat(run["created_at"].replace("Z", "+00:00"))
-              return (datetime.now(timezone.utc) - created).total_seconds() / 60
-
-          def age_of(value):
-              timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
-              return (datetime.now(timezone.utc) - timestamp).total_seconds() / 60
-
-          # One explicitly identified migration run exceeded its own
-          # 180-minute job timeout by a wide margin. Never sweep active
-          # migration jobs generally: only recover this exact run, and only
-          # when both the run update and its active job are >210 minutes old.
-          if not requested:
-              migration_run_id = 52635189077
-              _, migration = api(f"/repos/{repo}/actions/runs/{migration_run_id}")
-              if (
-                  migration.get("id") == migration_run_id
-                  and migration.get("name") == "markdown-migration-batches"
-                  and migration.get("workflow_id") == 469779973
-                  and migration.get("status") == "in_progress"
-                  and age_of(migration["updated_at"]) > 210
-              ):
-                  _, job_payload = api(
-                      f"/repos/{repo}/actions/runs/{migration_run_id}/jobs?per_page=100"
-                  )
-                  stale_jobs = [
-                      job for job in job_payload.get("jobs", [])
-                      if job.get("status") == "in_progress"
-                      and job.get("started_at")
-                      and age_of(job["started_at"]) > 210
-                  ]
-                  if stale_jobs:
-                      print(
-                          f"RECOVERY: exact migration run {migration_run_id}; "
-                          f"stale active jobs={len(stale_jobs)}"
-                      )
-                      api(f"/repos/{repo}/actions/runs/{migration_run_id}/cancel", "POST")
-                      state = None
-                      for _ in range(4):
-                          time.sleep(5)
-                          _, state = api(f"/repos/{repo}/actions/runs/{migration_run_id}")
-                          if state.get("status") == "completed":
-                              break
-                      if not state or state.get("status") != "completed":
-                          api(f"/repos/{repo}/actions/runs/{migration_run_id}/force-cancel", "POST")
-                          for _ in range(4):
-                              time.sleep(5)
-                              _, state = api(f"/repos/{repo}/actions/runs/{migration_run_id}")
-                              if state.get("status") == "completed":
-                                  break
-                      if state and state.get("status") == "completed" and state.get("conclusion") == "cancelled":
-                          print("VERIFIED: stale migration run cancelled")
-                      else:
-                          raise SystemExit(
-                              "GitHub did not confirm cancellation of the exact stale migration run; "
-                              "no further cancellation attempts will be made."
-                          )
-
-          if requested:
-              if not requested.isdecimal():
-                  raise SystemExit("run_id must contain decimal digits only")
-              _, candidate = api(f"/repos/{repo}/actions/runs/{requested}")
-              candidates = [candidate]
-              min_age = 5
-          else:
-              _, listing = api(f"/repos/{repo}/actions/runs?status=queued&per_page=100")
-              candidates = listing.get("workflow_runs", [])
-              min_age = 45
-
-          targets = []
-          for run in candidates:
-              name = run.get("name", "")
-              status = run.get("status", "")
-              if name in protected:
-                  print(f"PROTECTED: refusing {run.get('id')} ({name})")
-                  continue
-              if name not in allowed:
-                  if requested:
-                      raise SystemExit(f"Refusing unapproved workflow: {name!r}")
-                  continue
-              if status not in {"queued", "pending"}:
-                  if requested:
-                      raise SystemExit(f"Run {run.get('id')} is {status}, not queued; refusing.")
-                  continue
-              if requested and run.get("event") not in {"schedule", "workflow_dispatch"}:
-                  raise SystemExit(f"Refusing unexpected event: {run.get('event')!r}")
-              age = age_minutes(run)
-              if age < min_age:
-                  if requested:
-                      raise SystemExit(f"Run is only {age:.1f} minutes old; minimum is {min_age}.")
-                  continue
-              if not requested and run.get("event") != "schedule":
-                  continue
-              targets.append(run)
-
-          targets.sort(key=lambda r: r["created_at"])
-          if not requested:
-              targets = targets[:20]
-          if not targets:
-              print("No eligible stale queued runs. Protected workflows were not touched.")
-              sys.exit(0)
-
-          failures = []
-          for run in targets:
-              run_id = run["id"]
-              print(f"RECOVERY: run={run_id} workflow={run['name']!r} age={age_minutes(run):.1f}m")
-              code, _ = api(f"/repos/{repo}/actions/runs/{run_id}/cancel", "POST")
-              print(f"  normal cancel HTTP {code}")
-              state = None
-              for attempt in range(4):
-                  time.sleep(5)
-                  _, state = api(f"/repos/{repo}/actions/runs/{run_id}")
-                  if state.get("status") == "completed":
-                      break
-              if not state or state.get("status") != "completed":
-                  code, _ = api(f"/repos/{repo}/actions/runs/{run_id}/force-cancel", "POST")
-                  print(f"  force-cancel HTTP {code}")
-                  for attempt in range(4):
-                      time.sleep(5)
-                      _, state = api(f"/repos/{repo}/actions/runs/{run_id}")
-                      if state.get("status") == "completed":
-                          break
-              if state and state.get("status") == "completed" and state.get("conclusion") == "cancelled":
-                  print(f"  VERIFIED: cancelled")
-              else:
-                  detail = (state or {}).get("status", "unknown")
-                  conclusion = (state or {}).get("conclusion")
-                  print(f"  UNRESOLVED: status={detail} conclusion={conclusion}", file=sys.stderr)
-                  failures.append(run_id)
-
-          if failures:
-              print("GitHub did not clear these run IDs: " + ", ".join(map(str, failures)), file=sys.stderr)
-              print("A server-side stuck run may require GitHub Support; do not loop force-cancel requests.", file=sys.stderr)
-              sys.exit(1)
-          print(f"Verified cancellation of {len(targets)} stale queued run(s).")
-          PY
+          python3 tools/ci_watchdog.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --queued-stale-after-minutes 60 \
+            --running-stale-after-minutes 150 \
+            --missing-check-grace-minutes 20
