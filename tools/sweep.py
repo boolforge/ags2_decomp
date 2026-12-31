@@ -37,8 +37,12 @@ import judge as J  # noqa: E402
 import build_guard as BG  # noqa: E402
 try:
     from .bitmatch_cache import ExactResultCache
+    from . import coff_parser as CP
+    from . import golf_diff as GD
 except ImportError:
     from bitmatch_cache import ExactResultCache
+    import coff_parser as CP
+    import golf_diff as GD
 
 RESOLVED = None
 TVMA = TEND = None
@@ -84,13 +88,14 @@ _coff_cache_sha_cache = {}
 
 
 def _coff_cache_sha256(path):
-    """Fingerprint semantic i386 COFF inputs, not volatile file metadata.
+    """Fingerprint semantic i386 COFF inputs directly in pure Python.
 
-    The matcher consumes section layout/bytes, symbols and relocations. Hash
-    objdump's canonical views of those structures so changes to unused COFF
-    padding, string-table layout or timestamps do not flush the cache. If
-    objdump cannot inspect the file, fall back to the timestamp-normalized raw
-    COFF digest. Non-COFF and PE-image inputs retain full-file SHA-256.
+    Uses ``tools/coff_parser.py`` to parse COFF headers, section layouts/bytes,
+    relocations, and symbol tables in memory with zero ``objdump`` subprocesses.
+    Changes to volatile timestamps, raw file offsets, unused padding, or
+    string-table layout do not flush the cache. Malformed COFF objects fall
+    back to timestamp-normalized raw SHA-256; non-COFF and PE images retain
+    exact full-file SHA-256.
     """
     if not path or not os.path.isfile(path):
         return None
@@ -107,35 +112,12 @@ def _coff_cache_sha256(path):
         return _coff_cache_sha_cache[cache_key]
     with open(path, 'rb') as stream:
         data = stream.read()
-    is_i386_coff_object = (
-        len(data) >= 20
-        and int.from_bytes(data[0:2], 'little') == 0x014c
-        and int.from_bytes(data[16:18], 'little') == 0
-    )
-    if not is_i386_coff_object:
+    if not CP.is_i386_coff_object(data):
         result = hashlib.sha256(data).hexdigest()
         _coff_cache_sha_cache[cache_key] = result
         return result
     try:
-        digest = hashlib.sha256()
-        for label, args in (
-            ('file', ['objdump', '-f', path]),
-            ('sections', ['objdump', '-h', path]),
-            ('symbols', ['objdump', '-t', path]),
-            ('relocations', ['objdump', '-r', path]),
-            ('contents', ['objdump', '-s', path]),
-        ):
-            result = J.run(args)
-            output = result.stdout
-            if isinstance(output, str):
-                output = output.encode('utf-8', 'surrogateescape')
-            else:
-                output = bytes(output or b'')
-            digest.update(label.encode('ascii'))
-            digest.update(b'\0')
-            digest.update(output)
-            digest.update(b'\0')
-        result = digest.hexdigest()
+        result = CP.parse_coff(data, allow_opt_header=False).semantic_sha256()
     except Exception:
         data = data[:4] + b'\0\0\0\0' + data[8:]
         result = hashlib.sha256(data).hexdigest()
@@ -146,7 +128,9 @@ def _coff_cache_sha256(path):
 def _matcher_fingerprint():
     digest = hashlib.sha256()
     for path in (__file__, getattr(J, "__file__", None),
-                 os.path.join(_HERE, "bitmatch_cache.py")):
+                 os.path.join(_HERE, "bitmatch_cache.py"),
+                 os.path.join(_HERE, "coff_parser.py"),
+                 os.path.join(_HERE, "golf_diff.py")):
         if path and os.path.isfile(path):
             digest.update(os.path.basename(path).encode("utf-8"))
             digest.update(bytes.fromhex(_file_sha256(path)))
@@ -1947,7 +1931,7 @@ def infer_global_symbol_address_consensus(samples, min_objects=2, min_functions=
 
 
 
-def infer_object_section_bases(symbols):
+def infer_object_section_bases(symbols, max_passes=3):
     """Infer per-object section bases, section offsets and external symbol addresses."""
     global _object_section_offset_maps, _object_section_offset_evidence
     global _object_section_offset_diagnostics, _object_section_data_alignment_diagnostics
@@ -2127,65 +2111,190 @@ def infer_object_section_bases(symbols):
                 _idx += 1 + _naux
         except Exception:
             continue
+    _seen_xtu_keys = set()
     for _row in symbol_samples:
         _owners = _def_sym_owner.get(_row.get('symbol'))
         if _owners and len(_owners) == 1:
             _dop, _dsec, _doff = _owners[0]
             if _dop != _row.get('object_path'):
-                section_samples.append({
-                    'object_path': _dop,
-                    'section': _dsec,
-                    'function': 'xtu:%s:%s' % (_row.get('object_path'), _row.get('function')),
-                    'base': (int(_row['symbol_address']) - _doff) & 0xffffffff,
-                    'object_offset': _doff,
-                    'target_address': int(_row['symbol_address']),
-                    'target_section_contains_address': True,
-                    'cross_tu_corroborated': True,
-                })
-    section_bases_by_path, section_base_evidence = infer_section_base_consensus(section_samples)
-    # Propagate defined external .data/.text symbols from objects whose section base
-    # reached strict consensus (exact linker semantics, zero masking).
-    for obj_path, sec_bases in section_bases_by_path.items():
-        if not os.path.isfile(obj_path):
-            continue
-        try:
-            obj_buf = open(obj_path, 'rb').read()
-            if len(obj_buf) < 20:
+                _xtu_key = (_dop, _dsec, _doff, int(_row['symbol_address']), _row.get('object_path'), _row.get('function'))
+                if _xtu_key not in _seen_xtu_keys:
+                    _seen_xtu_keys.add(_xtu_key)
+                    section_samples.append({
+                        'object_path': _dop,
+                        'section': _dsec,
+                        'function': 'xtu:%s:%s' % (_row.get('object_path'), _row.get('function')),
+                        'base': (int(_row['symbol_address']) - _doff) & 0xffffffff,
+                        'object_offset': _doff,
+                        'target_address': int(_row['symbol_address']),
+                        'target_section_contains_address': True,
+                        'cross_tu_corroborated': True,
+                    })
+
+    def _propagate_defined_globals(sec_bases_map):
+        added = 0
+        for obj_path, sec_bases in sec_bases_map.items():
+            if not os.path.isfile(obj_path):
                 continue
-            machine, nsec, _ts, symptr, nsyms, opthdr, _fl = struct.unpack_from('<HHIIIHH', obj_buf, 0)
-            if machine != 0x14c:
+            try:
+                coff_obj = CP.parse_coff_file(obj_path, allow_opt_header=False)
+            except (OSError, CP.CoffParseError, ValueError):
                 continue
             sec_by_idx = {}
-            off = 20 + opthdr
-            for sidx in range(1, nsec + 1):
-                sname = obj_buf[off:off+8].split(b'\x00', 1)[0].decode('ascii', 'replace')
-                _vs, svma, _rs, _rp, _rlp, _lp, _nr, _nl, _sf = struct.unpack_from('<IIIIIIHHI', obj_buf, off+8)
-                off += 40
-                if sname in sec_bases:
-                    sec_by_idx[sidx] = (sname, svma, sec_bases[sname])
+            for sec in coff_obj.sections:
+                if sec.name in sec_bases:
+                    sec_by_idx[sec.index] = (sec.name, sec.vaddr, sec_bases[sec.name])
             if not sec_by_idx:
                 continue
-            strtab = symptr + nsyms * 18
-            idx = 0
-            while idx < nsyms:
-                so = symptr + idx * 18
-                raw8 = obj_buf[so:so+8]
-                z, soff = struct.unpack_from('<II', raw8, 0)
-                if z == 0 and strtab + soff < len(obj_buf):
-                    end = obj_buf.find(b'\x00', strtab + soff)
-                    sym_name = obj_buf[strtab+soff:end].decode('ascii', 'replace') if end != -1 else ''
-                else:
-                    sym_name = raw8.split(b'\x00', 1)[0].decode('ascii', 'replace')
-                val, secnum, _st, sclass, naux = struct.unpack_from('<IhHBB', obj_buf, so+8)
-                if secnum in sec_by_idx and sclass == 2 and sym_name and not sym_name.startswith('.'):
-                    _sname, svma, target_base = sec_by_idx[secnum]
-                    resolved_addr = int(target_base) + (int(val) - int(svma))
-                    if sym_name not in _global_symbol_address_maps:
-                        _global_symbol_address_maps[sym_name] = resolved_addr
-                idx += 1 + naux
-        except (OSError, struct.error, ValueError):
-            continue
+            for sym in coff_obj.symbols:
+                if sym.section_num in sec_by_idx and sym.storage_class == CP.C_EXT and sym.name and not sym.name.startswith('.'):
+                    _sname, svma, target_base = sec_by_idx[sym.section_num]
+                    resolved_addr = int(target_base) + (int(sym.value) - int(svma))
+                    if sym.name not in _global_symbol_address_maps:
+                        _global_symbol_address_maps[sym.name] = resolved_addr
+                        added += 1
+        return added
+
+    section_bases_by_path = {}
+    section_base_evidence = {}
+    max_iters = max(1, int(max_passes))
+    passes_run = 0
+    converged = False
+    prev_state = None
+    for pass_idx in range(1, max_iters + 1):
+        passes_run = pass_idx
+        if pass_idx > 1:
+            # Feed newly resolved global symbols back into cross-TU section samples
+            new_samples = 0
+            for _sym_name, _sym_addr in list(_global_symbol_address_maps.items()):
+                _owners = _def_sym_owner.get(_sym_name)
+                if _owners and len(_owners) == 1:
+                    _dop, _dsec, _doff = _owners[0]
+                    _xtu_key = (_dop, _dsec, _doff, int(_sym_addr), 'fp_global', _sym_name)
+                    if _xtu_key not in _seen_xtu_keys:
+                        _seen_xtu_keys.add(_xtu_key)
+                        section_samples.append({
+                            'object_path': _dop,
+                            'section': _dsec,
+                            'function': 'xtu:fp:%s' % _sym_name,
+                            'base': (int(_sym_addr) - _doff) & 0xffffffff,
+                            'object_offset': _doff,
+                            'target_address': int(_sym_addr),
+                            'target_section_contains_address': True,
+                            'cross_tu_corroborated': True,
+                        })
+                        new_samples += 1
+            if new_samples == 0:
+                converged = True
+                break
+        section_bases_by_path, section_base_evidence = infer_section_base_consensus(section_samples)
+        _propagate_defined_globals(section_bases_by_path)
+        curr_state = (
+            frozenset(
+                (p, s, int(b))
+                for p, smap in section_bases_by_path.items()
+                for s, b in smap.items()
+            ),
+            frozenset((k, int(v)) for k, v in _global_symbol_address_maps.items()),
+        )
+        if prev_state is not None and curr_state == prev_state:
+            converged = True
+            break
+        if pass_idx == 1 and not curr_state[0] and not curr_state[1]:
+            converged = True
+            break
+        prev_state = curr_state
+    _object_section_base_diagnostics['fixed_point_passes'] = passes_run
+    _object_section_base_diagnostics['fixed_point_converged'] = converged
     return section_bases_by_path, section_base_evidence
+
+
+LINKER_CONTEXT_SCHEMA_VERSION = 1
+
+
+def default_linker_context_path(repo_root=None, version=None):
+    repo = repo_root or getattr(J, 'REPO', None) or os.getcwd()
+    ver = version or getattr(J, 'VER', None) or 'unknown'
+    return os.path.join(repo, 'work', f'linker_context_{ver}.json')
+
+
+def export_linker_context():
+    """Serialize inferred linker context maps for fast ``--only`` verification."""
+    return {
+        'schema_version': LINKER_CONTEXT_SCHEMA_VERSION,
+        'version': getattr(J, 'VER', None),
+        'generated': time.strftime('%Y-%m-%d %H:%M:%S'),
+        'object_section_bases_by_path': {
+            str(path): {str(sec): int(addr) for sec, addr in smap.items()}
+            for path, smap in _object_section_bases_by_path.items()
+        },
+        'object_section_offset_maps': {
+            str(path): {
+                str(sec): {str(int(off)): int(addr) for off, addr in omap.items()}
+                for sec, omap in smap.items()
+            }
+            for path, smap in _object_section_offset_maps.items()
+        },
+        'object_symbol_address_maps': {
+            str(path): {str(sym): int(addr) for sym, addr in smap.items()}
+            for path, smap in _object_symbol_address_maps.items()
+        },
+        'global_symbol_address_maps': {
+            str(sym): int(addr) for sym, addr in _global_symbol_address_maps.items()
+        },
+    }
+
+
+def save_linker_context(path):
+    """Atomically save inferred linker context JSON to ``path``."""
+    if not path:
+        return None
+    parent = os.path.dirname(os.path.abspath(path))
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    payload = export_linker_context()
+    tmp_path = f'{path}.tmp.{os.getpid()}'
+    with open(tmp_path, 'w', encoding='utf-8') as fh:
+        json.dump(payload, fh, indent=1, sort_keys=True)
+    os.replace(tmp_path, path)
+    return path
+
+
+def load_linker_context(path):
+    """Load persisted linker context JSON into module-level inference maps."""
+    global _object_section_bases_by_path, _object_section_offset_maps
+    global _object_symbol_address_maps, _global_symbol_address_maps
+    if not path or not os.path.isfile(path):
+        return False
+    try:
+        with open(path, 'r', encoding='utf-8') as fh:
+            payload = json.load(fh)
+        if not isinstance(payload, dict):
+            return False
+        if payload.get('schema_version') != LINKER_CONTEXT_SCHEMA_VERSION:
+            return False
+        _object_section_bases_by_path = {
+            os.path.realpath(p): {str(sec): int(addr) for sec, addr in smap.items()}
+            for p, smap in (payload.get('object_section_bases_by_path') or {}).items()
+        }
+        _object_section_offset_maps = {
+            os.path.realpath(p): {
+                str(sec): {int(off): int(addr) for off, addr in omap.items()}
+                for sec, omap in smap.items()
+            }
+            for p, smap in (payload.get('object_section_offset_maps') or {}).items()
+        }
+        _object_symbol_address_maps = {
+            os.path.realpath(p): {str(sym): int(addr) for sym, addr in smap.items()}
+            for p, smap in (payload.get('object_symbol_address_maps') or {}).items()
+        }
+        _global_symbol_address_maps = {
+            str(sym): int(addr)
+            for sym, addr in (payload.get('global_symbol_address_maps') or {}).items()
+        }
+        return True
+    except (OSError, ValueError, TypeError):
+        return False
 
 
 def section_bases_for_object(object_path, fallback_bases=None):
@@ -2500,11 +2609,21 @@ def compare_one(name, start, end, cand):
     if first_diff is None:
         res['status'] = 'match'
         res['padding_diff'] = (not pad['gap_layout_same']) or pad['encoding_differs']
+        if res.get('bitmatch_status') == 'exact':
+            res['golf_score'] = 0
+            res['cause_hints'] = []
+        else:
+            _gd = GD.score_diff([i for _, i in t_strict], [i for _, i in o_strict])
+            res['golf_score'] = _gd['golf_score']
+            res['cause_hints'] = _gd['cause_hints']
         if _bitmatch_cache is not None and cache_key is not None:
             _bitmatch_cache.store(cache_key, res)
         return res
 
     res['status'] = 'mismatch'
+    _gd = GD.score_diff([i for _, i in t_strict], [i for _, i in o_strict])
+    res['golf_score'] = _gd['golf_score']
+    res['cause_hints'] = _gd['cause_hints']
     res['first_diff_index'] = first_diff
     if first_diff < len(t_strict) and first_diff < len(o_strict):
         ti = t_strict[first_diff][1]
@@ -2564,6 +2683,33 @@ def judge_one(name, start, end):
     if len(cands) > 1:
         res['object_candidates'] = tried
     return res
+
+
+def generate_agent_packet(name, start, end, *, src_dir=None, version=None, max_tokens=600):
+    """Generate a compact <600-token LLM prompt packet for a single function."""
+    insns, meas = orig_from(start, end - start)
+    if meas is not None and meas != end + 1:
+        end = meas - 1
+    tgt = extract_target(start, end) or []
+    _, t_body, _ = J.trim_pads(tgt)
+    t_strict = [i for _, i in J.strip_pads(t_body)]
+    o_strict = []
+    cands = J.find_object_symbol(name)
+    if cands:
+        objpath, _sym, _sec, off = cands[0]
+        obj_end = J.find_obj_end(objpath, off)
+        if obj_end is None:
+            obj_end = off + 0x8000
+        obj, _notes = extract_object(objpath, off, obj_end)
+        if obj:
+            _, o_body, _ = J.trim_pads(obj)
+            o_strict = [i for _, i in J.strip_pads(o_body)]
+    eff_src = src_dir if src_dir is not None else os.path.join(J.REPO, J.VER, 'src')
+    eff_ver = version if version is not None else J.VER
+    return GD.build_agent_packet(
+        name, t_strict, o_strict,
+        src_dir=eff_src, version=eff_ver, max_tokens=max_tokens,
+    )
 
 
 def write_targets(path, sw, version_name, all_targets=False, syms=None, note=None):
@@ -2631,6 +2777,10 @@ def main():
                     help='persistent cache of strict exact results; identity-bound to all binary inputs')
     ap.add_argument('--tsv', default=None)
     ap.add_argument('--only', default=None)
+    ap.add_argument('--linker-context', default=None,
+                    help='path to persisted linker context JSON (default work/linker_context_<ver>.json)')
+    ap.add_argument('--agent-packet', default=None,
+                    help='emit compact <600-token matching prompt packet for a single function')
     ap.add_argument('--quiet', action='store_true')
     ap.add_argument('--brief', action='store_true', help='Print compact root-cause triage for remaining mismatches/non-exact functions')
     ap.add_argument('--repo-root', default=None, help='ags2_decomp checkout (env AGS_REPO_ROOT)')
@@ -2680,18 +2830,36 @@ def main():
         _obj_cache.clear()
 
     syms = load_symbols()
-    if args.only:
-        syms = [s for s in syms if s[0] == args.only]
+    only_target = args.only or args.agent_packet
+    if only_target:
+        syms = [s for s in syms if s[0] == only_target]
     global _object_section_bases_by_path, _object_section_base_evidence
     global _object_section_offset_maps, _object_section_offset_evidence
     global _object_section_offset_diagnostics
+    global _object_symbol_address_maps, _global_symbol_address_maps
     _object_section_bases_by_path = {}
     _object_section_base_evidence = {}
     _object_section_offset_maps = {}
     _object_section_offset_evidence = {}
     _object_section_offset_diagnostics = {}
-    if not args.only:
+    _object_symbol_address_maps = {}
+    _global_symbol_address_maps = {}
+    linker_ctx_path = args.linker_context or default_linker_context_path()
+    if not only_target:
         _object_section_bases_by_path, _object_section_base_evidence = infer_object_section_bases(syms)
+        try:
+            save_linker_context(linker_ctx_path)
+        except OSError:
+            pass
+    else:
+        load_linker_context(linker_ctx_path)
+    if args.agent_packet:
+        if not syms:
+            print(f'[agent-packet] symbol not found: {args.agent_packet}', file=sys.stderr)
+            raise SystemExit(1)
+        name, s, e = syms[0]
+        print(generate_agent_packet(name, s, e))
+        return
     t0 = time.time()
     results = []
     for (name, s, e) in syms:

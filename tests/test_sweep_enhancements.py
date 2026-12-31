@@ -1,0 +1,433 @@
+#!/usr/bin/env python3
+"""Unit tests for sweep.py & matching-pipeline optimization roadmap.
+
+Covers:
+  1. Pure-Python GO32 i386 COFF parser (tools/coff_parser.py) & sweep._coff_cache_sha256
+  2. Persistent linker context for --only + fixed-point multi-pass inference (tools/sweep.py)
+  3. Weighted golf-score differ, GCC 2.8.1 cause hints, and --agent-packet (tools/golf_diff.py)
+  4. Cross-version relocation-masked hash propagator (tools/propagate.py)
+  5. GCC 2.8.1 x86 C AST permuter hill-climber with rollback (tools/permuter.py)
+"""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import struct
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+TOOLS_DIR = REPO_ROOT / "tools"
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+
+import coff_parser as CP  # noqa: E402
+import golf_diff as GD  # noqa: E402
+import permuter as PM  # noqa: E402
+import propagate as PR  # noqa: E402
+import sweep as S  # noqa: E402
+
+
+def _build_synthetic_coff(
+    *,
+    timestamp: int = 12345,
+    text_bytes: bytes = b"\x55\x89\xe5\xe8\x00\x00\x00\x00\x5d\xc3",
+    data_bytes: bytes = b"\x01\x02\x03\x04",
+    relocs=None,
+    symbols=None,
+    extra_padding: bytes = b"",
+    opt_header: bytes = b"",
+    text_vaddr: int = 0,
+    data_vaddr: int = 0x100,
+    long_sec_name: str = None,
+) -> bytes:
+    """Build a valid i386 COFF object or linked COFF image for unit tests."""
+    relocs = list(relocs if relocs is not None else [(4, 1, CP.REL_DISP32)])
+    symbols = list(symbols if symbols is not None else [
+        ("_my_func", 0, 1, 0x20, CP.C_EXT, ()),
+        ("_very_long_external_symbol_name", 0, 0, 0, CP.C_EXT, ()),
+        ("_g_var", 0, 2, 0, CP.C_EXT, ()),
+    ])
+
+    strtab = bytearray(4)
+
+    def add_str(s: str) -> int:
+        off = len(strtab)
+        strtab.extend(s.encode("ascii") + b"\x00")
+        return off
+
+    sec_specs = [
+        (long_sec_name or ".text", text_vaddr, text_bytes, relocs, 0x20),
+        (".data", data_vaddr, data_bytes, [], 0x40),
+    ]
+
+    num_sections = len(sec_specs)
+    hdr_size = 20 + len(opt_header) + num_sections * 40
+    cursor = hdr_size + len(extra_padding)
+
+    sec_headers = bytearray()
+    sec_payloads = bytearray(extra_padding)
+
+    for sname, svma, sbytes, srelocs, sflags in sec_specs:
+        if len(sname) <= 8:
+            raw_name = sname.encode("ascii").ljust(8, b"\x00")
+        else:
+            soff = add_str(sname)
+            raw_name = f"/{soff}".encode("ascii").ljust(8, b"\x00")
+        raw_ptr = cursor if sbytes else 0
+        sec_payloads.extend(sbytes)
+        cursor += len(sbytes)
+        if extra_padding:
+            sec_payloads.extend(extra_padding)
+            cursor += len(extra_padding)
+        reloc_ptr = cursor if srelocs else 0
+        for rvaddr, rsymndx, rtype in srelocs:
+            sec_payloads.extend(struct.pack("<IIH", rvaddr, rsymndx, rtype))
+            cursor += 10
+        sec_headers.extend(struct.pack(
+            "<8sIIIIIIHHI",
+            raw_name, svma, svma, len(sbytes), raw_ptr, reloc_ptr,
+            0, len(srelocs), 0, sflags,
+        ))
+
+    symtab_ptr = cursor if symbols else 0
+    symtab = bytearray()
+    total_sym_slots = 0
+    for name, val, secnum, stype, sclass, aux_list in symbols:
+        name_b = name.encode("ascii")
+        if len(name_b) <= 8:
+            raw8 = name_b.ljust(8, b"\x00")
+        else:
+            soff = add_str(name)
+            raw8 = struct.pack("<II", 0, soff)
+        symtab.extend(struct.pack("<8sIhHBB", raw8, val, secnum, stype, sclass, len(aux_list)))
+        total_sym_slots += 1
+        for aux in aux_list:
+            symtab.extend(aux.ljust(18, b"\x00")[:18])
+            total_sym_slots += 1
+
+    struct.pack_into("<I", strtab, 0, len(strtab))
+
+    file_hdr = struct.pack(
+        "<HHIIIHH",
+        CP.I386_MAGIC,
+        num_sections,
+        timestamp,
+        symtab_ptr,
+        total_sym_slots,
+        len(opt_header),
+        0,
+    )
+    return bytes(file_hdr + opt_header + sec_headers + sec_payloads + symtab + strtab)
+
+
+class TestCoffParser(unittest.TestCase):
+    def test_parse_headers_sections_relocs_symbols_and_string_table(self):
+        raw = _build_synthetic_coff(
+            timestamp=999,
+            long_sec_name=".text.very_long",
+            symbols=[
+                ("_my_func", 0, 1, 0x20, CP.C_EXT, (b"\x01" * 18,)),
+                ("_very_long_external_symbol_name", 0, 0, 0, CP.C_EXT, ()),
+            ],
+            relocs=[(4, 2, CP.REL_DISP32)],  # index 2 because _my_func has 1 aux record
+        )
+        obj = CP.parse_coff(raw, allow_opt_header=False)
+        self.assertEqual(obj.header.machine, 0x014C)
+        self.assertEqual(obj.header.num_sections, 2)
+        self.assertEqual(obj.header.timestamp, 999)
+        sec0 = obj.section_by_name(".text.very_long")
+        self.assertIsNotNone(sec0)
+        self.assertEqual(len(sec0.relocations), 1)
+        self.assertEqual(sec0.relocations[0].symbol_name, "_very_long_external_symbol_name")
+        self.assertEqual(sec0.relocations[0].type_name, "DISP32")
+        self.assertEqual(obj.symbol_by_index(0).num_aux, 1)
+        self.assertEqual(obj.symbol_by_index(2).name, "_very_long_external_symbol_name")
+
+    def test_semantic_sha256_ignores_timestamp_and_padding_but_tracks_code_and_relocs(self):
+        a = _build_synthetic_coff(timestamp=100, extra_padding=b"")
+        b = _build_synthetic_coff(timestamp=999999, extra_padding=b"\x00" * 16)
+        c = _build_synthetic_coff(timestamp=100, text_bytes=b"\x55\x89\xe5\xe8\x00\x00\x00\x00\x90\xc3")
+        d = _build_synthetic_coff(timestamp=100, relocs=[(4, 1, CP.REL_DIR32)])
+
+        self.assertNotEqual(hashlib.sha256(a).hexdigest(), hashlib.sha256(b).hexdigest())
+        self.assertEqual(CP.coff_semantic_sha256(a), CP.coff_semantic_sha256(b))
+        self.assertNotEqual(CP.coff_semantic_sha256(a), CP.coff_semantic_sha256(c))
+        self.assertNotEqual(CP.coff_semantic_sha256(a), CP.coff_semantic_sha256(d))
+
+    def test_sweep_coff_cache_sha256_uses_pure_python_with_zero_objdump_spawns(self):
+        a = _build_synthetic_coff(timestamp=111)
+        b = _build_synthetic_coff(timestamp=222, extra_padding=b"\x00\x00\x00\x00")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            fa = Path(tmpdir) / "a.o"
+            fb = Path(tmpdir) / "b.o"
+            fa.write_bytes(a)
+            fb.write_bytes(b)
+            with patch.object(S.J, "run", side_effect=AssertionError("objdump must not be called")):
+                ha = S._coff_cache_sha256(fa)
+                hb = S._coff_cache_sha256(fb)
+            self.assertEqual(ha, hb)
+
+    def test_sweep_coff_cache_sha256_fallbacks_for_non_coff_pe_and_malformed(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # Non-COFF
+            raw_bin = Path(tmpdir) / "plain.bin"
+            raw_bin.write_bytes(b"hello world")
+            self.assertEqual(
+                S._coff_cache_sha256(raw_bin),
+                hashlib.sha256(b"hello world").hexdigest(),
+            )
+            # PE (opt_header_size = 224) keeps timestamp sensitivity
+            pe1 = bytearray(20)
+            pe1[0:2] = (0x014C).to_bytes(2, "little")
+            pe1[4:8] = (10).to_bytes(4, "little")
+            pe1[16:18] = (224).to_bytes(2, "little")
+            pe2 = bytearray(pe1)
+            pe2[4:8] = (20).to_bytes(4, "little")
+            p1, p2 = Path(tmpdir) / "p1.exe", Path(tmpdir) / "p2.exe"
+            p1.write_bytes(bytes(pe1) + b"x")
+            p2.write_bytes(bytes(pe2) + b"x")
+            self.assertNotEqual(S._coff_cache_sha256(p1), S._coff_cache_sha256(p2))
+
+            # Malformed i386 COFF object falls back to timestamp-normalized raw hash
+            m1 = bytearray(20)
+            m1[0:2] = (0x014C).to_bytes(2, "little")
+            m1[2:4] = (5).to_bytes(2, "little")  # claims 5 sections but truncated
+            m1[4:8] = (100).to_bytes(4, "little")
+            m2 = bytearray(m1)
+            m2[4:8] = (200).to_bytes(4, "little")
+            f1, f2 = Path(tmpdir) / "m1.o", Path(tmpdir) / "m2.o"
+            f1.write_bytes(bytes(m1) + b"trunc")
+            f2.write_bytes(bytes(m2) + b"trunc")
+            self.assertEqual(S._coff_cache_sha256(f1), S._coff_cache_sha256(f2))
+
+
+class TestGolfDiff(unittest.TestCase):
+    def test_exact_scoring_weights(self):
+        self.assertEqual(GD.instruction_pair_cost("push ebp", "push ebp"), (0, "exact"))
+        self.assertEqual(GD.instruction_pair_cost("call 0x1000", "call 0x2000"), (5, "reloc_imm"))
+        self.assertEqual(GD.instruction_pair_cost("mov eax, edx", "mov ecx, ebx"), (15, "reg_swap"))
+        self.assertEqual(
+            GD.instruction_pair_cost("mov eax, [ebp-0x4]", "mov eax, [ebp-0x8]"),
+            (20, "stack_disp"),
+        )
+        self.assertEqual(GD.instruction_pair_cost("add eax, 1", "sub eax, 1"), (100, "opcode_diff"))
+
+    def test_gcc281_cause_attribution_all_six_patterns(self):
+        t = [
+            "push ebp",
+            "mov ebp, esp",
+            "sub esp, 0x10",
+            "movsx eax, byte ptr [ebp-0x4]",
+            "lea eax, [eax+eax*2]",
+            "je 0x1234",
+            "add esp, 0x8",
+            "ret",
+        ]
+        o = [
+            "push ebp",
+            "mov ebp, esp",
+            "sub esp, 0x14",
+            "movzx eax, byte ptr [ebp-0x4]",
+            "imul eax, eax, 3",
+            "jne 0x1238",
+            "ret",
+        ]
+        res = GD.score_diff(t, o)
+        codes = {h["code"] for h in res["cause_hints"]}
+        self.assertIn("stack_frame_size_delta", codes)
+        self.assertIn("signedness_mismatch", codes)
+        self.assertIn("strength_reduction_lea_vs_imul", codes)
+        self.assertIn("branch_inversion", codes)
+        self.assertIn("defer_pop_add_esp", codes)
+
+        # Short-circuit vs bitwise
+        t2 = ["test eax, eax", "je 0x10", "test edx, edx", "je 0x10", "ret"]
+        o2 = ["and eax, edx", "je 0x10", "ret"]
+        res2 = GD.score_diff(t2, o2)
+        self.assertIn("short_circuit_vs_bitwise", {h["code"] for h in res2["cause_hints"]})
+
+    def test_agent_packet_stays_under_600_tokens_and_includes_c_body(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src_file = Path(tmpdir) / "TEST.CPP"
+            # Deliberately large function body to verify hard <600 token budget enforcement
+            body_lines = ["int demo_fn(int a, int b) {"] + [f"    a += {i};" for i in range(120)] + ["    return a + b;\n}"]
+            src_file.write_text("\n".join(body_lines), encoding="latin-1")
+
+            t = ["push ebp", "mov ebp, esp", "movsx eax, byte ptr [ebp+0x8]", "ret"]
+            o = ["push ebp", "mov ebp, esp", "movzx eax, byte ptr [ebp+0x8]", "ret"]
+            pkt = GD.build_agent_packet("_demo_fn", t, o, src_dir=tmpdir, version="ags207", max_tokens=600)
+            self.assertLessEqual(GD.estimate_tokens(pkt), 600)
+            self.assertIn("AGENT PACKET: _demo_fn (ags207)", pkt)
+            self.assertIn("signedness_mismatch", pkt)
+            self.assertIn("Source (TEST.CPP):", pkt)
+            self.assertIn("TARGET", pkt)
+            self.assertIn("OBJECT", pkt)
+
+
+class TestLinkerContextAndFixedPoint(unittest.TestCase):
+    def test_linker_context_save_and_load_roundtrip(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            obj_a = str((Path(tmpdir) / "A.O").resolve())
+            ctx_path = Path(tmpdir) / "linker_context_ags207.json"
+
+            S._object_section_bases_by_path = {obj_a: {".text": 0x1000, ".data": 0x5000}}
+            S._object_section_offset_maps = {obj_a: {".data": {0x10: 0x5010, 0x24: 0x5024}}}
+            S._object_symbol_address_maps = {obj_a: {"_foo": 0x1234}}
+            S._global_symbol_address_maps = {"_g_bar": 0x6000}
+
+            S.save_linker_context(str(ctx_path))
+            self.assertTrue(ctx_path.is_file())
+
+            # Reset module globals and reload
+            S._object_section_bases_by_path = {}
+            S._object_section_offset_maps = {}
+            S._object_symbol_address_maps = {}
+            S._global_symbol_address_maps = {}
+
+            loaded = S.load_linker_context(str(ctx_path))
+            self.assertTrue(loaded)
+            self.assertEqual(S._object_section_bases_by_path[obj_a][".data"], 0x5000)
+            self.assertEqual(S._object_section_offset_maps[obj_a][".data"][0x10], 0x5010)
+            self.assertEqual(S._object_symbol_address_maps[obj_a]["_foo"], 0x1234)
+            self.assertEqual(S._global_symbol_address_maps["_g_bar"], 0x6000)
+
+    def test_fixed_point_inference_stops_early_and_respects_max_passes(self):
+        S._object_section_base_diagnostics = {}
+        with patch.object(S, "orig_from", return_value=([], None)), \
+             patch.object(S, "extract_target", return_value=[]):
+            bases, _ev = S.infer_object_section_bases([("_empty", 0x1000, 0x1010)], max_passes=3)
+        self.assertEqual(bases, {})
+        self.assertEqual(S._object_section_base_diagnostics.get("fixed_point_passes"), 1)
+        self.assertTrue(S._object_section_base_diagnostics.get("fixed_point_converged"))
+
+
+class TestPropagate(unittest.TestCase):
+    def test_relocation_masking_normalizes_disp32_and_dir32(self):
+        # push ebp; mov ebp, esp; mov eax, imm32; call rel32; mov eax, [disp32]; leave; ret
+        fn_v1 = bytes.fromhex("55 89 e5 b8 11 22 33 44 e8 aa bb cc dd a1 10 20 30 40 c9 c3")
+        fn_v2 = bytes.fromhex("55 89 e5 b8 99 88 77 66 e8 12 34 56 78 a1 fe dc ba 98 c9 c3")
+        h1 = PR.compute_function_hashes(fn_v1)
+        h2 = PR.compute_function_hashes(fn_v2)
+        self.assertNotEqual(h1["raw_sha256"], h2["raw_sha256"])
+        self.assertEqual(h1["masked_sha256"], h2["masked_sha256"])
+
+    def test_index_find_clones_and_report_across_versions(self):
+        fn_a1 = bytes.fromhex("55 89 e5 b8 11 22 33 44 e8 01 02 03 04 c9 c3")
+        fn_a2 = bytes.fromhex("55 89 e5 b8 55 66 77 88 e8 05 06 07 08 c9 c3")
+        fn_b1 = bytes.fromhex("55 89 e5 8b 45 08 83 c0 01 c9 c3")
+        fn_b2 = bytes.fromhex("55 89 e5 8b 45 08 83 c0 01 c9 c3")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for ver, fa, fb in (("ags205", fn_a1, fn_b1), ("ags206", fn_a2, fn_b2)):
+                orig = Path(tmpdir) / ver / "orig"
+                orig.mkdir(parents=True)
+                coff_bytes = _build_synthetic_coff(
+                    opt_header=b"\x00" * 28,
+                    text_vaddr=0x1000,
+                    text_bytes=fa + fb,
+                    relocs=[],
+                    symbols=[],
+                )
+                (orig / "ac.coff").write_bytes(coff_bytes)
+                s1_end = 0x1000 + len(fa) - 1
+                s2_start = 0x1000 + len(fa)
+                s2_end = s2_start + len(fb) - 1
+                (orig / "ac_symbols.txt").write_text(
+                    f"_reloc_fn;{0x1000};{s1_end}\n_identical_fn;{s2_start};{s2_end}\n"
+                )
+
+            idx = PR.build_index(tmpdir, versions=["ags205", "ags206"])
+            self.assertEqual(idx["total_functions"], 4)
+
+            clones_reloc = PR.find_clones(idx, "ags205", "_reloc_fn", repo_root=tmpdir)
+            self.assertTrue(clones_reloc["found"])
+            self.assertEqual(len(clones_reloc["clones"]), 1)
+            self.assertEqual(clones_reloc["clones"][0]["version"], "ags206")
+            self.assertEqual(clones_reloc["clones"][0]["match_type"], "exact_masked")
+
+            clones_raw = PR.find_clones(idx, "ags205", "_identical_fn", repo_root=tmpdir)
+            self.assertEqual(clones_raw["clones"][0]["match_type"], "exact_raw")
+
+            rep = PR.summarize_report(idx)
+            self.assertEqual(rep["cross_version_clone_groups"], 2)
+            self.assertEqual(rep["zero_token_propagatable_functions"], 2)
+
+
+class TestPermuter(unittest.TestCase):
+    SAMPLE_C = """
+int helper(int x) { return x; }
+
+int target_fn(int a, int b) {
+    int x = a;
+    short y = b;
+    if (x == 0 && y > 1) {
+        x++;
+        return x;
+    } else {
+        y--;
+        return y;
+    }
+}
+"""
+
+    def test_all_five_mutation_operators(self):
+        span = PM.find_function_span(self.SAMPLE_C, "_target_fn")
+        self.assertIsNotNone(span)
+        body = self.SAMPLE_C[span[0]:span[1]]
+
+        m_decls = PM.gen_local_decl_permutations(body)
+        self.assertTrue(any("short y = b;" in b and b.index("short y") < b.index("int x") for _, b in m_decls))
+
+        m_sign = PM.gen_signed_unsigned_toggles(body)
+        self.assertTrue(any("unsigned short y" in b for _, b in m_sign))
+
+        m_if = PM.gen_if_else_inversions(body)
+        self.assertTrue(any("!(x == 0 && y > 1)" in b for _, b in m_if))
+
+        m_bit = PM.gen_bitwise_logical_toggles(body)
+        self.assertTrue(any("x == 0 & y > 1" in b for _, b in m_bit))
+
+        m_inc = PM.gen_inc_dec_toggles(body)
+        self.assertTrue(any("++x;" in b for _, b in m_inc))
+        self.assertTrue(any("--y;" in b for _, b in m_inc))
+
+    def test_hill_climb_accepts_improvement_and_rolls_back_regressions(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = Path(tmpdir) / "UNIT.CPP"
+            src.write_text(self.SAMPLE_C, encoding="latin-1")
+
+            def fake_evaluator(path: str):
+                text = Path(path).read_text(encoding="latin-1")
+                # Simulate compile error when bitwise '&' is used
+                if "x == 0 & y > 1" in text:
+                    return None, False, "compile error"
+                score = 100
+                if "unsigned short y" in text:
+                    score -= 40
+                if "++x;" in text:
+                    score -= 60
+                # Simulate regression if x and y declarations are swapped
+                if text.find("short y = b;") < text.find("int x = a;"):
+                    score += 50
+                return score, (score == 0), ""
+
+            rep = PM.hill_climb(str(src), "_target_fn", fake_evaluator, max_iters=30)
+            self.assertEqual(rep["baseline_score"], 100)
+            self.assertEqual(rep["best_score"], 0)
+            self.assertTrue(rep["exact"])
+            self.assertGreater(rep["rollbacks"], 0)
+
+            final_text = src.read_text(encoding="latin-1")
+            self.assertIn("unsigned short y", final_text)
+            self.assertIn("++x;", final_text)
+            # Regressing swap and broken '&' must have been rolled back
+            self.assertLess(final_text.find("int x = a;"), final_text.find("unsigned short y = b;"))
+            self.assertIn("&&", final_text)
+
+
+if __name__ == "__main__":
+    unittest.main()
