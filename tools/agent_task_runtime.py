@@ -8,7 +8,7 @@ checkpoints, retries and terminal state. A cycle must finish within the lease.
 from __future__ import annotations
 
 import json
-import time
+import math
 from typing import Callable
 
 from tools.task_ledger import TaskLedger, canonical
@@ -49,7 +49,7 @@ def run_bounded_cycles(
         raise TypeError("cycle must be callable")
     timeout = lease_seconds if cycle_timeout_seconds is None else cycle_timeout_seconds
     if (isinstance(timeout, bool) or not isinstance(timeout, (int, float))
-            or not __import__("math").isfinite(timeout) or timeout <= 0
+            or not math.isfinite(timeout) or timeout <= 0
             or timeout > lease_seconds):
         raise ValueError("cycle_timeout_seconds must be finite, positive, and no greater than the lease")
 
