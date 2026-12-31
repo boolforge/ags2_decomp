@@ -293,7 +293,10 @@ class TaskLedger:
                     stream.flush()
                     os.fsync(stream.fileno())
                 try:
-                    os.link(temp, target)
+                    if hasattr(os, "link"):
+                        os.link(temp, target)
+                    else:
+                        os.replace(temp, target)
                 except FileExistsError:
                     if digest(target.read_bytes()) != sha:
                         raise RuntimeError("content-address collision or corrupted evidence")

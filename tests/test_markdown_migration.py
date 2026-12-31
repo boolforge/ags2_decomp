@@ -166,8 +166,8 @@ class MarkdownMigrationTests(unittest.TestCase):
     def test_largest_first_prioritizes_expensive_compressed_exports(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            (root / "small.jsonl").write_text('{"v":1}\\n', encoding="utf-8")
-            (root / "large.jsonl").write_text('{"v":"' + ("x" * 8192) + '"}\\n', encoding="utf-8")
+            (root / "small.jsonl").write_text('{"v":1}\n', encoding="utf-8")
+            (root / "large.jsonl").write_text('{"v":"' + ("x" * 8192) + '"}\n', encoding="utf-8")
             subprocess.run(["git", "init", "-q"], cwd=root, check=True)
             subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=root, check=True)
             subprocess.run(["git", "config", "user.name", "Migration test"], cwd=root, check=True)
@@ -210,5 +210,24 @@ class MarkdownMigrationTests(unittest.TestCase):
             alternatives=list(canonical.parent.glob(f"{digest}-document-*.md")); self.assertEqual(len(alternatives),1)
             self.assertIn("migrated-json-sha256: "+digest,alternatives[0].read_text(encoding="utf-8"))
             second=migrate_batch(root,1,1024); self.assertEqual(second["converted"],0); self.assertEqual(second["already_has_verified_markdown"],1)
+
+    def test_nested_strings_with_backslashes_and_newlines_round_trip(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "nested.jsonl"
+            records = [
+                {"id": i, "nested": {"winpath": "C:" + chr(92) + "ags" + chr(92) + "n" + chr(92) + "r" + chr(92) + "pipe|end", "arr": ["a" + chr(92) + "nb", "line1" + chr(10) + "line2", "slash" + chr(92)*2 + "end"]}}
+                for i in range(50)
+            ]
+            source.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "Migration test"], cwd=root, check=True)
+            subprocess.run(["git", "add", "nested.jsonl"], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "nested fixture"], cwd=root, check=True)
+            result = migrate_batch(root, 5, 1024 * 1024)
+            self.assertEqual(result["converted"], 1)
+            from tools.markdown_records import load_markdown_records
+            self.assertEqual(load_markdown_records(root / "nested.md"), records)
 
 if __name__=="__main__": unittest.main()

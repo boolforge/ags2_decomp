@@ -221,7 +221,7 @@ def recover_additional_empty_exports():
             "",
             "Recovered empty 20-byte gzip placeholders from preserved successful Rizin command output.",
             "",
-            f"**Recovered exports:** {len(recovered)}  ",
+            f"**Recovered exports:** {len(recovered)}",
             f"**Recovered function records:** {sum(item['records'] for item in recovered):,}",
             "",
             "| Export | Records | Compressed bytes | Uncompressed bytes | SHA-256 | Markdown |",

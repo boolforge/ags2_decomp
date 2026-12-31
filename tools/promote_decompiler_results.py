@@ -235,8 +235,12 @@ def promote(artifact_root,output_root,report_path,repo_root=Path.cwd()):
                 entries_by_identity[entry_key]=entry
         except (OSError,ValueError,TypeError,json.JSONDecodeError): continue
     output_root.mkdir(parents=True,exist_ok=True)
-    from render_decompilation_index import render as render_index
-    from render_build_numbers import load_markdown_source
+    try:
+        from .render_decompilation_index import render as render_index
+        from .render_build_numbers import load_markdown_source
+    except ImportError:
+        from render_decompilation_index import render as render_index
+        from render_build_numbers import load_markdown_source
     builds = load_markdown_source(repo_root / "research" / "build_numbers.md")
     index_data = {"results": sorted(entries_by_identity.values(), key=lambda item: (
         str(item["version"]), str(item["key"]), str(item["identity"])

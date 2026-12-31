@@ -97,7 +97,7 @@ class CorpusInventoryTests(unittest.TestCase):
     def test_every_version_directory_is_retained_even_when_incomplete(self):
         data = target.inventory(self.root)
         versions = {row["version_directory"]: row for row in data["versions"]}
-        self.assertEqual(set(versions), {"ags206", "ags214", "ags215"})
+        self.assertEqual(set(versions), {"ags206", "ags214", "ags215", "ags240"})
         self.assertEqual(versions["ags206"]["status"], "matching-inputs-present")
         self.assertEqual(versions["ags214"]["status"], "binary-only-or-partial")
         self.assertEqual(versions["ags215"]["status"], "no-binary-input")
@@ -126,7 +126,7 @@ class CorpusInventoryTests(unittest.TestCase):
         self.assertEqual(row["build_directory"], "2.14.118")
         self.assertEqual(row["version_directory"], "ags214")
         version = next(item for item in data["versions"] if item["version_directory"] == "ags214")
-        self.assertEqual(version["version_build_binary_count"], 1)
+        self.assertEqual(version["version_build_binary_count"], 3)
 
     def test_port_source_directories_are_inventoried(self):
         data = target.inventory(self.root)
@@ -202,6 +202,20 @@ class CorpusInventoryTests(unittest.TestCase):
         self.assertEqual(target.build_to_version("2.40.311"), "ags240")
         self.assertIsNone(target.build_to_version("not-a-build"))
 
+
+    def test_elf_machine_mapping_uses_elf_constants(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, e_machine, expected in (
+                ("x86.elf", 3, "i386"),
+                ("x64.elf", 62, "x86_64"),
+                ("arm64.elf", 183, "aarch64"),
+            ):
+                p = root / name
+                p.write_bytes(bytes((0x7F,)) + b"ELF" + bytes(14) + struct.pack("<H", e_machine) + bytes(44))
+                info = target.detect_format(p)
+                self.assertEqual(info["format"], "elf")
+                self.assertEqual(info["architecture"], expected)
 
 if __name__ == "__main__":
     unittest.main()

@@ -3,24 +3,36 @@
 
 Human-authored Markdown is never overwritten. Conflicting generated renderings
 receive a deterministic secondary content digest instead of blocking the batch.
+Large JSONL exports are streamed into <=18 MiB lossless Markdown shards so every
+tracked file stays safely below GitHub size limits and low-RAM hosts never OOM.
 """
 from __future__ import annotations
 import argparse
 import hashlib
 import os
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
 try:
-    from .migrate_json_to_markdown import structured_kind, markdown_sibling
+    from .migrate_json_to_markdown import (
+        DEFAULT_MAX_SHARD_BYTES,
+        encode_json,
+        encode_jsonl,
+        markdown_sibling,
+        sha256_file,
+        structured_kind,
+    )
 except ImportError:
-    from migrate_json_to_markdown import structured_kind, markdown_sibling
-
-try:
-    from .migrate_json_to_markdown import encode_json, encode_jsonl, sha256_file
-except ImportError:
-    from migrate_json_to_markdown import encode_json, encode_jsonl, sha256_file
+    from migrate_json_to_markdown import (
+        DEFAULT_MAX_SHARD_BYTES,
+        encode_json,
+        encode_jsonl,
+        markdown_sibling,
+        sha256_file,
+        structured_kind,
+    )
 
 
 def tracked_sources(root: Path, largest_first: bool = False):
@@ -40,19 +52,110 @@ def tracked_sources(root: Path, largest_first: bool = False):
     return sorted(found, key=lambda x: (-x[2] if largest_first else x[2], x[0].as_posix()))
 
 
-def render_candidate(source: Path, blob: str, root: Path, scratch: Path) -> tuple[str, str]:
+def _read_head(path: Path, n: int = 256) -> str:
+    try:
+        with path.open("rb") as f:
+            return f.read(n).decode("utf-8", errors="ignore")
+    except OSError:
+        return ""
+
+
+def _is_generated_markdown(path: Path) -> bool:
+    head = _read_head(path, 128)
+    return head.startswith((
+        "<!-- migrated-json-sha256:",
+        "<!-- migrated-source-sha256:",
+    ))
+
+
+def _matches_digest_marker(path: Path, digest: str) -> bool:
+    if not path.is_file():
+        return False
+    head = _read_head(path, 256)
+    return (
+        head.startswith(f"<!-- migrated-json-sha256: {digest} -->")
+        or head.startswith(f"<!-- migrated-source-sha256: {digest} -->")
+    )
+
+
+def _files_identical(a: Path, b: Path) -> bool:
+    if a.stat().st_size != b.stat().st_size:
+        return False
+    with a.open("rb") as fa, b.open("rb") as fb:
+        while True:
+            ca = fa.read(1024 * 1024)
+            cb = fb.read(1024 * 1024)
+            if ca != cb:
+                return False
+            if not ca:
+                return True
+
+
+def _sha256_path(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def render_candidate_to_dir(
+    source: Path,
+    blob: str,
+    dest_dir: Path,
+    base_name: str,
+    max_shard_bytes: int | None = DEFAULT_MAX_SHARD_BYTES,
+) -> tuple[str, list[Path]]:
     digest = sha256_file(source, blob)
-    candidate = scratch / "candidate.md"
+    target = dest_dir / base_name
     if structured_kind(source) == "json":
-        encode_json(source, candidate, digest)
-    else:
-        encode_jsonl(source, candidate, digest)
-    return digest, candidate.read_text(encoding="utf-8")
+        encode_json(source, target, digest)
+        return digest, [target]
+    written = encode_jsonl(source, target, digest, max_shard_bytes=max_shard_bytes)
+    return digest, written
 
 
 def generated_destination(root: Path, digest: str, source: Path) -> Path:
     kind = "document" if structured_kind(source) == "json" else "records"
     return root / ".data" / "sha256" / f"{digest}-{kind}.md"
+
+
+def _publish_rendered(written: list[Path], destination: Path) -> tuple[str, Path]:
+    index_src = written[0]
+    if len(written) == 1:
+        if destination.exists():
+            if _files_identical(destination, index_src):
+                return "reused", destination
+            suffix = _sha256_path(index_src)[:16]
+            destination = destination.with_name(f"{destination.stem}-{suffix}{destination.suffix}")
+            if destination.exists():
+                if _files_identical(destination, index_src):
+                    return "reused", destination
+                raise FileExistsError(
+                    f"Secondary content-addressed collision; refusing to overwrite: {destination}"
+                )
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(index_src, destination)
+        return "written", destination
+
+    # Sharded JSONL output: publish all part files alongside index file.
+    if destination.exists() and not _is_generated_markdown(destination):
+        suffix = _sha256_path(index_src)[:16]
+        destination = destination.with_name(f"{destination.stem}-{suffix}{destination.suffix}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    reused_all = True
+    for src_file in written:
+        if src_file == index_src:
+            dst_file = destination
+        else:
+            # Preserve suffix like -part-000.md relative to destination.stem
+            part_suffix = src_file.name[len(index_src.stem):]
+            dst_file = destination.with_name(destination.stem + part_suffix)
+        if dst_file.exists() and _files_identical(dst_file, src_file):
+            continue
+        shutil.copyfile(src_file, dst_file)
+        reused_all = False
+    return ("reused" if reused_all else "written"), destination
 
 
 def compare_or_write(destination: Path, candidate: str) -> tuple[str, Path]:
@@ -88,16 +191,10 @@ def write_duplicate_alias(root: Path, source: Path, canonical: Path, digest: str
     sibling = markdown_sibling(source)
     candidate = alias_content(source, canonical, digest)
     if sibling.exists():
-        current = sibling.read_text(encoding="utf-8", errors="ignore")
-        if current == candidate:
-            return "reused", sibling, False
-        generated = current.startswith((
-            "<!-- migrated-json-sha256:",
-            "<!-- migrated-source-sha256:",
-        ))
-        if not generated:
-            # Preserve human-authored Markdown and publish the alias at a
-            # deterministic, content-addressed fallback path instead.
+        if sibling.stat().st_size == len(candidate.encode("utf-8")):
+            if sibling.read_text(encoding="utf-8", errors="ignore") == candidate:
+                return "reused", sibling, False
+        if not _is_generated_markdown(sibling):
             relative = source.relative_to(root).as_posix()
             path_key = hashlib.sha256(relative.encode("utf-8")).hexdigest()[:16]
             kind = "document" if structured_kind(source) == "json" else "records"
@@ -107,14 +204,16 @@ def write_duplicate_alias(root: Path, source: Path, canonical: Path, digest: str
             return outcome, actual, True
     sibling.parent.mkdir(parents=True, exist_ok=True)
     sibling.write_text(candidate, encoding="utf-8", newline="\n")
-    if sibling.read_text(encoding="utf-8") != candidate:
-        raise RuntimeError(f"Markdown alias write verification failed: {sibling}")
     return "written", sibling, False
 
 
-def migrate_batch(root: Path, limit: int, max_bytes: int, largest_first: bool = False):
-    # Large compressed Rizin exports are the expensive tail; opt-in priority
-    # prevents small files from consuming every bounded CI batch first.
+def migrate_batch(
+    root: Path,
+    limit: int,
+    max_bytes: int,
+    largest_first: bool = False,
+    max_shard_bytes: int | None = DEFAULT_MAX_SHARD_BYTES,
+):
     sources = tracked_sources(root, largest_first=largest_first)
     groups = {}
     for item in sources:
@@ -132,128 +231,65 @@ def migrate_batch(root: Path, limit: int, max_bytes: int, largest_first: bool = 
             remaining = limit - converted
             if remaining <= 0:
                 break
-            # If a group is larger than the entire batch limit, fall back to
-            # per-source conversion so tiny limits remain resumable. Otherwise
-            # keep exact-blob aliases together and never split that group.
-            if len(eligible) > limit:
-                # Keep the whole ordered group available so later runs can
-                # skip completed members and reach the next missing alias.
-                deduplicate_group = False
-            elif len(eligible) > remaining:
+
+            # Fast pre-check: compute SHA-256 once for the exact-blob group!
+            first_source, first_blob, first_size = eligible[0]
+            digest = sha256_file(first_source, first_blob)
+            canonical = generated_destination(root, digest, first_source)
+
+            # Fast-path skip if every member already has verified Markdown matching this digest.
+            if all(_matches_digest_marker(markdown_sibling(src), digest) for src, _, _ in eligible):
+                already += len(eligible)
                 continue
-            else:
-                deduplicate_group = len(eligible) > 1
 
-            if deduplicate_group:
-                first_source, first_blob, _ = eligible[0]
-                first_digest, canonical_candidate = render_candidate(
-                    first_source, first_blob, root, scratch
-                )
-                canonical = generated_destination(root, first_digest, first_source)
-                canonical_actual = canonical
-                if canonical.exists() and canonical.read_text(encoding="utf-8") != canonical_candidate:
-                    suffix = hashlib.sha256(canonical_candidate.encode("utf-8")).hexdigest()[:16]
-                    canonical_actual = canonical.with_name(
-                        f"{canonical.stem}-{suffix}{canonical.suffix}"
+            if len(eligible) > 1 and len(eligible) <= remaining:
+                # Deduplicated exact-blob group: render ONCE to canonical .data/sha256/, write aliases.
+                if _matches_digest_marker(canonical, digest):
+                    canonical_actual = canonical
+                else:
+                    run_dir = scratch / f"g-{digest[:12]}"
+                    run_dir.mkdir(parents=True, exist_ok=True)
+                    _d, written = render_candidate_to_dir(
+                        first_source, first_blob, run_dir, canonical.name, max_shard_bytes=max_shard_bytes
                     )
-
-                rendered = []
-                baseline_contents = set()
-                alias_candidates = []
-                all_aliases_current = True
-                for source, blob, size in eligible:
-                    source_digest, source_candidate = render_candidate(
-                        source, blob, root, scratch
+                    _, canonical_actual = _publish_rendered(written, canonical)
+                    shutil.rmtree(run_dir, ignore_errors=True)
+                for source, _blob, size in eligible:
+                    outcome, actual, human_conflict = write_duplicate_alias(
+                        root, source, canonical_actual, digest
                     )
-                    rendered.append((source, blob, size, source_digest, source_candidate))
-                    sibling = markdown_sibling(source)
-                    current = (
-                        sibling.read_text(encoding="utf-8", errors="ignore")
-                        if sibling.exists() else None
-                    )
-                    if current is None:
-                        all_aliases_current = False
-                        baseline_contents.add(source_candidate)
-                        alias_path = sibling
-                    elif current.startswith((
-                        "<!-- migrated-json-sha256:",
-                        "<!-- migrated-source-sha256:",
-                    )):
-                        baseline_contents.add(current)
-                        alias_path = sibling
-                        if current != alias_content(sibling, canonical_actual, source_digest):
-                            all_aliases_current = False
+                    if human_conflict:
+                        conflicts += 1
+                        conflict_details.append((
+                            source.relative_to(root).as_posix(),
+                            markdown_sibling(source).relative_to(root).as_posix(),
+                            actual.relative_to(root).as_posix(),
+                        ))
+                    if outcome == "reused":
+                        already += 1
                     else:
-                        all_aliases_current = False
-                        baseline_contents.add(source_candidate)
-                        relative = source.relative_to(root).as_posix()
-                        path_key = hashlib.sha256(relative.encode("utf-8")).hexdigest()[:16]
-                        kind = "document" if structured_kind(source) == "json" else "records"
-                        alias_path = root / ".data" / "sha256" / (
-                            f"{source_digest}-{kind}-alias-{path_key}.md"
-                        )
-                    alias_candidates.append(
-                        alias_content(alias_path, canonical_actual, source_digest)
-                    )
-
-                canonical_exists = (
-                    canonical_actual.is_file()
-                    and canonical_actual.read_text(encoding="utf-8") == canonical_candidate
-                )
-                if canonical_exists:
-                    baseline_contents.add(canonical_candidate)
-
-                if all_aliases_current:
-                    if not canonical_exists:
-                        _outcome, canonical_actual = compare_or_write(
-                            canonical_actual, canonical_candidate
-                        )
-                    already += len(eligible)
-                    continue
-
-                baseline_bytes = sum(len(item.encode("utf-8")) for item in baseline_contents)
-                after_bytes = (
-                    len(canonical_candidate.encode("utf-8"))
-                    + sum(len(item.encode("utf-8")) for item in set(alias_candidates))
-                )
-                # Git already stores identical Markdown blobs once. Do not
-                # replace a shared existing rendering with many path-specific
-                # aliases unless the distinct-content estimate actually falls.
-                if after_bytes < baseline_bytes:
-                    _canonical_outcome, canonical_actual = compare_or_write(
-                        canonical_actual, canonical_candidate
-                    )
-                    for source, _blob, size, source_digest, _source_candidate in rendered:
-                        outcome, actual, human_conflict = write_duplicate_alias(
-                            root, source, canonical_actual, source_digest
-                        )
-                        if human_conflict:
-                            conflicts += 1
-                            conflict_details.append((
-                                source.relative_to(root).as_posix(),
-                                markdown_sibling(source).relative_to(root).as_posix(),
-                                actual.relative_to(root).as_posix(),
-                            ))
-                        if outcome == "reused":
-                            already += 1
-                        else:
-                            converted += 1
-                            converted_bytes += size
-                    continue
+                        converted += 1
+                        converted_bytes += size
+                continue
 
             for source, blob, size in eligible:
                 if converted >= limit:
                     break
-                digest, candidate = render_candidate(source, blob, root, scratch)
                 sibling = markdown_sibling(source)
+                if _matches_digest_marker(sibling, digest):
+                    already += 1
+                    continue
+                run_dir = scratch / f"s-{digest[:12]}-{converted}"
+                run_dir.mkdir(parents=True, exist_ok=True)
                 destination = sibling
-                if sibling.exists():
-                    if sibling.read_text(encoding="utf-8") == candidate:
-                        already += 1
-                        continue
-                    destination = generated_destination(root, digest, source)
+                if sibling.exists() and not _is_generated_markdown(sibling):
+                    destination = canonical
                     conflicts += 1
-                outcome, actual_destination = compare_or_write(destination, candidate)
+                _d, written = render_candidate_to_dir(
+                    source, blob, run_dir, destination.name, max_shard_bytes=max_shard_bytes
+                )
+                outcome, actual_destination = _publish_rendered(written, destination)
+                shutil.rmtree(run_dir, ignore_errors=True)
                 if outcome == "reused":
                     already += 1
                 else:
@@ -276,16 +312,26 @@ def migrate_batch(root: Path, limit: int, max_bytes: int, largest_first: bool = 
         "conflict_details": conflict_details,
     }
 
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--limit", type=int, default=50)
     parser.add_argument("--max-bytes", type=int, default=2 * 1024 * 1024)
+    parser.add_argument("--max-shard-bytes", type=int, default=DEFAULT_MAX_SHARD_BYTES,
+                        help="max bytes per Markdown shard for large JSONL (0 to disable sharding)")
     parser.add_argument("--largest-first", action="store_true", help="prioritize the largest compressed exports")
     args = parser.parse_args()
     if args.limit < 1 or args.max_bytes < 1:
         parser.error("--limit and --max-bytes must be positive")
-    result = migrate_batch(args.root.resolve(), args.limit, args.max_bytes, largest_first=args.largest_first)
+    shard_limit = args.max_shard_bytes if args.max_shard_bytes > 0 else None
+    result = migrate_batch(
+        args.root.resolve(),
+        args.limit,
+        args.max_bytes,
+        largest_first=args.largest_first,
+        max_shard_bytes=shard_limit,
+    )
     for key, value in result.items():
         if key == "conflict_details":
             for source, human_markdown, generated_markdown in value:

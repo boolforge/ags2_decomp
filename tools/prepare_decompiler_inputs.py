@@ -7,7 +7,7 @@ COFF also gets a hash-bound, analysis-only PE32 wrapper for Zword; the source
 and native COFF are retained. Every source file remains in the manifest.
 """
 from __future__ import annotations
-import argparse, hashlib, json, re, shutil
+import argparse, hashlib, json, re, shutil, struct
 from pathlib import Path
 
 try:
@@ -20,6 +20,27 @@ except ImportError:
     from harvest_unpack import unpack_one
     from fix_coff import fix as fix_coff, prune_sections as prune_coff_sections
     from coff_i386_to_pe32 import convert as convert_coff_i386_to_pe32, UnsupportedCoff
+
+
+
+def _is_valid_native_dos_mz(path: Path) -> bool:
+    data = path.read_bytes()
+    if len(data) < 28 or data[:2] != b"MZ":
+        return False
+    # Never silently downgrade failed UPX/DJP-packed images to plain DOS MZ.
+    if b"UPX!" in data:
+        return False
+    e_cblp, e_cp, e_crlc, e_cparhdr = struct.unpack_from("<4H", data, 2)
+    e_lfarlc = struct.unpack_from("<H", data, 24)[0]
+    header_bytes = e_cparhdr * 16
+    if e_cp < 1 or header_bytes < 28 or header_bytes >= len(data):
+        return False
+    image_size = (e_cp - 1) * 512 + (e_cblp if e_cblp else 512)
+    if image_size <= header_bytes or image_size > len(data):
+        return False
+    if e_crlc and e_lfarlc + e_crlc * 4 > len(data):
+        return False
+    return True
 
 
 def digest(path):
@@ -131,10 +152,19 @@ def main(argv=None):
 
         candidates = []
         if detected["format"] == "dos-mz":
-            dest = normalized_dir / version / (source.stem + ".coff")
+            dest = normalized_dir / version / (source.stem + "-" + raw_hash[:12] + ".coff")
             try:
                 result = unpack_one(raw_path, dest, args.upx)
                 candidates.append((dest, "dos-mz-normalized-coff", result))
+            except ValueError as exc:
+                if ("no structurally plausible i386 COFF header" in str(exc)
+                        and _is_valid_native_dos_mz(raw_path)):
+                    candidates.append((raw_path, "native-dos-mz", None))
+                else:
+                    record["status"] = "quarantined"
+                    record["error"] = repr(exc)
+                    quarantined.append(record)
+                    continue
             except Exception as exc:
                 record["status"] = "quarantined"
                 record["error"] = repr(exc)
@@ -169,7 +199,9 @@ def main(argv=None):
             candidate_format = detect_format(candidate)
             if lane == "native-dos-com":
                 candidate_format = {"format": "dos-com", "architecture": "x86-16", "machine": None}
-            if candidate_format["format"] not in {"pe", "elf", "coff", "ne", "le", "lx", "mach-o", "dos-com"}:
+            elif lane == "native-dos-mz":
+                candidate_format = {"format": "dos-mz", "architecture": "x86-16", "machine": None}
+            if candidate_format["format"] not in {"pe", "elf", "coff", "ne", "le", "lx", "mach-o", "dos-mz", "dos-com"}:
                 record["status"] = "quarantined"
                 record["error"] = "normalization did not produce an analyzable native image"
                 quarantined.append(record)

@@ -74,42 +74,171 @@ def _jsonl_pass(source: Path):
                 if key not in seen: seen.add(key); fields.append(key)
     return fields, count, objects
 
-def encode_jsonl(source: Path, destination: Path, digest: str) -> None:
-    fields, count, all_objects = _jsonl_pass(source)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    nested = tempfile.NamedTemporaryFile("w", encoding="utf-8", newline="\n", dir=destination.parent, delete=False)
+DEFAULT_MAX_SHARD_BYTES = 18 * 1024 * 1024  # 18 MiB (safely below GitHub 50/100 MiB caps)
+
+
+def _write_jsonl_chunk(
+    chunk: list[tuple[int, Any]],
+    fields: list[str],
+    all_objects: bool,
+    target: Path,
+    title: str,
+    header_marker: str | None = None,
+) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    nested = tempfile.NamedTemporaryFile("w", encoding="utf-8", newline="\n", dir=target.parent, delete=False)
     nested_path = Path(nested.name)
+    has_nested = False
     try:
-        with destination.open("w", encoding="utf-8", newline="\n") as output, nested:
-            output.write(f"<!-- migrated-json-sha256: {digest} -->\n# {source_title(source)}\n\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
+        with target.open("w", encoding="utf-8", newline="\n") as output, nested:
+            if header_marker:
+                output.write(header_marker + "\n")
+            output.write(
+                f"# {title}\n\n> Records: {len(chunk)}. "
+                "Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n"
+            )
             if all_objects:
                 headers = ["Record", *fields]
                 output.write("| " + " | ".join(escape_cell(x) for x in headers) + " |\n")
                 output.write("|" + "|".join("---" for _ in headers) + "|\n")
-                nested.write("\n## Nested values\n\n| Record | Path | Type | Value |\n|---:|---|---|---|\n")
-                with open_structured_text(source) as stream:
-                    for index, line in enumerate(stream):
-                        if not line.strip(): continue
-                        value = json.loads(line); cells = [str(index)]
-                        for field in fields:
-                            if field not in value: cells.append("m:"); continue
-                            item = value[field]
-                            if isinstance(item, (dict, list)):
-                                cells.append(("o:" if isinstance(item, dict) else "a:") + str(len(item)))
-                                for row in flatten_nested(item, index, "./" + pointer_segment(field)):
-                                    nested.write("| " + " | ".join(escape_cell(x) for x in row) + " |\n")
-                            else: cells.append(scalar_cell(item))
-                        output.write("| " + " | ".join(escape_cell(x) for x in cells) + " |\n")
+                for index, value in chunk:
+                    cells = [str(index)]
+                    for field in fields:
+                        if field not in value:
+                            cells.append("m:")
+                            continue
+                        item = value[field]
+                        if isinstance(item, (dict, list)):
+                            cells.append(("o:" if isinstance(item, dict) else "a:") + str(len(item)))
+                            if not has_nested:
+                                nested.write("\n## Nested values\n\n| Record | Path | Type | Value |\n|---:|---|---|---|\n")
+                                has_nested = True
+                            for row in flatten_nested(item, index, "./" + pointer_segment(field)):
+                                nested.write("| " + " | ".join(escape_cell(x) for x in row) + " |\n")
+                        else:
+                            cells.append(scalar_cell(item))
+                    output.write("| " + " | ".join(escape_cell(x) for x in cells) + " |\n")
             else:
                 output.write("| Record | Path | Type | Value |\n|---:|---|---|---|\n")
-                with open_structured_text(source) as stream:
-                    for index, line in enumerate(stream):
-                        if not line.strip(): continue
-                        for row in flatten_nested(json.loads(line), index):
-                            output.write("| " + " | ".join(escape_cell(x) for x in row) + " |\n")
+                for index, value in chunk:
+                    for row in flatten_nested(value, index):
+                        output.write("| " + " | ".join(escape_cell(x) for x in row) + " |\n")
             nested.flush()
-            if nested_path.stat().st_size: output.write(nested_path.read_text(encoding="utf-8"))
-    finally: nested_path.unlink(missing_ok=True)
+            if has_nested:
+                with nested_path.open("r", encoding="utf-8") as nstream:
+                    for buf in iter(lambda: nstream.read(1024 * 1024), ""):
+                        output.write(buf)
+    finally:
+        nested_path.unlink(missing_ok=True)
+
+
+def _estimate_record_md_bytes(value: Any, all_objects: bool, fields: list[str]) -> int:
+    if not all_objects:
+        return sum(len(str(x)) + 4 for row in flatten_nested(value, 0) for x in row)
+    est = 32
+    for field in fields:
+        if field not in value:
+            est += 5
+            continue
+        item = value[field]
+        if isinstance(item, (dict, list)):
+            est += 12
+            for row in flatten_nested(item, 0, "./" + pointer_segment(field)):
+                est += sum(len(str(x)) + 4 for x in row)
+        else:
+            est += len(str(item)) + 6
+    return est
+
+
+def encode_jsonl(source: Path, destination: Path, digest: str, max_shard_bytes: int | None = None) -> list[Path]:
+    fields, count, all_objects = _jsonl_pass(source)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    title = source_title(source)
+    marker = f"<!-- migrated-json-sha256: {digest} -->"
+    if not max_shard_bytes or max_shard_bytes <= 0:
+        nested = tempfile.NamedTemporaryFile("w", encoding="utf-8", newline="\n", dir=destination.parent, delete=False)
+        nested_path = Path(nested.name)
+        has_nested = False
+        try:
+            with destination.open("w", encoding="utf-8", newline="\n") as output, nested:
+                output.write(f"{marker}\n# {title}\n\n> Records: {count}. Typed cells: s string, i integer, f number, b boolean, z null, m missing, o object, a array.\n\n")
+                if all_objects:
+                    headers = ["Record", *fields]
+                    output.write("| " + " | ".join(escape_cell(x) for x in headers) + " |\n")
+                    output.write("|" + "|".join("---" for _ in headers) + "|\n")
+                    with open_structured_text(source) as stream:
+                        for index, line in enumerate(stream):
+                            if not line.strip(): continue
+                            value = json.loads(line); cells = [str(index)]
+                            for field in fields:
+                                if field not in value: cells.append("m:"); continue
+                                item = value[field]
+                                if isinstance(item, (dict, list)):
+                                    cells.append(("o:" if isinstance(item, dict) else "a:") + str(len(item)))
+                                    if not has_nested:
+                                        nested.write("\n## Nested values\n\n| Record | Path | Type | Value |\n|---:|---|---|---|\n")
+                                        has_nested = True
+                                    for row in flatten_nested(item, index, "./" + pointer_segment(field)):
+                                        nested.write("| " + " | ".join(escape_cell(x) for x in row) + " |\n")
+                                else: cells.append(scalar_cell(item))
+                            output.write("| " + " | ".join(escape_cell(x) for x in cells) + " |\n")
+                else:
+                    output.write("| Record | Path | Type | Value |\n|---:|---|---|---|\n")
+                    with open_structured_text(source) as stream:
+                        for index, line in enumerate(stream):
+                            if not line.strip(): continue
+                            for row in flatten_nested(json.loads(line), index):
+                                output.write("| " + " | ".join(escape_cell(x) for x in row) + " |\n")
+                nested.flush()
+                if has_nested:
+                    with nested_path.open("r", encoding="utf-8") as nstream:
+                        for buf in iter(lambda: nstream.read(1024 * 1024), ""):
+                            output.write(buf)
+        finally:
+            nested_path.unlink(missing_ok=True)
+        return [destination]
+
+    shards: list[Path] = []
+    chunk: list[tuple[int, Any]] = []
+    chunk_est = 0
+    rec_index = 0
+    with open_structured_text(source) as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            value = json.loads(line)
+            est = _estimate_record_md_bytes(value, all_objects, fields)
+            if chunk and chunk_est + est > max_shard_bytes:
+                shard_path = destination.with_name(f"{destination.stem}-part-{len(shards):03d}.md")
+                _write_jsonl_chunk(chunk, fields, all_objects, shard_path, f"{title} (part {len(shards) + 1})")
+                shards.append(shard_path)
+                chunk = []
+                chunk_est = 0
+            chunk.append((rec_index, value))
+            chunk_est += est
+            rec_index += 1
+    if not shards:
+        _write_jsonl_chunk(chunk, fields, all_objects, destination, title, header_marker=marker)
+        return [destination]
+    if chunk:
+        shard_path = destination.with_name(f"{destination.stem}-part-{len(shards):03d}.md")
+        _write_jsonl_chunk(chunk, fields, all_objects, shard_path, f"{title} (part {len(shards) + 1})")
+        shards.append(shard_path)
+    lines = [
+        marker,
+        f"<!-- migrated-jsonl-shards: {len(shards)} -->",
+        f"# {title}",
+        "",
+        f"> Records: {count}.",
+        "",
+        "## Shards",
+        "",
+    ]
+    for shard_path in shards:
+        lines.append(f"- Shard: [{shard_path.name}]({shard_path.name})")
+    lines.append("")
+    destination.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    return [destination, *shards]
 
 def sha256_file(path: Path, expected_git_blob: str | None = None) -> str:
     digest = hashlib.sha256()

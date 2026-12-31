@@ -30,7 +30,7 @@ class RenderBuildNumbersTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "broken.md"
             path.write_text("# incomplete\\n", encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "missing section"):
+            with self.assertRaisesRegex(ValueError, "missing.*section"):
                 load_markdown_source(path)
 
 

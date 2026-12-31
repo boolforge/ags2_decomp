@@ -25,6 +25,12 @@ def machine_name(machine):
             0xAA64:"aarch64", 0x01F0:"powerpc", 0x0166:"mips"}.get(
                 machine, f"machine-0x{machine:04x}")
 
+
+def elf_machine_name(machine):
+    return {3: "i386", 8: "mips", 20: "powerpc", 21: "powerpc64",
+            40: "arm", 62: "x86_64", 183: "aarch64", 243: "riscv"}.get(
+                machine, f"elf-machine-{machine}")
+
 def detect_format(path):
     with path.open("rb") as stream:
         data = stream.read(4096)
@@ -50,7 +56,7 @@ def detect_format(path):
                 "machine": None, "analysis_lane": "dos-mz"}
     if data.startswith(b"\x7fELF"):
         machine = struct.unpack_from("<H", data, 18)[0] if len(data) >= 20 else None
-        return {"format":"elf", "architecture":machine_name(machine) if machine is not None else "unknown",
+        return {"format":"elf", "architecture":elf_machine_name(machine) if machine is not None else "unknown",
                 "machine":machine, "analysis_lane":"native-elf"}
     if data[:4] in (
         bytes((0xFE, 0xED, 0xFA, 0xCE)), bytes((0xCE, 0xFA, 0xED, 0xFE)),

@@ -201,7 +201,6 @@ jobs:
             /ags*/
             /STATUS_MEASURED.md
             /DECOMPILATIONS.md
-            /DECOMPILATIONS.md
           sparse-checkout-cone-mode: false
       - name: Install Markdown parser
         run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5'

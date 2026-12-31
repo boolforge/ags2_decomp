@@ -2,7 +2,7 @@ name: markdown-migration-batches
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "0 */6 * * *"
   push:
     branches: [main]
     paths:
@@ -49,9 +49,7 @@ jobs:
         run: python3 -m py_compile tools/markdown_tables.py tools/markdown_data.py tools/markdown_records.py tools/migrate_json_to_markdown.py tools/migrate_markdown_batch.py tools/complete_markdown_migration.py tools/agentic_decompile.py tools/repair_rizin_function_exports.py
       - name: Convert a large, resumable batch
         run: python3 tools/migrate_markdown_batch.py --limit 10 --max-bytes 16777216 --largest-first
-      - name: Restore and verify the six Rizin exports
-        env:
-          AGS_SKIP_ADDITIONAL_RIZIN_RECOVERY: "1"
+      - name: Restore and verify all Rizin exports
         run: python3 tools/repair_rizin_function_exports.py
       - name: Validate migration, Markdown data and consumers
         run: |

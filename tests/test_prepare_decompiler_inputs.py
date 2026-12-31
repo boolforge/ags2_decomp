@@ -268,5 +268,35 @@ class PrepareNativeInputsTests(unittest.TestCase):
                 self.assertEqual(raised.exception.code, 2)
 
 
+    def test_native_real_mode_dos_mz_enters_ghidra_lane_without_quarantine(self):
+        # Construct a minimal structurally valid 16-bit DOS MZ executable (1024 bytes, 512-byte header).
+        data = bytearray(1024)
+        data[:2] = b"MZ"
+        struct.pack_into("<4H", data, 2, 0, 2, 0, 32)  # cblp=0, cp=2 (1024 B), crlc=0, cparhdr=32 (512 B)
+        data[512:515] = bytes((0x90, 0x90, 0xCB))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            (root / "ags110/orig/builds/1.1-1999").mkdir(parents=True)
+            (root / "ags110/orig/builds/1.1-1999/MAKEDATA.EXE").write_bytes(data)
+            out = Path(tmp) / "out"
+            self.assertEqual(target.main(["--repo-root", str(root), "--output", str(out)]), 0)
+            manifest = json.loads((out / "inputs.json").read_text())
+            self.assertEqual(manifest["quarantined_source_files"], 0)
+            self.assertEqual(manifest["inputs"][0]["format"], "dos-mz")
+            self.assertEqual(manifest["inputs"][0]["architecture"], "x86-16")
+            self.assertEqual(manifest["inputs"][0]["analysis_lane"], "native-dos-mz")
+            self.assertEqual(required_engines("dos-mz"), ("ghidra",))
+
+    def test_truncated_or_broken_upx_dos_mz_still_quarantines(self):
+        # Truncated MZ header (cparhdr=0, cp=0) must still fail closed.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            (root / "ags110/orig/builds/1.1-1999").mkdir(parents=True)
+            (root / "ags110/orig/builds/1.1-1999/BROKEN.EXE").write_bytes(b"MZ" + bytes(64))
+            out = Path(tmp) / "out"
+            self.assertEqual(target.main(["--repo-root", str(root), "--output", str(out)]), 2)
+            manifest = json.loads((out / "inputs.json").read_text())
+            self.assertEqual(manifest["quarantined_source_files"], 1)
+
 if __name__ == "__main__":
     unittest.main()

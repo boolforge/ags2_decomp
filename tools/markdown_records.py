@@ -46,14 +46,20 @@ def _typed(value: str):
 _MISSING = object()
 
 
-def _nested_value(rows, record: int, root_path: str, expected_kind: str, expected_count: int):
+def _nested_value(rows, record: int, root_path: str, expected_kind: str, expected_count: int, preindexed: bool = False):
     entries = {}
     children = {}
-    for raw_record, raw_path, raw_type, raw_value in rows:
-        if int(raw_record) != record:
-            continue
-        path, kind, value = map(_unescape, (raw_path, raw_type, raw_value))
-        if path == root_path or path.startswith(root_path + "/"):
+    if preindexed:
+        iterator = rows
+    else:
+        iterator = (
+            (_unescape(raw_path), _unescape(raw_type), _unescape(raw_value))
+            for raw_record, raw_path, raw_type, raw_value in rows
+            if int(raw_record) == record
+        )
+    prefix = root_path + "/"
+    for path, kind, value in iterator:
+        if path == root_path or path.startswith(prefix):
             if path in entries: raise ValueError(f"duplicate nested path {record}:{path}")
             entries[path] = (kind, value)
             if path != root_path:
@@ -77,7 +83,7 @@ def _nested_value(rows, record: int, root_path: str, expected_kind: str, expecte
         if kind == "boolean": return value == "true"
         if kind == "integer": return int(value)
         if kind == "number": return float(value)
-        if kind == "string": return _unescape(value)
+        if kind == "string": return value
         raise ValueError(f"unknown nested type {kind!r}")
     result = build(root_path)
     if expected_kind == "object" and not isinstance(result, dict): raise ValueError("expected object")
@@ -152,9 +158,16 @@ def load_markdown_records(path: str | Path):
         return result
     if not headers or headers[0] != "Record":
         raise ValueError(f"unsupported Markdown record schema in {resolved}")
-    nested_rows = []
+    nested_by_root = {}
     if len(tables) > 1 and tables[1][0] == ["Record", "Path", "Type", "Value"]:
-        nested_rows = tables[1][1]
+        for raw_record, raw_path, raw_type, raw_value in tables[1][1]:
+            rec_id = int(raw_record)
+            path = _unescape(raw_path)
+            parts = path.split("/", 2)
+            field_root = parts[0] + "/" + parts[1] if len(parts) >= 2 else path
+            nested_by_root.setdefault((rec_id, field_root), []).append(
+                (path, _unescape(raw_type), _unescape(raw_value))
+            )
     result = []
     for row in rows:
         record = int(row[0])
@@ -164,7 +177,11 @@ def load_markdown_records(path: str | Path):
             if parsed is _MISSING: continue
             if isinstance(parsed, tuple):
                 kind, count = parsed
-                value[field] = _nested_value(nested_rows, record, "./" + field.replace("~", "~0").replace("/", "~1"), kind, count)
+                root_path = "./" + field.replace("~", "~0").replace("/", "~1")
+                value[field] = _nested_value(
+                    nested_by_root.get((record, root_path), ()),
+                    record, root_path, kind, count, preindexed=True
+                )
             else: value[field] = parsed
         result.append(value)
     return result

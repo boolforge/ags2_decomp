@@ -8,7 +8,10 @@ from __future__ import annotations
 try:
     from .markdown_tables import iter_tables
 except ImportError:
-    from markdown_tables import iter_tables
+    try:
+        from tools.markdown_tables import iter_tables
+    except ImportError:
+        from markdown_tables import iter_tables
 
 
 def _escape(value: object) -> str:

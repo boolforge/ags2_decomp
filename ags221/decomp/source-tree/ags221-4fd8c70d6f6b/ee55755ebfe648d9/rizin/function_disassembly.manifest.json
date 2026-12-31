@@ -1,12 +1,12 @@
 {
-  "compressed_size_bytes": 20,
+  "compressed_size_bytes": 254856,
   "format": "jsonl.gz",
   "function_count": 1263,
   "invalid_files": [],
-  "record_count": 0,
+  "record_count": 1263,
   "schema": 1,
-  "sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
-  "source_file_count": 0,
-  "status": "partial",
-  "uncompressed_size_bytes": 0
+  "sha256": "0fe521ce9cf7bcbb52d42484c5220ab21290a37c760d788feb442305fa745588",
+  "source_file_count": 1,
+  "status": "complete",
+  "uncompressed_size_bytes": 2579815
 }

@@ -16,3 +16,33 @@
 | ./source_file_count | integer | 0 |
 | ./status | string | partial |
 | ./uncompressed_size_bytes | integer | 0 |
+
+## Export status
+
+| Field | Value |
+|---|---:|
+| Schema version | 1 |
+| Status | Complete |
+| Functions discovered | 1834 |
+| Records written | 1834 |
+| Source files represented | 1 |
+| Invalid files | 0 |
+| Compressed payload size | 285965 bytes |
+| Uncompressed payload size | 2994720 bytes |
+| Payload format | jsonl.gz |
+
+## Integrity
+
+- SHA-256: 7c0c060554cd3c42e217b47a7e01c6a0a7cc2b3ba6f9d6d3fb7ad8ea6e6c5da9
+
+## Provenance
+
+- Snapshot: ags240/decomp/2.40.299/2.40.299-dd72c2f10f04/0a468ff191988136/rizin/function_disassembly.jsonl.gz
+- Rizin source input: work/decompiler-inputs/raw/recovered/2.40.299/bert.exe
+- Producer command: rizin -q -c aaa -c aflj -c q
+- Record type: Rizin aflj function metadata, not per-function pdfj instruction listings.
+- Source evidence: preserved functions-run.json has status=ok, returncode=0, and a parseable JSON array.
+
+## Interpretation
+
+The export contains all 1834 function metadata records emitted by the successful Rizin aflj scan of one source binary. The record count matches the scan's function count. This validates preservation of the function catalog; it does not claim that every function has a complete instruction-level disassembly or that the game binary is fully decompiled.

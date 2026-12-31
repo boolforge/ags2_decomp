@@ -143,13 +143,6 @@ jobs:
           test -s /opt/djgpp/bin/sed.exe
           find /opt/djgpp/bin -maxdepth 1 -type f -printf '%f\n' | sort \
             > "$GITHUB_WORKSPACE/djgpp-bin-tools.txt"
-          {
-            sha256sum "$ARCHIVES/bsh1147b.zip" "$ARCHIVES/sed118b.zip"
-            sha256sum "$ARCHIVES/djgpp281-toolchain.tar.gz"
-            sha256sum "$ARCHIVES/gcc281b.zip" "$ARCHIVES/gpp281b.zip" "$ARCHIVES/lgp2811b.zip"
-            sha256sum "$ARCHIVES/bnu281s.zip" "$ARCHIVES/bnu281b.zip"
-            md5sum "$GITHUB_WORKSPACE/work/official281/bin/as.exe" "$GITHUB_WORKSPACE/work/official281/bin/ld.exe"
-          } > "$GITHUB_WORKSPACE/djgpp-toolchain-provenance.txt"
           fetch bnu281s.zip \
             033d1aa8f243bc5fe5d5c63af6cad8af5458ff2405c5ab5a576243d6ce90def2 \
             "$MIRROR/bnu281s.zip"
@@ -164,9 +157,13 @@ jobs:
           unzip -q "$ARCHIVES/bnu281b.zip" -d "$GITHUB_WORKSPACE/work/official281"
           test "$(md5sum "$GITHUB_WORKSPACE/work/official281/bin/as.exe" | cut -d' ' -f1)" = "3325ceac587016d4a327dcc0d1442f6a"
           test "$(md5sum "$GITHUB_WORKSPACE/work/official281/bin/ld.exe" | cut -d' ' -f1)" = "64f3de84d2fed10c46b837c14417a00a"
-          for tool in gcc.exe g++.exe make.exe sh.exe sed.exe cp.exe as.exe ld.exe; do
-            test -f "/opt/djgpp/bin/$tool" || { echo "missing DJGPP tool: $tool" >&2; exit 1; }
-          done
+          {
+            sha256sum "$ARCHIVES/bsh1147b.zip" "$ARCHIVES/sed118b.zip"
+            sha256sum "$ARCHIVES/djgpp281-toolchain.tar.gz"
+            sha256sum "$ARCHIVES/gcc281b.zip" "$ARCHIVES/gpp281b.zip" "$ARCHIVES/lgp2811b.zip"
+            sha256sum "$ARCHIVES/bnu281s.zip" "$ARCHIVES/bnu281b.zip"
+            md5sum "$GITHUB_WORKSPACE/work/official281/bin/as.exe" "$GITHUB_WORKSPACE/work/official281/bin/ld.exe"
+          } > "$GITHUB_WORKSPACE/djgpp-toolchain-provenance.txt"
           for tool in gcc.exe g++.exe make.exe sh.exe sed.exe cp.exe as.exe ld.exe; do
             test -f "/opt/djgpp/bin/$tool" || { echo "missing DJGPP tool: $tool" >&2; exit 1; }
           done
