@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import sqlite3
 import threading
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -47,10 +48,14 @@ class AttemptLedger:
                     )
                 """)
 
+    @contextmanager
     def _connect(self):
         db = sqlite3.connect(self.database_path, timeout=30, isolation_level=None)
-        db.execute("PRAGMA busy_timeout=30000")
-        return db
+        try:
+            db.execute("PRAGMA busy_timeout=30000")
+            yield db
+        finally:
+            db.close()
 
     def reserve(self, task_id, provider_id, run_id="default"):
         if (not isinstance(task_id, str) or not task_id
