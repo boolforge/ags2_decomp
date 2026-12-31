@@ -2,19 +2,78 @@
   "schema": "ags-externals-exact/v1",
   "orig_coff": "ags200/orig/ac.coff",
   "orig_sha256": "dee02ef12a7e0ad9bc866f55daee98b1b5e566eee2742dc15b790eae22fb6f60",
-  "resolved_count": 1169,
+  "resolved_count": 1350,
   "sources": [
-    "libc.a:200m/368s",
-    "libgcc.a:9m/33s",
+    "libc.a:200m/408s",
+    "libgcc.a:9m/66s",
     "libstdcx.a:1m/3s",
-    "liballeg.a:51m/576s",
-    "libjgmod.a:11m/94s",
+    "liballeg.a:51m/595s",
+    "libjgmod.a:11m/103s",
     "libamp.a:2m/28s",
-    "libseer.a:9m/28s",
-    "ags200-amp-O0:5m/38s",
+    "libseer.a:9m/56s",
+    "ags200-alleg31:2m/32s",
+    "ags200-alleg-bnu281:2m/13s",
+    "ags200-exact-probe:1m/4s",
+    "ags200-amp-O0:5m/41s",
     "ags200-seer-O2:1m/1s"
   ],
   "targets": [
+    {
+      "raw_symbol": "___exit",
+      "resolved_name": "___exit",
+      "target": 4896,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "dpmiexcp.o",
+        "span_bytes": 44
+      }
+    },
+    {
+      "raw_symbol": "___sbrk",
+      "resolved_name": "___sbrk",
+      "target": 5128,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "malloc.o",
+        "span_bytes": 324
+      }
+    },
+    {
+      "raw_symbol": "__crt0_init_mcount",
+      "resolved_name": "__crt0_init_mcount",
+      "target": 5612,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "crt1.o",
+        "span_bytes": 144
+      }
+    },
+    {
+      "raw_symbol": "_main",
+      "resolved_name": "_main",
+      "target": 88696,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "crt1.o",
+        "span_bytes": 144
+      }
+    },
     {
       "raw_symbol": "_SeperateStereo",
       "resolved_name": "_SeperateStereo",
@@ -352,6 +411,20 @@
       }
     },
     {
+      "raw_symbol": "_amp_interrupt_end",
+      "resolved_name": "_amp_interrupt_end",
+      "target": 119004,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "ags200-amp-O0",
+        "member": "AUDIOLIB.O",
+        "span_bytes": 228
+      }
+    },
+    {
       "raw_symbol": "_amp_decode",
       "resolved_name": "_amp_decode",
       "target": 119012,
@@ -436,6 +509,20 @@
       }
     },
     {
+      "raw_symbol": "_amp_pause",
+      "resolved_name": "_amp_pause",
+      "target": 120652,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "ags200-amp-O0",
+        "member": "AUDIOLIB.O",
+        "span_bytes": 76
+      }
+    },
+    {
       "raw_symbol": "_amp_resume",
       "resolved_name": "_amp_resume",
       "target": 120668,
@@ -450,6 +537,20 @@
       }
     },
     {
+      "raw_symbol": "_load_amp",
+      "resolved_name": "_load_amp",
+      "target": 120712,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "ags200-amp-O0",
+        "member": "AUDIOLIB.O",
+        "span_bytes": 700
+      }
+    },
+    {
       "raw_symbol": "_unload_amp",
       "resolved_name": "_unload_amp",
       "target": 121368,
@@ -461,6 +562,510 @@
         "source": "ags200-amp-O0",
         "member": "AUDIOLIB.O",
         "span_bytes": 140
+      }
+    },
+    {
+      "raw_symbol": "_fix_filename_case",
+      "resolved_name": "_fix_filename_case",
+      "target": 124240,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member",
+        "source": "ags200-alleg-bnu281",
+        "member": "FILE_O2.O",
+        "span_bytes": 9620
+      }
+    },
+    {
+      "raw_symbol": "_fix_filename_slashes",
+      "resolved_name": "_fix_filename_slashes",
+      "target": 124276,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 40
+      }
+    },
+    {
+      "raw_symbol": "_fix_filename_path",
+      "resolved_name": "_fix_filename_path",
+      "target": 124316,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 404
+      }
+    },
+    {
+      "raw_symbol": "_replace_filename",
+      "resolved_name": "_replace_filename",
+      "target": 124720,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 168
+      }
+    },
+    {
+      "raw_symbol": "_replace_extension",
+      "resolved_name": "_replace_extension",
+      "target": 124888,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 236
+      }
+    },
+    {
+      "raw_symbol": "_append_filename",
+      "resolved_name": "_append_filename",
+      "target": 125124,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 176
+      }
+    },
+    {
+      "raw_symbol": "_get_filename",
+      "resolved_name": "_get_filename",
+      "target": 125300,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 88
+      }
+    },
+    {
+      "raw_symbol": "_get_extension",
+      "resolved_name": "_get_extension",
+      "target": 125388,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 92
+      }
+    },
+    {
+      "raw_symbol": "_put_backslash",
+      "resolved_name": "_put_backslash",
+      "target": 125480,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member",
+        "source": "ags200-alleg-bnu281",
+        "member": "FILE_O2.O",
+        "span_bytes": 9620
+      }
+    },
+    {
+      "raw_symbol": "_file_exists",
+      "resolved_name": "_file_exists",
+      "target": 126452,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 176
+      }
+    },
+    {
+      "raw_symbol": "_exists",
+      "resolved_name": "_exists",
+      "target": 126628,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 20
+      }
+    },
+    {
+      "raw_symbol": "_file_size",
+      "resolved_name": "_file_size",
+      "target": 126648,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 116
+      }
+    },
+    {
+      "raw_symbol": "_file_time",
+      "resolved_name": "_file_time",
+      "target": 126764,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 116
+      }
+    },
+    {
+      "raw_symbol": "_delete_file",
+      "resolved_name": "_delete_file",
+      "target": 126880,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 72
+      }
+    },
+    {
+      "raw_symbol": "_for_each_file",
+      "resolved_name": "_for_each_file",
+      "target": 126952,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 196
+      }
+    },
+    {
+      "raw_symbol": "_packfile_password",
+      "resolved_name": "_packfile_password",
+      "target": 127148,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 112
+      }
+    },
+    {
+      "raw_symbol": "___old_pack_fopen",
+      "resolved_name": "___old_pack_fopen",
+      "target": 127260,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member",
+        "source": "ags200-alleg-bnu281",
+        "member": "FILE_O2.O",
+        "span_bytes": 9620
+      }
+    },
+    {
+      "raw_symbol": "_pack_fopen",
+      "resolved_name": "_pack_fopen",
+      "target": 127260,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 960
+      }
+    },
+    {
+      "raw_symbol": "_pack_fclose",
+      "resolved_name": "_pack_fclose",
+      "target": 128108,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 112
+      }
+    },
+    {
+      "raw_symbol": "_pack_fseek",
+      "resolved_name": "_pack_fseek",
+      "target": 128220,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 196
+      }
+    },
+    {
+      "raw_symbol": "_pack_fopen_chunk",
+      "resolved_name": "_pack_fopen_chunk",
+      "target": 128416,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member",
+        "source": "ags200-alleg-bnu281",
+        "member": "FILE_O2.O",
+        "span_bytes": 9620
+      }
+    },
+    {
+      "raw_symbol": "_pack_fclose_chunk",
+      "resolved_name": "_pack_fclose_chunk",
+      "target": 128764,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member",
+        "source": "ags200-alleg-bnu281",
+        "member": "FILE_O2.O",
+        "span_bytes": 9620
+      }
+    },
+    {
+      "raw_symbol": "_pack_igetw",
+      "resolved_name": "_pack_igetw",
+      "target": 129120,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 112
+      }
+    },
+    {
+      "raw_symbol": "_pack_igetl",
+      "resolved_name": "_pack_igetl",
+      "target": 129232,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 236
+      }
+    },
+    {
+      "raw_symbol": "_pack_iputw",
+      "resolved_name": "_pack_iputw",
+      "target": 129468,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 148
+      }
+    },
+    {
+      "raw_symbol": "_pack_iputl",
+      "resolved_name": "_pack_iputl",
+      "target": 129616,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 292
+      }
+    },
+    {
+      "raw_symbol": "_pack_mgetw",
+      "resolved_name": "_pack_mgetw",
+      "target": 129908,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 116
+      }
+    },
+    {
+      "raw_symbol": "_pack_mgetl",
+      "resolved_name": "_pack_mgetl",
+      "target": 130024,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 240
+      }
+    },
+    {
+      "raw_symbol": "_pack_mputw",
+      "resolved_name": "_pack_mputw",
+      "target": 130264,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 148
+      }
+    },
+    {
+      "raw_symbol": "_pack_mputl",
+      "resolved_name": "_pack_mputl",
+      "target": 130412,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 288
+      }
+    },
+    {
+      "raw_symbol": "_pack_fread",
+      "resolved_name": "_pack_fread",
+      "target": 130700,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 88
+      }
+    },
+    {
+      "raw_symbol": "_pack_fwrite",
+      "resolved_name": "_pack_fwrite",
+      "target": 130788,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 96
+      }
+    },
+    {
+      "raw_symbol": "_pack_fgets",
+      "resolved_name": "_pack_fgets",
+      "target": 130884,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 124
+      }
+    },
+    {
+      "raw_symbol": "_pack_fputs",
+      "resolved_name": "_pack_fputs",
+      "target": 131008,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 164
+      }
+    },
+    {
+      "raw_symbol": "__sort_out_getc",
+      "resolved_name": "__sort_out_getc",
+      "target": 131172,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 280
+      }
+    },
+    {
+      "raw_symbol": "__sort_out_putc",
+      "resolved_name": "__sort_out_putc",
+      "target": 131452,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-alleg31",
+        "member": "FILE31.O",
+        "span_bytes": 2408
       }
     },
     {
@@ -1052,6 +1657,20 @@
       }
     },
     {
+      "raw_symbol": "_makecol8",
+      "resolved_name": "_makecol8",
+      "target": 250828,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "liballeg.a",
+        "member": "COLOR.O",
+        "span_bytes": 384
+      }
+    },
+    {
       "raw_symbol": "_makecol_depth",
       "resolved_name": "_makecol_depth",
       "target": 250912,
@@ -1612,6 +2231,34 @@
       }
     },
     {
+      "raw_symbol": "_install_int_ex",
+      "resolved_name": "_install_int_ex",
+      "target": 262720,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member",
+        "source": "ags200-alleg-bnu281",
+        "member": "TIMER.O",
+        "span_bytes": 2956
+      }
+    },
+    {
+      "raw_symbol": "_install_timer",
+      "resolved_name": "_install_timer",
+      "target": 262932,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member",
+        "source": "ags200-alleg-bnu281",
+        "member": "TIMER.O",
+        "span_bytes": 2956
+      }
+    },
+    {
       "raw_symbol": "_remove_timer",
       "resolved_name": "_remove_timer",
       "target": 263944,
@@ -1623,6 +2270,20 @@
         "source": "liballeg.a",
         "member": "TIMER.O",
         "span_bytes": 92
+      }
+    },
+    {
+      "raw_symbol": "_install_int",
+      "resolved_name": "_install_int",
+      "target": 264036,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member",
+        "source": "ags200-alleg-bnu281",
+        "member": "TIMER.O",
+        "span_bytes": 2956
       }
     },
     {
@@ -1651,6 +2312,76 @@
         "source": "liballeg.a",
         "member": "TIMER.O",
         "span_bytes": 76
+      }
+    },
+    {
+      "raw_symbol": "_rest",
+      "resolved_name": "_rest",
+      "target": 264216,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member",
+        "source": "ags200-alleg-bnu281",
+        "member": "TIMER.O",
+        "span_bytes": 2956
+      }
+    },
+    {
+      "raw_symbol": "_rest_callback",
+      "resolved_name": "_rest_callback",
+      "target": 264292,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member",
+        "source": "ags200-alleg-bnu281",
+        "member": "TIMER.O",
+        "span_bytes": 2956
+      }
+    },
+    {
+      "raw_symbol": "_install_int_ex_end",
+      "resolved_name": "_install_int_ex_end",
+      "target": 264440,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member",
+        "source": "ags200-alleg-bnu281",
+        "member": "TIMER.O",
+        "span_bytes": 2956
+      }
+    },
+    {
+      "raw_symbol": "_install_int_end",
+      "resolved_name": "_install_int_end",
+      "target": 264444,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member",
+        "source": "ags200-alleg-bnu281",
+        "member": "TIMER.O",
+        "span_bytes": 2956
+      }
+    },
+    {
+      "raw_symbol": "_remove_int_end",
+      "resolved_name": "_remove_int_end",
+      "target": 264448,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member",
+        "source": "ags200-alleg-bnu281",
+        "member": "TIMER.O",
+        "span_bytes": 2956
       }
     },
     {
@@ -3208,6 +3939,34 @@
       }
     },
     {
+      "raw_symbol": "_stop_midi",
+      "resolved_name": "_stop_midi",
+      "target": 298812,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "liballeg.a",
+        "member": "MIDI.O",
+        "span_bytes": 68
+      }
+    },
+    {
+      "raw_symbol": "_midi_resume",
+      "resolved_name": "_midi_resume",
+      "target": 298828,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_function",
+        "source": "liballeg.a",
+        "member": "MIDI.O",
+        "span_bytes": 32
+      }
+    },
+    {
       "raw_symbol": "_load_midi_patches",
       "resolved_name": "_load_midi_patches",
       "target": 298972,
@@ -3219,6 +3978,20 @@
         "source": "liballeg.a",
         "member": "MIDI.O",
         "span_bytes": 160
+      }
+    },
+    {
+      "raw_symbol": "_check_cpu",
+      "resolved_name": "_check_cpu",
+      "target": 302272,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member",
+        "source": "ags200-alleg31",
+        "member": "CPU31.O",
+        "span_bytes": 1740
       }
     },
     {
@@ -4255,6 +5028,20 @@
         "source": "liballeg.a",
         "member": "BLIT8.O",
         "span_bytes": 844
+      }
+    },
+    {
+      "raw_symbol": "__install_irq",
+      "resolved_name": "__install_irq",
+      "target": 326852,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "liballeg.a",
+        "member": "SB.O",
+        "span_bytes": 6808
       }
     },
     {
@@ -5602,6 +6389,20 @@
       }
     },
     {
+      "raw_symbol": "__x_blit_from_memory_end",
+      "resolved_name": "__x_blit_from_memory_end",
+      "target": 420124,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "liballeg.a",
+        "member": "XGFX.O",
+        "span_bytes": 288
+      }
+    },
+    {
       "raw_symbol": "__x_blit_to_memory",
       "resolved_name": "__x_blit_to_memory",
       "target": 420140,
@@ -5644,6 +6445,34 @@
       }
     },
     {
+      "raw_symbol": "__x_blit_forward",
+      "resolved_name": "__x_blit_forward",
+      "target": 420844,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "liballeg.a",
+        "member": "XGFX.O",
+        "span_bytes": 624
+      }
+    },
+    {
+      "raw_symbol": "__x_blit_backward",
+      "resolved_name": "__x_blit_backward",
+      "target": 421052,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "liballeg.a",
+        "member": "XGFX.O",
+        "span_bytes": 624
+      }
+    },
+    {
       "raw_symbol": "__x_masked_blit",
       "resolved_name": "__x_masked_blit",
       "target": 421244,
@@ -5669,6 +6498,20 @@
         "source": "liballeg.a",
         "member": "XGFX.O",
         "span_bytes": 304
+      }
+    },
+    {
+      "raw_symbol": "__x_draw_sprite_end",
+      "resolved_name": "__x_draw_sprite_end",
+      "target": 421740,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "liballeg.a",
+        "member": "MODEX.O",
+        "span_bytes": 384
       }
     },
     {
@@ -6456,6 +7299,20 @@
       }
     },
     {
+      "raw_symbol": "_emu8k_destroyenvelope",
+      "resolved_name": "_emu8k_destroyenvelope",
+      "target": 443280,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "liballeg.a",
+        "member": "EMU8K.O",
+        "span_bytes": 68
+      }
+    },
+    {
       "raw_symbol": "_emu8k_lock",
       "resolved_name": "_emu8k_lock",
       "target": 443296,
@@ -6478,6 +7335,20 @@
       "evidence": {
         "mode": "exact",
         "match_kind": "reloc_function",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scGet_This",
+      "resolved_name": "_scGet_This",
+      "target": 444512,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
         "source": "libseer.a",
         "member": "HEADERS.O",
         "span_bytes": 380
@@ -6512,6 +7383,48 @@
       }
     },
     {
+      "raw_symbol": "_scGet_Title",
+      "resolved_name": "_scGet_Title",
+      "target": 444704,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scGet_Author",
+      "resolved_name": "_scGet_Author",
+      "target": 444760,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scGet_Instance_Title",
+      "resolved_name": "_scGet_Instance_Title",
+      "target": 444844,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
       "raw_symbol": "_STfilesize",
       "resolved_name": "_STfilesize",
       "target": 445040,
@@ -6523,6 +7436,216 @@
         "source": "libseer.a",
         "member": "SCRIPT.O",
         "span_bytes": 28
+      }
+    },
+    {
+      "raw_symbol": "_scCreate_Instance",
+      "resolved_name": "_scCreate_Instance",
+      "target": 445148,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scStart_Instance",
+      "resolved_name": "_scStart_Instance",
+      "target": 445856,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scCall_Instance",
+      "resolved_name": "_scCall_Instance",
+      "target": 445968,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scLaunch_Instance",
+      "resolved_name": "_scLaunch_Instance",
+      "target": 446296,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scFork_Instance",
+      "resolved_name": "_scFork_Instance",
+      "target": 446560,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scKill_Forked_Instances",
+      "resolved_name": "_scKill_Forked_Instances",
+      "target": 446816,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scFree_Instance",
+      "resolved_name": "_scFree_Instance",
+      "target": 447520,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scVCall_Instance",
+      "resolved_name": "_scVCall_Instance",
+      "target": 447652,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scGet_Symbol",
+      "resolved_name": "_scGet_Symbol",
+      "target": 447920,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scAdd_Internal_Header",
+      "resolved_name": "_scAdd_Internal_Header",
+      "target": 448136,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scAdd_External_Symbol",
+      "resolved_name": "_scAdd_External_Symbol",
+      "target": 448244,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scPause_Instance",
+      "resolved_name": "_scPause_Instance",
+      "target": 448812,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scKill_Instance",
+      "resolved_name": "_scKill_Instance",
+      "target": 448848,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scGet_Forked",
+      "resolved_name": "_scGet_Forked",
+      "target": 448960,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scGet_Actual_Forked",
+      "resolved_name": "_scGet_Actual_Forked",
+      "target": 449056,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
       }
     },
     {
@@ -6610,6 +7733,34 @@
       }
     },
     {
+      "raw_symbol": "_scCompile_File",
+      "resolved_name": "_scCompile_File",
+      "target": 483680,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "_scCompile_Text",
+      "resolved_name": "_scCompile_Text",
+      "target": 483768,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "HEADERS.O",
+        "span_bytes": 380
+      }
+    },
+    {
       "raw_symbol": "_new_Source_Text",
       "resolved_name": "_new_Source_Text",
       "target": 483856,
@@ -6690,6 +7841,20 @@
         "match_kind": "member",
         "source": "libseer.a",
         "member": "PROTECT.O",
+        "span_bytes": 60
+      }
+    },
+    {
+      "raw_symbol": "_scFree",
+      "resolved_name": "_scFree",
+      "target": 484736,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "PREPROC.O",
         "span_bytes": 60
       }
     },
@@ -6862,6 +8027,20 @@
       }
     },
     {
+      "raw_symbol": "_play_mod",
+      "resolved_name": "_play_mod",
+      "target": 533400,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libjgmod.a",
+        "member": "PLAYER.O",
+        "span_bytes": 4136
+      }
+    },
+    {
       "raw_symbol": "_toggle_pause_mode",
       "resolved_name": "_toggle_pause_mode",
       "target": 535592,
@@ -6876,6 +8055,62 @@
       }
     },
     {
+      "raw_symbol": "_remove_mod",
+      "resolved_name": "_remove_mod",
+      "target": 536056,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "ags200-exact-probe",
+        "member": "MOD_M4.O",
+        "span_bytes": 196
+      }
+    },
+    {
+      "raw_symbol": "_next_mod_track",
+      "resolved_name": "_next_mod_track",
+      "target": 536252,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "ags200-exact-probe",
+        "member": "MOD_M4.O",
+        "span_bytes": 360
+      }
+    },
+    {
+      "raw_symbol": "_prev_mod_track",
+      "resolved_name": "_prev_mod_track",
+      "target": 536296,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "ags200-exact-probe",
+        "member": "MOD_M4.O",
+        "span_bytes": 360
+      }
+    },
+    {
+      "raw_symbol": "_goto_mod_track",
+      "resolved_name": "_goto_mod_track",
+      "target": 536356,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "ags200-exact-probe",
+        "member": "MOD_M4.O",
+        "span_bytes": 360
+      }
+    },
+    {
       "raw_symbol": "_stop_mod",
       "resolved_name": "_stop_mod",
       "target": 536416,
@@ -6887,6 +8122,20 @@
         "source": "libjgmod.a",
         "member": "MOD.O",
         "span_bytes": 124
+      }
+    },
+    {
+      "raw_symbol": "_is_mod_playing",
+      "resolved_name": "_is_mod_playing",
+      "target": 536540,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libjgmod.a",
+        "member": "MOD.O",
+        "span_bytes": 132
       }
     },
     {
@@ -6918,6 +8167,20 @@
       }
     },
     {
+      "raw_symbol": "_is_mod_paused",
+      "resolved_name": "_is_mod_paused",
+      "target": 536732,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libjgmod.a",
+        "member": "MOD.O",
+        "span_bytes": 120
+      }
+    },
+    {
       "raw_symbol": "_set_mod_volume",
       "resolved_name": "_set_mod_volume",
       "target": 536752,
@@ -6929,6 +8192,20 @@
         "source": "libjgmod.a",
         "member": "MOD.O",
         "span_bytes": 92
+      }
+    },
+    {
+      "raw_symbol": "_get_mod_volume",
+      "resolved_name": "_get_mod_volume",
+      "target": 536844,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libjgmod.a",
+        "member": "MOD.O",
+        "span_bytes": 100
       }
     },
     {
@@ -7310,6 +8587,20 @@
       }
     },
     {
+      "raw_symbol": "_do_pro_tempo_bpm",
+      "resolved_name": "_do_pro_tempo_bpm",
+      "target": 544736,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libjgmod.a",
+        "member": "PLAYER.O",
+        "span_bytes": 4136
+      }
+    },
+    {
       "raw_symbol": "_do_pattern_loop",
       "resolved_name": "_do_pattern_loop",
       "target": 544892,
@@ -7548,6 +8839,48 @@
       }
     },
     {
+      "raw_symbol": "_do_global_volume",
+      "resolved_name": "_do_global_volume",
+      "target": 552876,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libjgmod.a",
+        "member": "PLAYER.O",
+        "span_bytes": 4136
+      }
+    },
+    {
+      "raw_symbol": "_do_s3m_set_tempo",
+      "resolved_name": "_do_s3m_set_tempo",
+      "target": 552908,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libjgmod.a",
+        "member": "PLAYER.O",
+        "span_bytes": 4136
+      }
+    },
+    {
+      "raw_symbol": "_do_s3m_set_bpm",
+      "resolved_name": "_do_s3m_set_bpm",
+      "target": 552924,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libjgmod.a",
+        "member": "PLAYER.O",
+        "span_bytes": 4136
+      }
+    },
+    {
       "raw_symbol": "_parse_new_note",
       "resolved_name": "_parse_new_note",
       "target": 553168,
@@ -7727,6 +9060,20 @@
         "source": "libjgmod.a",
         "member": "PLAYER4.O",
         "span_bytes": 64
+      }
+    },
+    {
+      "raw_symbol": "_do_global_volume_slide",
+      "resolved_name": "_do_global_volume_slide",
+      "target": 555208,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libjgmod.a",
+        "member": "PLAYER4.O",
+        "span_bytes": 144
       }
     },
     {
@@ -8276,6 +9623,90 @@
       }
     },
     {
+      "raw_symbol": "_terminate__Fv",
+      "resolved_name": "_terminate__Fv",
+      "target": 571284,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "function",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 12
+      }
+    },
+    {
+      "raw_symbol": "___default_unexpected__Fv",
+      "resolved_name": "___default_unexpected__Fv",
+      "target": 571296,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 92
+      }
+    },
+    {
+      "raw_symbol": "_set_terminate__FPFv_v",
+      "resolved_name": "_set_terminate__FPFv_v",
+      "target": 571304,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 92
+      }
+    },
+    {
+      "raw_symbol": "_set_unexpected__FPFv_v",
+      "resolved_name": "_set_unexpected__FPFv_v",
+      "target": 571328,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 92
+      }
+    },
+    {
+      "raw_symbol": "_unexpected__Fv",
+      "resolved_name": "_unexpected__Fv",
+      "target": 571352,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 92
+      }
+    },
+    {
+      "raw_symbol": "___cp_exception_info",
+      "resolved_name": "___cp_exception_info",
+      "target": 571364,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 92
+      }
+    },
+    {
       "raw_symbol": "___cp_push_exception",
       "resolved_name": "___cp_push_exception",
       "target": 571376,
@@ -8304,6 +9735,20 @@
       }
     },
     {
+      "raw_symbol": "__vt$13bad_exception",
+      "resolved_name": "__vt$13bad_exception",
+      "target": 571812,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 92
+      }
+    },
+    {
       "raw_symbol": "__vt$9exception",
       "resolved_name": "__vt$9exception",
       "target": 571836,
@@ -8318,6 +9763,20 @@
       }
     },
     {
+      "raw_symbol": "__$_13bad_exception",
+      "resolved_name": "__$_13bad_exception",
+      "target": 572032,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 224
+      }
+    },
+    {
       "raw_symbol": "___13bad_exception",
       "resolved_name": "___13bad_exception",
       "target": 572060,
@@ -8329,6 +9788,34 @@
         "source": "libgcc.a",
         "member": "exception.o",
         "span_bytes": 32
+      }
+    },
+    {
+      "raw_symbol": "___tf13bad_exception",
+      "resolved_name": "___tf13bad_exception",
+      "target": 572092,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 108
+      }
+    },
+    {
+      "raw_symbol": "__$_9exception",
+      "resolved_name": "__$_9exception",
+      "target": 572140,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 108
       }
     },
     {
@@ -8374,6 +9861,20 @@
       }
     },
     {
+      "raw_symbol": "___rtti_si",
+      "resolved_name": "___rtti_si",
+      "target": 572364,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 196
+      }
+    },
+    {
       "raw_symbol": "_dcast__C16__user_type_infoRC9type_infoiPvPC9type_infoT3",
       "resolved_name": "_dcast__C16__user_type_infoRC9type_infoiPvPC9type_infoT3",
       "target": 572428,
@@ -8416,6 +9917,62 @@
       }
     },
     {
+      "raw_symbol": "__vt$17__class_type_info",
+      "resolved_name": "__vt$17__class_type_info",
+      "target": 572772,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "tinfo.o",
+        "span_bytes": 360
+      }
+    },
+    {
+      "raw_symbol": "__vt$14__si_type_info",
+      "resolved_name": "__vt$14__si_type_info",
+      "target": 572796,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "tinfo.o",
+        "span_bytes": 360
+      }
+    },
+    {
+      "raw_symbol": "__vt$16__user_type_info",
+      "resolved_name": "__vt$16__user_type_info",
+      "target": 572820,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "tinfo.o",
+        "span_bytes": 360
+      }
+    },
+    {
+      "raw_symbol": "__vt$9type_info",
+      "resolved_name": "__vt$9type_info",
+      "target": 572844,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "tinfo.o",
+        "span_bytes": 360
+      }
+    },
+    {
       "raw_symbol": "___17__class_type_infoPCcPCQ217__class_type_info9base_infoUl",
       "resolved_name": "___17__class_type_infoPCcPCQ217__class_type_info9base_infoUl",
       "target": 572860,
@@ -8427,6 +9984,20 @@
         "source": "libgcc.a",
         "member": "tinfo.o",
         "span_bytes": 68
+      }
+    },
+    {
+      "raw_symbol": "___tf17__class_type_info",
+      "resolved_name": "___tf17__class_type_info",
+      "target": 572928,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "tinfo.o",
+        "span_bytes": 132
       }
     },
     {
@@ -8444,6 +10015,20 @@
       }
     },
     {
+      "raw_symbol": "___tf14__si_type_info",
+      "resolved_name": "___tf14__si_type_info",
+      "target": 573044,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "tinfo.o",
+        "span_bytes": 116
+      }
+    },
+    {
       "raw_symbol": "___16__user_type_infoPCc",
       "resolved_name": "___16__user_type_infoPCc",
       "target": 573108,
@@ -8458,6 +10043,62 @@
       }
     },
     {
+      "raw_symbol": "___tf16__user_type_info",
+      "resolved_name": "___tf16__user_type_info",
+      "target": 573156,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "tinfo.o",
+        "span_bytes": 156
+      }
+    },
+    {
+      "raw_symbol": "___ne__C9type_infoRC9type_info",
+      "resolved_name": "___ne__C9type_infoRC9type_info",
+      "target": 573220,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "tinfo.o",
+        "span_bytes": 156
+      }
+    },
+    {
+      "raw_symbol": "___eq__C9type_infoRC9type_info",
+      "resolved_name": "___eq__C9type_infoRC9type_info",
+      "target": 573236,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "tinfo.o",
+        "span_bytes": 156
+      }
+    },
+    {
+      "raw_symbol": "_name__C9type_info",
+      "resolved_name": "_name__C9type_info",
+      "target": 573252,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "bracketed_member",
+        "source": "libgcc.a",
+        "member": "tinfo.o",
+        "span_bytes": 156
+      }
+    },
+    {
       "raw_symbol": "___9type_infoPCc",
       "resolved_name": "___9type_infoPCc",
       "target": 573264,
@@ -8469,6 +10110,34 @@
         "source": "libgcc.a",
         "member": "tinfo.o",
         "span_bytes": 36
+      }
+    },
+    {
+      "raw_symbol": "___divdi3",
+      "resolved_name": "___divdi3",
+      "target": 573592,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "liballeg.a",
+        "member": "DIGMID.O",
+        "span_bytes": 5472
+      }
+    },
+    {
+      "raw_symbol": "___cmpdi2",
+      "resolved_name": "___cmpdi2",
+      "target": 574052,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "liballeg.a",
+        "member": "DIGMID.O",
+        "span_bytes": 5472
       }
     },
     {
@@ -8497,6 +10166,20 @@
         "source": "libgcc.a",
         "member": "_new_handler.o",
         "span_bytes": 88
+      }
+    },
+    {
+      "raw_symbol": "___dummy",
+      "resolved_name": "___dummy",
+      "target": 574216,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libgcc.a",
+        "member": "_eh.o",
+        "span_bytes": 252
       }
     },
     {
@@ -9116,6 +10799,20 @@
       }
     },
     {
+      "raw_symbol": "_fputc",
+      "resolved_name": "_fputc",
+      "target": 584536,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "system.o",
+        "span_bytes": 2700
+      }
+    },
+    {
       "raw_symbol": "_fopen",
       "resolved_name": "_fopen",
       "target": 584664,
@@ -9141,6 +10838,20 @@
         "source": "libc.a",
         "member": "ftell.o",
         "span_bytes": 96
+      }
+    },
+    {
+      "raw_symbol": "_fgetc",
+      "resolved_name": "_fgetc",
+      "target": 585072,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "doscan.o",
+        "span_bytes": 32
       }
     },
     {
@@ -10404,6 +12115,20 @@
       }
     },
     {
+      "raw_symbol": "_getc",
+      "resolved_name": "_getc",
+      "target": 599752,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "getw.o",
+        "span_bytes": 64
+      }
+    },
+    {
       "raw_symbol": "_pow",
       "resolved_name": "_pow",
       "target": 599954,
@@ -11314,6 +13039,48 @@
       }
     },
     {
+      "raw_symbol": "__movedatab",
+      "resolved_name": "__movedatab",
+      "target": 614028,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "dmgb.o",
+        "span_bytes": 32
+      }
+    },
+    {
+      "raw_symbol": "__movedatal",
+      "resolved_name": "__movedatal",
+      "target": 614028,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "dmgl.o",
+        "span_bytes": 32
+      }
+    },
+    {
+      "raw_symbol": "__movedataw",
+      "resolved_name": "__movedataw",
+      "target": 614028,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "dmgw.o",
+        "span_bytes": 32
+      }
+    },
+    {
       "raw_symbol": "___putenv",
       "resolved_name": "___putenv",
       "target": 614072,
@@ -11633,6 +13400,20 @@
         "source": "libc.a",
         "member": "open.o",
         "span_bytes": 216
+      }
+    },
+    {
+      "raw_symbol": "_putc",
+      "resolved_name": "_putc",
+      "target": 626452,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "doprnt.o",
+        "span_bytes": 5808
       }
     },
     {
@@ -12574,6 +14355,20 @@
       }
     },
     {
+      "raw_symbol": "_localeconv",
+      "resolved_name": "_localeconv",
+      "target": 645504,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "doprnt.o",
+        "span_bytes": 5808
+      }
+    },
+    {
       "raw_symbol": "___modfl",
       "resolved_name": "___modfl",
       "target": 645516,
@@ -12865,6 +14660,104 @@
         "source": "libc.a",
         "member": "qsort.o",
         "span_bytes": 728
+      }
+    },
+    {
+      "raw_symbol": "___umoddi3",
+      "resolved_name": "___umoddi3",
+      "target": 657284,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "doprnt.o",
+        "span_bytes": 5808
+      }
+    },
+    {
+      "raw_symbol": "___udivdi3",
+      "resolved_name": "___udivdi3",
+      "target": 658000,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "doprnt.o",
+        "span_bytes": 5808
+      }
+    },
+    {
+      "raw_symbol": "djgpp_first_ctor",
+      "resolved_name": "djgpp_first_ctor",
+      "target": 658432,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "_main.o",
+        "span_bytes": 68
+      }
+    },
+    {
+      "raw_symbol": "djgpp_first_dtor",
+      "resolved_name": "djgpp_first_dtor",
+      "target": 658448,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "exit.o",
+        "span_bytes": 104
+      }
+    },
+    {
+      "raw_symbol": "djgpp_last_ctor",
+      "resolved_name": "djgpp_last_ctor",
+      "target": 658448,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "_main.o",
+        "span_bytes": 68
+      }
+    },
+    {
+      "raw_symbol": "djgpp_last_dtor",
+      "resolved_name": "djgpp_last_dtor",
+      "target": 658448,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "exit.o",
+        "span_bytes": 104
+      }
+    },
+    {
+      "raw_symbol": "__vtable_list",
+      "resolved_name": "__vtable_list",
+      "target": 658724,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "liballeg.a",
+        "member": "GRAPHICS.O",
+        "span_bytes": 388
       }
     },
     {
@@ -14142,6 +16035,20 @@
       }
     },
     {
+      "raw_symbol": "__retrace_hpp_value",
+      "resolved_name": "__retrace_hpp_value",
+      "target": 789228,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "liballeg.a",
+        "member": "MODEX.O",
+        "span_bytes": 292
+      }
+    },
+    {
       "raw_symbol": "_fli_bitmap",
       "resolved_name": "_fli_bitmap",
       "target": 789436,
@@ -15416,6 +17323,62 @@
       }
     },
     {
+      "raw_symbol": "_scErrorNo",
+      "resolved_name": "_scErrorNo",
+      "target": 851616,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "PARSER.O",
+        "span_bytes": 356
+      }
+    },
+    {
+      "raw_symbol": "_scErrorMsg",
+      "resolved_name": "_scErrorMsg",
+      "target": 851620,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "PARSER.O",
+        "span_bytes": 356
+      }
+    },
+    {
+      "raw_symbol": "_scErrorLine",
+      "resolved_name": "_scErrorLine",
+      "target": 851875,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "PARSER.O",
+        "span_bytes": 356
+      }
+    },
+    {
+      "raw_symbol": "_scActual_Instance",
+      "resolved_name": "_scActual_Instance",
+      "target": 852140,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "PROTECT.O",
+        "span_bytes": 24
+      }
+    },
+    {
       "raw_symbol": "_enable_lasttrk_loop",
       "resolved_name": "_enable_lasttrk_loop",
       "target": 853464,
@@ -15500,6 +17463,34 @@
       }
     },
     {
+      "raw_symbol": "___terminate_func",
+      "resolved_name": "___terminate_func",
+      "target": 857776,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 12
+      }
+    },
+    {
+      "raw_symbol": "___new_handler",
+      "resolved_name": "___new_handler",
+      "target": 857788,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libgcc.a",
+        "member": "_op_new.o",
+        "span_bytes": 60
+      }
+    },
+    {
       "raw_symbol": "___libc_ident_string",
       "resolved_name": "___libc_ident_string",
       "target": 857920,
@@ -15567,6 +17558,20 @@
         "source": "libc.a",
         "member": "crt1.o",
         "span_bytes": 16
+      }
+    },
+    {
+      "raw_symbol": "___atexit_ptr",
+      "resolved_name": "___atexit_ptr",
+      "target": 858056,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "atexit.o",
+        "span_bytes": 56
       }
     },
     {
@@ -15724,6 +17729,20 @@
       }
     },
     {
+      "raw_symbol": "__fmode",
+      "resolved_name": "__fmode",
+      "target": 860384,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "fopen.o",
+        "span_bytes": 312
+      }
+    },
+    {
       "raw_symbol": "___dj_stdout",
       "resolved_name": "___dj_stdout",
       "target": 860388,
@@ -15735,6 +17754,34 @@
         "source": "libc.a",
         "member": "stdout.o",
         "span_bytes": 28
+      }
+    },
+    {
+      "raw_symbol": "___stdio_cleanup_hook",
+      "resolved_name": "___stdio_cleanup_hook",
+      "target": 860412,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "exit.o",
+        "span_bytes": 104
+      }
+    },
+    {
+      "raw_symbol": "_ScreenAttrib",
+      "resolved_name": "_ScreenAttrib",
+      "target": 860420,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "conio.o",
+        "span_bytes": 20
       }
     },
     {
@@ -15766,6 +17813,20 @@
       }
     },
     {
+      "raw_symbol": "___libc_read_termios_hook",
+      "resolved_name": "___libc_read_termios_hook",
+      "target": 860844,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "setmode.o",
+        "span_bytes": 228
+      }
+    },
+    {
       "raw_symbol": "___dj_stdin",
       "resolved_name": "___dj_stdin",
       "target": 861460,
@@ -15777,6 +17838,48 @@
         "source": "libc.a",
         "member": "stdin.o",
         "span_bytes": 28
+      }
+    },
+    {
+      "raw_symbol": "___file_rec_list",
+      "resolved_name": "___file_rec_list",
+      "target": 861624,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "allocfil.o",
+        "span_bytes": 164
+      }
+    },
+    {
+      "raw_symbol": "___sys_errlist",
+      "resolved_name": "___sys_errlist",
+      "target": 861628,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "strerror.o",
+        "span_bytes": 192
+      }
+    },
+    {
+      "raw_symbol": "___sys_nerr",
+      "resolved_name": "___sys_nerr",
+      "target": 861784,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "strerror.o",
+        "span_bytes": 192
       }
     },
     {
@@ -16379,6 +18482,440 @@
         "source": "libc.a",
         "member": "syserr1.o",
         "span_bytes": 1128
+      }
+    },
+    {
+      "raw_symbol": "___djgpp_base_address",
+      "resolved_name": "___djgpp_base_address",
+      "target": 969572,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "dpmiexcp.o",
+        "span_bytes": 300
+      }
+    },
+    {
+      "raw_symbol": "___djgpp_selector_limit",
+      "resolved_name": "___djgpp_selector_limit",
+      "target": 971624,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "nearptr.o",
+        "span_bytes": 84
+      }
+    },
+    {
+      "raw_symbol": "__stubinfo",
+      "resolved_name": "__stubinfo",
+      "target": 971628,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "c1args.o",
+        "span_bytes": 1236
+      }
+    },
+    {
+      "raw_symbol": "__voice",
+      "resolved_name": "__voice",
+      "target": 1000296,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "liballeg.a",
+        "member": "SOUND.O",
+        "span_bytes": 1864
+      }
+    },
+    {
+      "raw_symbol": "__dpmi_reg",
+      "resolved_name": "__dpmi_reg",
+      "target": 1000492,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "liballeg.a",
+        "member": "BANK.O",
+        "span_bytes": 128
+      }
+    },
+    {
+      "raw_symbol": "_fli_pallete",
+      "resolved_name": "_fli_pallete",
+      "target": 1000552,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "liballeg.a",
+        "member": "FLI.O",
+        "span_bytes": 228
+      }
+    },
+    {
+      "raw_symbol": "__accel_set_bank",
+      "resolved_name": "__accel_set_bank",
+      "target": 1001568,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "liballeg.a",
+        "member": "BANK.O",
+        "span_bytes": 128
+      }
+    },
+    {
+      "raw_symbol": "__accel_idle",
+      "resolved_name": "__accel_idle",
+      "target": 1001572,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "liballeg.a",
+        "member": "BANK.O",
+        "span_bytes": 64
+      }
+    },
+    {
+      "raw_symbol": "__irq_stack",
+      "resolved_name": "__irq_stack",
+      "target": 1010536,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "liballeg.a",
+        "member": "IRQWRAP.O",
+        "span_bytes": 128
+      }
+    },
+    {
+      "raw_symbol": "___ti10bad_typeid",
+      "resolved_name": "___ti10bad_typeid",
+      "target": 1066156,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 196
+      }
+    },
+    {
+      "raw_symbol": "___eh_pc",
+      "resolved_name": "___eh_pc",
+      "target": 1066160,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libgcc.a",
+        "member": "_eh.o",
+        "span_bytes": 676
+      }
+    },
+    {
+      "raw_symbol": "___ti13bad_exception",
+      "resolved_name": "___ti13bad_exception",
+      "target": 1066168,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 48
+      }
+    },
+    {
+      "raw_symbol": "___ti8bad_cast",
+      "resolved_name": "___ti8bad_cast",
+      "target": 1066180,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 196
+      }
+    },
+    {
+      "raw_symbol": "___ti9exception",
+      "resolved_name": "___ti9exception",
+      "target": 1066196,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libgcc.a",
+        "member": "exception.o",
+        "span_bytes": 196
+      }
+    },
+    {
+      "raw_symbol": "___ti9type_info",
+      "resolved_name": "___ti9type_info",
+      "target": 1066204,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libgcc.a",
+        "member": "tinfo.o",
+        "span_bytes": 48
+      }
+    },
+    {
+      "raw_symbol": "___ti14__si_type_info",
+      "resolved_name": "___ti14__si_type_info",
+      "target": 1066208,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libgcc.a",
+        "member": "tinfo.o",
+        "span_bytes": 48
+      }
+    },
+    {
+      "raw_symbol": "___ti16__user_type_info",
+      "resolved_name": "___ti16__user_type_info",
+      "target": 1066220,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libgcc.a",
+        "member": "tinfo.o",
+        "span_bytes": 48
+      }
+    },
+    {
+      "raw_symbol": "___ti17__class_type_info",
+      "resolved_name": "___ti17__class_type_info",
+      "target": 1066232,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libgcc.a",
+        "member": "tinfo.o",
+        "span_bytes": 48
+      }
+    },
+    {
+      "raw_symbol": "__crt0_startup_flags",
+      "resolved_name": "__crt0_startup_flags",
+      "target": 1066360,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "c1args.o",
+        "span_bytes": 1236
+      }
+    },
+    {
+      "raw_symbol": "__go32_info_block",
+      "resolved_name": "__go32_info_block",
+      "target": 1066364,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "filbuf.o",
+        "span_bytes": 380
+      }
+    },
+    {
+      "raw_symbol": "___dpmi_int_sp",
+      "resolved_name": "___dpmi_int_sp",
+      "target": 1066402,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "d0300_z.o",
+        "span_bytes": 128
+      }
+    },
+    {
+      "raw_symbol": "___dpmi_int_ss",
+      "resolved_name": "___dpmi_int_ss",
+      "target": 1066404,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "d0300_z.o",
+        "span_bytes": 128
+      }
+    },
+    {
+      "raw_symbol": "___dpmi_error",
+      "resolved_name": "___dpmi_error",
+      "target": 1066406,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "d0000.o",
+        "span_bytes": 36
+      }
+    },
+    {
+      "raw_symbol": "___dpmi_int_flags",
+      "resolved_name": "___dpmi_int_flags",
+      "target": 1066408,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "d0300_z.o",
+        "span_bytes": 128
+      }
+    },
+    {
+      "raw_symbol": "__osmajor",
+      "resolved_name": "__osmajor",
+      "target": 1066420,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "getdos_v.o",
+        "span_bytes": 268
+      }
+    },
+    {
+      "raw_symbol": "__osminor",
+      "resolved_name": "__osminor",
+      "target": 1066424,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "getdos_v.o",
+        "span_bytes": 268
+      }
+    },
+    {
+      "raw_symbol": "__os_flavor",
+      "resolved_name": "__os_flavor",
+      "target": 1066428,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "getdos_v.o",
+        "span_bytes": 268
+      }
+    },
+    {
+      "raw_symbol": "__djstat_flags",
+      "resolved_name": "__djstat_flags",
+      "target": 1066432,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "is_exec.o",
+        "span_bytes": 312
+      }
+    },
+    {
+      "raw_symbol": "end",
+      "resolved_name": "end",
+      "target": 1066440,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libc.a",
+        "member": "dpmiexcp.o",
+        "span_bytes": 268
+      }
+    },
+    {
+      "raw_symbol": "_ST",
+      "resolved_name": "_ST",
+      "target": 1460529932,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "INSTANCE.O",
+        "span_bytes": 744
+      }
+    },
+    {
+      "raw_symbol": "_internal_compiler_error",
+      "resolved_name": "_internal_compiler_error",
+      "target": 3296919552,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "reloc_target_from_exact",
+        "source": "libseer.a",
+        "member": "INSTANCE.O",
+        "span_bytes": 744
       }
     }
   ]

@@ -131,8 +131,8 @@ void draw_statusbar(char *txt,int xx) {
   }
 }
 
-char*actitle="Adventure Creator Setup";
-char*accopyright="(c) 1999 Chris Jones";
+extern char*actitle;
+extern char*accopyright;
 void setup_clearscr() {
   set_text_color(0,7);
   clrscr();
@@ -228,6 +228,8 @@ void domessagebox(char*ll1,char*ll2,int col) {
 #define bool __bool
 
 #define OPTSNO 5
+char*actitle="Adventure Creator Setup";
+char*accopyright="(c) 1999 Chris Jones";
 char*ac_setup_options[OPTSNO]={
   "Select digital sound driver",
   "Select MIDI music driver",

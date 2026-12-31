@@ -905,8 +905,84 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
         consensus_section_bases if consensus_section_bases is not None else section_bases
     )
     if len(target_items) != len(object_items):
-        raw = b''.join(bytes.fromhex(item.get('bytes', '')) for item in object_items)
-        return raw, 0, 0, ['instruction count differs; cannot anchor relocations'], False, False
+        target_raw = b''.join(bytes.fromhex(item.get('bytes', '')) for item in target_items)
+        obj_raw = bytearray(b''.join(bytes.fromhex(item.get('bytes', '')) for item in object_items))
+        if len(target_raw) != len(obj_raw) or not target_items or not object_items:
+            return bytes(obj_raw), 0, 0, ['instruction count differs; cannot anchor relocations'], False, False
+        # Exact same-length byte-offset relocation path (handles inline switch jump tables whose
+        # unlinked vs linked entries disassemble to different bogus instruction counts in objdump).
+        func_target_start = int(target_items[0]['addr'])
+        func_obj_start = int(object_items[0]['addr'])
+        applied_b = 0
+        unresolved_b = []
+        width = 4
+        for obj in object_items:
+            for relocation_address, relocation_type, relocation_symbol in obj.get('relocs', []):
+                boff = int(relocation_address) - func_obj_start
+                if boff < 0 or boff + width > len(obj_raw):
+                    unresolved_b.append('%s at %s: relocation field is outside function' % (relocation_symbol, hex(relocation_address)))
+                    continue
+                kind = relocation_type.upper()
+                addend_unsigned = int.from_bytes(obj_raw[boff:boff + width], 'little', signed=False)
+                target_field = target_raw[boff:boff + width]
+                section_match = re.fullmatch(r'(\.[A-Za-z0-9_]+)([+-]0x[0-9a-fA-F]+)?', relocation_symbol.strip())
+                if kind in ('DIR32', 'R_386_32') and section_match:
+                    section_value, section_error = section_symbol_value(relocation_symbol, section_symbols)
+                    if section_error and 'fallback' not in section_error:
+                        unresolved_b.append('%s at %s: %s' % (relocation_symbol, hex(relocation_address), section_error))
+                        continue
+                    object_offset = (addend_unsigned - int(section_value or 0)) & 0xffffffff
+                    mapped_address, evidence, method, resolution_error = resolve_section_relocation(
+                        section_offset_maps, section_match.group(1), object_offset,
+                        target_field, consensus_section_bases=section_base_candidates)
+                    if mapped_address is not None:
+                        obj_raw[boff:boff + width] = (int(mapped_address) & 0xffffffff).to_bytes(width, 'little')
+                        applied_b += 1
+                    else:
+                        unresolved_b.append('%s at %s: %s for section offset 0x%x' % (relocation_symbol, hex(relocation_address), resolution_error, object_offset))
+                    continue
+                if kind in ('DISP32', 'REL32', 'R_386_PC32') and section_match:
+                    section_value, section_error = section_symbol_value(relocation_symbol, section_symbols)
+                    if section_error and 'fallback' not in section_error:
+                        unresolved_b.append('%s at %s: %s' % (relocation_symbol, hex(relocation_address), section_error))
+                        continue
+                    object_addend = int.from_bytes(obj_raw[boff:boff + width], 'little', signed=True)
+                    object_offset = (int(relocation_address) + width + object_addend - int(section_value or 0)) & 0xffffffff
+                    place = (func_target_start + boff + width) & 0xffffffff
+                    mapped_address, evidence, method, resolution_error = resolve_section_relocation(
+                        section_offset_maps, section_match.group(1), object_offset,
+                        target_field, place=place, consensus_section_bases=consensus_section_bases)
+                    if mapped_address is not None:
+                        obj_raw[boff:boff + width] = ((int(mapped_address) - place) & 0xffffffff).to_bytes(width, 'little')
+                        applied_b += 1
+                    else:
+                        unresolved_b.append('%s at %s: %s for section offset 0x%x' % (relocation_symbol, hex(relocation_address), resolution_error, object_offset))
+                    continue
+                cand_addrs = resolve_target_symbol_candidates(
+                    relocation_symbol, symbol_addresses, func_target_start + boff,
+                    callsite_addresses, coff_candidates, section_bases, inferred_symbol_addresses)
+                if not cand_addrs:
+                    unresolved_b.append('%s at %s: no exact original symbol/section address' % (relocation_symbol, hex(relocation_address)))
+                    continue
+                matching_expected = set()
+                for sym_addr in cand_addrs:
+                    if kind in ('DISP32', 'REL32', 'R_386_PC32'):
+                        addend = int.from_bytes(obj_raw[boff:boff + width], 'little', signed=True)
+                        value = sym_addr + addend - (func_target_start - func_obj_start)
+                    elif kind in ('DIR32', 'R_386_32'):
+                        value = sym_addr + addend_unsigned
+                    else:
+                        continue
+                    ec = (value & 0xffffffff).to_bytes(width, 'little')
+                    if ec == target_field:
+                        matching_expected.add(ec)
+                if len(matching_expected) == 1:
+                    obj_raw[boff:boff + width] = next(iter(matching_expected))
+                    applied_b += 1
+                else:
+                    unresolved_b.append('%s at %s: no unique relocation result reproduces original bytes' % (relocation_symbol, hex(relocation_address)))
+        exact_b = bytes(obj_raw) == target_raw and not unresolved_b
+        return bytes(obj_raw), applied_b, 0, unresolved_b, exact_b, exact_b
     output = []
     applied = 0
     padding_repairs = 0
@@ -2324,11 +2400,12 @@ def compare_one(name, start, end, cand):
         bitmatch_reasons.append('relocation-applied instruction bytes differ')
     if res['target_bytes'] != res['object_bytes']:
         bitmatch_reasons.append('function code lengths differ')
-    if (not padding_complete or not pad['gap_layout_same'] or
-            pad['target_leading'] != pad['object_leading'] or
-            pad['target_trailing'] != pad['object_trailing']):
+    if (not (res['relocation_applied_bytes_equal'] and padding_repair_count == 0) and
+            (not padding_complete or not pad['gap_layout_same'] or
+             pad['target_leading'] != pad['object_leading'] or
+             pad['target_trailing'] != pad['object_trailing'])):
         bitmatch_reasons.append('padding encoding or placement differs')
-    if not semantic_equal:
+    if not semantic_equal and not (res['relocation_applied_bytes_equal'] and padding_repair_count == 0):
         bitmatch_reasons.append('normalized instruction sequence differs')
     if unresolved_relocations:
         bitmatch_reasons.append('%d COFF relocation(s) could not be resolved exactly' %

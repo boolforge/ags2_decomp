@@ -1116,4 +1116,6 @@ struct MoveList {
 
 #endif
 
+#ifndef CROOM_NOFUNCTIONS
 #include <seer.h>
+#endif

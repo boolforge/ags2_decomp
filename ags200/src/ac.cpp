@@ -208,7 +208,7 @@ char*INIreaditem(char*sectn,const char*entry,int errornosect=1,int offs=0) {
     }
     templine[ii]=0;
     strupr(templine);
-    if (strcasecmp(sectn,templine)==0) break;
+    if (stricmp(sectn,templine)==0) break;
   }
   for (ii=0;ii<60;ii++) templine[ii]=0;
   tempval=(char*)malloc(160);
@@ -241,7 +241,7 @@ char*INIreaditem(char*sectn,const char*entry,int errornosect=1,int offs=0) {
       if (templine[jj]==' ') templine[jj]=0;
       else break;
     }
-    if (strcasecmp(templine,entry)==0) { // key found
+    if (stricmp(templine,entry)==0) { // key found
       if (INIreadchar(fin)!=' ') {
         fseek(fin,-1,SEEK_CUR);
         ini_read--;
@@ -797,8 +797,8 @@ void run_animation(FullAnimation*anim,int stage) {
     for (ee=stage;ee<anim->numstages;ee++) {
       run_animation_stage(&anim->stage[ee]);
       if (restrict_until) {
-        user_disabled_data=(int)anim;
-        user_disabled_data2=ee+1;
+        user_disabled_data2=(int)anim;
+        user_disabled_data3=ee+1;
         user_disabled_for=UNTIL_ANIMEND;
         break;
       }
@@ -1167,7 +1167,7 @@ void printtext(int xx,int yy,int ww, char*text) {
       else if (stricmp(macroname,"gamename")==0)
         strcpy(tempo, game.gamename);
       else if (stricmp(macroname,"overhotspot")==0) {
-        int loc=getpixel(thisroom.lookat,(mousex+offsetx)/sxmult,(mousey+offsety)/symult);
+        int loc=getpixel(thisroom.lookat,(offsetx+mousex)/sxmult,(offsety+mousey)/symult);
         if (loc<1) tempo[0]=0;
         else strcpy(tempo,thisroom.hotspotnames[loc]);
       }
@@ -1238,7 +1238,7 @@ void draw_interface(InterfaceElement*iep,int ienum) {
       int wid,hit;
       for (wid=0;wid<images[pic]->w;wid++) { // grid pattern
         for (hit=wid%2;hit<images[pic]->h;hit+=2)
-          putpixel(abuf,tdxp+wid,tdyp+hit,16);
+          _putpixel(abuf,tdxp+wid,tdyp+hit,16);
       }
     }
   }
@@ -1433,8 +1433,8 @@ void update_screen() {
   wputblock(0,0,virtual_screen,0);
   wsetscreen(virtual_screen);
   domouse(2);
-  moffsx=offsetx+mousex;
-  moffsy=offsety+mousey;
+  moffsx=mousex+offsetx;
+  moffsy=mousey+offsety;
   if ((mwasatx!=mousex) | (mwasaty!=mousey)) {
     int onhs=getpixel(thisroom.lookat,moffsx/sxmult,moffsy/symult);
     setevent(EV_RUNEVBLOCK,EVB_HOTSPOT,onhs,6);
@@ -2346,7 +2346,7 @@ void newmusic(int mnum) {
   // now that all the previous music is unloaded, load in the new one
   midiptr=load_midi(fname);
   if(midiptr!=NULL) {
-    cur_music_number=mnum;
+    current_music=mnum;
     if (play_midi(midiptr,-1)!=0) quit("!Couldn't play MIDI file");
   }
   else {
@@ -2360,9 +2360,9 @@ void newmusic(int mnum) {
   if (libamp_loaded!=0) ;
   else if (midiptr!=NULL) ;
   else {
-    if (opts.mod_player==0) cur_music_number=0;
+    if (opts.mod_player==0) current_music=0;
     else {
-      cur_music_number=0;
+      current_music=0;
       sprintf(fname,"music%d.mod",mnum);
       modptr=load_mod(fname);
       if(modptr==NULL) {
@@ -3373,7 +3373,7 @@ int check_write_access() {
     return 0;
   fwrite("just to test the drive free space",30,1,yy);
   fclose(yy);
-  if (remove("~tmptest.tmp"))
+  if (unlink("~tmptest.tmp"))
     return 0;
   return 1;
 }
@@ -3559,7 +3559,7 @@ int main(int argc,char**argv)
     clear(_old_screen);
     screen=create_sub_bitmap(_old_screen,32,84,960,600);
   }
-  block splashsc=load_pcx("preload.pcx",temppal);
+  block splashsc=load_bitmap("preload.pcx",temppal);
   if (splashsc!=NULL) {
     wsetpalette(0,255,temppal);
     stretch_blit(splashsc,screen,0,0,splashsc->w,splashsc->h,0,0,scrnwid,scrnhit);

@@ -123,6 +123,8 @@ def match_unique_span(
             cur_lo = i + 1
     if best_len < min_anchor:
         return None
+    if sum(1 for b in mask if not b) < 8:
+        return None
 
     anchor = span[best_lo : best_lo + best_len]
     if anchor == b"\x00" * best_len or anchor == b"\x90" * best_len:
@@ -295,10 +297,12 @@ def main() -> int:
                 for idx, (sn, so) in enumerate(syms_sorted):
                     end = syms_sorted[idx + 1][1] if idx + 1 < len(syms_sorted) else len(t_raw)
                     fspan = t_raw[so:end]
-                    if len(fspan) < 20:
+                    if len(fspan) < 12:
+                        continue
+                    if len(fspan) < 20 and bytes((0xff, 0xd0)) not in fspan:
                         continue
                     frel = [r - so for r in rel_offs if so <= r < end]
-                    fvma = match_unique_span(orig_text_vma, orig_text, fspan, frel, min_anchor=12)
+                    fvma = match_unique_span(orig_text_vma, orig_text, fspan, frel, min_anchor=4 if len(fspan) < 20 else 12)
                     if fvma is not None:
                         added_total += add_sym(sn, fvma, source_label, mname, len(fspan), "function")
         dsec = parsed["sections"].get(".data")
@@ -345,6 +349,87 @@ def main() -> int:
                 stats[source_label][1] += added
                 round_added += added
         if round_added == 0:
+            break
+
+    # Pass 2b: bracketed member-span extraction (if 2+ functions in same member match at exact same base,
+    # any intermediate function whose first 6 non-relocated bytes match at base+so is exact).
+    for source_label, mname, parsed in all_members:
+        tsec = parsed["sections"].get(".text")
+        tsyms = sorted(parsed["sec_syms"][".text"], key=lambda x: x[1])
+        if not tsec or len(tsyms) < 3:
+            continue
+        matched_pts = [(so, seen[sn] - so) for sn, so in tsyms if sn in seen]
+        if len(matched_pts) < 2:
+            continue
+        t_raw = tsec["raw"]
+        rel_set = {k for rp, _, _ in tsec["relocs"] for k in range(rp, rp + 4)}
+        for i in range(len(matched_pts) - 1):
+            lo_so, b1 = matched_pts[i]
+            hi_so, b2 = matched_pts[i + 1]
+            if b1 != b2:
+                continue
+            for sn, so in tsyms:
+                if sn in seen or not (lo_so < so < hi_so):
+                    continue
+                cand_off = (b1 + so) - orig_text_vma
+                if cand_off < 0 or cand_off + 12 > len(orig_text):
+                    continue
+                checked = 0
+                ok = True
+                for k in range(min(16, len(t_raw) - so)):
+                    if (so + k) in rel_set:
+                        continue
+                    checked += 1
+                    if orig_text[cand_off + k] != t_raw[so + k]:
+                        ok = False
+                        break
+                if ok and checked >= 6:
+                    stats[source_label][1] += add_sym(sn, b1 + so, source_label, mname, hi_so - lo_so, "bracketed_member")
+
+    # Pass 3: extract exact linker-resolved targets referenced by already-matched exact .text spans
+    for _p3 in range(2):
+        from collections import defaultdict as _dd
+        cand_map = _dd(set)
+        cand_src = {}
+        for source_label, mname, parsed in all_members:
+            tsec = parsed["sections"].get(".text")
+            tsyms = sorted(parsed["sec_syms"][".text"], key=lambda x: x[1])
+            if not tsec or not tsyms:
+                continue
+            t_raw = tsec["raw"]
+            sym_tab = parsed["sym_table"]
+            for idx, (sn, so) in enumerate(tsyms):
+                if sn not in seen:
+                    continue
+                end = tsyms[idx + 1][1] if idx + 1 < len(tsyms) else len(t_raw)
+                vma = seen[sn]
+                base = vma - orig_text_vma
+                if base < 0 or base + (end - so) > len(orig_text):
+                    continue
+                for rpos, rsym, rtype in tsec["relocs"]:
+                    if not (so <= rpos < end):
+                        continue
+                    sname = sym_tab.get(rsym, ("", 0, 0, 0))[0]
+                    if not sname or sname.startswith(".") or sname in seen:
+                        continue
+                    rel_off = rpos - so
+                    if rtype == 20:
+                        oval = struct.unpack_from("<i", orig_text, base + rel_off)[0]
+                        cand_map[sname].add((vma + rel_off + 4 + oval) & 0xffffffff)
+                        cand_src.setdefault(sname, (source_label, mname, end - so))
+                    elif rtype == 6:
+                        oval = struct.unpack_from("<I", orig_text, base + rel_off)[0]
+                        add = struct.unpack_from("<I", t_raw, rpos)[0]
+                        cand_map[sname].add((oval - add) & 0xffffffff)
+                        cand_src.setdefault(sname, (source_label, mname, end - so))
+        p3_added = 0
+        for sname, addrs in cand_map.items():
+            if len(addrs) == 1 and sname not in seen:
+                addr = next(iter(addrs))
+                sl, mn, sp = cand_src[sname]
+                p3_added += add_sym(sname, addr, sl, mn, sp, "reloc_target_from_exact")
+                stats[sl][1] += 1
+        if p3_added == 0:
             break
 
     targets.sort(key=lambda x: (x["target"], x["resolved_name"]))

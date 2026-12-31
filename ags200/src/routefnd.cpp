@@ -34,6 +34,7 @@ void init_pathfinder()
 block wallscreen;
 //#define DEBUG_PATHFINDER
 char *movelibcopyright = "PathFinder library v2.0 (c) 1998, 1999 Chris Jones.";
+int _pad_routefnd_init = 0;
 int line_failed = 0;
 int lastcx, lastcy;
 
