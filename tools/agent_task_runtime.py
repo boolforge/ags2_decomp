@@ -8,10 +8,11 @@ checkpoints, retries and terminal state. A cycle must finish within the lease.
 from __future__ import annotations
 
 import json
-import time
+import math
 from typing import Callable
 
 from tools.task_ledger import TaskLedger, canonical
+from tools.agent_cycle_process import run_cycle_with_timeout
 
 
 MAX_CYCLES = 3
@@ -26,6 +27,7 @@ def run_bounded_cycles(
     *,
     max_cycles: int = MAX_CYCLES,
     lease_seconds: int = 300,
+    cycle_timeout_seconds: float | None = None,
 ) -> dict:
     """Run at most three checkpointed cycles under one fenced lease.
 
@@ -45,6 +47,11 @@ def run_bounded_cycles(
         raise ValueError(f"lease_seconds must be between 5 and {MAX_LEASE_SECONDS}")
     if not callable(cycle):
         raise TypeError("cycle must be callable")
+    timeout = lease_seconds if cycle_timeout_seconds is None else cycle_timeout_seconds
+    if (isinstance(timeout, bool) or not isinstance(timeout, (int, float))
+            or not math.isfinite(timeout) or timeout <= 0
+            or timeout > lease_seconds):
+        raise ValueError("cycle_timeout_seconds must be finite, positive, and no greater than the lease")
 
     task_id = ledger.enqueue(spec)
     existing = ledger.get(task_id)
@@ -76,10 +83,7 @@ def run_bounded_cycles(
     for number in range(int(checkpoint.get("cycle", 0)) + 1, max_cycles + 1):
         try:
             ledger.heartbeat(task_id, worker, token, lease_seconds=lease_seconds)
-            deadline = time.monotonic() + lease_seconds
-            output = cycle(spec, previous, number)
-            if time.monotonic() >= deadline:
-                raise TimeoutError("cycle exceeded its renewed lease execution budget")
+            output = run_cycle_with_timeout(cycle, spec, previous, number, timeout)
             if not isinstance(output, dict) or type(output.get("done")) is not bool:
                 raise ValueError("cycle must return an object with a boolean 'done'")
             state = output.get("checkpoint", {})
