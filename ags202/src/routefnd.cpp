@@ -18,7 +18,6 @@
 #define MAXPATHBACK 1000
 int *pathbackx, *pathbacky;
 int waspossible = 1;
-int routex1, routey1;
 int suggestx, suggesty;
 
 extern void Display(char *, ...);
@@ -35,6 +34,7 @@ void init_pathfinder()
 block wallscreen;
 //#define DEBUG_PATHFINDER
 char *movelibcopyright = "PathFinder library v2.0 (c) 1998, 1999 Chris Jones.";
+int _pad_routefnd_init = 0;
 int line_failed = 0;
 int lastcx, lastcy;
 
@@ -63,7 +63,6 @@ int can_see_from(int x1, int y1, int x2, int y2)
 }
 
 #define MAX_GRANULARITY 3
-int walk_area_granularity[MAX_WALK_AREAS + 1];
 int is_route_possible(int fromx, int fromy, int tox, int toy, block wss)
 {
   wallscreen = wss;

@@ -134,7 +134,7 @@ struct CSCIMessage
 int windowbackgroundcolor = COL254, pushbuttondarkcolor = COL255;
 int pushbuttonlightcolor = COL253;
 int topwindowhandle = -1;
-wgtfont fonts[10];
+extern wgtfont fonts[10];
 
 #define CTB_KEYPRESS 91
 
@@ -533,8 +533,10 @@ struct MyTextBox:public NewControl
 
 #define MAXCONTROLS 20
 #define MAXSCREENWINDOWS 5
+char descrp[200];
 NewControl *vobjs[MAXCONTROLS];
 OnScreenWindow oswi[MAXSCREENWINDOWS];
+int _pad_dialog_oswi[4];
 
 int CSCIGetVersion()
 {
@@ -741,7 +743,6 @@ int filenumbers[MAXSAVEGAMES];
 unsigned long filedates[MAXSAVEGAMES];
 
 int numsaves=0;
-char descrp[200];
 
 void preparesavegamelist(int ctrllist)
 {

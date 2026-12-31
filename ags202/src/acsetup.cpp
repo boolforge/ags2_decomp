@@ -9,26 +9,26 @@ extern void init_language_text(char*);
 extern char*ac_config_file;
 extern int INIreadint(char*,char*,int=-1);
 
-char border_top_left[]=" \xDA";
-char border_horizontal[]="\xC4";
-char border_top_right[]="\xBF ";
-char border_left[]=" \xB3";
-char space[]=" ";
-char border_right[]="\xB3 ";
-char shadow_vertical[]="\xDB\xDB";
-char border_bottom_left[]=" \xC0";
-char border_bottom_right[]="\xD9 ";
-char shadow_horizontal[]="\xDB";
+#define border_top_left " \xDA"
+#define border_horizontal "\xC4"
+#define border_top_right "\xBF "
+#define border_left " \xB3"
+#define space " "
+#define border_right "\xB3 "
+#define shadow_vertical "\xDB\xDB"
+#define border_bottom_left " \xC0"
+#define border_bottom_right "\xD9 "
+#define shadow_horizontal "\xDB"
 
-char conpos=0;
+char conpos;
 
-char*backup[4];
-char mesboxx[4];
-char mesboxy[4];
-char mesboxw[4];
-char mesboxh[4];
+char*backup[5];
+char mesboxx[5];
+char mesboxy[5];
+char mesboxw[5];
+char mesboxh[5];
 
-int scrline=0;
+int scrline;
 char bgline[80+1];
 
 char optionsbuf[5][50];
@@ -131,8 +131,8 @@ void draw_statusbar(char *txt,int xx) {
   }
 }
 
-char*actitle="Adventure Creator Setup";
-char*accopyright="(c) 1999 Chris Jones";
+extern char*actitle;
+extern char*accopyright;
 void setup_clearscr() {
   set_text_color(0,7);
   clrscr();
@@ -228,6 +228,8 @@ void domessagebox(char*ll1,char*ll2,int col) {
 #define bool __bool
 
 #define OPTSNO 5
+char*actitle="Adventure Creator Setup";
+char*accopyright="(c) 1999 Chris Jones";
 char*ac_setup_options[OPTSNO]={
   "Select digital sound driver",
   "Select MIDI music driver",
