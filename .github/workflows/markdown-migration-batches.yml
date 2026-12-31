@@ -2,7 +2,7 @@ name: markdown-migration-batches
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "0 4 * * 0"
   push:
     branches: [main]
     paths:
@@ -43,6 +43,11 @@ jobs:
           if free < 2 * 1024**3:
               raise SystemExit("Runner has less than 2 GiB free; refusing conversion.")
           PY
+      - name: Cache pip packages across CI runs
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/pip
+          key: pip-markdown-it-py-v4-${{ runner.os }}
       - name: Install focused test dependency
         run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5'
       - name: Compile Markdown migration tools
