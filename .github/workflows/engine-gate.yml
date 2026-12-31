@@ -60,6 +60,7 @@ jobs:
           sparse-checkout: |
             /tools/
             /tests/
+            /config/
             /DECOMPILATIONS.md
             /toolchain/run2.exe
           sparse-checkout-cone-mode: false
