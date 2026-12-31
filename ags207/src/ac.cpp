@@ -1792,7 +1792,6 @@ void quit(char*quitmsg) {
     remove(ffblk.ff_name);
     done = findnext(&ffblk);
   }
-  remove("agssave.999");
   system("del ~ac*.tmp");
   proper_exit=1;
   exit(3);
@@ -2337,17 +2336,17 @@ void SetObjectGraphic(int obn,int slott) {
 int AreCharObjColliding(int charid,int objid) {
   if (!is_valid_object(objid))
     quit("!AreCharObjColliding: invalid object number");
-  if ((charid<0) | (charid>=game.numcharacters))
+  if ((charid<0) || (charid>=game.numcharacters))
     quit("!AreCharObjColliding: invalid character");
 
   CharacterInfo *chin=&game.chars[charid];
   if (chin->room!=displayed_room) return 0;
 
+  int o1x=objs[objid].x;
+  int o1y=objs[objid].y-spriteheight[objs[objid].num]/symult;
   int sppic=views[chin->view].frames[chin->loop][chin->frame].pic;
   int w1=spritewidth[sppic]/sxmult;
   int h1=spriteheight[sppic]/symult;
-  int o1x=objs[objid].x;
-  int o1y=objs[objid].y-spriteheight[objs[objid].num]/symult;
   int o2x=chin->x-w1/2;
   int o2y=chin->y-5;
 
