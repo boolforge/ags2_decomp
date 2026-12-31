@@ -1,4 +1,3 @@
-#define SEER_NO_CPP
 // Version and build numbers
 #define AC_VERSION_TEXT "2.03 "
 #define ACI_VERSION_TEXT "2.03.039"
@@ -22,6 +21,14 @@
 #endif
 
 #include "acroom.h"
+
+char filetouse[80]="C:\\TC\\CHRISJ.INI";
+char*mytmpini="~myini.tmp";
+int ini_length;
+int ini_read;
+BEGIN_COLOR_DEPTH_LIST
+  COLOR_DEPTH_8
+END_COLOR_DEPTH_LIST
 #include "seer.h"
 
 #define INI_READONLY
@@ -55,7 +62,6 @@ extern void init_language_text(char*);
 extern int  loadgamedialog();
 extern int  savegamedialog();
 extern int  quitdialog();
-extern wgtfont fonts[10];
 extern int  enternumberwindow(char*);
 
 #ifndef WINDOWS_VERSION
@@ -99,8 +105,12 @@ GameState play;
 GameSetup usetup;
 int game_paused=0;
 int ifacepopped=-1;  // currently displayed pop-up GUI (-1 if none)
+int offsetx=0,offsety=0;
+int fps=0;
+unsigned long loopcounter=0,lastcounter=0;
 color palette[256];
-block images[MAX_SPRITES];
+block images[MAX_SPRITES+1];
+wgtfont fonts[10];
 struct time t1,t2;
 int cur_mode,cur_cursor;
 int moffsx,moffsy;
@@ -110,21 +120,30 @@ RoomStatus*croom=NULL;
 CharacterInfo*playerchar;
 scScript compiled_script=NULL;
 scInstance*gameinst=NULL,*roominst=NULL;
-ScriptBlock*scnf=NULL;
 ViewStruct*views=NULL;
 ScriptMouse scmouse;
 ScriptSystem scsystem;
+MoveList mls[60];
 block _old_screen=NULL;
 block screenop = NULL;
 int user_disabled_for=0,user_disabled_data=0,user_disabled_data2=0;
 int user_disabled_data3=0;
 DialogTopic *dialog;
 char*messages[900];
-int _global_x_offset=-1, _global_y_offset=0;
-int screen_state=0;
-int ccSymOffset=0;
-int proper_exit=0,our_eip=0;
-int scaddr=0;
+int restrict_until=0;
+int _global_x_offset=-1, _global_y_offset;
+int display_message=0;
+extern int scaddr;
+int move_speed=3;
+int displayed_room=0;
+int mouse_on_iface=-1;   // mouse cursor is over this interface
+int mouse_on_iface_button=-1;
+int mouse_pushed_iface=-1;  // this BUTTON on interface MOUSE_ON_IFACE is pushed
+int mouse_ifacebut_xoffs=-1,mouse_ifacebut_yoffs=-1;
+int debug_flags=0;
+int screen_state;
+int ccSymOffset;
+extern int proper_exit,our_eip;
 #define DBG_NOIFACE       1
 #define DBG_NODRAWSPRITES 2
 #define DBG_NOOBJECTS     4
@@ -143,107 +162,6 @@ int numevents=0;
 #define TS_MCLICK   3
 #define EVB_HOTSPOT 1
 #define EVB_ROOM    2
-int cur_music_number=0;
-
-#define REP_EXEC_NAME "repeatedly_execute"
-
-char*tsnames[4]={NULL, REP_EXEC_NAME, "on_key_press","on_mouse_click"};
-char*evblockbasename;
-int evblocknum;
-MIDI*midiptr=NULL;
-JGMOD*modptr=NULL;
-int current_music=0;
-int frames_per_second=40;
-int in_new_room=0, new_room_was = 0;  // 1 in new room, 2 first time in new room, 3 loading saved game
-int new_room_pos=0;
-int move_speed=3;
-int displayed_room=0;
-int restrict_until=0;
-int mouse_on_iface=-1;   // mouse cursor is over this interface
-int mouse_on_iface_button=-1;
-int mouse_pushed_iface=-1;  // this BUTTON on interface MOUSE_ON_IFACE is pushed
-int mouse_ifacebut_xoffs=-1,mouse_ifacebut_yoffs=-1;
-int debug_flags=0;
-int request_newroom=0;
-int request_invscreen=0;
-int request_restoregame=0;
-int inside_script=0,in_graph_script=0;
-int request_dialog=-1;
-char request_func[20];
-int mouse_frame=0,mouse_delay=0;
-int lastmx=-1,lastmy=-1;
-int new_room_flags=0;
-#define MAX_SPRITES_ON_SCREEN 40
-SpriteListEntry sprlist[MAX_SPRITES_ON_SCREEN];
-int sprlistsize=0;
-block actsps[MAX_INIT_SPR+MAX_CHARACTERS];
-int fps=0;
-unsigned long loopcounter=0,lastcounter=0;
-int offsetx=0,offsety=0;
-
-int libamp_loaded=0;
-int use_cdplayer=0;
-int numcddrives=0;
-char cd_driveletters[26],cddrive;
-
-char pexbuf[STD_BUFFER_SIZE];
-
-void set_mouse_cursor(int);
-int  run_text_script(scInstance*,char*);
-void run_graph_script(int);
-void run_event_block(EventBlock*,int,int=-1);
-void new_room(int,CharacterInfo*);
-void NewRoom(int);
-void AnimateObject(int,int,int,int);
-void SetObjectView(int,int);
-void GiveScore(int);
-void walk_character(int,int,int,int,int);
-void move_object(int,int,int,int,int);
-void StopMoving(int);
-void MoveCharacterToHotspot(int,int);
-int  GetCursorMode();
-void GetLocationName(int,int,char*);
-void save_game(int,char*);
-int  load_game(int);
-void update_music_volume();
-int  invscreen();
-void process_interface_click(int,int);
-void do_conversation(int);
-void setevent(int evtyp,int ev1=0,int ev2=-1000,int ev3=0);
-
-#ifdef WINDOWS_VERSION
-#define EXTENDED_KEY_CODE 0
-int my_readkey() {
-  int gott=readkey();
-
-  if ((gott & 0x00ff) == EXTENDED_KEY_CODE)
-    gott = ((gott >> 8) & 0x00ff) + 300;
-  else
-    gott = (gott & 0x00ff);
-
-  return gott;
-}
-#define getch() my_readkey()
-#undef kbhit
-#define kbhit keypressed
-#define DisplayAlert(text) MessageBox(NULL,text,"Adventure Game Studio", MB_OK | MB_ICONINFORMATION)
-#define _dos_getdiskfree _getdiskfree
-#define install_mod(no_voices) -1
-#define load_mod(filename) NULL
-#define play_mod(j,loop) 0
-#define stop_mod() 0
-#define is_mod_playing() 0
-#define destroy_mod(j) 0
-#define set_mod_volume(volume) 0
-#else
-#define DisplayAlert printf
-#endif
-
-char filetouse[80]="C:\\TC\\CHRISJ.INI";
-char*mytmpini="~myini.tmp";
-
-int ini_length=0;
-int ini_read=0;
 
 #define INI_NO_SECTIONS     0
 #define INI_INVALID_SECTION 1
@@ -383,6 +301,93 @@ void INIgetdirec(char*wasgv,char*inifil) {
   }
   if (u<=0) INIerror(INI_PARSE_ERROR);
 }
+
+
+
+#define REP_EXEC_NAME "repeatedly_execute"
+
+char*tsnames[4]={NULL, REP_EXEC_NAME, "on_key_press","on_mouse_click"};
+char*evblockbasename;
+int evblocknum;
+MIDI*midiptr=NULL;
+JGMOD*modptr=NULL;
+int current_music=0;
+int frames_per_second=40;
+int in_new_room=0;  // 1 in new room, 2 first time in new room, 3 loading saved game
+int new_room_pos=0;
+int request_newroom=0;
+int request_invscreen=0;
+int request_restoregame=0;
+int inside_script=0,in_graph_script=0;
+int request_dialog=-1;
+char request_func[20];
+int mouse_frame=0,mouse_delay=0;
+int lastmx=-1,lastmy=-1;
+int new_room_flags=0;
+#define MAX_SPRITES_ON_SCREEN 40
+SpriteListEntry sprlist[MAX_SPRITES_ON_SCREEN];
+int sprlistsize=0;
+int libamp_loaded=0;
+int use_cdplayer=0;
+int numcddrives=0;
+char cd_driveletters[26],cddrive;
+block actsps[MAX_INIT_SPR+MAX_CHARACTERS];
+int cur_music_number;
+int new_room_was;
+
+char pexbuf[STD_BUFFER_SIZE];
+
+void set_mouse_cursor(int);
+int  run_text_script(scInstance*,char*);
+void run_graph_script(int);
+void run_event_block(EventBlock*,int,int=-1);
+void new_room(int,CharacterInfo*);
+void NewRoom(int);
+void AnimateObject(int,int,int,int);
+void SetObjectView(int,int);
+void GiveScore(int);
+void walk_character(int,int,int,int,int);
+void move_object(int,int,int,int,int);
+void StopMoving(int);
+void MoveCharacterToHotspot(int,int);
+int  GetCursorMode();
+void GetLocationName(int,int,char*);
+void save_game(int,char*);
+int  load_game(int);
+void update_music_volume();
+int  invscreen();
+void process_interface_click(int,int);
+void do_conversation(int);
+void setevent(int evtyp,int ev1=0,int ev2=-1000,int ev3=0);
+
+#ifdef WINDOWS_VERSION
+#define EXTENDED_KEY_CODE 0
+int my_readkey() {
+  int gott=readkey();
+
+  if ((gott & 0x00ff) == EXTENDED_KEY_CODE)
+    gott = ((gott >> 8) & 0x00ff) + 300;
+  else
+    gott = (gott & 0x00ff);
+
+  return gott;
+}
+#define getch() my_readkey()
+#undef kbhit
+#define kbhit keypressed
+#define DisplayAlert(text) MessageBox(NULL,text,"Adventure Game Studio", MB_OK | MB_ICONINFORMATION)
+#define _dos_getdiskfree _getdiskfree
+#define install_mod(no_voices) -1
+#define load_mod(filename) NULL
+#define play_mod(j,loop) 0
+#define stop_mod() 0
+#define is_mod_playing() 0
+#define destroy_mod(j) 0
+#define set_mod_volume(volume) 0
+#else
+#define DisplayAlert printf
+#endif
+
 
 void restart_game() {
   if (load_game(RESTART_POINT_SAVE_GAME_NUMBER)!=0)
@@ -859,8 +864,8 @@ void run_animation(FullAnimation*anim,int stage) {
     for (ee=stage;ee<anim->numstages;ee++) {
       run_animation_stage(&anim->stage[ee]);
       if (restrict_until) {
-        user_disabled_data=(int)anim;
-        user_disabled_data2=ee+1;
+        user_disabled_data2=(int)anim;
+        user_disabled_data3=ee+1;
         user_disabled_for=UNTIL_ANIMEND;
         break;
       }
@@ -1130,7 +1135,24 @@ void check_controls() {
     setevent(EV_RUNEVBLOCK,EVB_ROOM,0,edge);
 }  // end check_controls
 
-MoveList mls[60];
+void _unused_font_test(wgtfont fnt) {
+  block oldabuf = abuf;
+  block tmpb = create_bitmap(50, 50);
+  wsetscreen(tmpb);
+  int cc, tw, th;
+  char tbuf[16];
+  for (cc = 0; cc <= 127; cc++) {
+    sprintf(tbuf, "%c", cc);
+    tw = wgettextwidth(tbuf, fnt);
+    th = wgettextheight(tbuf, fnt);
+    clear(tmpb);
+    wtextcolor(15);
+    wouttextxy(0, 0, fnt, tbuf);
+  }
+  destroy_bitmap(tmpb);
+  wsetscreen(oldabuf);
+}
+
 int fix_player_sprite(MoveList*cmls) {
   int want_horiz=1,useloop=-1;
   if (abs(fixtoi(cmls->ypermove[cmls->onstage]))>abs(fixtoi(cmls->xpermove[cmls->onstage])))
@@ -1608,8 +1630,8 @@ void update_screen() {
   wputblock(0,0,virtual_screen,0);
   wsetscreen(virtual_screen);
   domouse(2);
-  moffsx=offsetx+mousex;
-  moffsy=offsety+mousey;
+  moffsx=mousex+offsetx;
+  moffsy=mousey+offsety;
   if ((mwasatx!=mousex) | (mwasaty!=mousey)) {
     int onhs=getpixel(thisroom.lookat,moffsx/sxmult,moffsy/symult);
     setevent(EV_RUNEVBLOCK,EVB_HOTSPOT,onhs,6);
@@ -1667,7 +1689,7 @@ void quit(char*quitmsg) {
     printf("Average fps: %d\n",fps);
 #endif
 
-  remove("agssave.999");
+  unlink("agssave.999");
   system("del ~ac*.tmp");
   proper_exit=1;
   exit(3);
@@ -1839,7 +1861,7 @@ void draw_button_background(int xx1,int yy1,int xx2,int yy2,InterfaceElement*iep
   }
 
 char lines[MAXLINE][100];
-int numlines=0,longestline=0;
+int numlines,longestline;
 void break_up_text_into_lines(int wii,int fonnt,char *todis) {
   char*theline=todis;
   char*win=todis;
@@ -2049,7 +2071,6 @@ void __sc_displayspeech(int chid,char *texx)
   DisplaySpeech(texx,1,chid);
 }
 
-int display_message=0;
 void DisplayMessage(int msnum) {
   display_message=-1;
   if (msnum>=500) { //quit("global message requseted, nto yet supported");
@@ -2189,6 +2210,8 @@ char* make_ts_func_name(char*base,int iii,int subd) {
 // FLIC player start
 block fli_buffer;
 short fliwidth,fliheight;
+ScriptBlock*scnf;
+int proper_exit=0,our_eip=0;
 int canabort=0;
 int fli_callback() {
   stretch_blit(fli_buffer,screen,0,0,fliwidth,fliheight,0,0,scrnwid,scrnhit);
@@ -2593,7 +2616,7 @@ void newmusic(int mnum) {
   // now that all the previous music is unloaded, load in the new one
   midiptr=load_midi(fname);
   if(midiptr!=NULL) {
-    cur_music_number=mnum;
+    current_music=mnum;
     if (play_midi(midiptr,-1)!=0) quit("!Couldn't play MIDI file");
   }
   else {
@@ -2607,9 +2630,9 @@ void newmusic(int mnum) {
   if (libamp_loaded!=0) ;
   else if (midiptr!=NULL) ;
   else {
-    if (opts.mod_player==0) cur_music_number=0;
+    if (opts.mod_player==0) current_music=0;
     else {
-      cur_music_number=0;
+      current_music=0;
       sprintf(fname,"music%d.mod",mnum);
       modptr=load_mod(fname);
       if(modptr==NULL) {
@@ -2952,7 +2975,7 @@ int cd_player_control(int cmdd,int datt) {
 
 void _sc_strcat(char*s1,char*s2) {
   int MAXSTRLEN=MAX_MAXSTRLEN;
-  if (((long)&s1[0]>(long)&game.iface[0]) && ((long)&s1[0]<(long)&game.iface[10+1]))
+  if (((long)&s1[0]>(long)&game.iface[0]) && ((long)&s1[0]<(long)&game.iface[10]))
     MAXSTRLEN=40;
   int mosttocopy=(MAXSTRLEN-strlen(s1))-1;
   strncpy(&s1[strlen(s1)],s2,mosttocopy);
@@ -3706,11 +3729,12 @@ int check_write_access() {
     return 0;
   fwrite("just to test the drive free space",30,1,yy);
   fclose(yy);
-  if (remove("~tmptest.tmp"))
+  if (unlink("~tmptest.tmp"))
     return 0;
   return 1;
 }
 
+char*ac_config_file="acsetup.cfg";
 void run_setup() {
 #ifndef WINDOWS_VERSION
   setupmain();
@@ -3773,7 +3797,6 @@ int init_cd_player()
 }
 
 //char datname[80]="ac.clb";
-char*ac_config_file="acsetup.cfg";
 char conffilebuf[80];
 
 int main(int argc,char*argv[]) {
@@ -3951,7 +3974,7 @@ int main(int argc,char*argv[]) {
     screen=create_sub_bitmap(_old_screen,32,84,960,600);
   }
   our_eip=-9;
-  block splashsc=load_pcx("preload.pcx",temppal);
+  block splashsc=load_bitmap("preload.pcx",temppal);
   if (splashsc!=NULL) {
     wsetpalette(0,255,temppal);
     stretch_blit(splashsc,screen,0,0,splashsc->w,splashsc->h,0,0,scrnwid,scrnhit);

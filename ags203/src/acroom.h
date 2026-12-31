@@ -7,7 +7,7 @@ extern FILE *clibfopen(char *, char *);
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
-#include <seer.h>
+typedef char* scScript;
 
 #define ROOM_FILE_VERSION 11
 /* room file versions history
@@ -1142,4 +1142,8 @@ struct MoveList {
   };
 #endif
 
+#endif
+
+#ifndef CROOM_NOFUNCTIONS
+#include <seer.h>
 #endif

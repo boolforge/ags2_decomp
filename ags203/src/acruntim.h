@@ -145,13 +145,13 @@ extern void enable_cursor_mode(int);
 extern void set_cursor_mode(int);
 extern void newmusic(int);
 
-inline int is_valid_character(int newchar) {
-  if ((newchar<0) | (newchar>=game.numcharacters)) return 0;
+inline int is_valid_object(int obtest) {
+  if ((obtest<0) | (obtest>=croom->numobj)) return 0;
   return 1;
 }
 
-inline int is_valid_object(int obtest) {
-  if ((obtest<0) | (obtest>=croom->numobj)) return 0;
+inline int is_valid_character(int newchar) {
+  if ((newchar<0) | (newchar>=game.numcharacters)) return 0;
   return 1;
 }
 
