@@ -24,6 +24,7 @@ jobs:
           sparse-checkout: |
             /tools/recover_drive_archives.py
             /tools/markdown_data.py
+            tools/markdown_tables.py
             /ags214/orig/builds/2.14.119/
             /ags215/orig/builds/2.15.132/
             /ags220/orig/builds/2.20.154/
