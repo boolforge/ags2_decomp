@@ -1,4 +1,3 @@
-#define SEER_NO_CPP
 // Version and build numbers
 #define AC_VERSION_TEXT "2.00 "
 #define ACI_VERSION_TEXT "2.00.028"
@@ -57,7 +56,6 @@ extern void init_language_text(char*);
 extern int  loadgamedialog();
 extern int  savegamedialog();
 extern int  quitdialog();
-extern wgtfont fonts[10];
 extern int  enternumberwindow(char*);
 
 // CD Player functions
@@ -97,9 +95,12 @@ GameState play;
 GameSetup usetup;
 int game_paused=0;
 int ifacepopped=-1;  // currently displayed pop-up GUI (-1 if none)
+int offsetx=0,offsety=0;
+int fps=0;
 unsigned long loopcounter=0,lastcounter=0;
 color palette[256];
-block images[MAX_SPRITES];
+block images[MAX_SPRITES+1];
+wgtfont fonts[10];
 struct time t1,t2;
 int cur_mode,cur_cursor;
 int moffsx,moffsy;
@@ -109,7 +110,6 @@ RoomStatus*croom=NULL;
 CharacterInfo*playerchar;
 scScript compiled_script=NULL;
 scInstance*gameinst=NULL,*roominst=NULL;
-extern ScriptBlock*scnf;
 ViewStruct*views=NULL;
 ScriptMouse scmouse;
 ScriptSystem scsystem;
@@ -122,6 +122,8 @@ DialogTopic *dialog;
 char*messages[MAXGLOBALMES];
 int restrict_until=0;
 int _global_x_offset=-1, _global_y_offset;
+int display_message=0;
+int move_speed=3;
 int displayed_room=0;
 int mouse_on_iface=-1;   // mouse cursor is over this interface
 int mouse_on_iface_button=-1;
@@ -129,7 +131,6 @@ int mouse_pushed_iface=-1;  // this BUTTON on interface MOUSE_ON_IFACE is pushed
 int screen_state;
 int ccSymOffset;
 extern int proper_exit;
-int scaddr=0;
 #define MAXEVENTS 15
 EventHappened event[MAXEVENTS];
 int numevents=0;
@@ -142,62 +143,7 @@ int numevents=0;
 #define TS_MCLICK   3
 #define EVB_HOTSPOT 1
 #define EVB_ROOM    2
-int cur_music_number=0;
-
-#define REP_EXEC_NAME "repeatedly_execute"
-
-char*tsnames[4]={NULL, REP_EXEC_NAME, "on_key_press","on_mouse_click"};
-char*evblockbasename;
-int evblocknum;
-MIDI*midiptr=NULL;
-JGMOD*modptr=NULL;
-int current_music=0;
-int frames_per_second=40;
-int in_new_room=0, new_room_was = 0;  // 1 in new room, 2 first time in new room, 3 loading saved game
-int new_room_pos=0;
-int move_speed=3;
-int request_newroom=0;
-int request_invscreen=0;
-int request_restoregame=0;
-int inside_script=0,in_graph_script=0;
-int request_dialog=-1;
-char request_func[20];
-int mouse_frame=0,mouse_delay=0;
-int lastmx=-1,lastmy=-1;
-int new_room_flags=0;
-#define MAX_SPRITES_ON_SCREEN 40
-SpriteListEntry sprlist[MAX_SPRITES_ON_SCREEN];
-int sprlistsize=0;
-block actsps[MAX_INIT_SPR+MAX_CHARACTERS];
-int fps=0;
-int offsetx=0,offsety=0;
-
-int libamp_loaded=0;
-int use_cdplayer=0;
-int numcddrives=0;
-char cd_driveletters[26],cddrive;
-
-void set_mouse_cursor(int);
-int  run_text_script(scInstance*,char*);
-void run_graph_script(int);
-void run_event_block(EventBlock*,int,int=-1);
-void new_room(int,CharacterInfo*);
-void NewRoom(int);
-void AnimateObject(int,int,int,int);
-void SetObjectView(int,int);
-void GiveScore(int);
-void walk_character(int,int,int,int,int);
-void StopMoving(int);
-void MoveCharacterToHotspot(int,int);
-int  GetCursorMode();
-void save_game(int,char*);
-int  load_game(int);
-void update_music_volume();
-int  invscreen();
-void process_interface_click(int,int);
-void do_conversation(int);
-void setevent(int evtyp,int ev1=0,int ev2=-1000,int ev3=0);
-
+extern int scaddr;
 
 #define INI_NO_SECTIONS     0
 #define INI_INVALID_SECTION 1
@@ -337,6 +283,60 @@ void INIgetdirec(char*wasgv,char*inifil) {
   }
   if (u<=0) INIerror(INI_PARSE_ERROR);
 }
+
+
+#define REP_EXEC_NAME "repeatedly_execute"
+
+char*tsnames[4]={NULL, REP_EXEC_NAME, "on_key_press","on_mouse_click"};
+char*evblockbasename;
+int evblocknum;
+MIDI*midiptr=NULL;
+JGMOD*modptr=NULL;
+int current_music=0;
+int frames_per_second=40;
+int in_new_room=0;  // 1 in new room, 2 first time in new room, 3 loading saved game
+int new_room_pos=0;
+int request_newroom=0;
+int request_invscreen=0;
+int request_restoregame=0;
+int inside_script=0,in_graph_script=0;
+int request_dialog=-1;
+char request_func[20];
+int mouse_frame=0,mouse_delay=0;
+int lastmx=-1,lastmy=-1;
+int new_room_flags=0;
+#define MAX_SPRITES_ON_SCREEN 40
+SpriteListEntry sprlist[MAX_SPRITES_ON_SCREEN];
+int sprlistsize=0;
+int libamp_loaded=0;
+int use_cdplayer=0;
+int numcddrives=0;
+char cd_driveletters[26],cddrive;
+block actsps[MAX_INIT_SPR+MAX_CHARACTERS];
+int cur_music_number;
+int new_room_was;
+
+void set_mouse_cursor(int);
+int  run_text_script(scInstance*,char*);
+void run_graph_script(int);
+void run_event_block(EventBlock*,int,int=-1);
+void new_room(int,CharacterInfo*);
+void NewRoom(int);
+void AnimateObject(int,int,int,int);
+void SetObjectView(int,int);
+void GiveScore(int);
+void walk_character(int,int,int,int,int);
+void StopMoving(int);
+void MoveCharacterToHotspot(int,int);
+int  GetCursorMode();
+void save_game(int,char*);
+int  load_game(int);
+void update_music_volume();
+int  invscreen();
+void process_interface_click(int,int);
+void do_conversation(int);
+void setevent(int evtyp,int ev1=0,int ev2=-1000,int ev3=0);
+
 
 void setpal() {
   wsetpalette(0,255,palette);
@@ -1633,7 +1633,7 @@ void draw_button_background(int xx1,int yy1,int xx2,int yy2,InterfaceElement*iep
   }
 
 char lines[MAXLINE][100];
-int numlines=0,longestline=0;
+int numlines,longestline;
 void break_up_text_into_lines(int wii,int fonnt,char *todis) {
   char*theline=todis;
   char*win=todis;
@@ -1816,7 +1816,6 @@ void DisplaySpeech(char*texx,int askip,int aschar) {
   _display_at(tdxp,tdyp,widd,texx,0,textcol);
 }
 
-int display_message=0;
 void DisplayMessage(int msnum) {
   display_message=-1;
   if (msnum>=500) { //quit("global message requseted, nto yet supported");
@@ -1954,10 +1953,11 @@ char* make_ts_func_name(char*base,int iii,int subd) {
 }
 
 // FLIC player start
+int proper_exit=0;
+int canabort=0;
 block fli_buffer;
 short fliwidth,fliheight;
 ScriptBlock*scnf;
-int canabort=0;
 int fli_callback() {
   stretch_blit(fli_buffer,screen,0,0,fliwidth,fliheight,0,0,scrnwid,scrnhit);
   if (kbhit()) {
@@ -1989,8 +1989,9 @@ void play_flc_file(int numb,int playflags) { canabort=playflags;
 }
 // FLIC player end
 
-int proper_exit=0;
+
 SAMPLE*soundfx=NULL;
+int scaddr=0;
 void play_sound(char*val1) {
   if (soundfx!=NULL) destroy_sample(soundfx);
   soundfx=load_sample(val1);
@@ -3377,6 +3378,7 @@ int check_write_access() {
   return 1;
 }
 
+char*ac_config_file="acsetup.cfg";
 void run_setup() {
   setupmain();
   }
@@ -3438,7 +3440,6 @@ int init_cd_player()
 }
 
 //char datname[80]="ac.clb";
-char*ac_config_file="acsetup.cfg";
 char conffilebuf[80];
 
 int main(int argc,char**argv)

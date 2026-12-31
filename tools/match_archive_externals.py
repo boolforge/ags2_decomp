@@ -3,9 +3,13 @@
 inside a linked DJGPP GO32 COFF image (orig/ac.coff) and emit sweep.py-compatible
 orig/externals_report.json with confidence=1.0 exact evidence.
 
-Zero masking of target relocations: every emitted symbol VMA is proven by a
-unique exact match of all non-relocated .text bytes of the library member
-(or per-function span within the member when trailing/padding differs).
+Three exact passes (zero heuristic guessing):
+  1. Whole-member and per-function unique exact .text match (all non-relocated bytes, >=12 B anchor).
+  2. Whole-member unique exact .data match (all non-relocated bytes, >=16 B non-zero anchor).
+  3. Iterative relocation-verified unique exact .text match for short/reloc-dense members (>=5 B)
+     where every relocation whose symbol is already resolved reproduces the exact 4-byte linked
+     target in orig/ac.coff (e.g. atoi/atol -> _strtol, findfirst/findnext -> ___findfirst/___findnext,
+     terminate__Fv, strcasecmp, etc.).
 """
 from __future__ import annotations
 
@@ -46,33 +50,33 @@ def parse_ar(ar_path: Path) -> list[tuple[str, bytes]]:
     return members
 
 
-def extract_coff_text(buf: bytes) -> tuple[int, bytes, list[tuple[int, int]], list[tuple[str, int]]] | None:
+def parse_coff_sections(buf: bytes) -> dict | None:
     if len(buf) < 20:
         return None
     machine, nsec, _ts, symptr, nsyms, opthdr, _flags = struct.unpack_from("<HHIIIHH", buf, 0)
     if machine != 0x14C:
         return None
     off = 20 + opthdr
-    t_vma = 0
-    t_raw = None
-    t_relocs: list[tuple[int, int]] = []
-    for _ in range(nsec):
+    sections: dict[str, dict] = {}
+    sec_index_to_name: dict[int, str] = {}
+    for sidx in range(1, nsec + 1):
         if off + 40 > len(buf):
             return None
         name = buf[off : off + 8].split(b"\x00", 1)[0].decode("ascii", "replace")
         _vs, vaddr, rawsize, rawptr, relptr, _lp, nrel, _nl, _sf = struct.unpack_from("<IIIIIIHHI", buf, off + 8)
         off += 40
-        if name == ".text" and rawsize > 0 and rawptr + rawsize <= len(buf):
-            t_vma = vaddr
-            t_raw = buf[rawptr : rawptr + rawsize]
+        sec_index_to_name[sidx] = name
+        if rawsize > 0 and rawptr + rawsize <= len(buf):
+            raw = buf[rawptr : rawptr + rawsize]
+            relocs: list[tuple[int, int, int]] = []
             for j in range(nrel):
-                rv, _rsym, rt = struct.unpack_from("<IIH", buf, relptr + j * 10)
-                t_relocs.append((rv - vaddr, rt))
-            break
-    if not t_raw:
-        return None
+                rv, rsym, rt = struct.unpack_from("<IIH", buf, relptr + j * 10)
+                relocs.append((rv - vaddr, rsym, rt))
+            sections[name] = {"vma": vaddr, "raw": raw, "relocs": relocs, "index": sidx}
+
     strtab = symptr + nsyms * 18
-    syms: list[tuple[str, int]] = []
+    sym_table: dict[int, tuple[str, int, int, int]] = {}
+    sec_syms: dict[str, list[tuple[str, int]]] = {".text": [], ".data": []}
     idx = 0
     while idx < nsyms:
         so = symptr + idx * 18
@@ -86,15 +90,19 @@ def extract_coff_text(buf: bytes) -> tuple[int, bytes, list[tuple[int, int]], li
         else:
             sname = raw8.split(b"\x00", 1)[0].decode("ascii", "replace")
         val, secnum, _stype, sclass, naux = struct.unpack_from("<IhHBB", buf, so + 8)
-        if secnum == 1 and sclass == 2 and sname and not sname.startswith("."):
-            syms.append((sname, val - t_vma))
+        sym_table[idx] = (sname, val, secnum, sclass)
+        sec_name = sec_index_to_name.get(secnum)
+        if sec_name in sec_syms and sclass == 2 and sname and not sname.startswith("."):
+            svma = sections[sec_name]["vma"] if sec_name in sections else 0
+            sec_syms[sec_name].append((sname, val - svma))
         idx += 1 + naux
-    return t_vma, t_raw, t_relocs, syms
+
+    return {"sections": sections, "sym_table": sym_table, "sec_syms": sec_syms}
 
 
 def match_unique_span(
     orig_vma: int,
-    orig_text: bytes,
+    orig_buf: bytes,
     span: bytes,
     reloc_offsets: list[int],
     min_anchor: int = 10,
@@ -115,31 +123,102 @@ def match_unique_span(
             cur_lo = i + 1
     if best_len < min_anchor:
         return None
-    needle = span[best_lo : best_lo + best_len]
-    pos = 0
+
+    anchor = span[best_lo : best_lo + best_len]
+    if anchor == b"\x00" * best_len or anchor == b"\x90" * best_len:
+        return None
     hits: list[int] = []
-    check_end = n - 3 if n > 16 else n
+    start = 0
     while True:
-        idx = orig_text.find(needle, pos)
-        if idx == -1:
+        pos = orig_buf.find(anchor, start)
+        if pos == -1:
             break
-        cand = idx - best_lo
-        if 0 <= cand and cand + n <= len(orig_text):
-            ok = True
-            for k in range(check_end):
-                if not mask[k] and orig_text[cand + k] != span[k]:
+        start = pos + 1
+        base = pos - best_lo
+        if base < 0 or base + n > len(orig_buf):
+            continue
+        ok = True
+        for i in range(n):
+            if not mask[i] and orig_buf[base + i] != span[i]:
+                ok = False
+                break
+        if ok:
+            hits.append(orig_vma + base)
+            if len(hits) > 1:
+                return None
+    return hits[0] if len(hits) == 1 else None
+
+
+def match_reloc_verified_span(
+    orig_vma: int,
+    orig_buf: bytes,
+    span: bytes,
+    span_relocs: list[tuple[int, str, int]],
+    seen: dict[str, int],
+    min_len: int = 5,
+) -> int | None:
+    n = len(span)
+    if n < min_len:
+        return None
+    known_relocs = [(rpos, rsym, rtype) for rpos, rsym, rtype in span_relocs if rsym in seen and 0 <= rpos <= n - 4]
+    if not known_relocs:
+        return None
+    mask = bytearray(n)
+    for rpos, _rsym, _rtype in span_relocs:
+        for k in range(max(0, rpos), min(n, rpos + 4)):
+            mask[k] = 1
+    best_lo, best_len = 0, 0
+    cur_lo = 0
+    for i in range(n + 1):
+        if i == n or mask[i]:
+            if i - cur_lo > best_len:
+                best_lo, best_len = cur_lo, i - cur_lo
+            cur_lo = i + 1
+    if best_len < 1:
+        return None
+
+    anchor = span[best_lo : best_lo + best_len]
+    hits: list[int] = []
+    start = 0
+    while True:
+        pos = orig_buf.find(anchor, start)
+        if pos == -1:
+            break
+        start = pos + 1
+        base = pos - best_lo
+        if base < 0 or base + n > len(orig_buf):
+            continue
+        ok = True
+        for i in range(n):
+            if not mask[i] and orig_buf[base + i] != span[i]:
+                ok = False
+                break
+        if not ok:
+            continue
+        cand_vma = orig_vma + base
+        for rpos, rsym, rtype in known_relocs:
+            orig_val = struct.unpack_from("<i", orig_buf, base + rpos)[0]
+            obj_addend = struct.unpack_from("<i", span, rpos)[0]
+            target_vma = seen[rsym]
+            if rtype == 20:  # R_PCRLONG
+                expected = target_vma - (cand_vma + rpos + 4)
+                if orig_val != expected:
                     ok = False
                     break
-            if ok:
-                hits.append(orig_vma + cand)
-                if len(hits) > 1:
-                    return None
-        pos = idx + 1
+            elif rtype == 6:  # R_DIR32
+                expected = target_vma + obj_addend
+                if orig_val != expected:
+                    ok = False
+                    break
+        if ok:
+            hits.append(cand_vma)
+            if len(hits) > 1:
+                return None
     return hits[0] if len(hits) == 1 else None
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Match archive members inside orig/ac.coff and write externals_report.json")
+    ap = argparse.ArgumentParser(description="Match exact static library members inside orig/ac.coff and write externals_report.json")
     ap.add_argument("--coff", required=True, type=Path, help="Original linked COFF (e.g. ags200/orig/ac.coff)")
     ap.add_argument("--archive", action="append", default=[], type=Path, help="Static library .a archive (repeatable)")
     ap.add_argument("--obj-dir", action="append", default=[], type=Path, help="Directory of standalone .o/.O files (repeatable)")
@@ -147,14 +226,17 @@ def main() -> int:
     args = ap.parse_args()
 
     orig_bytes = args.coff.read_bytes()
-    orig_parsed = extract_coff_text(orig_bytes)
-    if not orig_parsed:
+    orig_parsed = parse_coff_sections(orig_bytes)
+    if not orig_parsed or ".text" not in orig_parsed["sections"]:
         raise SystemExit(f"Could not read .text from {args.coff}")
-    orig_vma, orig_text, _, _ = orig_parsed
+    orig_text_vma = orig_parsed["sections"][".text"]["vma"]
+    orig_text = orig_parsed["sections"][".text"]["raw"]
+    orig_data_vma = orig_parsed["sections"].get(".data", {}).get("vma", 0)
+    orig_data = orig_parsed["sections"].get(".data", {}).get("raw", b"")
 
     targets: list[dict] = []
     seen: dict[str, int] = {}
-    stats: list[str] = []
+    stats: dict[str, list[int]] = {}
 
     def add_sym(sname: str, addr: int, source_label: str, member_name: str, span_len: int, match_kind: str) -> int:
         if sname in seen:
@@ -176,67 +258,108 @@ def main() -> int:
         })
         return 1
 
-    def process_member(source_label: str, member_name: str, body: bytes) -> tuple[int, int]:
-        parsed = extract_coff_text(body)
-        if not parsed:
-            return 0, 0
-        _vma, t_raw, t_relocs, syms = parsed
-        if not syms:
-            return 0, 0
-        rel_offs = [rpos for rpos, _ in t_relocs]
-        # 1. Try whole-member match first (strongest proof)
-        vma = match_unique_span(orig_vma, orig_text, t_raw, rel_offs, min_anchor=12)
-        if vma is not None:
-            added = sum(add_sym(sn, vma + so, source_label, member_name, len(t_raw), "member") for sn, so in syms)
-            return 1, added
-        # 2. Fall back to per-function unique exact match inside the member (require >= 20 B function & >= 12 B anchor)
-        syms_sorted = sorted(syms, key=lambda x: x[1])
-        added = 0
-        for idx, (sn, so) in enumerate(syms_sorted):
-            end = syms_sorted[idx + 1][1] if idx + 1 < len(syms_sorted) else len(t_raw)
-            fspan = t_raw[so:end]
-            if len(fspan) < 20:
-                continue
-            frel = [r - so for r in rel_offs if so <= r < end]
-            fvma = match_unique_span(orig_vma, orig_text, fspan, frel, min_anchor=12)
-            if fvma is not None:
-                added += add_sym(sn, fvma, source_label, member_name, len(fspan), "function")
-        return (1 if added else 0), added
-
+    all_members: list[tuple[str, str, dict]] = []
     for ar_path in args.archive:
         if not ar_path.is_file():
             continue
-        m_cnt = s_cnt = 0
+        stats.setdefault(ar_path.name, [0, 0])
         for mname, mbody in parse_ar(ar_path):
-            mc, sc = process_member(ar_path.name, mname, mbody)
-            m_cnt += mc
-            s_cnt += sc
-        stats.append(f"{ar_path.name}:{m_cnt}m/{s_cnt}s")
+            parsed = parse_coff_sections(mbody)
+            if parsed:
+                all_members.append((ar_path.name, mname, parsed))
 
     for odir in args.obj_dir:
         if not odir.is_dir():
             continue
-        m_cnt = s_cnt = 0
+        stats.setdefault(odir.name, [0, 0])
         for op in sorted(odir.iterdir()):
             if op.suffix.lower() != ".o":
                 continue
-            mc, sc = process_member(odir.name, op.name, op.read_bytes())
-            m_cnt += mc
-            s_cnt += sc
-        stats.append(f"{odir.name}:{m_cnt}m/{s_cnt}s")
+            parsed = parse_coff_sections(op.read_bytes())
+            if parsed:
+                all_members.append((odir.name, op.name, parsed))
+
+    # Pass 1: exact .text (whole-member & per-function) + exact .data (whole-member)
+    for source_label, mname, parsed in all_members:
+        added_total = 0
+        tsec = parsed["sections"].get(".text")
+        tsyms = parsed["sec_syms"][".text"]
+        if tsec and tsyms:
+            t_raw = tsec["raw"]
+            rel_offs = [rpos for rpos, _, _ in tsec["relocs"]]
+            vma = match_unique_span(orig_text_vma, orig_text, t_raw, rel_offs, min_anchor=12)
+            if vma is not None:
+                added_total += sum(add_sym(sn, vma + so, source_label, mname, len(t_raw), "member") for sn, so in tsyms)
+            else:
+                syms_sorted = sorted(tsyms, key=lambda x: x[1])
+                for idx, (sn, so) in enumerate(syms_sorted):
+                    end = syms_sorted[idx + 1][1] if idx + 1 < len(syms_sorted) else len(t_raw)
+                    fspan = t_raw[so:end]
+                    if len(fspan) < 20:
+                        continue
+                    frel = [r - so for r in rel_offs if so <= r < end]
+                    fvma = match_unique_span(orig_text_vma, orig_text, fspan, frel, min_anchor=12)
+                    if fvma is not None:
+                        added_total += add_sym(sn, fvma, source_label, mname, len(fspan), "function")
+        dsec = parsed["sections"].get(".data")
+        dsyms = parsed["sec_syms"][".data"]
+        if dsec and dsyms and orig_data:
+            d_raw = dsec["raw"]
+            d_rel_offs = [rpos for rpos, _, _ in dsec["relocs"]]
+            dvma = match_unique_span(orig_data_vma, orig_data, d_raw, d_rel_offs, min_anchor=16)
+            if dvma is not None:
+                added_total += sum(add_sym(sn, dvma + so, source_label, mname, len(d_raw), "data_member") for sn, so in dsyms)
+        if added_total:
+            stats[source_label][0] += 1
+            stats[source_label][1] += added_total
+
+    # Pass 2: iterative relocation-verified exact .text match for short/reloc-dense members
+    for _round in range(4):
+        round_added = 0
+        for source_label, mname, parsed in all_members:
+            tsec = parsed["sections"].get(".text")
+            tsyms = parsed["sec_syms"][".text"]
+            if not tsec or not tsyms:
+                continue
+            if all(sn in seen for sn, _ in tsyms):
+                continue
+            t_raw = tsec["raw"]
+            sym_tab = parsed["sym_table"]
+            named_relocs = [(rpos, sym_tab.get(rsym, ("", 0, 0, 0))[0], rtype) for rpos, rsym, rtype in tsec["relocs"]]
+            vma = match_reloc_verified_span(orig_text_vma, orig_text, t_raw, named_relocs, seen, min_len=5)
+            added = 0
+            if vma is not None:
+                added += sum(add_sym(sn, vma + so, source_label, mname, len(t_raw), "reloc_member") for sn, so in tsyms)
+            else:
+                syms_sorted = sorted(tsyms, key=lambda x: x[1])
+                for idx, (sn, so) in enumerate(syms_sorted):
+                    if sn in seen:
+                        continue
+                    end = syms_sorted[idx + 1][1] if idx + 1 < len(syms_sorted) else len(t_raw)
+                    fspan = t_raw[so:end]
+                    frel = [(r - so, rn, rt) for r, rn, rt in named_relocs if so <= r < end]
+                    fvma = match_reloc_verified_span(orig_text_vma, orig_text, fspan, frel, seen, min_len=5)
+                    if fvma is not None:
+                        added += add_sym(sn, fvma, source_label, mname, len(fspan), "reloc_function")
+            if added:
+                stats[source_label][1] += added
+                round_added += added
+        if round_added == 0:
+            break
 
     targets.sort(key=lambda x: (x["target"], x["resolved_name"]))
+    stats_list = [f"{k}:{v[0]}m/{v[1]}s" for k, v in stats.items()]
     report = {
         "schema": "ags-externals-exact/v1",
         "orig_coff": str(args.coff),
         "orig_sha256": hashlib.sha256(orig_bytes).hexdigest(),
         "resolved_count": len(targets),
-        "sources": stats,
+        "sources": stats_list,
         "targets": targets,
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(f"[{args.coff}] resolved={len(targets)} exact symbols ({', '.join(stats)}) -> {args.out}")
+    print(f"[{args.coff}] resolved={len(targets)} exact symbols ({', '.join(stats_list)}) -> {args.out}")
     return 0
 
 
