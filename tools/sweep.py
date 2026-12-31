@@ -212,7 +212,7 @@ def orig_from(start, hint=0):
     end = None
     for _ in range(7):
         stop = min(TEND, start + window)
-        out = J.run(['objdump', '-d', '--disassembler-options=intel',
+        out = J.run(['objdump', '-d', '-z', '--disassembler-options=intel',
                      '--section=.text', '--start-address=%d' % start,
                      '--stop-address=%d' % stop, J.ORIG]).stdout
         insns = J.parse_objdump_insns(out)
@@ -907,6 +907,10 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
     if len(target_items) != len(object_items):
         target_raw = b''.join(bytes.fromhex(item.get('bytes', '')) for item in target_items)
         obj_raw = bytearray(b''.join(bytes.fromhex(item.get('bytes', '')) for item in object_items))
+        # Allow trailing pure inter-function NOP padding in target_raw (from inclusive symbol end)
+        _trail_nops = (bytes((0x90,)), bytes((0x89, 0xf6)), bytes((0x8d, 0x76, 0x00)), bytes((0x90, 0x90)), bytes((0x90, 0x90, 0x90)))
+        if len(target_raw) > len(obj_raw) and target_raw[len(obj_raw):] in _trail_nops:
+            obj_raw.extend(target_raw[len(obj_raw):])
         if len(target_raw) != len(obj_raw) or not target_items or not object_items:
             return bytes(obj_raw), 0, 0, ['instruction count differs; cannot anchor relocations'], False, False
         # Exact same-length byte-offset relocation path (handles inline switch jump tables whose
@@ -1146,7 +1150,7 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
 def extract_object(objpath, off, end):
     key = (objpath, off, end)
     if key not in _obj_cache:
-        out = J.run(['objdump', '-dr', '--disassembler-options=intel',
+        out = J.run(['objdump', '-dr', '-z', '--disassembler-options=intel',
                      '--section=.text', '--start-address=%d' % off,
                      '--stop-address=%d' % end, objpath]).stdout
         insns = J.parse_objdump_insns(out)
@@ -1166,6 +1170,7 @@ def relocation_alignment_signature(item):
     """Instruction shape for relocation discovery, not for bit-match verdicts."""
     text = item.get('text') or item.get('norm') or ''
     text = re.sub(r'\s*<[^>]*>', '', text.lower())
+    text = re.sub(r'\b(call|jmp|j[a-z]{1,3})\s+[0-9a-f]+\b', r'\1 #', text)
     text = re.sub(r'(?<![a-z0-9_])(?:0x[0-9a-f]+|[0-9]+)(?![a-z0-9_])', '#', text)
     return re.sub(r'\s+', ' ', text).strip()
 

@@ -843,7 +843,7 @@ def measure_target_end(start, hint=0):
     insns = []
     for _ in range(7):
         stop = min(tend, start + window)
-        out = run(['objdump', '-d', '--disassembler-options=intel', '--section=.text',
+        out = run(['objdump', '-d', '-z', '--disassembler-options=intel', '--section=.text',
                    '--start-address=%d' % start, '--stop-address=%d' % stop, ORIG]).stdout
         insns = parse_objdump_insns(out)
         end = object_code_end(insns, start)
@@ -857,7 +857,7 @@ def measure_target_end(start, hint=0):
 
 def extract_target(start, end, insns=None):
     if insns is None:
-        out = run(['objdump', '-d', '--disassembler-options=intel', '--section=.text',
+        out = run(['objdump', '-d', '-z', '--disassembler-options=intel', '--section=.text',
                    '--start-address=%d' % start, '--stop-address=%d' % (end + 1), ORIG]).stdout
         insns = parse_objdump_insns(out)
     else:
@@ -926,7 +926,7 @@ def object_code_end(insns, entry):
 
 
 def extract_object(objpath, sym, start, end):
-    out = run(['objdump', '-dr', '--disassembler-options=intel', '--section=.text',
+    out = run(['objdump', '-dr', '-z', '--disassembler-options=intel', '--section=.text',
                '--start-address=%d' % start, '--stop-address=%d' % end, objpath]).stdout
     insns = parse_objdump_insns(out)
     notes = []
