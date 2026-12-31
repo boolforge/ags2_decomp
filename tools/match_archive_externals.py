@@ -4,7 +4,8 @@ inside a linked DJGPP GO32 COFF image (orig/ac.coff) and emit sweep.py-compatibl
 orig/externals_report.json with confidence=1.0 exact evidence.
 
 Zero masking of target relocations: every emitted symbol VMA is proven by a
-unique exact match of all non-relocated .text bytes of the library member.
+unique exact match of all non-relocated .text bytes of the library member
+(or per-function span within the member when trailing/padding differs).
 """
 from __future__ import annotations
 
@@ -91,12 +92,18 @@ def extract_coff_text(buf: bytes) -> tuple[int, bytes, list[tuple[int, int]], li
     return t_vma, t_raw, t_relocs, syms
 
 
-def match_unique_in_image(orig_vma: int, orig_text: bytes, t_raw: bytes, t_relocs: list[tuple[int, int]]) -> int | None:
-    n = len(t_raw)
-    if n < 12:
+def match_unique_span(
+    orig_vma: int,
+    orig_text: bytes,
+    span: bytes,
+    reloc_offsets: list[int],
+    min_anchor: int = 10,
+) -> int | None:
+    n = len(span)
+    if n < min_anchor:
         return None
     mask = bytearray(n)
-    for rpos, _ in t_relocs:
+    for rpos in reloc_offsets:
         for k in range(max(0, rpos), min(n, rpos + 4)):
             mask[k] = 1
     best_lo, best_len = 0, 0
@@ -106,9 +113,9 @@ def match_unique_in_image(orig_vma: int, orig_text: bytes, t_raw: bytes, t_reloc
             if i - cur_lo > best_len:
                 best_lo, best_len = cur_lo, i - cur_lo
             cur_lo = i + 1
-    if best_len < 12:
+    if best_len < min_anchor:
         return None
-    needle = t_raw[best_lo : best_lo + best_len]
+    needle = span[best_lo : best_lo + best_len]
     pos = 0
     hits: list[int] = []
     check_end = n - 3 if n > 16 else n
@@ -120,7 +127,7 @@ def match_unique_in_image(orig_vma: int, orig_text: bytes, t_raw: bytes, t_reloc
         if 0 <= cand and cand + n <= len(orig_text):
             ok = True
             for k in range(check_end):
-                if not mask[k] and orig_text[cand + k] != t_raw[k]:
+                if not mask[k] and orig_text[cand + k] != span[k]:
                     ok = False
                     break
             if ok:
@@ -149,6 +156,26 @@ def main() -> int:
     seen: dict[str, int] = {}
     stats: list[str] = []
 
+    def add_sym(sname: str, addr: int, source_label: str, member_name: str, span_len: int, match_kind: str) -> int:
+        if sname in seen:
+            return 0
+        seen[sname] = addr
+        targets.append({
+            "raw_symbol": sname,
+            "resolved_name": sname,
+            "target": addr,
+            "status": "resolved",
+            "confidence": 1.0,
+            "evidence": {
+                "mode": "exact",
+                "match_kind": match_kind,
+                "source": source_label,
+                "member": member_name,
+                "span_bytes": span_len,
+            },
+        })
+        return 1
+
     def process_member(source_label: str, member_name: str, body: bytes) -> tuple[int, int]:
         parsed = extract_coff_text(body)
         if not parsed:
@@ -156,32 +183,25 @@ def main() -> int:
         _vma, t_raw, t_relocs, syms = parsed
         if not syms:
             return 0, 0
-        vma = match_unique_in_image(orig_vma, orig_text, t_raw, t_relocs)
-        if vma is None:
-            return 0, 0
+        rel_offs = [rpos for rpos, _ in t_relocs]
+        # 1. Try whole-member match first (strongest proof)
+        vma = match_unique_span(orig_vma, orig_text, t_raw, rel_offs, min_anchor=12)
+        if vma is not None:
+            added = sum(add_sym(sn, vma + so, source_label, member_name, len(t_raw), "member") for sn, so in syms)
+            return 1, added
+        # 2. Fall back to per-function unique exact match inside the member (require >= 20 B function & >= 12 B anchor)
+        syms_sorted = sorted(syms, key=lambda x: x[1])
         added = 0
-        for sname, soff in syms:
-            addr = vma + soff
-            # emit both leading-underscore and unprefixed alias if helpful; sweep.py uses raw COFF symbol name
-            if sname in seen:
+        for idx, (sn, so) in enumerate(syms_sorted):
+            end = syms_sorted[idx + 1][1] if idx + 1 < len(syms_sorted) else len(t_raw)
+            fspan = t_raw[so:end]
+            if len(fspan) < 20:
                 continue
-            seen[sname] = addr
-            targets.append({
-                "raw_symbol": sname,
-                "resolved_name": sname,
-                "target": addr,
-                "status": "resolved",
-                "confidence": 1.0,
-                "evidence": {
-                    "mode": "exact",
-                    "source": source_label,
-                    "member": member_name,
-                    "member_vma": vma,
-                    "member_text_bytes": len(t_raw),
-                },
-            })
-            added += 1
-        return 1, added
+            frel = [r - so for r in rel_offs if so <= r < end]
+            fvma = match_unique_span(orig_vma, orig_text, fspan, frel, min_anchor=12)
+            if fvma is not None:
+                added += add_sym(sn, fvma, source_label, member_name, len(fspan), "function")
+        return (1 if added else 0), added
 
     for ar_path in args.archive:
         if not ar_path.is_file():

@@ -22,6 +22,7 @@ import re
 import argparse
 import hashlib
 import json
+import struct
 import os
 import sys
 import time
@@ -1996,7 +1997,50 @@ def infer_object_section_bases(symbols):
      _object_symbol_address_diagnostics) = infer_symbol_address_consensus(symbol_samples)
     (_global_symbol_address_maps, _global_symbol_address_evidence,
      _global_symbol_address_diagnostics) = infer_global_symbol_address_consensus(symbol_samples)
-    return infer_section_base_consensus(section_samples)
+    section_bases_by_path, section_base_evidence = infer_section_base_consensus(section_samples)
+    # Propagate defined external .data/.text symbols from objects whose section base
+    # reached strict consensus (exact linker semantics, zero masking).
+    for obj_path, sec_bases in section_bases_by_path.items():
+        if not os.path.isfile(obj_path):
+            continue
+        try:
+            obj_buf = open(obj_path, 'rb').read()
+            if len(obj_buf) < 20:
+                continue
+            machine, nsec, _ts, symptr, nsyms, opthdr, _fl = struct.unpack_from('<HHIIIHH', obj_buf, 0)
+            if machine != 0x14c:
+                continue
+            sec_by_idx = {}
+            off = 20 + opthdr
+            for sidx in range(1, nsec + 1):
+                sname = obj_buf[off:off+8].split(b'\x00', 1)[0].decode('ascii', 'replace')
+                _vs, svma, _rs, _rp, _rlp, _lp, _nr, _nl, _sf = struct.unpack_from('<IIIIIIHHI', obj_buf, off+8)
+                off += 40
+                if sname in sec_bases:
+                    sec_by_idx[sidx] = (sname, svma, sec_bases[sname])
+            if not sec_by_idx:
+                continue
+            strtab = symptr + nsyms * 18
+            idx = 0
+            while idx < nsyms:
+                so = symptr + idx * 18
+                raw8 = obj_buf[so:so+8]
+                z, soff = struct.unpack_from('<II', raw8, 0)
+                if z == 0 and strtab + soff < len(obj_buf):
+                    end = obj_buf.find(b'\x00', strtab + soff)
+                    sym_name = obj_buf[strtab+soff:end].decode('ascii', 'replace') if end != -1 else ''
+                else:
+                    sym_name = raw8.split(b'\x00', 1)[0].decode('ascii', 'replace')
+                val, secnum, _st, sclass, naux = struct.unpack_from('<IhHBB', obj_buf, so+8)
+                if secnum in sec_by_idx and sclass == 2 and sym_name and not sym_name.startswith('.'):
+                    _sname, svma, target_base = sec_by_idx[secnum]
+                    resolved_addr = int(target_base) + (int(val) - int(svma))
+                    if sym_name not in _global_symbol_address_maps:
+                        _global_symbol_address_maps[sym_name] = resolved_addr
+                idx += 1 + naux
+        except (OSError, struct.error, ValueError):
+            continue
+    return section_bases_by_path, section_base_evidence
 
 
 def section_bases_for_object(object_path, fallback_bases=None):
