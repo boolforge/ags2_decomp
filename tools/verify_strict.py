@@ -64,7 +64,7 @@ def stage_clean_build(repo_root: Path, version: str, work_dir: Path) -> Path:
     return src_dst
 
 
-def build_objects(toolchain_root: Path, version: str, work_dir: Path, src_dst: Path) -> None:
+def build_objects(toolchain_root: Path, version: str, work_dir: Path, src_dst: Path, only_tus: set[str] | None = None) -> None:
     lines = [
         "@echo off",
         "set DJGPP=C:\\DJGPP\\DJGPP.ENV",
@@ -77,6 +77,8 @@ def build_objects(toolchain_root: Path, version: str, work_dir: Path, src_dst: P
         # Case-insensitive match on host
         actual = next((p.name for p in src_dst.iterdir() if p.name.lower() == src_name.lower()), None)
         if not actual:
+            continue
+        if only_tus and actual.lower() not in only_tus:
             continue
         err_file = f"E{idx}.TXT"
         lines.append(f"redir -eo gxx -c -O0 -I. -I../inc {actual} -o {obj_name} > D:\\{err_file}")
@@ -108,12 +110,24 @@ def main() -> int:
     ap.add_argument("--repo-root", type=Path, default=Path("."))
     ap.add_argument("--toolchain", type=Path, default=Path("work/bnu281-root"))
     ap.add_argument("--require-100", action="store_true", help="Exit non-zero if strict < 100.00%%")
+    ap.add_argument("--tu", action="append", default=[], help="Fast incremental rebuild of specific .cpp TU(s) only (disallowed with --require-100)")
+    ap.add_argument("--brief", action="store_true", help="Print compact root-cause triage from sweep.py")
     args = ap.parse_args()
 
     repo_root = args.repo_root.resolve()
     work_dir = repo_root / "work" / "repro-check" / args.version
-    src_dst = stage_clean_build(repo_root, args.version, work_dir)
-    build_objects(args.toolchain.resolve(), args.version, work_dir, src_dst)
+    only_tus = {t.lower() for t in args.tu} if args.tu else None
+    if only_tus and args.require_100:
+        raise SystemExit("--tu cannot be combined with --require-100 (100% proof requires clean-slate full build)")
+    if only_tus and (work_dir / args.version / "src").is_dir():
+        src_dst = work_dir / args.version / "src"
+        for p in (repo_root / args.version / "src").iterdir():
+            if p.is_file():
+                shutil.copy2(p, src_dst / p.name)
+        build_objects(args.toolchain.resolve(), args.version, work_dir, src_dst, only_tus=only_tus)
+    else:
+        src_dst = stage_clean_build(repo_root, args.version, work_dir)
+        build_objects(args.toolchain.resolve(), args.version, work_dir, src_dst)
 
     env = dict(os.environ)
     gnu_bin = repo_root / "local-tools" / "gnu-i386-binutils" / "bin"
@@ -127,6 +141,7 @@ def main() -> int:
         "--version", args.version,
         "--objects", str(src_dst),
         "--quiet",
+        *(("--brief",) if args.brief else ()),
         "--json", str(out_json),
     ], env=env, check=True)
 

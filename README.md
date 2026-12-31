@@ -22,6 +22,7 @@ Recover authentic pre-2.50 and pre-2.00 engine releases, reconstruct their origi
 | Continue the next verified task | [Execution plan](EXECUTION_PLAN.md) |
 | Reproduce historical builds | [Toolchain evidence](AGS_TOOLCHAIN.md) |
 | Parse and apply GO32 COFF relocations | [COFF relocation model](COFF_RELOCATION_MODEL.md) |
+| Understand or run the strict bit-match verifier | [`tools/sweep.py` guide](docs/sweep.md) · [Reproducible 100% builds](docs/reproducible-strict-bitmatch.md) |
 | Decide whether a match is genuinely exact | [Quality contract](QUALITY.md) |
 | Inspect decompiler runs by input hash | [Decompilation index](DECOMPILATIONS.md) |
 | Read cross-version experiments | [Research index](research/README.md) |

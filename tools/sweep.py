@@ -2632,6 +2632,7 @@ def main():
     ap.add_argument('--tsv', default=None)
     ap.add_argument('--only', default=None)
     ap.add_argument('--quiet', action='store_true')
+    ap.add_argument('--brief', action='store_true', help='Print compact root-cause triage for remaining mismatches/non-exact functions')
     ap.add_argument('--repo-root', default=None, help='ags2_decomp checkout (env AGS_REPO_ROOT)')
     ap.add_argument('--version', default=None, help='engine tree, e.g. ags207 or 2.07 (env AGS_VERSION)')
     ap.add_argument('--doswork', default=None, help='DOSBox work dir (env AGS_DOSWORK)')
@@ -2816,6 +2817,31 @@ def main():
         print('[bitmatch-cache] lookups=%d hits=%d misses=%d writes=%d' % (
             bitmatch_cache_summary['lookups'], bitmatch_cache_summary['hits'],
             bitmatch_cache_summary['misses'], bitmatch_cache_summary['writes']))
+    if args.brief:
+        print(""); print("=== BRIEF ROOT-CAUSE TRIAGE ===")
+        mism = [r for r in results if r.get("status") == "mismatch"]
+        if mism:
+            print(f"Mismatches ({len(mism)}):")
+            for r in mism[:15]:
+                print(f"  {r.get('object','?'):11s} {r['name']:28s} bytes={r.get('target_bytes')}/{r.get('object_bytes')} insns={r.get('target_insns')}/{r.get('object_insns')}")
+        non_ex = [r for r in results if r.get("object") and r.get("bitmatch_status") != "exact"]
+        by_obj = Counter(r.get("object") for r in non_ex)
+        if non_ex:
+            print(f"Non-exact strict ({len(non_ex)}): " + ", ".join(f"{k}={v}" for k, v in by_obj.most_common()))
+            unres = Counter()
+            for r in non_ex:
+                for note in r.get("unresolved_relocation_notes", []):
+                    if not note.startswith("only "):
+                        unres[note.split(" at ")[0]] += 1
+            if unres:
+                print("Top unresolved relocs: " + ", ".join(f"{k}({v})" for k, v in unres.most_common(10)))
+        rej = [(os.path.basename(op), sec, info) for op, secs in _object_section_base_evidence.items() for sec, info in secs.items() if not info.get("accepted")]
+        if rej:
+            print(f"Rejected sections ({len(rej)}):")
+            for ob, sec, info in rej[:8]:
+                top2 = [(c.get("base"), c.get("function_count")) for c in (info.get("candidate_votes") or [])[:2]]
+                print(f"  {ob:11s} {sec:6s} reasons={info.get('rejection_reasons')} agr={info.get('agreement')} top={top2}")
+
     if args.json:
         json.dump({'generated': time.strftime('%Y-%m-%d %H:%M:%S'),
                    'total': total, 'counts': dict(cnt),
