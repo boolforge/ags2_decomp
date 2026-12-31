@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 from tools.provider_scheduler import AttemptLedger, order_providers
 
@@ -65,6 +67,38 @@ class ProviderSchedulerTests(unittest.TestCase):
         self.assertTrue(ledger.reserve("f1", "local"))
         self.assertFalse(ledger.reserve("f2", "local"))
 
+    def test_run_wide_provider_cap_survives_ledger_restart(self):
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / "provider-budget.sqlite"
+            first = AttemptLedger(max_per_task=4, max_per_provider_task=2,
+                                  max_per_provider_run=1, database_path=database)
+            self.assertTrue(first.reserve("task-a", "hosted", run_id="run-42"))
+            restarted = AttemptLedger(max_per_task=4, max_per_provider_task=2,
+                                      max_per_provider_run=1, database_path=database)
+            self.assertFalse(restarted.reserve("task-b", "hosted", run_id="run-42"))
+            self.assertTrue(restarted.reserve("task-b", "hosted", run_id="run-43"))
+
+    def test_run_wide_provider_cap_is_atomic_across_ledger_instances(self):
+        import threading
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / "provider-budget.sqlite"
+            ledgers = [AttemptLedger(max_per_task=4, max_per_provider_task=2,
+                                     max_per_provider_run=1, database_path=database)
+                       for _ in range(8)]
+            barrier = threading.Barrier(len(ledgers))
+            outcomes = []
+            def reserve(index):
+                barrier.wait()
+                outcomes.append(ledgers[index].reserve("task-" + str(index), "hosted",
+                                                       run_id="run-atomic"))
+            threads = [threading.Thread(target=reserve, args=(i,)) for i in range(len(ledgers))]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            self.assertTrue(all(not thread.is_alive() for thread in threads))
+            self.assertEqual(outcomes.count(True), 1)
+            self.assertEqual(outcomes.count(False), len(ledgers) - 1)
     def test_responses_api_usage_fields_are_counted(self):
         ledger = AttemptLedger()
         ledger.record("openai-official", 0.2,
