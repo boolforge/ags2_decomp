@@ -20,6 +20,11 @@
 
 #define INI_READONLY
 // #include <myini.h>
+char filetouse[80]="C:\\TC\\CHRISJ.INI";
+char*mytmpini="~myini.tmp";
+
+int ini_length=0;
+int ini_read=0;
 
 // ***** EXTERNS ****
 extern "C" {
@@ -89,6 +94,7 @@ GameState play;
 GameSetup usetup;
 int game_paused=0;
 int ifacepopped=-1;  // currently displayed pop-up GUI (-1 if none)
+unsigned long loopcounter=0,lastcounter=0;
 color palette[256];
 block images[MAX_SPRITES];
 struct time t1,t2;
@@ -100,20 +106,26 @@ RoomStatus*croom=NULL;
 CharacterInfo*playerchar;
 scScript compiled_script=NULL;
 scInstance*gameinst=NULL,*roominst=NULL;
-ScriptBlock*scnf=NULL;
+extern ScriptBlock*scnf;
 ViewStruct*views=NULL;
 ScriptMouse scmouse;
 ScriptSystem scsystem;
+MoveList mls[60];
 block _old_screen=NULL;
 block screenop = NULL;
 int user_disabled_for=0,user_disabled_data=0,user_disabled_data2=0;
 int user_disabled_data3=0;
 DialogTopic *dialog;
 char*messages[MAXGLOBALMES];
-int _global_x_offset=-1, _global_y_offset=0;
-int screen_state=0;
-int ccSymOffset=0;
-int proper_exit=0;
+int restrict_until=0;
+int _global_x_offset=-1, _global_y_offset;
+int displayed_room=0;
+int mouse_on_iface=-1;   // mouse cursor is over this interface
+int mouse_on_iface_button=-1;
+int mouse_pushed_iface=-1;  // this BUTTON on interface MOUSE_ON_IFACE is pushed
+int screen_state;
+int ccSymOffset;
+extern int proper_exit;
 int scaddr=0;
 #define MAXEVENTS 15
 EventHappened event[MAXEVENTS];
@@ -141,11 +153,6 @@ int frames_per_second=40;
 int in_new_room=0, new_room_was = 0;  // 1 in new room, 2 first time in new room, 3 loading saved game
 int new_room_pos=0;
 int move_speed=3;
-int displayed_room=0;
-int restrict_until=0;
-int mouse_on_iface=-1;   // mouse cursor is over this interface
-int mouse_on_iface_button=-1;
-int mouse_pushed_iface=-1;  // this BUTTON on interface MOUSE_ON_IFACE is pushed
 int request_newroom=0;
 int request_invscreen=0;
 int request_restoregame=0;
@@ -160,7 +167,6 @@ SpriteListEntry sprlist[MAX_SPRITES_ON_SCREEN];
 int sprlistsize=0;
 block actsps[MAX_INIT_SPR+MAX_CHARACTERS];
 int fps=0;
-unsigned long loopcounter=0,lastcounter=0;
 int offsetx=0,offsety=0;
 
 int libamp_loaded=0;
@@ -189,11 +195,6 @@ void process_interface_click(int,int);
 void do_conversation(int);
 void setevent(int evtyp,int ev1=0,int ev2=-1000,int ev3=0);
 
-char filetouse[80]="C:\\TC\\CHRISJ.INI";
-char*mytmpini="~myini.tmp";
-
-int ini_length=0;
-int ini_read=0;
 
 #define INI_NO_SECTIONS     0
 #define INI_INVALID_SECTION 1
@@ -1020,7 +1021,6 @@ void check_controls() {
     setevent(EV_RUNEVBLOCK,EVB_ROOM,0,edge);
 }  // end check_controls
 
-MoveList mls[60];
 int fix_player_sprite(MoveList*cmls) {
   int want_horiz=1,useloop=-1;
   if (abs(fixtoi(cmls->ypermove[cmls->onstage]))>abs(fixtoi(cmls->xpermove[cmls->onstage])))
@@ -1953,6 +1953,7 @@ char* make_ts_func_name(char*base,int iii,int subd) {
 // FLIC player start
 block fli_buffer;
 short fliwidth,fliheight;
+ScriptBlock*scnf;
 int canabort=0;
 int fli_callback() {
   stretch_blit(fli_buffer,screen,0,0,fliwidth,fliheight,0,0,scrnwid,scrnhit);
@@ -1985,6 +1986,7 @@ void play_flc_file(int numb,int playflags) { canabort=playflags;
 }
 // FLIC player end
 
+int proper_exit=0;
 SAMPLE*soundfx=NULL;
 void play_sound(char*val1) {
   if (soundfx!=NULL) destroy_sample(soundfx);
