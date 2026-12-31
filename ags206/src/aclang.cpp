@@ -67,16 +67,15 @@ try_again:
         "copy of the Adventure Creator, and that the LANGUAGE environment is valid.\n");
       exit(9);
     }
-    else {
-      if (langenv==lang_default) langenv="en";
-      else {
-        printf("Language definitions for language '%s' were not found. Using English\n"
-          "defaults instead.\n",langenv);
-        getch();
-        langenv=lang_default;
-      }
+    else if (langenv==lang_default) {
+      langenv="en";
       goto try_again;
     }
+    printf("Language definitions for language '%s' were not found. Using English\n"
+      "defaults instead.\n",langenv);
+    getch();
+    langenv=lang_default;
+    goto try_again;
   }
   fclose(iii);
 }
