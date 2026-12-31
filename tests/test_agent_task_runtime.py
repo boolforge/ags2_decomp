@@ -99,8 +99,8 @@ class BoundedTaskRuntimeTests(unittest.TestCase):
             self.assertEqual(result["status"], "retry_scheduled")
             row = self.ledger.get(result["task_id"])
             self.assertEqual(row["status"], "queued")
-            self.assertIsNone(row["checkpoint"])
-            self.assertIsNone(row["result"])
+            self.assertIsNone(row.get("checkpoint"))
+            self.assertIsNone(row.get("result"))
             self.assertIn("hard timeout", row["last_error"])
             self.assertFalse(marker.exists())
 
