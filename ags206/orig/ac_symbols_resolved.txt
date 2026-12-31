@@ -107,7 +107,7 @@ draw_topbar;52676;52986
 update_screen;52988;53761
 atexit_handler;54028;54078
 quit;54444;54633
-FileClose;54648;54664
+FileClose;76800;76816
 setup_sierra_interface;54692;55141
 poll_mp3;56936;56975
 do_corner;56976;57094
@@ -313,7 +313,7 @@ bmp_write_line;208660;208698
 getpixel;208700;208751
 fget_long;208888;208925
 load_script_configuration;209024;209137
-save_script_configuration;209140;209157
+save_script_configuration;208968;208985
 xfree;643664;643681
 _npxsetup;653592;653933
 setup_core_selector;653988;654040
@@ -360,7 +360,7 @@ getche;661248;661282
 getch;661284;661338
 ungetch;661340;661378
 _conio_kbhit;661380;661406
-run_setup;661408;661417
+run_setup;101072;101081
 delline;661608;661795
 cputs;661892;662349
 cprintf;662352;662401
@@ -614,3 +614,7 @@ rangematch;729744;729956
 __fnmatch;729964;730453
 qst;730456;730890
 qsort;730892;731183
+lzwcompress;175316;176053
+save_graphical_scripts;209140;209157
+load_graphical_scripts;209176;209408
+init_pathfinder;203668;203708

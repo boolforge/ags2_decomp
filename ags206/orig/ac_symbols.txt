@@ -95,7 +95,7 @@ draw_topbar;52676;52986
 update_screen;52988;53761
 atexit_handler;54028;54078
 quit;54444;54633
-FileClose;54648;54664
+FileClose;76800;76816
 poll_mp3;56936;56975
 do_corner;56976;57094
 draw_button_background;57096;57638
@@ -261,5 +261,9 @@ can_see_from;203836;203929
 try_this_square;204592;205566
 __find_route;205568;205881
 load_script_configuration;209024;209137
-save_script_configuration;209140;209157
-run_setup;661408;661417
+save_script_configuration;208968;208985
+run_setup;101072;101081
+lzwcompress;175316;176053
+save_graphical_scripts;209140;209157
+load_graphical_scripts;209176;209408
+init_pathfinder;203668;203708

@@ -324,7 +324,8 @@ extern "C"
     fclose(ooo);
   }
 
-  char *testst = "WGT Font File  ";
+  int text_scale = 1;
+char *testst = "WGT Font File  ";
   wgtfont tempalloc;
   wgtfont wloadfont(char *filnm)
   {
@@ -359,8 +360,7 @@ extern "C"
   // text output stuff
   int texttrans = 0;
   int textbgcol = 0;
-  int text_scale = 1;
-  void wtextbackground(int coll)
+    void wtextbackground(int coll)
   {
     textbgcol = coll;
   }

@@ -20,8 +20,8 @@ int lang_read_count=0;
 int lang_index=-1;
 char lang_default[8]="en";
 char*lang_text=NULL;
-char lang_text_buffer1[250];
-char lang_text_buffer2[250];
+static char lang_text_buffer1[256];
+static char lang_text_buffer2[256];
 
 char*get_language_text(int indxx)
 {

@@ -149,7 +149,7 @@ struct CSCIMessage
 int windowbackgroundcolor = COL254, pushbuttondarkcolor = COL255;
 int pushbuttonlightcolor = COL253;
 int topwindowhandle = -1;
-wgtfont fonts[10];
+extern wgtfont fonts[10];
 
 #define CTB_KEYPRESS 91
 
@@ -548,8 +548,10 @@ struct MyTextBox:public NewControl
 
 #define MAX_DIALOG_CONTROLS 20   // the dialog system's own limit (acroom.h MAXCONTROLS is the 60-entry interface table)
 #define MAXSCREENWINDOWS 5
+char descrp[200];
 NewControl *vobjs[MAX_DIALOG_CONTROLS];
 OnScreenWindow oswi[MAXSCREENWINDOWS];
+int _pad_dialog_oswi[4];
 
 // CSCIGetVersion: the version of the CSCI dialog API this dialog system
 // implements.  anchor: 2.00 orig/ac_symbols.txt CSCIGetVersion 0x17d94..0x17da1.
@@ -759,7 +761,6 @@ int filenumbers[MAXSAVEGAMES];
 unsigned long filedates[MAXSAVEGAMES];
 
 int numsaves=0;
-char descrp[200];
 
 #ifdef WINDOWS_VERSION
 struct ffblk {
