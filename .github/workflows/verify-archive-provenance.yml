@@ -7,7 +7,7 @@ on:
       - .github/workflows/verify-archive-provenance.yml
       - tools/verify_archive_provenance.py
       - tools/markdown_data.py
-            tools/markdown_tables.py
+      - tools/markdown_tables.py
       - tests/test_verify_archive_provenance.py
   workflow_dispatch:
 
@@ -32,7 +32,7 @@ jobs:
           sparse-checkout: |
             /tools/verify_archive_provenance.py
             /tools/markdown_data.py
-            tools/markdown_tables.py
+            /tools/markdown_tables.py
             /tools/djp_unpack.py
             /tools/lzo1x.py
             /research/provenance_gaps.md
