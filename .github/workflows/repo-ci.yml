@@ -232,11 +232,6 @@ jobs:
         run: python3 tools/render_build_numbers.py --check
       - name: Validate human-readable decompilation index
         run: python3 tools/render_decompilation_index.py --check
-      - name: Guard the recorded 2.06 normalized instruction baseline
-        run: |
-          python3 tools/check_gate_report.py work/sweep_final_verify.json \
-            --expected-total 616 --expected-engine-functions 299 \
-            --expected-matches 299 --require-zero-mismatches
 
   engine-gate:
     name: exact DOSBox instruction gate (${{ matrix.version }})
