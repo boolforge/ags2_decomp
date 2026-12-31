@@ -6,6 +6,7 @@
 #include <dos.h>
 #include <ctype.h>
 #include <stdio.h>
+#include <dir.h>
 #include <string.h>
 #include <stdlib.h>
 #include <time.h>
@@ -337,7 +338,7 @@ char*INIreaditem(char*sectn,const char*entry,int errornosect=1,int offs=0) {
   INIreadchar(fin);
   INIreadchar(fin);
   if (!tempval) INIerror(INI_OUT_OF_MEMORY);
-  for (;(ch=INIreadchar(fin))!='[';) { // read key=value part
+  while ((ch=INIreadchar(fin))!='[') { // read key=value part
     int jj;ii=1;
     if (ch=='\r') { INIreadchar(fin); continue; }
     if (ch==';') { // skip comments
@@ -375,7 +376,7 @@ char*INIreaditem(char*sectn,const char*entry,int errornosect=1,int offs=0) {
       fclose(fin);
       return tempval;
     }
-    for (;INIreadchar(fin)!='\r';) { // skip to newline
+    while (INIreadchar(fin)!='\r') { // skip to newline
       if (INIeof()) INIerror(INI_NO_VALUE);
     }
     INIreadchar(fin);
@@ -1300,9 +1301,8 @@ void update_stuff() {
       MoveList*mlp=&mls[chi->walking]; int walk;
       if ((chi->wait>0) & (game.options[OPT_ANTIGLIDE]>0)) ;
       else { walk=0;
-        if (do_movelist_move(&chi->walking,&chi->x,&chi->y)==2) { walk++;
-          if (walk>0) chi->loop=fix_player_sprite(&mls[chi->walking]);
-        }
+        if (do_movelist_move(&chi->walking,&chi->x,&chi->y)==2) walk++;
+        if (walk>0) chi->loop=fix_player_sprite(&mls[chi->walking]);
       }
       if (chi->frame>views[chi->view].numframes[chi->loop])
         chi->frame=1;
@@ -1786,6 +1786,12 @@ void quit(char*quitmsg) {
     printf("Average fps: %d\n",fps);
 #endif
 
+  struct ffblk ffblk;
+  int done = findfirst("~ac*.tmp", &ffblk, FA_ARCH);
+  while (!done) {
+    remove(ffblk.ff_name);
+    done = findnext(&ffblk);
+  }
   remove("agssave.999");
   system("del ~ac*.tmp");
   proper_exit=1;
@@ -2201,23 +2207,21 @@ void DisplayMessage(int msnum) {
     Display(game.messages[msnum-500]);
     return;
   }
-  else {
-    if (msnum>=thisroom.nummes)
-      quit("!DisplayMessage: Invalid message number to display");
-    int repeatloop=1;
-    while (repeatloop) {
-      if (thisroom.msgi[msnum].displayas>0) {
-        DisplaySpeech(thisroom.message[msnum],
-          thisroom.msgi[msnum].flags & MSG_TIMELIMIT,
-          thisroom.msgi[msnum].displayas-1);
-      }
-      else Display(thisroom.message[msnum]);
-      if (thisroom.msgi[msnum].flags & MSG_DISPLAYNEXT) {
-        msnum++;
-        repeatloop=1;
-      }
-      else repeatloop=0;
+  else if (msnum>=thisroom.nummes)
+    quit("!DisplayMessage: Invalid message number to display");
+  int repeatloop=1;
+  while (repeatloop) {
+    if (thisroom.msgi[msnum].displayas>0) {
+      DisplaySpeech(thisroom.message[msnum],
+        thisroom.msgi[msnum].flags & MSG_TIMELIMIT,
+        thisroom.msgi[msnum].displayas-1);
     }
+    else Display(thisroom.message[msnum]);
+    if (thisroom.msgi[msnum].flags & MSG_DISPLAYNEXT) {
+      msnum++;
+      repeatloop=1;
+    }
+    else repeatloop=0;
   }
 }
 
@@ -2562,11 +2566,12 @@ int isposinbox(int mmx,int mmy,int lf,int tp,int rt,int bt) {
 
 // xx,yy is the position in room co-ordinates that we are checking
 // arx,ary is the sprite x/y co-ordinates
-int is_pos_in_sprite(int xx,int yy,int arx,int ary,int pic) {
+int is_pos_in_sprite(int xx,int yy,int arx,int ary,int pic,int notrans=0) {
   if (isposinbox(xx,yy,arx,ary,arx+(spritewidth[pic]/sxmult-1),ary+(spriteheight[pic]/symult-1))==FALSE)
     return FALSE;
 
-  if (game.options[OPT_PIXPERFECT]==0) ;
+  if (notrans) ;
+  else if (game.options[OPT_PIXPERFECT]==0) ;
   else if (getpixel(images[pic],(xx-arx)*sxmult,(yy-ary)*symult)==FALSE)
     return FALSE;
   return TRUE;
@@ -3161,13 +3166,14 @@ void ChangeCharacterView(int chaa,int vii) {
 void SetLabelText(int guin,int objn,const char *newtx) {
   if ((unsigned)strlen(newtx)>190)
     quit("SetLabelText: text too long");
-  if ((guin<0) || (game.numguis<=guin))
+  if ((guin<0) | (guin>=game.numguis))
     quit("SetLabelText: invalid GUI number");
-  if ((objn<0) || (guis[guin].numcontrols<=objn))
+  if ((objn<0) | (objn>=guis[guin].numcontrols))
     quit("SetLabelTexT: invalid object number");
   if ((guis[guin].controltype[objn]>>16)!=2)
     quit("SetLabelText: specified control is not a label");
-  strcpy((char *)guis[guin].controls[objn]+0x20,newtx);
+  char *gl=(char *)guis[guin].controls[objn];
+  strcpy(gl+0x20,newtx);
 }
 
 void ReleaseCharacterView(int chat) {
@@ -3243,22 +3249,22 @@ void script_debug(int cmdd) {
   else if (cmdd==2) { // show walkable areas from here
     block tempw=create_bitmap(thisroom.walls->w,thisroom.walls->h);
     blit(thisroom.walls,tempw,0,0,0,0,tempw->w,tempw->h);
-    if (getpixel(tempw,playerchar->x,playerchar->y)==0)
+    if (getpixel(tempw,playerchar->x,playerchar->y)==0) {
       destroy_bitmap(tempw);
-    else {
-      int ww,hh;
-      for (ww=0;ww<tempw->w;ww++) {
-        for (hh=0;hh<tempw->h;hh++) {
-          if (_getpixel(tempw,ww,hh)>0)
-            _putpixel(tempw,ww,hh,1);
-        }
-      }
-      floodfill(tempw,playerchar->x,playerchar->y,14);
-      stretch_sprite(screen,tempw,-offsetx,-offsety,tempw->w*sxmult,tempw->h*symult);
-      destroy_bitmap(tempw);
-      while (!kbhit()) ;
-      getch();
+      return;
     }
+    int ww,hh;
+    for (ww=0;ww<tempw->w;ww++) {
+      for (hh=0;hh<tempw->h;hh++) {
+        if (_getpixel(tempw,ww,hh)>0)
+          _putpixel(tempw,ww,hh,1);
+      }
+    }
+    floodfill(tempw,playerchar->x,playerchar->y,14);
+    stretch_sprite(screen,tempw,-offsetx,-offsety,tempw->w*sxmult,tempw->h*symult);
+    destroy_bitmap(tempw);
+    while (!kbhit()) ;
+    getch();
   }
   else if (cmdd==3) {
     setup_for_dialog();
@@ -4077,11 +4083,11 @@ void mainloop() {
   int onhs=getpixel(thisroom.lookat,playerchar->x,playerchar->y);
   // run Stands on Hotspot event
   setevent(EV_RUNEVBLOCK,EVB_HOTSPOT,onhs,0);
+  mouse_on_iface=-1;
   check_controls();
   our_eip=2;
   if ((debug_flags & DBG_NOUPDATE)!=0) ;
   else if (game_paused==0) update_stuff();
-  mouse_on_iface=-1;
   our_eip=3;
   draw_screen_background();
   if (libamp_loaded!=0) {
@@ -4108,7 +4114,8 @@ void mainloop() {
   our_eip=7;
   poll_mp3();
   if (play.bg_anim_delay>0) play.bg_anim_delay--;
-  else if (play.bg_frame_locked==0) {
+  else if (play.bg_frame_locked) ;
+  else {
     play.bg_anim_delay=thisroom.bscene_anim_speed;
     play.bg_frame++;
     if (play.bg_frame>=thisroom.num_bscenes)

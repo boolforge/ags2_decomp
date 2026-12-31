@@ -479,7 +479,6 @@ long savecompressed_allegro(char*fnn,BITMAP* bmpp,color*pall,long ooo) {
   return toret;
   }*/
 long loadcompressed_allegro(FILE *fpp, BITMAP **bimpp, color *pall, long ooo) {
-  fseek(fpp,ooo,SEEK_SET);
   BITMAP*bim=*bimpp;
   destroy_bitmap(bim);
   short widd,hitt;
