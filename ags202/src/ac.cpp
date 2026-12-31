@@ -275,7 +275,7 @@ char*INIreaditem(char*sectn,const char*entry,int errornosect=1,int offs=0) {
   INIreadchar(fin);
   INIreadchar(fin);
   if (!tempval) INIerror(INI_OUT_OF_MEMORY);
-  for (;(ch=INIreadchar(fin))!='[';) { // read key=value part
+  while ((ch=INIreadchar(fin))!='[') { // read key=value part
     int jj;ii=1;
     if (ch=='\r') { INIreadchar(fin); continue; }
     if (ch==';') { // skip comments
@@ -313,7 +313,7 @@ char*INIreaditem(char*sectn,const char*entry,int errornosect=1,int offs=0) {
       fclose(fin);
       return tempval;
     }
-    for (;INIreadchar(fin)!='\r';) { // skip to newline
+    while (INIreadchar(fin)!='\r') { // skip to newline
       if (INIeof()) INIerror(INI_NO_VALUE);
     }
     INIreadchar(fin);
@@ -1137,9 +1137,8 @@ void update_stuff() {
       MoveList*mlp=&mls[chi->walking]; int walk;
       if ((chi->wait>0) & (game.options[OPT_ANTIGLIDE]>0)) ;
       else { walk=0;
-        if (do_movelist_move(&chi->walking,&chi->x,&chi->y)==2) { walk++;
-          if (walk>0) chi->loop=fix_player_sprite(&mls[chi->walking]);
-        }
+        if (do_movelist_move(&chi->walking,&chi->x,&chi->y)==2) walk++;
+        if (walk>0) chi->loop=fix_player_sprite(&mls[chi->walking]);
       }
       if (chi->frame>views[chi->view].numframes[chi->loop])
         chi->frame=1;
@@ -1978,24 +1977,22 @@ void DisplayMessage(int msnum) {
     Display(game.messages[msnum-500]);
     return;
   }
-  else {
-    if (msnum>=thisroom.nummes)
-      quit("!DisplayMessage: Invalid message number to display");
-    int repeatloop=1;
-    while (repeatloop) {
-      display_message=msnum;
-      if (thisroom.msgi[msnum].displayas>0) {
-        DisplaySpeech(thisroom.message[msnum],
-          thisroom.msgi[msnum].flags & MSG_TIMELIMIT,
-          thisroom.msgi[msnum].displayas-1);
-      }
-      else Display(thisroom.message[msnum]);
-      if (thisroom.msgi[msnum].flags & MSG_DISPLAYNEXT) {
-        msnum++;
-        repeatloop=1;
-      }
-      else repeatloop=0;
+  else if (msnum>=thisroom.nummes)
+    quit("!DisplayMessage: Invalid message number to display");
+  int repeatloop=1;
+  while (repeatloop) {
+    display_message=msnum;
+    if (thisroom.msgi[msnum].displayas>0) {
+      DisplaySpeech(thisroom.message[msnum],
+        thisroom.msgi[msnum].flags & MSG_TIMELIMIT,
+        thisroom.msgi[msnum].displayas-1);
     }
+    else Display(thisroom.message[msnum]);
+    if (thisroom.msgi[msnum].flags & MSG_DISPLAYNEXT) {
+      msnum++;
+      repeatloop=1;
+    }
+    else repeatloop=0;
   }
 }
 
@@ -2802,22 +2799,22 @@ void script_debug(int cmdd) {
   else if (cmdd==2) { // show walkable areas from here
     block tempw=create_bitmap(thisroom.walls->w,thisroom.walls->h);
     blit(thisroom.walls,tempw,0,0,0,0,tempw->w,tempw->h);
-    if (getpixel(tempw,playerchar->x,playerchar->y)==0)
+    if (getpixel(tempw,playerchar->x,playerchar->y)==0) {
       destroy_bitmap(tempw);
-    else {
-      int ww,hh;
-      for (ww=0;ww<tempw->w;ww++) {
-        for (hh=0;hh<tempw->h;hh++) {
-          if (_getpixel(tempw,ww,hh)>0)
-            _putpixel(tempw,ww,hh,1);
-        }
-      }
-      floodfill(tempw,playerchar->x,playerchar->y,14);
-      stretch_sprite(screen,tempw,-offsetx,-offsety,tempw->w*sxmult,tempw->h*symult);
-      destroy_bitmap(tempw);
-      while (!kbhit()) ;
-      getch();
+      return;
     }
+    int ww,hh;
+    for (ww=0;ww<tempw->w;ww++) {
+      for (hh=0;hh<tempw->h;hh++) {
+        if (_getpixel(tempw,ww,hh)>0)
+          _putpixel(tempw,ww,hh,1);
+      }
+    }
+    floodfill(tempw,playerchar->x,playerchar->y,14);
+    stretch_sprite(screen,tempw,-offsetx,-offsety,tempw->w*sxmult,tempw->h*symult);
+    destroy_bitmap(tempw);
+    while (!kbhit()) ;
+    getch();
   }
   else if (cmdd==3) {
     setup_for_dialog();
