@@ -535,8 +535,8 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
         samples = section_base_samples(target, obj, 0x5000, 0x1000,
                                         '/tmp/AC.O', 'fn_a', '0x5000')
         self.assertEqual(len(samples), 1)
-        self.assertEqual(samples[0]['object_offset'], 0xf1d)
-        self.assertEqual(samples[0]['target_address'], 0x7000)
+        self.assertEqual(samples[0]['object_offset'], 0xf21)
+        self.assertEqual(samples[0]['target_address'], 0x7004)
 
     def test_pc32_section_offset_mapping_reproduces_original_bytes(self):
         target = [{'addr': 0x5000, 'bytes': 'e8ff1f0000',
@@ -547,7 +547,7 @@ class ObjectLocalSectionBaseInferenceTests(unittest.TestCase):
         linked, applied, pads, unresolved, semantic, padding_ok = (
             apply_linked_instruction_bytes(
                 target, obj, 0x5000, 0x1000, {},
-                section_offset_maps={'.text': {0xf1d: 0x7000}}
+                section_offset_maps={'.text': {0xf21: 0x7004}}
             )
         )
         self.assertEqual(linked, bytes.fromhex('e8ff1f0000'))
@@ -837,6 +837,29 @@ class SweepRelocationEvidenceTests(unittest.TestCase):
             diagnostics["symbol_anchor_rejections"].get("no_unique_target_symbol", 0), 0)
 
 
+
+    def test_two_relocation_instruction_masks_exact_four_byte_fields(self):
+        # Regression test for BUG 9: b'\0' * 4 wrote 8 bytes into a 4-byte slice,
+        # corrupting masking on any instruction carrying 2 relocations.
+        # mov dword ptr [0x00123456], 0x00654321 -> c7 05 56 34 12 00 21 43 65 00
+        target = [{'addr': 0x5000, 'bytes': 'c7055634120021436500',
+                   'norm': 'mov dword ptr [G],I', 'pad': False, 'nbytes': 10}]
+        obj = [{'addr': 0x1000, 'bytes': 'c7050001000000020000',
+                'norm': 'mov dword ptr [G],I', 'pad': False, 'nbytes': 10,
+                'relocs': [(0x1002, 'dir32', '.bss'), (0x1006, 'dir32', '.data')]}]
+        samples = section_base_samples(target, obj, 0x5000, 0x1000, '/tmp/AC.O', 'fn_two')
+        self.assertEqual(len(samples), 2)
+        by_sec = {s['section']: s for s in samples}
+        self.assertEqual(by_sec['.bss']['target_address'], 0x00123456)
+        self.assertEqual(by_sec['.data']['target_address'], 0x00654321)
+
+    def test_unique_short_cstring_anchor_maps_unaligned_data_offset(self):
+        from tools.sweep import infer_exact_section_data_offset_map
+        obj_data = b"\x00\x01ags_unique_str_1\x00" + b"\x00" * 3 + b"ags_unique_str_2\x00" + b"ags_unique_str_3\x00" + b"ags_unique_str_4\x00"
+        tgt_data = b"\xff" * 7 + obj_data[2:]
+        mapping, diag = infer_exact_section_data_offset_map(obj_data, tgt_data)
+        self.assertTrue(diag['accepted'])
+        self.assertEqual(mapping[2], 7)
 
 if __name__ == "__main__":
     unittest.main()

@@ -384,9 +384,46 @@ def parse_objdump_section_contents(output):
     return base, bytes(data), None
 
 
+def _unique_cstring_anchors(object_data, target_data, relocation_offsets, min_len=8):
+    """Return unique exact null-terminated printable ASCII strings (>=min_len) not crossing relocations."""
+    reloc_set = list(relocation_offsets)
+    def scan(data):
+        found = {}
+        i = 0
+        n = len(data)
+        while i < n:
+            if 0x20 <= data[i] <= 0x7E or data[i] in (9, 10, 13):
+                j = i
+                while j < n and (0x20 <= data[j] <= 0x7E or data[j] in (9, 10, 13)):
+                    j += 1
+                if j < n and data[j] == 0 and (j - i) >= min_len:
+                    s = data[i:j + 1]
+                    pos = found.setdefault(s, [])
+                    if len(pos) < 2:
+                        pos.append(i)
+                i = j + 1
+            else:
+                i += 1
+        return found
+    obj_strings = scan(object_data)
+    tgt_strings = scan(target_data)
+    out = []
+    for s, opos in obj_strings.items():
+        if len(opos) != 1:
+            continue
+        tpos = tgt_strings.get(s)
+        if not tpos or len(tpos) != 1:
+            continue
+        o_off = opos[0]
+        if any(not (o_off + len(s) <= r or o_off >= r + 4) for r in reloc_set):
+            continue
+        out.append((o_off, tpos[0], len(s)))
+    return out
+
+
 def infer_exact_section_data_offset_map(object_data, target_data,
                                         object_relocation_offsets=(),
-                                        window_sizes=(24, 64), stride=4,
+                                        window_sizes=(16, 24, 64), stride=1,
                                         min_anchors=4):
     """Find unique exact byte windows and return only conflict-free offset anchors.
 
@@ -435,6 +472,16 @@ def infer_exact_section_data_offset_map(object_data, target_data,
             })
             for delta in range(window_size):
                 candidates[object_offset + delta].add(target_offset + delta)
+    for o_off, t_off, slen in _unique_cstring_anchors(object_data, target_data, relocation_offsets):
+        anchors.append({
+            'window_size': slen,
+            'object_offset': o_off,
+            'target_offset': t_off,
+            'delta': t_off - o_off,
+            'kind': 'unique_cstring',
+        })
+        for delta in range(slen):
+            candidates[o_off + delta].add(t_off + delta)
     mapping = {
         offset: next(iter(targets))
         for offset, targets in candidates.items() if len(targets) == 1
@@ -948,9 +995,9 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
                 object_addend = int.from_bytes(
                     object_bytes[field_offset:field_offset + width], 'little', signed=True)
                 object_offset = (
-                    int(relocation_address) + object_addend - int(section_value or 0)
+                    int(relocation_address) + width + object_addend - int(section_value or 0)
                 ) & 0xffffffff
-                place = (int(target['addr']) + field_offset) & 0xffffffff
+                place = (int(target['addr']) + field_offset + width) & 0xffffffff
                 mapped_address, evidence, method, resolution_error = resolve_section_relocation(
                     section_offset_maps, section_match.group(1), object_offset,
                     target_field, place=place,
@@ -1171,8 +1218,8 @@ def section_base_samples(target_items, object_items, target_start, object_start,
         target_masked = bytearray(target_bytes)
         object_masked = bytearray(object_bytes)
         for field_offset in field_offsets:
-            target_masked[field_offset:field_offset + 4] = b'\\0' * 4
-            object_masked[field_offset:field_offset + 4] = b'\\0' * 4
+            target_masked[field_offset:field_offset + 4] = bytes(4)
+            object_masked[field_offset:field_offset + 4] = bytes(4)
         if target_masked != object_masked:
             continue
         for (relocation_address, relocation_type, relocation_symbol), field_offset in zip(relocs, field_offsets):
@@ -1212,10 +1259,10 @@ def section_base_samples(target_items, object_items, target_start, object_start,
                     object_addend = int.from_bytes(object_field, 'little', signed=True)
                     target_value = int.from_bytes(target_field, 'little', signed=True)
                     instruction_delta = target['addr'] - obj['addr']
-                    object_offset = int(relocation_address) + object_addend - section_value
+                    object_offset = int(relocation_address) + 4 + object_addend - section_value
                     base = target_value - object_addend + instruction_delta + section_value
                     target_address = (
-                        int(target['addr']) + field_offset + target_value
+                        int(target['addr']) + field_offset + 4 + target_value
                     ) & 0xffffffff
                 else:
                     continue
