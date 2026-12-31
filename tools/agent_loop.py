@@ -304,7 +304,7 @@ def main(argv=None):
     provider_run_id = (
         os.environ.get("GITHUB_RUN_ID")
         or os.environ.get("AGS_AGENT_RUN_ID")
-        or "local"
+        or ("local-%s-%s" % (os.getpid(), time.time_ns()))
     )
     ledger = AttemptLedger(
         max_per_task=a.max_attempts,
