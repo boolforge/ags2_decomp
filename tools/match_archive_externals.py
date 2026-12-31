@@ -530,6 +530,21 @@ def main() -> int:
                         a0 = ab_cands[0]
                         stats[source_label][1] += add_sym("_abort_executor", a0, source_label, mname, 4, "seer_executor_data")
                         stats[source_label][1] += add_sym("_aborted_ip", a0 + 4, source_label, mname, 4, "seer_executor_data")
+            # 4e) SeeR 0.94a/0.95a _scSeeR_Set (unique option-code switch: 0x3ec, 0x3ea, 0x3e9, 0x44c, 0x3ed, 0x44d)
+            if sn == "_scSeeR_Set" and "_scSeeR_Set" not in seen:
+                pat_head = bytes.fromhex("8b4424043dec030000")
+                shits = []
+                start_i = 0
+                while True:
+                    idx = orig_text.find(pat_head, start_i)
+                    if idx < 0:
+                        break
+                    win = orig_text[idx:idx+96]
+                    if all(bytes.fromhex(h) in win for h in ("3dea030000", "3de9030000", "3d4c040000", "3ded030000", "3d4d040000")):
+                        shits.append(orig_text_vma + idx)
+                    start_i = idx + 1
+                if len(shits) == 1:
+                    stats[source_label][1] += add_sym("_scSeeR_Set", shits[0], source_label, mname, 96, "seer_set_switch")
 
     targets.sort(key=lambda x: (x["target"], x["resolved_name"]))
     stats_list = [f"{k}:{v[0]}m/{v[1]}s" for k, v in stats.items()]
