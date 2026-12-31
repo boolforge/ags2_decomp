@@ -338,6 +338,7 @@ extern "C" {
 
 
 #ifdef __cplusplus
+#ifndef SEER_NO_CPP
 
 /*********************C++ INTERFACE**************************************/
 	enum { scriptLoad, scriptCompileFile, scriptCompileText };
@@ -519,6 +520,7 @@ public:
 };
 */
 
+#endif
 }
 #endif
 

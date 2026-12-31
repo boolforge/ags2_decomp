@@ -1,3 +1,4 @@
+#define SEER_NO_CPP
 // Version and build numbers
 #define AC_VERSION_TEXT "2.00 "
 #define ACI_VERSION_TEXT "2.00.028"
@@ -22,9 +23,11 @@
 // #include <myini.h>
 char filetouse[80]="C:\\TC\\CHRISJ.INI";
 char*mytmpini="~myini.tmp";
-
-int ini_length=0;
-int ini_read=0;
+int ini_length;
+int ini_read;
+BEGIN_COLOR_DEPTH_LIST
+  COLOR_DEPTH_8
+END_COLOR_DEPTH_LIST
 
 // ***** EXTERNS ****
 extern "C" {
@@ -3019,7 +3022,7 @@ int load_game(int slotn) {
   }
   if (getw(ooo)!=scrnhit)
     quit("This game was saved with the interpreter running at a different\n"
-      "resolution. It can not be restored.\n");
+      "resolution. It cannot be restored.\n");
   set_game_speed(getw(ooo));
   cur_mode=getw(ooo);
   cur_cursor=getw(ooo);

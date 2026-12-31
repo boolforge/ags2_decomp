@@ -32,7 +32,7 @@ Recover authentic pre-2.50 and pre-2.00 engine releases, reconstruct their origi
 
 Normalized instruction agreement, strict function-byte equality, complete object equality and whole-image equality are different results. A successful build or a 100% normalized comparison does not prove binary identity. Every reported result must name its input build, denominator and comparison level.
 
-**Controlled result:** the 2.00–2.07 assembler experiment raised strict function-byte matches from **1,000/2,563 to 1,368/2,563 (+368)**. See the [full matrix and limitations](research/binutils-variant-matrix-20261226.md).
+**Controlled result:** the 2.00–2.07 assembler experiment raised strict function-byte matches from **1,000/2,563 to 1,368/2,563 (+368)** ([2026-12-26 matrix](research/binutils-variant-matrix-20261226.md)). Following control-flow fixes, `SEER_NO_CPP`, `COLOR_DEPTH_8` / `.data` layout recovery, and exact archive-member symbol resolution (`tools/match_archive_externals.py`, 709–710 proven library symbols per version), unmasked strict function-byte equality on **2.00–2.06** now measures **1,403/2,231 (62.89%)** (up from 873/2,231 on Binutils 2.7 and 1,203/2,231 on prior Binutils 2.8.1: `ags200` 214/315, `ags201` 201/316, `ags202` 196/320, `ags203` 203/323, `ags204` 205/327, `ags205` 201/331, `ags206` 183/299). Complete-object and whole-executable identity are still in progress.
 
 ## Repository layout
 

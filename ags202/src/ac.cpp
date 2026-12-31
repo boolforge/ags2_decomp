@@ -1,3 +1,4 @@
+#define SEER_NO_CPP
 // Version and build numbers
 #define AC_VERSION_TEXT "2.02 "
 #define ACI_VERSION_TEXT "2.02.035"
@@ -3245,7 +3246,7 @@ int load_game(int slotn) {
   }
   if (getw(ooo)!=scrnhit)
     quit("This game was saved with the interpreter running at a different\n"
-      "resolution. It can not be restored.\n");
+      "resolution. It cannot be restored.\n");
   set_game_speed(getw(ooo));
   cur_mode=getw(ooo);
   cur_cursor=getw(ooo);
