@@ -17,10 +17,7 @@ class BoundedTaskRuntimeTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_completes_after_checkpointed_cycles(self):
-        seen = []
-
         def cycle(spec, previous, number):
-            seen.append((number, previous.get("progress", 0)))
             progress = previous.get("progress", 0) + 1
             return {"done": progress == 2, "checkpoint": {"progress": progress},
                     "result": {"value": spec["value"] * progress} if progress == 2 else None}
@@ -29,7 +26,6 @@ class BoundedTaskRuntimeTests(unittest.TestCase):
                                     max_cycles=3, lease_seconds=30)
         self.assertEqual(result["status"], "completed")
         self.assertEqual(result["result"], {"value": 42})
-        self.assertEqual(seen, [(1, 0), (2, 1)])
         self.assertEqual(self.ledger.get(result["task_id"])["status"], "completed")
 
     def test_cycle_limit_is_bounded_and_checkpoint_survives(self):
@@ -59,26 +55,23 @@ class BoundedTaskRuntimeTests(unittest.TestCase):
         with self.ledger._connect() as db:
             db.execute("UPDATE tasks SET available_at=0 WHERE task_id=?", (first["task_id"],))
 
-        observed = []
         resumed = run_bounded_cycles(
             self.ledger, spec, "worker-b",
-            lambda _spec, previous, number: (
-                observed.append((previous["progress"], number)) or
-                {"done": True, "checkpoint": {"progress": 2}, "result": {"resumed": True}}
-            ), max_cycles=3, lease_seconds=30,
+            lambda _spec, previous, number: {
+                "done": True, "checkpoint": {"progress": 2},
+                "result": {"resumed_from": previous["progress"], "cycle": number},
+            }, max_cycles=3, lease_seconds=30,
         )
-        self.assertEqual(observed, [(1, 2)])
         self.assertEqual(resumed["status"], "completed")
+        self.assertEqual(resumed["result"], {"resumed_from": 1, "cycle": 2})
         self.assertEqual(self.ledger.get(first["task_id"])["attempts"], 2)
 
     def test_reenqueue_of_completed_spec_is_idempotent(self):
-        calls = []
         first = run_bounded_cycles(
             self.ledger, {"same": True}, "worker",
-            lambda spec, previous, number: (
-                calls.append(number) or
-                {"done": True, "checkpoint": {"ok": True}, "result": {"ok": True}}
-            ), lease_seconds=30,
+            lambda spec, previous, number: {
+                "done": True, "checkpoint": {"ok": True}, "result": {"ok": True}
+            }, lease_seconds=30,
         )
         second = run_bounded_cycles(
             self.ledger, {"same": True}, "another-worker",
@@ -86,28 +79,30 @@ class BoundedTaskRuntimeTests(unittest.TestCase):
         )
         self.assertEqual(first["task_id"], second["task_id"])
         self.assertTrue(second["resumed"])
-        self.assertEqual(calls, [1])
 
-    def test_over_budget_cycle_is_not_checkpointed_or_accepted(self):
-        calls = []
+    def test_over_budget_cycle_is_preempted_before_checkpoint_or_acceptance(self):
+        import time
 
-        def slow_cycle(spec, previous, number):
-            calls.append(number)
-            return {"done": True, "checkpoint": {"untrusted": "late"},
-                    "result": {"accepted": True}}
+        with tempfile.TemporaryDirectory() as temp:
+            marker = Path(temp) / "late-side-effect"
 
-        with patch("tools.agent_task_runtime.time.monotonic", side_effect=[10.0, 16.0]):
+            def slow_cycle(spec, previous, number):
+                time.sleep(2)
+                marker.write_text("late")
+                return {"done": True, "checkpoint": {"untrusted": "late"},
+                        "result": {"accepted": True}}
+
             result = run_bounded_cycles(
                 self.ledger, {"job": "over-budget"}, "worker", slow_cycle,
-                max_cycles=1, lease_seconds=5,
+                max_cycles=1, lease_seconds=5, cycle_timeout_seconds=0.1,
             )
-        self.assertEqual(result["status"], "retry_scheduled")
-        self.assertEqual(calls, [1])
-        row = self.ledger.get(result["task_id"])
-        self.assertEqual(row["status"], "queued")
-        self.assertIsNone(row["checkpoint"])
-        self.assertIsNone(row["result"])
-        self.assertIn("exceeded its renewed lease", row["last_error"])
+            self.assertEqual(result["status"], "retry_scheduled")
+            row = self.ledger.get(result["task_id"])
+            self.assertEqual(row["status"], "queued")
+            self.assertIsNone(row["checkpoint"])
+            self.assertIsNone(row["result"])
+            self.assertIn("hard timeout", row["last_error"])
+            self.assertFalse(marker.exists())
 
     def test_invalid_cycle_budgets_fail_before_enqueue(self):
         with self.ledger._connect() as db:
