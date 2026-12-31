@@ -2,20 +2,20 @@
   "schema": "ags-externals-exact/v1",
   "orig_coff": "ags200/orig/ac.coff",
   "orig_sha256": "dee02ef12a7e0ad9bc866f55daee98b1b5e566eee2742dc15b790eae22fb6f60",
-  "resolved_count": 1350,
+  "resolved_count": 1389,
   "sources": [
     "libc.a:200m/408s",
-    "libgcc.a:9m/66s",
+    "libgcc.a:9m/68s",
     "libstdcx.a:1m/3s",
-    "liballeg.a:51m/595s",
-    "libjgmod.a:11m/103s",
+    "liballeg.a:51m/602s",
+    "libjgmod.a:11m/111s",
     "libamp.a:2m/28s",
-    "libseer.a:9m/56s",
+    "libseer.a:9m/72s",
     "ags200-alleg31:2m/32s",
     "ags200-alleg-bnu281:2m/13s",
-    "ags200-exact-probe:1m/4s",
-    "ags200-amp-O0:5m/41s",
-    "ags200-seer-O2:1m/1s"
+    "ags200-exact-probe:1m/7s",
+    "ags200-amp-O0:5m/43s",
+    "ags200-seer-O2:1m/2s"
   ],
   "targets": [
     {
@@ -1069,6 +1069,20 @@
       }
     },
     {
+      "raw_symbol": "_fillbfr",
+      "resolved_name": "_fillbfr",
+      "target": 133860,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "ags200-amp-O0",
+        "member": "GETBITS.O",
+        "span_bytes": 24
+      }
+    },
+    {
       "raw_symbol": "_getbits",
       "resolved_name": "_getbits",
       "target": 134044,
@@ -1080,6 +1094,20 @@
         "source": "ags200-amp-O0",
         "member": "GETBITS.O",
         "span_bytes": 180
+      }
+    },
+    {
+      "raw_symbol": "_getinfo",
+      "resolved_name": "_getinfo",
+      "target": 134536,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "ags200-amp-O0",
+        "member": "GETBITS.O",
+        "span_bytes": 24
       }
     },
     {
@@ -1150,6 +1178,20 @@
         "source": "ags200-amp-O0",
         "member": "POSITION.O",
         "span_bytes": 916
+      }
+    },
+    {
+      "raw_symbol": "_Executor",
+      "resolved_name": "_Executor",
+      "target": 215276,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "seer_executor_prologue",
+        "source": "ags200-exact-probe",
+        "member": "VCPU_O0.O",
+        "span_bytes": 18
       }
     },
     {
@@ -2480,6 +2522,20 @@
         "source": "liballeg.a",
         "member": "FLI.O",
         "span_bytes": 136
+      }
+    },
+    {
+      "raw_symbol": "_next_fli_frame",
+      "resolved_name": "_next_fli_frame",
+      "target": 278732,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "liballeg.a",
+        "member": "FLI.O",
+        "span_bytes": 24
       }
     },
     {
@@ -3981,6 +4037,34 @@
       }
     },
     {
+      "raw_symbol": "__midi_allocate_voice_end",
+      "resolved_name": "__midi_allocate_voice_end",
+      "target": 299132,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "high_sim_98",
+        "source": "liballeg.a",
+        "member": "MIDI.O",
+        "span_bytes": 200
+      }
+    },
+    {
+      "raw_symbol": "_floodfill",
+      "resolved_name": "_floodfill",
+      "target": 300476,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "high_sim_98",
+        "source": "liballeg.a",
+        "member": "FLOOD.O",
+        "span_bytes": 692
+      }
+    },
+    {
       "raw_symbol": "_check_cpu",
       "resolved_name": "_check_cpu",
       "target": 302272,
@@ -4804,6 +4888,48 @@
         "source": "liballeg.a",
         "member": "SPRITE8.O",
         "span_bytes": 5432
+      }
+    },
+    {
+      "raw_symbol": "__linear_draw_sprite16_end",
+      "resolved_name": "__linear_draw_sprite16_end",
+      "target": 321696,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "context_span",
+        "source": "liballeg.a",
+        "member": "SPRITE16.O",
+        "span_bytes": 32
+      }
+    },
+    {
+      "raw_symbol": "__linear_draw_sprite24_end",
+      "resolved_name": "__linear_draw_sprite24_end",
+      "target": 321696,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "context_span",
+        "source": "liballeg.a",
+        "member": "SPRITE24.O",
+        "span_bytes": 32
+      }
+    },
+    {
+      "raw_symbol": "__linear_draw_sprite32_end",
+      "resolved_name": "__linear_draw_sprite32_end",
+      "target": 321696,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "context_span",
+        "source": "liballeg.a",
+        "member": "SPRITE32.O",
+        "span_bytes": 32
       }
     },
     {
@@ -7271,6 +7397,20 @@
       }
     },
     {
+      "raw_symbol": "_emu8k_createenvelope",
+      "resolved_name": "_emu8k_createenvelope",
+      "target": 439800,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "liballeg.a",
+        "member": "EMU8K.O",
+        "span_bytes": 24
+      }
+    },
+    {
       "raw_symbol": "_emu8k_modulate_atten",
       "resolved_name": "_emu8k_modulate_atten",
       "target": 443124,
@@ -7593,6 +7733,20 @@
       }
     },
     {
+      "raw_symbol": "_scGet_Scheduler",
+      "resolved_name": "_scGet_Scheduler",
+      "target": 448352,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "context_span",
+        "source": "libseer.a",
+        "member": "INSTANCE.O",
+        "span_bytes": 32
+      }
+    },
+    {
       "raw_symbol": "_scPause_Instance",
       "resolved_name": "_scPause_Instance",
       "target": 448812,
@@ -7635,6 +7789,20 @@
       }
     },
     {
+      "raw_symbol": "_scGet_Instance_Status",
+      "resolved_name": "_scGet_Instance_Status",
+      "target": 449000,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libseer.a",
+        "member": "INSTANCE.O",
+        "span_bytes": 24
+      }
+    },
+    {
       "raw_symbol": "_scGet_Actual_Forked",
       "resolved_name": "_scGet_Actual_Forked",
       "target": 449056,
@@ -7649,6 +7817,48 @@
       }
     },
     {
+      "raw_symbol": "_scGet_Forked_Status",
+      "resolved_name": "_scGet_Forked_Status",
+      "target": 449100,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libseer.a",
+        "member": "INSTANCE.O",
+        "span_bytes": 24
+      }
+    },
+    {
+      "raw_symbol": "_scKill_Forked",
+      "resolved_name": "_scKill_Forked",
+      "target": 449100,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "ags200-seer-O2",
+        "member": "INSTANCE.O",
+        "span_bytes": 24
+      }
+    },
+    {
+      "raw_symbol": "_scKill_My_Forked_Instances",
+      "resolved_name": "_scKill_My_Forked_Instances",
+      "target": 449204,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libseer.a",
+        "member": "INSTANCE.O",
+        "span_bytes": 24
+      }
+    },
+    {
       "raw_symbol": "_scScript_Error",
       "resolved_name": "_scScript_Error",
       "target": 449484,
@@ -7660,6 +7870,34 @@
         "source": "libseer.a",
         "member": "PARSER.O",
         "span_bytes": 356
+      }
+    },
+    {
+      "raw_symbol": "_scRuntime_Error",
+      "resolved_name": "_scRuntime_Error",
+      "target": 449840,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libseer.a",
+        "member": "PARSER.O",
+        "span_bytes": 24
+      }
+    },
+    {
+      "raw_symbol": "_scget_lexema",
+      "resolved_name": "_scget_lexema",
+      "target": 451756,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libseer.a",
+        "member": "PARSER.O",
+        "span_bytes": 24
       }
     },
     {
@@ -7719,6 +7957,20 @@
       }
     },
     {
+      "raw_symbol": "_read_integer",
+      "resolved_name": "_read_integer",
+      "target": 454124,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libseer.a",
+        "member": "PARSER.O",
+        "span_bytes": 24
+      }
+    },
+    {
       "raw_symbol": "_GetChar",
       "resolved_name": "_GetChar",
       "target": 454232,
@@ -7730,6 +7982,48 @@
         "source": "libseer.a",
         "member": "PARSER.O",
         "span_bytes": 76
+      }
+    },
+    {
+      "raw_symbol": "_UnGetChar",
+      "resolved_name": "_UnGetChar",
+      "target": 454308,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libseer.a",
+        "member": "PARSER.O",
+        "span_bytes": 24
+      }
+    },
+    {
+      "raw_symbol": "_render_macro",
+      "resolved_name": "_render_macro",
+      "target": 475488,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libseer.a",
+        "member": "PREPROC.O",
+        "span_bytes": 24
+      }
+    },
+    {
+      "raw_symbol": "_scLoad_File",
+      "resolved_name": "_scLoad_File",
+      "target": 483244,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libseer.a",
+        "member": "PREPROC.O",
+        "span_bytes": 24
       }
     },
     {
@@ -7859,6 +8153,20 @@
       }
     },
     {
+      "raw_symbol": "_scRemoveFromHash",
+      "resolved_name": "_scRemoveFromHash",
+      "target": 484736,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libseer.a",
+        "member": "PMEM.O",
+        "span_bytes": 24
+      }
+    },
+    {
       "raw_symbol": "_pop_pmem",
       "resolved_name": "_pop_pmem",
       "target": 485092,
@@ -7867,6 +8175,48 @@
       "evidence": {
         "mode": "exact",
         "match_kind": "function",
+        "source": "libseer.a",
+        "member": "PMEM.O",
+        "span_bytes": 24
+      }
+    },
+    {
+      "raw_symbol": "_push_pmem",
+      "resolved_name": "_push_pmem",
+      "target": 485116,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libseer.a",
+        "member": "PMEM.O",
+        "span_bytes": 24
+      }
+    },
+    {
+      "raw_symbol": "_pushint_pmem",
+      "resolved_name": "_pushint_pmem",
+      "target": 485204,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libseer.a",
+        "member": "PMEM.O",
+        "span_bytes": 24
+      }
+    },
+    {
+      "raw_symbol": "_pushstr_pmem",
+      "resolved_name": "_pushstr_pmem",
+      "target": 485288,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
         "source": "libseer.a",
         "member": "PMEM.O",
         "span_bytes": 24
@@ -7971,6 +8321,20 @@
       }
     },
     {
+      "raw_symbol": "_FixUp_Opcode",
+      "resolved_name": "_FixUp_Opcode",
+      "target": 508840,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libseer.a",
+        "member": "VCPUCODE.O",
+        "span_bytes": 24
+      }
+    },
+    {
       "raw_symbol": "_Gen_Align",
       "resolved_name": "_Gen_Align",
       "target": 511932,
@@ -7982,6 +8346,20 @@
         "source": "libseer.a",
         "member": "VCPUCODE.O",
         "span_bytes": 96
+      }
+    },
+    {
+      "raw_symbol": "_ConvOpcodeTo_Double",
+      "resolved_name": "_ConvOpcodeTo_Double",
+      "target": 512028,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libseer.a",
+        "member": "VCPUCODE.O",
+        "span_bytes": 24
       }
     },
     {
@@ -8027,6 +8405,34 @@
       }
     },
     {
+      "raw_symbol": "_install_mod",
+      "resolved_name": "_install_mod",
+      "target": 532484,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libjgmod.a",
+        "member": "MOD.O",
+        "span_bytes": 24
+      }
+    },
+    {
+      "raw_symbol": "_load_mod",
+      "resolved_name": "_load_mod",
+      "target": 533076,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libjgmod.a",
+        "member": "MOD.O",
+        "span_bytes": 24
+      }
+    },
+    {
       "raw_symbol": "_play_mod",
       "resolved_name": "_play_mod",
       "target": 533400,
@@ -8038,6 +8444,20 @@
         "source": "libjgmod.a",
         "member": "PLAYER.O",
         "span_bytes": 4136
+      }
+    },
+    {
+      "raw_symbol": "_destroy_mod",
+      "resolved_name": "_destroy_mod",
+      "target": 534864,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libjgmod.a",
+        "member": "MOD.O",
+        "span_bytes": 24
       }
     },
     {
@@ -8220,6 +8640,20 @@
         "source": "libjgmod.a",
         "member": "MOD.O",
         "span_bytes": 68
+      }
+    },
+    {
+      "raw_symbol": "_set_mod_speed",
+      "resolved_name": "_set_mod_speed",
+      "target": 536920,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libjgmod.a",
+        "member": "MOD.O",
+        "span_bytes": 24
       }
     },
     {
@@ -8626,6 +9060,20 @@
         "source": "libjgmod.a",
         "member": "PLAYER2.O",
         "span_bytes": 76
+      }
+    },
+    {
+      "raw_symbol": "_find_lower_period",
+      "resolved_name": "_find_lower_period",
+      "target": 545116,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libjgmod.a",
+        "member": "PLAYER2.O",
+        "span_bytes": 24
       }
     },
     {
@@ -9329,6 +9777,20 @@
       }
     },
     {
+      "raw_symbol": "_load_note",
+      "resolved_name": "_load_note",
+      "target": 560416,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libjgmod.a",
+        "member": "LOAD_XM.O",
+        "span_bytes": 24
+      }
+    },
+    {
       "raw_symbol": "_convert_xm_command",
       "resolved_name": "_convert_xm_command",
       "target": 564236,
@@ -9354,6 +9816,20 @@
         "source": "libjgmod.a",
         "member": "LOAD_XM.O",
         "span_bytes": 96
+      }
+    },
+    {
+      "raw_symbol": "_load_s3m",
+      "resolved_name": "_load_s3m",
+      "target": 565580,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libjgmod.a",
+        "member": "LOAD_S3M.O",
+        "span_bytes": 24
       }
     },
     {
@@ -9438,6 +9914,20 @@
         "source": "libjgmod.a",
         "member": "LOAD_S3M.O",
         "span_bytes": 160
+      }
+    },
+    {
+      "raw_symbol": "_get_xm_info",
+      "resolved_name": "_get_xm_info",
+      "target": 569376,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libjgmod.a",
+        "member": "LOAD_XM.O",
+        "span_bytes": 24
       }
     },
     {
@@ -10250,6 +10740,34 @@
         "source": "libgcc.a",
         "member": "tinfo2.o",
         "span_bytes": 80
+      }
+    },
+    {
+      "raw_symbol": "___throw_type_match_rtti",
+      "resolved_name": "___throw_type_match_rtti",
+      "target": 576592,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "high_sim_98",
+        "source": "libgcc.a",
+        "member": "tinfo2.o",
+        "span_bytes": 968
+      }
+    },
+    {
+      "raw_symbol": "___is_pointer__FPv",
+      "resolved_name": "___is_pointer__FPv",
+      "target": 577560,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "member_prologue",
+        "source": "libgcc.a",
+        "member": "tinfo2.o",
+        "span_bytes": 24
       }
     },
     {
@@ -15150,6 +15668,34 @@
         "source": "libamp.a",
         "member": "HUFFMAN.O",
         "span_bytes": 6452
+      }
+    },
+    {
+      "raw_symbol": "_abort_executor",
+      "resolved_name": "_abort_executor",
+      "target": 787184,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "seer_executor_data",
+        "source": "ags200-exact-probe",
+        "member": "VCPU_O0.O",
+        "span_bytes": 4
+      }
+    },
+    {
+      "raw_symbol": "_aborted_ip",
+      "resolved_name": "_aborted_ip",
+      "target": 787188,
+      "status": "resolved",
+      "confidence": 1.0,
+      "evidence": {
+        "mode": "exact",
+        "match_kind": "seer_executor_data",
+        "source": "ags200-exact-probe",
+        "member": "VCPU_O0.O",
+        "span_bytes": 4
       }
     },
     {

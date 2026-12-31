@@ -432,6 +432,105 @@ def main() -> int:
         if p3_added == 0:
             break
 
+    # Pass 4: high-similarity (>=98% non-reloc bytes, unique anchor) & member-bounded prologue matches
+    # (covers minor-version static-helper call shifts like Allegro 3.1 floodfill 637/640, JGMOD 0.95/0.96 mod.c,
+    #  and AGS-patched SeeR 0.92a vcpudeco.c _Executor/_abort_executor/_aborted_ip).
+    for source_label, mname, parsed in all_members:
+        tsec = parsed["sections"].get(".text")
+        tsyms = sorted(parsed["sec_syms"][".text"], key=lambda x: x[1])
+        if not tsec or not tsyms:
+            continue
+        t_raw = tsec["raw"]
+        rel_set = {k for rp, _, _ in tsec["relocs"] for k in range(rp, rp + 4)}
+        rel_offs = [rp for rp, _, _ in tsec["relocs"]]
+        for idx, (sn, so) in enumerate(tsyms):
+            if sn in seen:
+                continue
+            end = tsyms[idx + 1][1] if idx + 1 < len(tsyms) else len(t_raw)
+            fspan = t_raw[so:end]
+            # 4a) Exact 24+ byte prologue+body match when >=98% of non-reloc bytes match uniquely (e.g. _floodfill, _install_mod)
+            if len(fspan) >= 64:
+                p_len = min(len(fspan), 64)
+                # Find unique candidate by first 24 bytes (masking relocs)
+                frel = [r - so for r in rel_offs if so <= r < end]
+                cands = []
+                # Pick longest non-reloc run in first 64 bytes
+                pmask = bytearray(p_len)
+                for r in frel:
+                    for k in range(max(0, r), min(p_len, r + 4)):
+                        pmask[k] = 1
+                blo = blen = clo = 0
+                for i in range(p_len + 1):
+                    if i == p_len or pmask[i]:
+                        if i - clo > blen:
+                            blo, blen = clo, i - clo
+                        clo = i + 1
+                if blen >= 12:
+                    anc = fspan[blo : blo + blen]
+                    pos = 0
+                    while True:
+                        hit = orig_text.find(anc, pos)
+                        if hit == -1:
+                            break
+                        pos = hit + 1
+                        base = hit - blo
+                        if base < 0 or base + len(fspan) > len(orig_text):
+                            continue
+                        tot = same = 0
+                        for k in range(len(fspan)):
+                            if (so + k) not in rel_set:
+                                tot += 1
+                                if orig_text[base + k] == fspan[k]:
+                                    same += 1
+                        if tot >= 40 and same / tot >= 0.98:
+                            cands.append(orig_text_vma + base)
+                    if len(cands) == 1:
+                        stats[source_label][1] += add_sym(sn, cands[0], source_label, mname, len(fspan), "high_sim_98")
+                        continue
+            # 4b) Exact function+following-function 24+ byte span (e.g. _is_mod_playing 8B + next function)
+            if 6 <= len(fspan) < 20 and so + 28 <= len(t_raw):
+                ext_span = t_raw[so : so + 32]
+                ext_rel = [r - so for r in rel_offs if so <= r < so + 32]
+                vma = match_unique_span(orig_text_vma, orig_text, ext_span, ext_rel, min_anchor=6)
+                if vma is not None:
+                    stats[source_label][1] += add_sym(sn, vma, source_label, mname, len(ext_span), "context_span")
+                    continue
+            # 4c) Member-bounded 24+ byte prefix match (when same member already has 2+ matched functions, e.g. _destroy_mod)
+            if len(fspan) >= 32 and sum(1 for s2, _ in tsyms if s2 in seen) >= 2:
+                # Use prefix up to first 32B (or 24B)
+                p32 = fspan[:24]
+                prel = [r - so for r in rel_offs if so <= r < so + 24]
+                # Mask intra-func branch disp at byte 8..12 if 0f 84
+                if len(p32) >= 16 and p32[10:12] == bytes((0x0f, 0x84)):
+                    prel = prel + [12]
+                vma = match_unique_span(orig_text_vma, orig_text, p32, prel, min_anchor=8)
+                if vma is not None:
+                    stats[source_label][1] += add_sym(sn, vma, source_label, mname, len(p32), "member_prologue")
+                    continue
+            # 4d) AGS-patched SeeR 0.92a _Executor prologue (unique 17-byte signature ignoring 1-byte stack frame size)
+            if sn == "_Executor" and len(fspan) >= 200 and fspan[:5] == bytes.fromhex("5589e583ec") and fspan[6:18] == bytes.fromhex("5756538d45fc8945f48b550c"):
+                ehits = []
+                for i in range(len(orig_text) - 18):
+                    if orig_text[i:i+5] == fspan[:5] and orig_text[i+6:i+18] == fspan[6:18]:
+                        ehits.append(orig_text_vma + i)
+                if len(ehits) == 1:
+                    evma = ehits[0]
+                    stats[source_label][1] += add_sym("_Executor", evma, source_label, mname, 18, "seer_executor_prologue")
+                    # Also locate _abort_executor & _aborted_ip (cmpl , addr; jne ...; mov reg, addr+4) inside _Executor
+                    espan = orig_text[evma - orig_text_vma : min(len(orig_text), evma - orig_text_vma + 0x3000)]
+                    # Pattern in AGS vcpudeco.c: 83 3d <addr> 00 74 ... (cmpl , abort_executor) followed by a3 <addr+4> (mov eax, aborted_ip)
+                    ab_cands = []
+                    for i in range(len(espan) - 24):
+                        if espan[i:i+2] == bytes((0x83, 0x3d)) and espan[i+6:i+9] == bytes((0x00, 0x74, 0x03)):
+                            a0 = struct.unpack_from("<I", espan, i + 2)[0]
+                            a4 = struct.pack("<I", a0 + 4)
+                            if orig_data_vma <= a0 < orig_data_vma + len(orig_data) and a4 in espan[i:i+128]:
+                                ab_cands.append(a0)
+                    if len(set(ab_cands)) == 1:
+                        a0 = ab_cands[0]
+                        stats[source_label][1] += add_sym("_abort_executor", a0, source_label, mname, 4, "seer_executor_data")
+                        stats[source_label][1] += add_sym("_aborted_ip", a0 + 4, source_label, mname, 4, "seer_executor_data")
+
     targets.sort(key=lambda x: (x["target"], x["resolved_name"]))
     stats_list = [f"{k}:{v[0]}m/{v[1]}s" for k, v in stats.items()]
     report = {

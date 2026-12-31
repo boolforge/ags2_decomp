@@ -1427,9 +1427,18 @@ def infer_section_base_consensus(samples, min_samples=3, min_functions=2, min_fr
         tied = (len(ranked_votes) > 1
                 and len(ranked_votes[1][1]) == len(winning_functions))
         reasons = []
-        if len(winning_samples) < min_samples:
+        distinct_winning_offsets = {
+            row.get('object_offset') for row in winning_samples
+            if row.get('object_offset') is not None and row.get('target_section_contains_address')
+        }
+        single_fn_bss_ok = (
+            section == '.bss' and agreement == 1.0 and not tied
+            and len(winning_functions) == 1 and len(distinct_winning_offsets) >= 2
+        )
+        xtu_ok = (agreement == 1.0 and not tied and len(winning_functions) >= 2 and any(row.get('cross_tu_corroborated') for row in winning_samples))
+        if len(winning_samples) < min_samples and not single_fn_bss_ok and not xtu_ok:
             reasons.append('insufficient_samples')
-        if len(winning_functions) < min_functions:
+        if len(winning_functions) < min_functions and not single_fn_bss_ok:
             reasons.append('insufficient_functions')
         if agreement < min_fraction:
             reasons.append('low_consensus')
@@ -2073,6 +2082,61 @@ def infer_object_section_bases(symbols):
      _object_symbol_address_diagnostics) = infer_symbol_address_consensus(symbol_samples)
     (_global_symbol_address_maps, _global_symbol_address_evidence,
      _global_symbol_address_diagnostics) = infer_global_symbol_address_consensus(symbol_samples)
+    # Cross-TU section-base corroboration: if a symbol referenced by another TU is uniquely defined
+    # in an object section at offset def_off, add an independent cross-TU vote for that section base.
+    _def_sym_owner = {}
+    _all_obj_paths = sorted({row['object_path'] for row in section_samples if row.get('object_path')} | {row['object_path'] for row in symbol_samples if row.get('object_path')})
+    for _op in _all_obj_paths:
+        if not os.path.isfile(_op):
+            continue
+        try:
+            _ob = open(_op, 'rb').read()
+            if len(_ob) < 20:
+                continue
+            _m, _ns, _ts, _sp, _nsy, _oh, _fl = struct.unpack_from('<HHIIIHH', _ob, 0)
+            if _m != 0x14c:
+                continue
+            _sinfo = {}
+            _off = 20 + _oh
+            for _si in range(1, _ns + 1):
+                _sn = _ob[_off:_off+8].split(bytes((0,)), 1)[0].decode('ascii', 'replace')
+                _sv = struct.unpack_from('<I', _ob, _off + 12)[0]
+                _sinfo[_si] = (_sn, _sv)
+                _off += 40
+            _st = _sp + _nsy * 18
+            _idx = 0
+            while _idx < _nsy:
+                _so = _sp + _idx * 18
+                _r8 = _ob[_so:_so+8]
+                _z, _soff = struct.unpack_from('<II', _r8, 0)
+                if _z == 0 and _st + _soff < len(_ob):
+                    _e = _ob.find(bytes((0,)), _st + _soff)
+                    _name = _ob[_st+_soff:_e].decode('ascii', 'replace') if _e != -1 else ''
+                else:
+                    _name = _r8.split(bytes((0,)), 1)[0].decode('ascii', 'replace')
+                _val, _snum, _styp, _scls, _naux = struct.unpack_from('<IhHBB', _ob, _so + 8)
+                if _scls == 2 and _snum in _sinfo and _name and not _name.startswith('.'):
+                    _sname, _svma = _sinfo[_snum]
+                    if _sname in ('.data', '.bss'):
+                        _def_sym_owner.setdefault(_name, []).append((_op, _sname, int(_val) - int(_svma)))
+                _idx += 1 + _naux
+        except Exception:
+            continue
+    for _row in symbol_samples:
+        _owners = _def_sym_owner.get(_row.get('symbol'))
+        if _owners and len(_owners) == 1:
+            _dop, _dsec, _doff = _owners[0]
+            if _dop != _row.get('object_path'):
+                section_samples.append({
+                    'object_path': _dop,
+                    'section': _dsec,
+                    'function': 'xtu:%s:%s' % (_row.get('object_path'), _row.get('function')),
+                    'base': (int(_row['symbol_address']) - _doff) & 0xffffffff,
+                    'object_offset': _doff,
+                    'target_address': int(_row['symbol_address']),
+                    'target_section_contains_address': True,
+                    'cross_tu_corroborated': True,
+                })
     section_bases_by_path, section_base_evidence = infer_section_base_consensus(section_samples)
     # Propagate defined external .data/.text symbols from objects whose section base
     # reached strict consensus (exact linker semantics, zero masking).
