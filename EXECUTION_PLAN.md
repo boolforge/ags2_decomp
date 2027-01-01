@@ -49,7 +49,7 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | Build catalogue | research/build_numbers.md regenerated with canonical agsNNN paths; 160 records / 139 unique hashes |
 | Status generator | tools/status_report.py reduced from the oversized duplicate auditor to a compact version-root renderer; STATUS_MEASURED.md has no retired scratch paths |
 | Shared root cleanup | Moved the only `scripts/` file into `tools/`; moved the 2.51.450 source archive under `ags251/orig/archives/`; added a layout regression test; removed both legacy top-level roots |
-| Branch hygiene | **Completed:** only `main` remains as a branch. PR #79 is still open; it is 16 commits ahead and 62 behind `main`, is not mergeable, and its separate manifest carries the stale 620/303 denominator. Do not merge that branch wholesale. |
+| Branch hygiene | **Completed:** only `main` remains as a branch. PR #79 is still open, has diverged substantially from `main`, is not mergeable, and its separate manifest carries the stale 620/303 denominator. Do not merge that branch wholesale. |
 | Experimental ledgers | Removed unused Phoenix and transition-journal prototypes; task_ledger.py remains the single task-state primitive. Provider-attempt checkpoints are now integrated into agent_loop.py with bounded schema validation, six focused tests, numeric-only usage retention and a pre-call checkpoint that prevents repeating a provider after an interrupted request; CI validation is pending |
 | Path consumers | Audited active workflows and recovery/decompiler tools; no active producer or consumer writes to retired corpus roots |
 | PRs | #63, #64 and #65 closed as superseded. PR #79 remains open but its manifest-driven gate is superseded by `strict_gate_baselines.json` on `main`; no new PRs are to be opened for this work. |
@@ -133,7 +133,7 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 - The earlier root README claim of 2,235/2,235 (100%) strict functions across 2.00–2.06 was false and has been removed. The current Binutils 2.8.1 matrix is partial for all eight versions: 1,368/2,563 (53.37%) weighted strict-exact; Binutils 2.7 baseline is 1,000/2,563 (39.02%). Do not report normalized or padding-canonicalized matches as exact.
 - Verified 2.06.054 SR-1 artifact: 169/299 strict-exact with Binutils 2.8.1; 125/299 with Binutils 2.7; 169/299 after padding canonicalization on 2.8.1; 35/299 raw-object exact. Of the 130 non-exact functions, 90 contain 403 unresolved relocation notes and 40 have resolved relocation fields but still differ in function bytes. There are 317 symbol records without compiled-object counterparts; they are not 317 engine functions.
 - External provenance remains incomplete by version: 2.00–2.05 lack complete external-member reports; 2.06 has 348 candidate pairs checked, not a complete exact provenance proof; 2.07 has 189 export/libc name collisions requiring ownership resolution. Keep fuzzy/context matches as candidates only.
-- PR #79 is 16 commits ahead / 62 behind and not mergeable. Its separate engine_gate_baselines.json says 620/303, contradicting the current 616/299 artifact. Main already has the newer v2 strict manifest and validator. Do not merge the stale branch as-is; no replacement PR is to be opened.
+- PR #79 has diverged substantially from `main` and is not mergeable. Its separate engine_gate_baselines.json says 620/303, contradicting the current 616/299 artifact. Main already has the newer v2 strict manifest and validator. Do not merge the stale branch as-is; no replacement PR is to be opened.
 - The push has security-review run 53080794619 pending. No fresh repo-ci or focused test result is available for this head; B01 remains pending.
 
 ### Immediate implementation work
@@ -197,7 +197,7 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 
 ## Checkpoint
 
-Current main checkpoint: `1ca93f6593586db60211fbe2c8dac7a7977dc889` (2027-01-01). The latest strict-denominator and documentation correction is committed; security review #53080794619 is pending and no fresh repo-ci/focused-test result is available. PR #79 remains open but is 16 commits ahead / 62 behind and not mergeable. Only `main` exists as a branch. Continue with the Clang AST permuter, dependency-fingerprinted incremental build loop, data-layout/relocation work, and version-local external provenance; do not mark validation complete without a green current-head run.
+Current main checkpoint: `00b6fa1263fab0c30f67b3b576085448feac68bf` (2027-01-01). The strict-denominator correction is in `1ca93f6`; the README, version index and execution-plan corrections are in `00b6fa1`; security review #53080794619 is pending and no fresh repo-ci/focused-test result is available. PR #79 remains open but is 16 commits ahead / 62 behind and not mergeable. Only `main` exists as a branch. Continue with the Clang AST permuter, dependency-fingerprinted incremental build loop, data-layout/relocation work, and version-local external provenance; do not mark validation complete without a green current-head run.
 
 
 ## Branch reconciliation and cleanup — 2026-12-26
