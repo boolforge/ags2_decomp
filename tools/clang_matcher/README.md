@@ -47,15 +47,17 @@ earlier index:
 ```sh
 python3 tools/clang_match_index.py \
   --version 2.06 \
-  --source ags206/src/aclang.cpp \
-  --clang-arg=-std=gnu++17 \
+  --makefile ags206/Makefile.dj \
+  --target-config config/clang_ast_targets.json \
+  --toolchain "$AGS_TOOLCHAIN" \
   --json work/clang/ags206.json \
   --markdown work/clang/ags206.md
 
 python3 tools/clang_match_index.py \
   --version 2.07 \
-  --source ags207/src/aclang.cpp \
-  --clang-arg=-std=gnu++17 \
+  --makefile ags207/Makefile.dj \
+  --target-config config/clang_ast_targets.json \
+  --toolchain "$AGS_TOOLCHAIN" \
   --compare work/clang/ags206.json \
   --json work/clang/ags207-vs-206.json \
   --markdown work/clang/ags207-vs-206.md
