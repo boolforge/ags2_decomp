@@ -16,16 +16,32 @@ import subprocess
 import sys
 from pathlib import Path
 
-EXPECTED_ENGINE_FUNCTIONS = {
-    "ags200": 315,
-    "ags201": 316,
-    "ags202": 320,
-    "ags203": 323,
-    "ags204": 327,
-    "ags205": 331,
-    "ags206": 299,
-    "ags207": 332,
-}
+POLICY_PATH = Path(__file__).resolve().parents[1] / "config" / "strict_gate_baselines.json"
+
+
+def load_expected_engine_functions(manifest_path: Path = POLICY_PATH) -> dict[str, int]:
+    """Read the measured function denominators from the shared engine-gate manifest."""
+    with open(manifest_path, encoding="utf-8") as stream:
+        manifest = json.load(stream)
+    if manifest.get("schema") != "ags-engine-gate-policy/v2":
+        raise ValueError("unsupported engine gate policy schema")
+    versions = manifest.get("versions")
+    if not isinstance(versions, dict):
+        raise ValueError("engine gate policy versions must be an object")
+    counts = {}
+    for version, policy in versions.items():
+        if not isinstance(policy, dict):
+            raise ValueError(f"invalid engine gate policy for {version}")
+        count = policy.get("expected_engine_functions")
+        if count is None:
+            continue
+        if not isinstance(count, int) or isinstance(count, bool) or count < 1:
+            raise ValueError(f"invalid expected_engine_functions for {version}")
+        counts[version] = count
+    return counts
+
+
+EXPECTED_ENGINE_FUNCTIONS = load_expected_engine_functions()
 
 
 def validate_strict_report(report: dict, version: str) -> list[str]:
