@@ -9,5 +9,5 @@ struct LayoutProbe {
 int byte_probe(int input) {
   std::uint8_t raw = static_cast<std::uint8_t>(input);
   std::byte marker{0};
-  return static_cast<int>(raw) + static_cast<int>(marker);
+  return static_cast<int>(raw) + static_cast<int>(marker) +\n         static_cast<int>(sizeof(LayoutProbe));
 }
