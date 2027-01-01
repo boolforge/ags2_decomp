@@ -20,6 +20,35 @@ import struct
 from pathlib import Path
 
 
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_file(path: Path) -> str:
+    return sha256_bytes(path.read_bytes())
+
+
+def fingerprint_source_tree(root: Path) -> dict:
+    """Hash a source tree by sorted relative paths and file contents."""
+    root = root.resolve()
+    digest = hashlib.sha256()
+    files = []
+    for path in sorted(item for item in root.rglob("*") if item.is_file()):
+        relative = path.relative_to(root).as_posix()
+        file_hash = sha256_file(path)
+        size = path.stat().st_size
+        digest.update(relative.encode("utf-8"))
+        digest.update(b"\\0")
+        digest.update(bytes.fromhex(file_hash))
+        files.append({"path": relative, "size_bytes": size, "sha256": file_hash})
+    return {
+        "path": str(root),
+        "file_count": len(files),
+        "size_bytes": sum(item["size_bytes"] for item in files),
+        "sha256": digest.hexdigest(),
+    }
+
+
 def parse_ar(ar_path: Path) -> list[tuple[str, bytes]]:
     buf = ar_path.read_bytes()
     if buf[:8] != b"!<arch>\n":
@@ -225,6 +254,10 @@ def main() -> int:
     ap.add_argument("--archive", action="append", default=[], type=Path, help="Static library .a archive (repeatable)")
     ap.add_argument("--obj-dir", action="append", default=[], type=Path, help="Directory of standalone .o/.O files (repeatable)")
     ap.add_argument("--out", required=True, type=Path, help="Output externals_report.json")
+    ap.add_argument("--source-root", action="append", default=[], type=Path, help="Exact source tree used to build candidate libraries (repeatable)")
+    ap.add_argument("--source-version", help="Version represented by the candidate source trees")
+    ap.add_argument("--source-commit", default=None, help="Git commit containing the candidate source trees")
+    ap.add_argument("--toolchain-id", default=None, help="Pinned compiler/linker identity used to build candidates")
     args = ap.parse_args()
 
     orig_bytes = args.coff.read_bytes()
@@ -256,16 +289,30 @@ def main() -> int:
                 "source": source_label,
                 "member": member_name,
                 "span_bytes": span_len,
+                "member_sha256": member_hashes.get((source_label, member_name)),
             },
         })
         return 1
 
     all_members: list[tuple[str, str, dict]] = []
+    member_hashes: dict[tuple[str, str], str] = {}
+    source_provenance: list[dict] = []
     for ar_path in args.archive:
         if not ar_path.is_file():
             continue
+        archive_bytes = ar_path.read_bytes()
+        members = parse_ar(ar_path)
         stats.setdefault(ar_path.name, [0, 0])
-        for mname, mbody in parse_ar(ar_path):
+        source_provenance.append({
+            "label": ar_path.name,
+            "kind": "archive",
+            "path": str(ar_path.resolve()),
+            "size_bytes": len(archive_bytes),
+            "sha256": sha256_bytes(archive_bytes),
+            "member_count": len(members),
+        })
+        for mname, mbody in members:
+            member_hashes[(ar_path.name, mname)] = sha256_bytes(mbody)
             parsed = parse_coff_sections(mbody)
             if parsed:
                 all_members.append((ar_path.name, mname, parsed))
@@ -274,12 +321,35 @@ def main() -> int:
         if not odir.is_dir():
             continue
         stats.setdefault(odir.name, [0, 0])
+        files = []
         for op in sorted(odir.iterdir()):
             if op.suffix.lower() != ".o":
                 continue
-            parsed = parse_coff_sections(op.read_bytes())
+            object_bytes = op.read_bytes()
+            object_hash = sha256_bytes(object_bytes)
+            member_hashes[(odir.name, op.name)] = object_hash
+            files.append({
+                "name": op.name,
+                "size_bytes": len(object_bytes),
+                "sha256": object_hash,
+            })
+            parsed = parse_coff_sections(object_bytes)
             if parsed:
                 all_members.append((odir.name, op.name, parsed))
+        tree_digest = hashlib.sha256()
+        for item in files:
+            tree_digest.update(item["name"].encode("utf-8"))
+            tree_digest.update(b"\\0")
+            tree_digest.update(bytes.fromhex(item["sha256"]))
+        source_provenance.append({
+            "label": odir.name,
+            "kind": "object_directory",
+            "path": str(odir.resolve()),
+            "file_count": len(files),
+            "size_bytes": sum(item["size_bytes"] for item in files),
+            "sha256": tree_digest.hexdigest(),
+            "files": files,
+        })
 
     # Pass 1: exact .text (whole-member & per-function) + exact .data (whole-member)
     for source_label, mname, parsed in all_members:
@@ -548,12 +618,21 @@ def main() -> int:
 
     targets.sort(key=lambda x: (x["target"], x["resolved_name"]))
     stats_list = [f"{k}:{v[0]}m/{v[1]}s" for k, v in stats.items()]
+    source_roots = [fingerprint_source_tree(root) for root in args.source_root]
     report = {
         "schema": "ags-externals-exact/v1",
-        "orig_coff": str(args.coff),
-        "orig_sha256": hashlib.sha256(orig_bytes).hexdigest(),
+        "provenance_schema": "ags-externals-provenance/v1",
+        "orig_coff": str(args.coff.resolve()),
+        "orig_sha256": sha256_bytes(orig_bytes),
         "resolved_count": len(targets),
         "sources": stats_list,
+        "source_provenance": source_provenance,
+        "build_provenance": {
+            "source_version": args.source_version,
+            "source_commit": args.source_commit or os.environ.get("GITHUB_SHA"),
+            "toolchain_id": args.toolchain_id or os.environ.get("AGS2_TOOLCHAIN_ID"),
+            "source_roots": source_roots,
+        },
         "targets": targets,
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
