@@ -16,6 +16,30 @@ This is the single navigation index for published releases and version workspace
 - 2.14.118 is a candidate attribution based on its compile date, not a release label embedded in the binary. The 2.06.053 Win32 demo is not a recovered complete 2.06 base package.
 - `—` means unknown, absent or not measured as appropriate; it never means zero.
 
+## Literal engine version identifiers (2.00–2.07)
+
+The historical source defines **two separate strings**. Preserve them literally; do not parse them as floating-point numbers, shorten them, or substitute one for the other:
+
+- `AC_VERSION_TEXT`: user-facing engine version line, including its trailing space (for example, `"2.06 "`).
+- `ACI_VERSION_TEXT`: interpreter/build identifier embedded in the engine (for example, `"2.06.054"`).
+
+The values below were checked against the corresponding `src/ac.cpp` definitions in this repository. For 2.00–2.05, the same definitions are also present in the upstream reconstruction history at [adm244/ags2_decomp](https://github.com/adm244/ags2_decomp). The build IDs for 2.06 and 2.07 are independently recorded from their original DOS images in each version's `orig/BUILD.md`.
+
+| Reconstructed image | Release/service release | Literal `AC_VERSION_TEXT` | Literal `ACI_VERSION_TEXT` | Evidence |
+|---|---|---|---|---|
+| 2.00.028 | 2.00 | `"2.00 "` | `"2.00.028"` | [source](ags200/src/ac.cpp) |
+| 2.01.031 | 2.01 | `"2.01 "` | `"2.01.031"` | [source](ags201/src/ac.cpp) |
+| 2.02.035 | 2.02 | `"2.02 "` | `"2.02.035"` | [source](ags202/src/ac.cpp) |
+| 2.03.039 | 2.03 | `"2.03 "` | `"2.03.039"` | [source](ags203/src/ac.cpp) |
+| 2.04.042 | 2.04 | `"2.04 "` | `"2.04.042"` | [source](ags204/src/ac.cpp) |
+| 2.05.046 | 2.05 SR-2 | `"2.05 "` | `"2.05.046"` | [source](ags205/src/ac.cpp) |
+| 2.06.054 | 2.06 SR-1 | `"2.06 "` | `"2.06.054"` | [source](ags206/src/ac.cpp) · [measured original](ags206/orig/BUILD.md) |
+| 2.07.073 | 2.07 SR-4 | `"2.07 "` | `"2.07.073"` | [source](ags207/src/ac.cpp) · [measured original](ags207/orig/BUILD.md) |
+
+**Important 2.06 correction:** the complete current identifier is `2.06.054`, not the truncated `2.06.05`. The latter is only a prefix and must not be copied into source, reports or filenames. The base 2.06 release and its build remain separate from the recovered 2.06 SR-1 image; likewise, the 2.05 base and SR-1 rows above do not inherit the SR-2 identifier.
+
+Use the release line (2.06) when referring to the version family, the full ACI string (2.06.054) when referring to the measured engine build, and the workspace name (`ags206`) for repository paths. These are related identifiers, not interchangeable spellings.
+
 ## Releases 2.00 to 2.07
 
 | Release → workspace | Published | Build ID | Release build recorded | Source tree | Decomp runs¹ | Strict function bytes² |
