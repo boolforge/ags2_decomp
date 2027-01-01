@@ -896,3 +896,19 @@ Measure both parent orchestration and child processes; aggregate by stage, tool,
 - The preceding C++ migration accelerated isolated COFF parsing, x86 decoding and instruction alignment, but those microbenchmarks do not quantify complete decompilation/reconstruction time.
 - The six primary entry points listed under PERF-01 have been located and their current file sizes recorded. No end-to-end baseline or profiler implementation has yet been measured; performance improvement is therefore **not yet demonstrated**.
 - The latest known `repo-ci` run `53183385939` on `788ef06a8a505c6db71498e6a243e7a539566d6c`: workflow lint, Python/shell syntax, gate detection and native C++/LibTooling build steps passed; focused pipeline tests were still running at last inspection; measured-report consistency failed because generated `STATUS_MEASURED.md` did not match its source evidence. This unrelated report failure must be diagnosed separately, not hidden by the performance work.
+
+
+### PERF-01 audit findings — first pass (2027-01-01)
+
+Verified from current `main` source:
+
+- `tools/run_decompiler_shard.py:35-52` uses deterministic LPT scheduling by input byte size, not observed runtime or peak memory. `run_shard()` at approximately lines 265-440 executes rows sequentially within each shard.
+- The shard driver already records per-input wall time (`elapsed_seconds`), attempts, engine statuses, and cache-hit status in `shard-progress.jsonl` / `shard-summary.json`. This is useful existing evidence and should be extended rather than replaced.
+- `tools/agentic_decompile.py:19-35` already measures subprocess wall time and records return code/status/stdout/stderr, but not child CPU time, peak RSS, I/O, queue wait or resource attribution. `run()` is the shared subprocess boundary for Ghidra, Rizin, angr and tool-version probes.
+- `tools/agentic_decompile.py:167-278` runs five separate `rz-bin` metadata commands, then a function-analysis command. It disassembles up to 32 functions per Rizin process, but if a batch is malformed it falls back to one subprocess per function. This fallback can multiply process launches substantially; its frequency and cost must be measured before changing the fallback or batch size.
+- `tools/agentic_decompile.py:310-344` runs angr in restartable slices of at most 600 seconds against checkpoints. Attempt wall times are recorded, but CPU/RSS and checkpoint-reuse benefit are not.
+- `tools/run_decompiler_shard.py` recomputes input SHA-256 before cache lookup, and `agentic_decompile.py` hashes the input before and after the engines; Ghidra staging hashes the copied input too. These repeated reads are candidates to quantify, not remove blindly.
+- `tools/bitmatch_cache.py` is a strict content-addressed result cache; `tools/sweep.py` already has a separate linker-context fingerprint/load-or-infer path and per-comparison bitmatch-cache hit annotation. Instrument cache lookup, validation, recomputation and writes separately; do not merge caches with different correctness contracts.
+- The current profiler must preserve all existing progress/checkpoint semantics and distinguish a cached complete analysis from a newly executed analysis. A timeout, partial engine result or unresolved relocation is never a successful reusable result.
+
+**PERF-01 status:** call-graph entry points and several concrete high-cost candidates are now identified. The complete call graph through build, relocation and comparison subroutines, plus exact line-level timing coverage, remains open. No bottleneck is yet declared dominant because no end-to-end resource trace has been collected.
