@@ -160,6 +160,12 @@ jobs:
             /ags201/decomp/source-tree/ags201-e3f5bca67f79/f2342671feef488d/rizin/
             /ags200/decomp/source-tree/ags200-74a7f0ffecbe/2567657b1e00a75d/rizin/
             /ags203/decomp/source-tree/ags203-fe9086511549/4fce3c063e8f338a/rizin/
+            /.data/sha256/181c6c672711c087a70e2f436577901fa262d095e1820c204bdec7e6dda90fa9-document.md
+            /.data/sha256/50ac57c9ce5c9aa561c60b625601371c9611a8330b0a3d4af8bacbb2636087da-document.md
+            /.data/sha256/83743d54b1a4a0bca3546d3d68bd1b8294d213128b42036ad8a1373acc368be7-document.md
+            /.data/sha256/af8bb5685fb3c3b62905f4468f68233b4e757b057d99b6e118bc3464cab8c549-document.md
+            /.data/sha256/b6149e1e0d71dc1ac1b553c79f06b7f4536ea14ef08c310d0bb3615a0b17aae5-document.md
+            /.data/sha256/ce67015883cf537c4b26482e46db3f75cd5a301fe10cfae0a3fc5a379f4fd4be-document.md
           sparse-checkout-cone-mode: false
       - name: Install test dependencies
         run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5' 'capstone==5.0.6'
