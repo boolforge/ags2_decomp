@@ -50,6 +50,21 @@ def fingerprint_source_tree(root: Path) -> dict:
     }
 
 
+EXACT_MATCH_KINDS = {
+    "member",
+    "function",
+    "data_member",
+    "reloc_member",
+    "reloc_function",
+    "reloc_target_from_exact",
+}
+
+
+def is_exact_match_kind(match_kind: str) -> bool:
+    """Only whole-span or relocation-verified evidence may resolve a symbol."""
+    return match_kind in EXACT_MATCH_KINDS
+
+
 def parse_ar(ar_path: Path) -> list[tuple[str, bytes]]:
     buf = ar_path.read_bytes()
     if buf[:8] != b"!<arch>\n":
@@ -272,29 +287,41 @@ def main() -> int:
     orig_data = orig_parsed["sections"].get(".data", {}).get("raw", b"")
 
     targets: list[dict] = []
+    candidate_targets: list[dict] = []
     seen: dict[str, int] = {}
+    candidate_seen: set[str] = set()
     stats: dict[str, list[int]] = {}
 
     def add_sym(sname: str, addr: int, source_label: str, member_name: str, span_len: int, match_kind: str) -> int:
         if sname in seen:
             return 0
-        seen[sname] = addr
-        targets.append({
+        exact = is_exact_match_kind(match_kind)
+        if exact:
+            seen[sname] = addr
+        else:
+            if sname in candidate_seen:
+                return 0
+            candidate_seen.add(sname)
+        record = {
             "raw_symbol": sname,
             "resolved_name": sname,
             "target": addr,
-            "status": "resolved",
-            "confidence": 1.0,
+            "status": "resolved" if exact else "candidate",
+            "confidence": 1.0 if exact else None,
             "evidence": {
-                "mode": "exact",
+                "mode": "exact" if exact else "heuristic",
                 "match_kind": match_kind,
                 "source": source_label,
                 "member": member_name,
                 "span_bytes": span_len,
                 "member_sha256": member_hashes.get((source_label, member_name)),
             },
-        })
-        return 1
+        }
+        if exact:
+            targets.append(record)
+            return 1
+        candidate_targets.append(record)
+        return 0
 
     all_members: list[tuple[str, str, dict]] = []
     member_hashes: dict[tuple[str, str], str] = {}
@@ -618,7 +645,9 @@ def main() -> int:
                 if len(shits) == 1:
                     stats[source_label][1] += add_sym("_scSeeR_Set", shits[0], source_label, mname, 96, "seer_set_switch")
 
+    candidate_targets = [row for row in candidate_targets if row["resolved_name"] not in seen]
     targets.sort(key=lambda x: (x["target"], x["resolved_name"]))
+    candidate_targets.sort(key=lambda x: (x["target"], x["resolved_name"]))
     stats_list = [f"{k}:{v[0]}m/{v[1]}s" for k, v in stats.items()]
     source_roots = [fingerprint_source_tree(root) for root in args.source_root]
     report = {
@@ -627,7 +656,9 @@ def main() -> int:
         "orig_coff": str(args.coff.resolve()),
         "orig_sha256": sha256_bytes(orig_bytes),
         "resolved_count": len(targets),
+        "candidate_count": len(candidate_targets),
         "sources": stats_list,
+        "candidate_targets": candidate_targets,
         "source_provenance": source_provenance,
         "build_provenance": {
             "source_version": args.source_version,
