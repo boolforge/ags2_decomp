@@ -48,6 +48,7 @@ import subprocess
 import sys
 import time
 import struct
+import hashlib
 
 try:
     from . import coff_parser as CP
@@ -173,8 +174,11 @@ def run(cmd, **kw):
 # build (DOSBox + DJGPP)
 # --------------------------------------------------------------------------
 def _sync_sources(verbose=False):
-    """Copy repo ags206/src into the DOS build tree (preserving mtime so make
-    only rebuilds what actually changed)."""
+    """Copy source files by content, not by size/mtime heuristics.
+
+    A source can be replaced with different bytes while preserving its size and
+    mtime. Always compare bytes; preserve repository mtimes for unchanged files.
+    """
     os.makedirs(BUILD_SRC, exist_ok=True)
     changed = []
     for name in sorted(os.listdir(SRC_REPO)):
@@ -183,14 +187,18 @@ def _sync_sources(verbose=False):
             continue
         dp = os.path.join(BUILD_SRC, name)
         st = os.stat(sp)
-        if (not os.path.exists(dp)) or os.stat(dp).st_size != st.st_size or \
-           int(os.stat(dp).st_mtime) != int(st.st_mtime):
-            data = open(sp, 'rb').read()
-            old = open(dp, 'rb').read() if os.path.exists(dp) else None
-            if old != data:
-                open(dp, 'wb').write(data)
-                os.utime(dp, (st.st_atime, st.st_mtime))
-                changed.append(name)
+        with open(sp, 'rb') as stream:
+            data = stream.read()
+        try:
+            with open(dp, 'rb') as stream:
+                old = stream.read()
+        except OSError:
+            old = None
+        if old != data:
+            with open(dp, 'wb') as stream:
+                stream.write(data)
+            os.utime(dp, (st.st_atime, st.st_mtime))
+            changed.append(name)
     return changed
 
 
@@ -237,6 +245,173 @@ def _build_state():
             if os.stat(cand).st_mtime + 1 < os.stat(sp).st_mtime:
                 stale.append(name)
     return stale, missing
+
+
+_BUILD_STATE_SCHEMA = "ags-incremental-build/v1"
+_BUILD_FILE_HASH_CACHE = {}
+
+
+def _sha256_file(path):
+    """Content hash with stat-identity memoization for stable build inputs."""
+    real = os.path.realpath(path)
+    stat = os.stat(real)
+    key = (
+        real, stat.st_size,
+        getattr(stat, 'st_mtime_ns', int(stat.st_mtime * 1_000_000_000)),
+        getattr(stat, 'st_ctime_ns', int(stat.st_ctime * 1_000_000_000)),
+    )
+    cached = _BUILD_FILE_HASH_CACHE.get(key)
+    if cached is not None:
+        return cached
+    digest = hashlib.sha256()
+    with open(real, 'rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(chunk)
+    value = digest.hexdigest()
+    _BUILD_FILE_HASH_CACHE[key] = value
+    return value
+
+
+def _walk_build_inputs(root, *, exclude_cpp=False):
+    if not os.path.isdir(root):
+        return []
+    found = []
+    for current, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in ('.git', '__pycache__'))
+        for name in sorted(files):
+            path = os.path.join(current, name)
+            if exclude_cpp and name.lower().endswith(('.cpp', '.cc', '.cxx')):
+                continue
+            if name.lower().endswith(('.o', '.obj', '.pyc')):
+                continue
+            found.append(path)
+    return found
+
+
+def _build_global_fingerprint():
+    """Fingerprint every non-TU input that can change engine object output."""
+    paths = []
+    paths.extend(_walk_build_inputs(SRC_REPO, exclude_cpp=True))
+    paths.extend(_walk_build_inputs(os.path.join(REPO, VER, 'deps')))
+    paths.extend(_walk_build_inputs(os.path.join(REPO, VER, 'inc')))
+    paths.extend([
+        os.path.join(BUILD_TREE, 'build.mk'),
+        os.path.join(REPO, VER, 'Makefile.dj'),
+        os.path.join(REPO, VER, 'Makefile'),
+        DOS_CONF,
+        os.path.join(DOSWORK, 'run2.exe'),
+    ])
+    bin_dir = os.path.join(TOOLCHAIN, 'bin')
+    for name in ('gxx.exe', 'gcc.exe', 'as.exe', 'cc1plus.exe', 'cc1.exe',
+                 'cpp.exe', 'djgpp.env'):
+        paths.append(os.path.join(bin_dir, name))
+    digest = hashlib.sha256()
+    digest.update(_BUILD_STATE_SCHEMA.encode('ascii'))
+    for value in (VER, TOOLCHAIN, DOSBOX, os.environ.get('AGS2_TOOLCHAIN_ID', ''),
+                  os.environ.get('DJGPP', '')):
+        digest.update(value.encode('utf-8', errors='surrogateescape') + b'\\0')
+    for path in sorted(set(paths)):
+        if not os.path.isfile(path):
+            continue
+        relative = os.path.relpath(path, REPO) if path.startswith(REPO + os.sep) else path
+        digest.update(relative.encode('utf-8', errors='surrogateescape') + b'\\0')
+        digest.update(bytes.fromhex(_sha256_file(path)))
+    return digest.hexdigest()
+
+
+def _build_source_fingerprints():
+    return {
+        name: _sha256_file(os.path.join(SRC_REPO, name))
+        for name in _build_sources()
+        if os.path.isfile(os.path.join(SRC_REPO, name))
+    }
+
+
+def _build_state_path():
+    return os.path.join(BUILD_TREE, '.judge-build-state')
+
+
+def _read_build_state():
+    try:
+        with open(_build_state_path(), 'r', encoding='utf-8') as stream:
+            lines = stream.read().splitlines()
+    except OSError:
+        return {}
+    if not lines or lines[0] != 'schema=' + _BUILD_STATE_SCHEMA:
+        return {}
+    state = {}
+    for line in lines[1:]:
+        if '=' in line:
+            key, value = line.split('=', 1)
+            state[key] = value
+    return state
+
+
+def _object_path_map():
+    if not os.path.isdir(BUILD_SRC):
+        return {}
+    return {name.lower(): os.path.join(BUILD_SRC, name)
+            for name in os.listdir(BUILD_SRC)}
+
+
+def _prepare_incremental_build(force=False):
+    """Invalidate only changed TUs; global/header/toolchain changes invalidate all."""
+    global_fingerprint = _build_global_fingerprint()
+    source_fingerprints = _build_source_fingerprints()
+    state = _read_build_state()
+    global_changed = force or state.get('global') != global_fingerprint
+    object_paths = _object_path_map()
+    invalidated = []
+    if global_changed:
+        for name, path in object_paths.items():
+            if name.endswith(('.o', '.obj')):
+                try:
+                    os.remove(path)
+                    invalidated.append(name)
+                except OSError:
+                    pass
+    else:
+        for source, source_hash in source_fingerprints.items():
+            object_name = os.path.splitext(source)[0].lower() + '.o'
+            object_path = object_paths.get(object_name)
+            expected_object_hash = state.get('object:' + object_name)
+            source_changed = state.get('source:' + source) != source_hash
+            object_changed = (
+                object_path is not None and
+                (not expected_object_hash or _sha256_file(object_path) != expected_object_hash)
+            )
+            if source_changed or object_changed:
+                if object_path and os.path.isfile(object_path):
+                    try:
+                        os.remove(object_path)
+                    except OSError:
+                        pass
+                invalidated.append(object_name)
+    return global_fingerprint, source_fingerprints, sorted(set(invalidated)), global_changed
+
+
+def _write_build_state(global_fingerprint, source_fingerprints):
+    """Persist a plain-text, content-addressed build receipt after a complete build."""
+    object_paths = _object_path_map()
+    records = [
+        'schema=' + _BUILD_STATE_SCHEMA,
+        'global=' + global_fingerprint,
+    ]
+    for source, source_hash in sorted(source_fingerprints.items()):
+        object_name = os.path.splitext(source)[0].lower() + '.o'
+        object_path = object_paths.get(object_name)
+        if not object_path or not os.path.isfile(object_path):
+            return False
+        records.append('source:' + source + '=' + source_hash)
+        records.append('object:' + object_name + '=' + _sha256_file(object_path))
+    os.makedirs(BUILD_TREE, exist_ok=True)
+    temporary = _build_state_path() + '.tmp'
+    with open(temporary, 'w', encoding='utf-8', newline='\\n') as stream:
+        stream.write('\\n'.join(records) + '\\n')
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary, _build_state_path())
+    return True
 
 
 def _dos_drives():
@@ -294,14 +469,13 @@ def repo_dirty_note():
 
 
 def build_engine(force=False, verbose=False):
-    """Compile the engine translation units only; matching consumes objects, not a linked EXE."""
+    """Compile only invalidated engine TUs using a dependency/toolchain fingerprint."""
     _sync_sources()
-    if force:
-        for name in os.listdir(BUILD_SRC):
-            if name.lower().endswith('.o'):
-                os.remove(os.path.join(BUILD_SRC, name))
+    global_fingerprint, source_fingerprints, invalidated, global_changed = (
+        _prepare_incremental_build(force=force)
+    )
     stale, missing = _build_state()
-    if not force and not stale and not missing:
+    if not force and not invalidated and not stale and not missing:
         return False, ''
 
     note = repo_dirty_note()
@@ -330,9 +504,15 @@ def build_engine(force=False, verbose=False):
             log = open(path, errors='replace').read()
             break
 
+    stale_after, missing_after = _build_state()
+    if not stale_after and not missing_after:
+        _write_build_state(global_fingerprint, source_fingerprints)
     clear_caches()
     if verbose:
-        sys.stderr.write('[build %.1fs, log %d bytes]\n' % (elapsed, len(log)))
+        sys.stderr.write(
+            '[build %.1fs, log %d bytes, invalidated %d TU(s), global=%s]\\n'
+            % (elapsed, len(log), len(invalidated), 'changed' if global_changed else 'stable')
+        )
     return True, log
 
 
