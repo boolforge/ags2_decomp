@@ -2622,6 +2622,12 @@ def compare_one(name, start, end, cand):
                 'resolved': _file_sha256(RESOLVED),
                 'symbols': _file_sha256(getattr(J, 'SYMBOLS', None)),
                 'extra': _file_sha256(getattr(J, 'EXTRA_SYMBOLS', None)),
+                'external_report': _file_sha256(
+                    os.path.join(
+                        os.path.dirname(getattr(J, 'SYMBOLS', '') or ''),
+                        'externals_report.json',
+                    )
+                ),
             },
             'name': name, 'start': int(start), 'end': int(end),
             'object_symbol': sym, 'object_offset': int(off),
