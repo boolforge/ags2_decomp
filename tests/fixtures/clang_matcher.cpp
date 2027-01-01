@@ -1,7 +1,8 @@
 #include <cstddef>
+#include <cstring>
 #include <cstdint>
 
-struct LayoutProbe {
+extern int pack_getc(void *);\n\nstruct LayoutProbe {
   char tag;
   std::uint32_t payload;
 };
@@ -10,5 +11,6 @@ int byte_probe(int input) {
   std::uint8_t raw = static_cast<std::uint8_t>(input);
   std::byte marker{0};
   std::uint8_t *raw_pointer = &raw;
-  return static_cast<int>(*raw_pointer) + static_cast<int>(marker) +\n         static_cast<int>(sizeof(LayoutProbe));
+  std::memcpy(&raw, &marker, sizeof(raw));
+  return static_cast<int>(*raw_pointer) + static_cast<int>(marker) +\n         static_cast<int>(sizeof(LayoutProbe)) + pack_getc(nullptr);
 }
