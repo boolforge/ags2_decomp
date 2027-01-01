@@ -33,11 +33,11 @@ def source_files_from_makefile(path: Path) -> list[Path]:
     """Read the explicit SRCS list; never index unbuilt extra files by glob."""
     lines = path.read_text(encoding="utf-8").splitlines()
     for index, line in enumerate(lines):
-        if not re.match(r"^SRCS\\s*=", line):
+        if not re.match(r"^SRCS\s*=", line):
             continue
         first = line.split("=", 1)[1].strip()
-        chunks = [first.rstrip("\\\\").strip()]
-        if not first.endswith("\\\\"):
+        chunks = [first.rstrip("\\").strip()]
+        if not first.endswith("\\"):
             return [Path(name) for name in " ".join(chunks).split() if name.endswith((".c", ".cc", ".cpp", ".cxx"))]
         for continuation in lines[index + 1:]:
             value = continuation.strip()
@@ -210,7 +210,7 @@ def markdown_report(index: dict[str, Any], comparison: dict[str, Any] | None) ->
         f"- Target: `{(index.get('target_config') or {}).get('target_triple', 'compiler default')}`",
         f"- Function definitions: {len(index['functions'])}",
         f"- Record layouts: {len(index['records'])}",
-        f"- One-byte local variables: {len(index['byte_variables'])}",
+        f"- One-byte variables: {len(index['byte_variables'])}",
         "",
         "This is AST candidate evidence, not proof of ABI or binary identity.",
         "",
