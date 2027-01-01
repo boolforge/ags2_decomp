@@ -2833,6 +2833,17 @@ def compare_one(name, start, end, cand):
     return res
 
 
+def candidate_rank(result):
+    """Prefer strict exactness, then normalized parity, then the global golf score."""
+    return (
+        0 if result.get('bitmatch_status') == 'exact' else 1,
+        0 if result.get('status') == 'match' else 1,
+        int(result.get('golf_score', 10 ** 9)),
+        int(result.get('first_diff_index', 10 ** 9)),
+        result.get('object', ''),
+    )
+
+
 def judge_one(name, start, end):
     res = {'name': name, 'start': start, 'end': end}
     cands = J.find_object_symbol(name)
@@ -2852,14 +2863,8 @@ def judge_one(name, start, end):
         tried.append({'object': r.get('object'), 'status': r.get('status')})
         if best is None:
             best = r
-        else:
-            def rank(x):
-                return (0 if x.get('bitmatch_status') == 'exact' else 1,
-                        0 if x.get('status') == 'match' else 1,
-                        x.get('first_diff_index', 10 ** 9),
-                        x.get('object', ''))
-            if rank(r) < rank(best):
-                best = r
+        elif candidate_rank(r) < candidate_rank(best):
+            best = r
         if best.get('bitmatch_status') == 'exact':
             break
     res.update(best)
