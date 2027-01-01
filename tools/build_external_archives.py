@@ -72,7 +72,9 @@ def dependency_build_diagnostics(doswork: Path, tail_lines: int = 20) -> dict[st
 
 
 def write_dependency_diagnostics(path: Path, tag: str, completed: bool,
-                                 diagnostics: dict[str, dict]) -> None:
+                                 diagnostics: dict[str, dict],
+                                 doswork: Path | None = None,
+                                 tail_lines: int = 20) -> None:
     """Write actionable failure evidence in the repository's Markdown format."""
     lines = [
         f'# {tag} external dependency build diagnostics',
@@ -89,8 +91,8 @@ def write_dependency_diagnostics(path: Path, tag: str, completed: bool,
         if result['log_tail']:
             lines.extend(['', f'### {name} log tail', ''])
             lines.extend('    ' + line for line in result['log_tail'])
-    host_log = doswork / 'external-dosbox.log'
-    if host_log.is_file():
+    host_log = doswork / 'external-dosbox.log' if doswork is not None else None
+    if host_log is not None and host_log.is_file():
         lines.extend(['', '### DOSBox host log tail', ''])
         lines.extend('    ' + line for line in host_log.read_text(errors='replace').splitlines()[-tail_lines:])
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -122,7 +124,7 @@ def build_external_archives(repo_root: Path, version: str, doswork: Path,
     failed = [name for name, result in diagnostics.items() if result['failed_marker']]
     if not completed or failed:
         if diagnostics_md is not None:
-            write_dependency_diagnostics(diagnostics_md, tag, completed, diagnostics)
+            write_dependency_diagnostics(diagnostics_md, tag, completed, diagnostics, doswork=doswork)
         details = []
         if not completed:
             details.append('DOSBox completion marker missing or invalid')
