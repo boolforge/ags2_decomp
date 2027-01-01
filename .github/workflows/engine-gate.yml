@@ -710,8 +710,16 @@ jobs:
 
       - name: Install Clang LibTooling dependencies
         run: |
+          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y clang libclang-dev llvm-dev cmake ninja-build
+          sudo apt-get install --no-install-recommends -y clang llvm-dev cmake ninja-build
+          LLVM_MAJOR="$(llvm-config --version | cut -d. -f1)"
+          sudo apt-get install --no-install-recommends -y "libclang-${LLVM_MAJOR}-dev"
+          LLVM_LIBDIR="$(llvm-config --libdir)"
+          test -s "$LLVM_LIBDIR/libclangBasic.a" || {
+            echo "::error::Matching libclang development package did not install $LLVM_LIBDIR/libclangBasic.a"
+            exit 1
+          }
       - name: Build Clang LibTooling AST matcher
         run: |
           set -euo pipefail
