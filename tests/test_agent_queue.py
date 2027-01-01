@@ -11,6 +11,7 @@ class AgentQueueTests(unittest.TestCase):
             {"name": "pad_only", "start": 6, "end": 9, "status": "match", "bitmatch_status": "not_exact", "bitmatch_status_with_padding": "exact", "padding_repair_count": 1, "target_insns": 3},
             {"name": "missing", "start": 5, "end": 5, "status": "not_in_objects", "target_insns": 0},
             {"name": "bad", "start": 8, "end": 7, "status": "mismatch", "target_insns": 3},
+            {"name": "relocated_exact", "start": 9, "end": 12, "status": "mismatch", "bitmatch_status": "exact", "target_insns": 3},
             {"name": "small", "start": 10, "end": 20, "status": "mismatch", "target_insns": 2},
             {"name": "large", "start": 30, "end": 60, "status": "mismatch", "target_insns": 8},
             {"name": "large", "start": 30, "end": 60, "status": "mismatch", "target_insns": 8},
