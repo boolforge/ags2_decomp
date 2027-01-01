@@ -460,7 +460,7 @@ def gen_inc_dec_toggles(body: str, ast_context=None) -> List[Tuple[str, str]]:
 
 
 def generate_mutations(body: str, ast_context=None) -> List[Tuple[str, str]]:
-    """Generate candidates and validate identities in the complete TU when available."""
+    """Generate AST-guided candidates; the build oracle validates full-TU edits."""
     raw = (
         gen_local_decl_permutations(body, ast_context)
         + gen_if_else_inversions(body, ast_context)
@@ -474,7 +474,13 @@ def generate_mutations(body: str, ast_context=None) -> List[Tuple[str, str]]:
         if mutated in seen_text:
             continue
         seen_text.add(mutated)
-        _candidate_ast, candidate = _parse_function_ast(mutated, ast_context)
+        if ast_context is not None:
+            # The baseline operators already used the complete TU AST. Avoid
+            # reparsing the entire TU once per candidate; SweepEvaluator builds
+            # each candidate with the historical compiler before scoring it.
+            unique.append((label, mutated))
+            continue
+        _candidate_ast, candidate = _parse_function_ast(mutated)
         if candidate is None:
             continue
         if candidate.fingerprint in seen_ast:
