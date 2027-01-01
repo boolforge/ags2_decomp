@@ -37,7 +37,7 @@ results.
 ---
 
 
-Historical normalized snapshot from 2026-12-20 is superseded; the current strict measurements and reproducible runs are recorded below.
+Historical normalized snapshot from 2026-12-20; superseded by the current measurement at the top of this report.
 Version-scoped gate: `research/targets_gate_206.json`.
 Original reference: `ags206/orig/ac.coff`, build 2.06.054 SR-1,
 SHA-256 `dc3bfde4efcb05cae3c46e229037de306b21688e1276f1153a851cdac3e0bb07`.
@@ -97,7 +97,7 @@ a relocation-complete link and a byte-for-byte comparison of the final image.
 
 - `research/ags206_uncompiled_symbol_audit.json` joins all 317 inventory records to `orig/externals_report.json` by exact target address: 299 are attributed to concrete `libc.a` archive members (confidence 1.0, exact candidate instruction evidence), one maps to an `AC.O` candidate, and 17 have no matching external-report record and remain unresolved. These are provenance classifications, not whole-image identity.
 - `research/ags205_206_symbol_delta.json` compares the original symbol exports: 258 common unique names (258/259 of 2.06), 16 identical start/end ranges, 242 changed ranges, 81 names only in 2.05 and one only in 2.06. Name correspondence does not prove equal code.
-- A fresh run using the current strict-byte matcher is required before publishing strict exact-byte totals. The 2026-12-24 artifact was generated from commit `b0ce3f16`, whose `tools/sweep.py` predates the current raw-byte SHA-256 and `bitmatch_status` fields. The current matcher includes those fields; the new main-triggered run is tracked in Actions.
+- At the time of this 2026-12-25 note, a fresh run using the strict-byte matcher was still required. That historical requirement was satisfied by subsequent runs; the current 2027-01-01 result is recorded at the top of this report.
 
 ## Fresh strict bit-match run (2026-12-25)
 
