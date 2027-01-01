@@ -303,6 +303,7 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
     output_root = Path(output_root).resolve()
     output_root.mkdir(parents=True, exist_ok=True)
     progress_path = output_root / "shard-progress.jsonl"
+    profile_enabled = os.environ.get("AGS2_PROFILE", "").strip().lower() in {"1", "true", "yes", "on"}
     results = []
     for row in rows:
         key = row["key"]
@@ -337,7 +338,7 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                           and not isinstance(row.get("size"), bool))
         if cache_eligible:
             identity = analysis_cache_identity(repo_root, row, timeout)
-            if _verify_cached_output(out, row, identity):
+            if not profile_enabled and _verify_cached_output(out, row, identity):
                 results.append({
                     "key": key, "status": "ok", "cached": True,
                     "cache_identity": identity, "input_immutable": True,
@@ -463,12 +464,12 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
             manifest["source_path"] = row.get("source_path")
             manifest["source_sha256"] = row.get("source_sha256")
             manifest["analysis_lane"] = row.get("analysis_lane")
-            if cache_complete:
+            if cache_complete and not profile_enabled:
                 manifest["cache_identity"] = identity
             manifest_path.write_text(
                 json.dumps(manifest, indent=2, sort_keys=True) + "\n",
                 encoding="utf-8")
-            if cache_complete:
+            if cache_complete and not profile_enabled:
                 _write_cache_receipt(out, identity)
         if completed is None:
             results.append({

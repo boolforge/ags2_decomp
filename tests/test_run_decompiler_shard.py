@@ -422,6 +422,47 @@ class ShardPartitionTests(unittest.TestCase):
             summary = json.loads((output / "shard-summary.json").read_text())
             self.assertFalse(summary["results"][0]["cached"])
 
+    def test_profiled_runs_bypass_cache_and_never_write_reusable_receipts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools/ghidra_scripts").mkdir(parents=True)
+            for name in ("agentic_decompile.py", "run_decompiler_shard.py", "corpus_inventory.py",
+                         "binary_formats.py", "angr_coff_compat.py", "angr_runner.py"):
+                (root / "tools" / name).write_text("# " + name)
+            (root / "tools/ghidra_scripts/AGSExport.java").write_text("// exporter")
+            (root / "tools/ghidra_scripts/LimitConstantPropagation.java").write_text("// analyzer")
+            inputs = root / "inputs"
+            inputs.mkdir()
+            source = inputs / "one.exe"
+            source.write_bytes(b"MZ")
+            row = {"key": "one", "path": "one.exe", "version": "2.06",
+                   "sha256": hashlib.sha256(b"MZ").hexdigest(), "size": 2, "kind": "pe"}
+            calls = []
+
+            def fake_runner(argv, **kwargs):
+                calls.append(argv)
+                out = Path(argv[argv.index("--out") + 1])
+                out.mkdir(parents=True)
+                (out / "manifest.json").write_text(json.dumps({
+                    "input_immutable": True,
+                    "engines": {"ghidra": {"status": "ok"},
+                                "rizin": {"status": "ok"},
+                                "angr": {"status": "ok"}},
+                }))
+                return SimpleNamespace(returncode=0, stdout="ok", stderr="")
+
+            with patch.dict(target.os.environ, {"AGS2_PROFILE": "1"}):
+                for _ in range(2):
+                    self.assertEqual(
+                        target.run_shard([row], root, inputs, root / "outputs",
+                                         root / "ghidra", 60, runner=fake_runner),
+                        0,
+                    )
+            self.assertEqual(len(calls), 2)
+            self.assertFalse((root / "outputs/one/cache-receipt.json").exists())
+            manifest = json.loads((root / "outputs/one/manifest.json").read_text())
+            self.assertNotIn("cache_identity", manifest)
+
     def test_cache_identity_changes_when_exporter_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

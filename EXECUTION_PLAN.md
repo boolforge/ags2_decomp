@@ -1105,3 +1105,10 @@ Follow-up to the first implementation:
 - C++ `/proc/<pid>/stat` parsing skips signed fields as text and reads the correct CPU/RSS field offsets.
 
 **Validation remains pending** on CI for the latest atomic commit. Do not treat this implementation as validated until native compilation and all focused tests pass.
+
+
+### Profiling/cache isolation — 2027-01-01
+
+Profiling adds nondeterministic wall/CPU/RSS samples to runner evidence. Reusing or writing a normal decompiler cache receipt for a profiled run would replay stale measurements as if they described the current execution. The shard now bypasses cache reads and suppresses reusable receipts whenever `AGS2_PROFILE` is enabled. Engine completeness and status remain independent of cache eligibility. A regression test runs the same profiled input twice and verifies both executions occur and neither writes a reusable receipt.
+
+**Measured status repair:** the source generator counts rows in `DECOMPILATIONS.md`; the current index has 502 records while `STATUS_MEASURED.md` still said 487. The aggregate was corrected to 502; all other generated counts were cross-checked against the current tree (44 roots, 26 target, 18 donor, 44 original evidence, 15 source trees, 2 unit maps). Latest-head CI is queued; no success is claimed yet.
