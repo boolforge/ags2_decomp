@@ -793,3 +793,10 @@ preserve every nested object, array index, scalar type, exact string and
 conflicting version marker. The 2.07 engine-gate workflow now fingerprints
 the Markdown authority. The matching tool records the Markdown file's path
 and SHA-256 as provenance; no JSON compatibility copy remains.
+
+
+C06 inventory refresh after both Markdown manifest migrations: the complete
+tree now contains **2,906 JSON and 959 JSONL files**. The two removed JSON
+files were `config/strict_gate_baselines.json` and
+`config/external_dependency_versions.json`; all 3,824 decompiler-output
+JSON/JSONL files remain untouched pending schema and consumer migration.

@@ -406,3 +406,10 @@ The external dependency source-marker manifest is now a 44-row typed
 Markdown Path/Type/Value table. Its workflow consumer fingerprints the
 Markdown file and records its SHA-256; the former JSON manifest was removed.
 Conflicting SeeR release markers and exact source-tree scope are preserved.
+
+
+After migrating both config manifests, the latest complete tree inventory
+contains 2,906 JSON and 959 JSONL files. The two removed JSON files were the
+strict gate policy and external dependency version manifest. All 3,824
+version-owned decompiler JSON/JSONL records remain preserved pending their
+schema-specific producer/consumer migrations.
