@@ -336,41 +336,42 @@ Markdown as separate `binary_matching_win.md` reports and linked from the
 central index. Platform-specific records remain separate from DOS reports.
 
 
-## Canonical documentation contract (2027-01-01)
+## Canonical documentation and Markdown-only data contract (2027-01-01)
 
-Markdown is the canonical format for maintained human-readable project
-material: architecture, methodology, execution plans, version notes, research
-interpretation, troubleshooting and navigation. The repository root and
-cross-cutting `docs/` pages provide entry points; version-owned reports stay
-under their `agsNNN/` roots so platform, build and original-hash boundaries
-remain explicit. A central index links these reports but does not copy their
-contents.
+Markdown is the canonical and only permitted persistent non-code data and
+interchange format. Maintained documentation, architecture, methodology,
+execution plans, version notes, research interpretation, manifests,
+measurements, provenance, indexes and durable analysis records must be native
+Markdown. Software must parse the same committed Markdown facts directly;
+generated JSON/JSONL compatibility copies and opaque metadata sidecars are
+not alternate authorities.
 
-Markdown is not a universal replacement format. Keep machine-readable
-measurements and manifests in their consumer-validated JSON/JSONL or CSV
-schemas; keep original binaries, archives, compressed payloads and raw
-third-party/tool outputs byte-identical. Add a Markdown explanation or index
-when it improves discoverability, and link to the raw evidence rather than
-reformatting it into an ambiguous substitute. Do not count byte-identical
-extension twins as Markdown migrations.
+The root README and cross-cutting `docs/` pages provide navigation.
+Version-owned reports stay under their `agsNNN/` roots so platform, build and
+original-hash boundaries remain explicit. A central index links these reports
+but does not copy their contents. Code remains code. Authentic original
+binary inputs remain immutable binary evidence and must retain their exact
+bytes and provenance; do not convert them to Markdown.
 
-A documentation migration is complete only when all of the following hold:
+A migration is complete only when all of the following hold:
 
-1. One canonical maintained document is identified for the topic and its
+1. One canonical Markdown document is identified for the topic and its
    ownership (repository-wide or version/platform-specific) is explicit.
-2. Existing claims, status markers, ordering, units, denominators, hashes and
-   provenance are preserved or explicitly corrected with evidence.
-3. Links, scripts, workflows, tests and external consumers of the old path are
-   audited and updated; no stale path references remain.
-4. Structured source data and raw evidence remain available in their native
-   format, with the Markdown page linking to them.
-5. Markdown links and generated reports validate, and the relevant focused
-   tests plus current-head CI pass.
-6. The same change updates code-adjacent documentation and this inventory;
-   no separate stale status copy is introduced.
+2. Every field, nested value, scalar type, status marker, ordering, unit,
+   denominator, hash and provenance detail is preserved. Unknown and null
+   values remain distinguishable.
+3. Runtime readers, writers, generators, scripts, workflows, tests and external
+   consumers are updated to use the Markdown authority; stale paths are gone.
+4. Parse-model-render round trips are deterministic and lossless, malformed or
+   duplicate records fail closed, and no compatibility serialization remains.
+5. Links, generated reports and focused tests validate; current-head CI passes
+   before the migration is called complete.
+6. The same change updates affected code-adjacent documentation and this
+   inventory; no duplicate status board or stale session log is introduced.
 
 The current per-version function inventories are indexed by
 [`docs/function-matching-index.md`](function-matching-index.md). DOS and
 Windows inventories remain separate, and historical 2.06 snapshots remain
 labelled historical. Their conversion does not establish additional function
 matches or binary identity.
+
