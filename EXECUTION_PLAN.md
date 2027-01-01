@@ -29,7 +29,7 @@ Reconstruct AGS 2.00–2.50 and pre-2.00 engine releases/ports from authentic ev
 | COFF_RELOCATION_MODEL.md | GO32 COFF/BFD parsing and relocation rules |
 | ORIGINALS.md, DECOMPILATIONS.md | Human-readable corpus indexes |
 
-No committed work/ tree. It is runtime scratch and ignored. Durable findings must be promoted into the owning version directory or a canonical Markdown index. Do not create empty directories or duplicate data copies. Persist all non-code data as Markdown.
+No committed work/ tree. It is runtime scratch and ignored. Durable human-readable documentation belongs in Markdown, with one canonical document per topic and version-owned evidence linked from central indexes. Machine-readable measurements and manifests remain in a validated structured format (JSON/JSONL, CSV or another format required by its consumer); binary originals, archives and raw tool outputs retain their original bytes and provenance. Do not wrap structured data in Markdown tables as a substitute for its source, duplicate payloads, or create empty directories. Every code, test, CI, restoration or measurement change must update the affected canonical documentation in the same change.
 
 ## Verified cleanup checkpoint
 
