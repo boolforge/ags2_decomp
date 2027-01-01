@@ -39,7 +39,7 @@ class TestClangMatcherTool(unittest.TestCase):
 
         function = next(row for row in rows
                         if row["kind"] == "function" and row["name"] == "byte_probe")
-        self.assertTrue(function["ast_profile_hash"])
+        self.assertTrue(function["ast_source_sha256"])
         self.assertIn("body_offset", function)
 
 
