@@ -51,8 +51,8 @@ def validate_strict_report(report: dict, version: str) -> list[str]:
     ):
         if observed != expected:
             issues.append(f"{label} is {observed}, expected all {expected} engine functions")
-    if exact != expected:
-        issues.append(f"bitmatch_exact is {exact}, expected {expected}")
+    if exact < 0 or exact > checked:
+        issues.append(f"bitmatch_exact is outside the checked range: {exact}/{checked}")
     if checked != engine_functions:
         issues.append(
             f"only {checked} of {engine_functions} engine functions have strict byte verdicts"

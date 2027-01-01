@@ -27,6 +27,20 @@ class StrictVerifierContractTests(unittest.TestCase):
     def test_accepts_206_only_with_all_303_engine_functions_checked(self):
         self.assertEqual(validate_strict_report(self.report(303), "ags206"), [])
 
+    def test_accepts_a_valid_partial_score_when_all_engine_functions_were_checked(self):
+        self.assertEqual(
+            validate_strict_report(
+                self.report(303, checked=303, exact=299), "ags206"
+            ),
+            [],
+        )
+
+    def test_rejects_exact_count_above_checked_count(self):
+        issues = validate_strict_report(
+            self.report(303, checked=303, exact=304), "ags206"
+        )
+        self.assertTrue(any("outside the checked range" in issue for issue in issues))
+
     def test_rejects_apparent_100_percent_when_some_engine_functions_were_not_checked(self):
         issues = validate_strict_report(
             self.report(303, checked=299, exact=299), "ags206"
