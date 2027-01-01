@@ -43,7 +43,7 @@ class ParasiteMarkdownManifestTests(unittest.TestCase):
                 "| ./0/0 | string | incomplete |",
                 "| ./0/1 | string | 0x10 |",
             ])
-            with self.assertRaisesRegex(ValueError, "array index/count mismatch"):
+            with self.assertRaisesRegex(ValueError, "must have three fields"):
                 load_targets(str(path))
 
 
