@@ -106,3 +106,36 @@ externals` failed in `tools/build_external_archives.py` because DOSBox did
 not create the `jdone.txt` completion marker. Preserve this as a separate
 build-orchestration failure; do not treat the cross-version fingerprint as a
 replacement for the missing build measurement.
+
+
+### Earliest exact historical body for each candidate
+
+The table deduplicates the CI cross-version results by target function name
+and retains the earliest historical version with an exact body match. Byte
+lengths and SHA-256 values are copied from the run artifact. These are source
+recovery candidates, not verified 2.07 rebuild matches. Before transplanting
+source, verify the target's complete address range, calling convention,
+surrounding dependencies and exact 2.07 rebuild result.
+
+| Function | Earliest exact version | Body bytes | Body SHA-256 |
+|---|---:|---:|---|
+| `AnimationStruct` | 2.00 | 34 | `6bd10c515c496d9dbbdfd46be362daccbbc5251519a2afefc3b261ddcbbd7a5c` |
+| `CD_DEVINFO` | 2.00 | 22 | `5678304f8716cde113b801bf850b49fa26a048422e740c0caab68bc3a3c1cd58` |
+| `CD_IOCTL` | 2.00 | 34 | `11057599bc0bbb082fde05046ef84434f9b510ce385d41b0ff46fe026dd26149` |
+| `FadeOut` | 2.00 | 24 | `f6443dcffdadeb7a6acf9014f962ad8bde122107129b6e9b512ba0793687d8ae` |
+| `FullAnimation` | 2.00 | 80 | `e3e033749dd2ac6bd5a53747e239a791d9709821b1234e51266e7e910caea24e` |
+| `GameSetup` | 2.00 | 46 | `d74ea6f91b8f130f0ccb795d0318b4a8c7e4a0bae329af1aea046f104bd8461d` |
+| `MouseCursor` | 2.00 | 46 | `74f20fd860c76949ce1fbf70661078f629204570b4c494726631ce58af6ea7f1` |
+| `PolyPoints` | 2.00 | 22 | `24bc8aabb973f1fcef82c4f92570d4b1570c0628123deb534b0e1fb158dea26c` |
+| `RoomStatus` | 2.03 | 46 | `533859a8aa7fc50a50322868bce89c5a483945817364b8cdcf8cde5ca436fce8` |
+| `add_to_eventblock` | 2.00 | 168 | `e9c0f12a4615d2a15e26a7823ea794bd88bba40ea40001d704ee96e25b73449c` |
+| `cd_getstatus` | 2.00 | 65 | `cacdb24e9382b0a0311aaf60839212d600661fb4bf8401bfa784e4b5d2d523df` |
+| `cd_ioctlinput` | 2.00 | 23 | `4fd140316a5d224a39ed04fd5ab70a8410dfb5701cd5143ab18bc57dac4380e0` |
+| `cd_ioctloutput` | 2.00 | 23 | `da32c85fa408f2412ea4181fe322fe4480ff72241e7d19f7a2acae79c5e0857f` |
+| `checkpassword` | 2.00 | 10 | `458b539d1b6e460dcfb86bcfdcfd6d1af9f30b4736c9f61c167d4f3ee60d61a8` |
+| `isposinbox` | 2.00 | 78 | `95e3ca0aa661f9e0758c465723d412f9b265a154ad5bf95b6826150c0bf64bcf` |
+| `readheader` | 2.00 | 5 | `fd85c551de187d35a65ba4342fb000661f8751b4c767ebdd9786788b5ca080c7` |
+| `sprstruc` | 2.00 | 18 | `012a50a69791d96dc74b961bda0ad962ae8e5a2fb41a84efcac874b684129c43` |
+| `wcolrotate` | 2.00 | 129 | `c18211f1bde82e0e637956f857c230ac42c6308dc10a5d97f65665c59ed673e0` |
+| `wsetrgb` | 2.00 | 64 | `1fb36a08643b86b87ea547da62d385029d7583d24e93b2d26da27d0acc92776e` |
+| `wtimer` | 2.00 | 239 | `305b5c342583be439b754477b5264c620259d23e4c5ce497507443feae5249` |

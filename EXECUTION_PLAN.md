@@ -817,3 +817,10 @@ The strict-gate Markdown conversion also preserves absent boolean policy
 fields as `-`, rather than rewriting them as explicit `false`. The loader
 maps both to the same effective default while the committed table retains
 the original presence/absence distinction.
+
+
+The 2.07 cross-version recovery section now contains a deduplicated
+20-function table with the earliest exact historical version, body length
+and SHA-256 for each candidate. The hashes identify extracted function
+bodies, not source files. Source transfer remains blocked on range,
+calling-convention, dependency and exact 2.07 rebuild verification.

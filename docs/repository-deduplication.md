@@ -440,3 +440,9 @@ Strict-gate policy parity preserves booleans absent in the original source
 as `-` in Markdown, rather than materializing them as `false`. The parser
 applies the same effective default without losing the source's
 absent-versus-explicit distinction.
+
+
+The 2.07 recovery candidate report now records all 20 unique exact-body
+candidates with earliest source version, byte length and SHA-256. Candidate
+hashes are retained as evidence; no source is transplanted until full-range
+and rebuild validation succeeds.
