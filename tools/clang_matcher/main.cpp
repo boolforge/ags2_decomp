@@ -3,6 +3,7 @@
 #include "clang/AST/RecordLayout.h"
 #include "clang/AST/Stmt.h"
 #include "clang/ASTMatchers/ASTMatchFinder.h"
+#include "clang/ASTMatchers/ASTMatchersMacros.h"
 #include "clang/Frontend/FrontendActions.h"
 #include "clang/Tooling/CommonOptionsParser.h"
 #include "clang/Tooling/Tooling.h"
@@ -14,6 +15,17 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <system_error>
+
+namespace clang::ast_matchers {
+AST_MATCHER_P(QualType, hasByteSize, unsigned, ExpectedBytes) {
+  if (Node.isNull() || Node->isIncompleteType() || Node->isDependentType())
+    return false;
+  ASTContext &Context = Finder->getASTContext();
+  return Context.getTypeSize(Node) ==
+      static_cast<uint64_t>(ExpectedBytes) * Context.getCharWidth();
+}
+}  // namespace clang::ast_matchers
 
 using namespace clang;
 using namespace clang::ast_matchers;
@@ -29,6 +41,12 @@ std::string sourceOffset(SourceLocation Loc, const SourceManager &SM) {
   Loc = SM.getSpellingLoc(Loc);
   if (Loc.isInvalid() || SM.isInSystemHeader(Loc)) return "";
   return std::to_string(SM.getFileOffset(Loc));
+}
+
+std::string sourceFile(SourceLocation Loc, const SourceManager &SM) {
+  if (Loc.isInvalid()) return "";
+  Loc = SM.getSpellingLoc(Loc);
+  return Loc.isValid() ? SM.getFilename(Loc).str() : "";
 }
 
 std::string structuralHash(const Stmt *Body, ASTContext &Context) {
@@ -51,6 +69,7 @@ class Inventory final : public MatchFinder::MatchCallback {
       Row["name"] = FD->getQualifiedNameAsString();
       Row["type"] = FD->getType().getCanonicalType().getAsString();
       Row["ast_hash"] = structuralHash(FD->getBody(), Context);
+      Row["source_file"] = sourceFile(FD->getBeginLoc(), SM);
       Row["source_offset"] = sourceOffset(FD->getBeginLoc(), SM);
       Row["body_offset"] = sourceOffset(FD->getBody()->getBeginLoc(), SM);
       Rows.push_back(std::move(Row));
@@ -60,15 +79,34 @@ class Inventory final : public MatchFinder::MatchCallback {
       if (!RD->isCompleteDefinition() || RD->isImplicit()) return;
       const ASTRecordLayout &Layout = Context.getASTRecordLayout(RD);
       llvm::json::Array Fields;
+      llvm::json::Array Bases;
+      if (const auto *CXX = dyn_cast<CXXRecordDecl>(RD)) {
+        for (const CXXBaseSpecifier &Base : CXX->bases()) {
+          llvm::json::Object B;
+          B["type"] = Base.getType().getCanonicalType().getAsString();
+          B["is_virtual"] = Base.isVirtual();
+          B["offset_bits"] = static_cast<int64_t>(
+              Layout.getBaseClassOffset(Base.getType()->getAsCXXRecordDecl()).getQuantity() *
+              Context.getCharWidth());
+          Bases.push_back(std::move(B));
+        }
+      }
       unsigned Index = 0;
       for (const FieldDecl *Field : RD->fields()) {
         llvm::json::Object F;
         F["index"] = static_cast<int64_t>(Index);
         F["name"] = Field->getNameAsString();
         F["type"] = Field->getType().getCanonicalType().getAsString();
-        F["size_bytes"] = static_cast<int64_t>(
-            Context.getTypeSizeInChars(Field->getType()).getQuantity());
+        if (!Field->getType()->isIncompleteType() && !Field->getType()->isDependentType())
+          F["size_bytes"] = static_cast<int64_t>(
+              Context.getTypeSizeInChars(Field->getType()).getQuantity());
+        F["is_bitfield"] = Field->isBitField();
+        if (Field->isBitField() && Field->getBitWidth()->isIntegerConstantExpr(Context))
+          F["bit_width"] = static_cast<int64_t>(
+              Field->getBitWidth()->EvaluateKnownConstInt(Context).getSExtValue());
         F["offset_bits"] = static_cast<int64_t>(Layout.getFieldOffset(Index));
+        F["offset_bytes"] = static_cast<int64_t>(
+            Layout.getFieldOffset(Index) / Context.getCharWidth());
         F["source_offset"] = sourceOffset(Field->getBeginLoc(), SM);
         Fields.push_back(std::move(F));
         ++Index;
@@ -78,9 +116,13 @@ class Inventory final : public MatchFinder::MatchCallback {
       Row["name"] = RD->getQualifiedNameAsString();
       Row["size_bytes"] = static_cast<int64_t>(
           Context.getTypeSizeInChars(Context.getRecordType(RD)).getQuantity());
+      Row["size_bits"] = static_cast<int64_t>(Layout.getSize().getQuantity() * Context.getCharWidth());
       Row["align_bytes"] = static_cast<int64_t>(
           Context.getTypeAlignInChars(Context.getRecordType(RD)).getQuantity());
+      Row["data_size_bytes"] = static_cast<int64_t>(Layout.getDataSize().getQuantity());
+      Row["bases"] = std::move(Bases);
       Row["fields"] = std::move(Fields);
+      Row["source_file"] = sourceFile(RD->getBeginLoc(), SM);
       Row["source_offset"] = sourceOffset(RD->getBeginLoc(), SM);
       Rows.push_back(std::move(Row));
       return;
@@ -88,14 +130,19 @@ class Inventory final : public MatchFinder::MatchCallback {
     if (const auto *VD = Result.Nodes.getNodeAs<VarDecl>("variable")) {
       QualType QT = VD->getType();
       llvm::json::Object Row;
-      Row["kind"] = "variable";
+      Row["kind"] = (!QT->isIncompleteType() && !QT->isDependentType() &&
+          Context.getTypeSize(QT) == Context.getCharWidth())
+          ? "byte_variable" : "variable";
       Row["name"] = VD->getQualifiedNameAsString();
-      Row["type"] = QT.getCanonicalType().getAsString();
-      Row["size_bytes"] = static_cast<int64_t>(
-          Context.getTypeSizeInChars(QT).getQuantity());
-      Row["is_byte_sized"] = !QT->isIncompleteType() &&
-          !QT->isDependentType() &&
-          Context.getTypeSize(QT) == Context.getCharWidth();
+      Row["type"] = QT.getAsString();
+      Row["canonical_type"] = QT.getCanonicalType().getAsString();
+      if (!QT->isIncompleteType() && !QT->isDependentType()) {
+        Row["size_bytes"] = static_cast<int64_t>(
+            Context.getTypeSizeInChars(QT).getQuantity());
+        Row["is_byte_sized"] =
+            Context.getTypeSize(QT) == Context.getCharWidth();
+      }
+      Row["source_file"] = sourceFile(VD->getBeginLoc(), SM);
       Row["source_offset"] = sourceOffset(VD->getBeginLoc(), SM);
       Rows.push_back(std::move(Row));
       return;
@@ -125,7 +172,11 @@ class Action final : public ASTFrontendAction {
     Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
         recordDecl(isDefinition(), unless(isImplicit())).bind("record")), &Callback);
     Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
-        varDecl(isLocalVarDecl(), unless(isImplicit())).bind("variable")), &Callback);
+        varDecl(isLocalVarDecl(), unless(isImplicit()),
+                hasType(hasByteSize(1))).bind("variable")), &Callback);
+    Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
+        varDecl(isLocalVarDecl(), unless(isImplicit()),
+                unless(hasType(hasByteSize(1)))).bind("variable")), &Callback);
     Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
         callExpr().bind("call")), &Callback);
     return Finder.newASTConsumer();
