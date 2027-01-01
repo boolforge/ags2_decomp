@@ -24,9 +24,8 @@ ARCHIVES = {
 class AdditionalDriveArchiveRecoveryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.catalog = json.loads(
-            (ROOT / "research/build_numbers.json").read_text(encoding="utf-8")
-        )["binaries"]
+        from tools.render_build_numbers import load_markdown_source
+        cls.catalog = load_markdown_source(ROOT / "research/build_numbers.md")["binaries"]
 
     def test_all_additional_archive_builds_have_exact_committed_originals(self):
         total = 0
