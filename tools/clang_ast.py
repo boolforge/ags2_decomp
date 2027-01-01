@@ -64,6 +64,7 @@ class _Function(FuncDef):
     name: str
     body: object
     fingerprint: str
+    inc_dec: list[dict]
 
 
 @dataclass
@@ -161,10 +162,78 @@ def _adapt_function(raw: dict, source: str):
     fingerprint_payload = json.dumps(
         canonical(raw), sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
+
+    # Only expose built-in scalar ++/-- used as complete expression statements.
+    # Their value is discarded, so prefix/postfix have the same C/C++ semantics.
+    # Restricting the operand to a direct scalar variable excludes overloaded
+    # operators, pointer expressions, and value-producing contexts.
+    inc_dec = []
+
+    def collect_statement_mutations(node):
+        if not isinstance(node, dict):
+            return
+        if node.get("kind") == "CompoundStmt":
+            for statement in node.get("inner") or []:
+                if statement.get("kind") == "UnaryOperator":
+                    children = statement.get("inner") or []
+                    operand = children[0] if len(children) == 1 else None
+                    qtype = ((operand or {}).get("type") or {}).get("qualType", "")
+                    scalar_type = re.sub(r"\\b(const|volatile|restrict)\\b", "", qtype).strip()
+                    if (
+                        statement.get("opcode") in ("++", "--")
+                        and operand
+                        and operand.get("kind") == "DeclRefExpr"
+                        and scalar_type in {
+                            "char", "signed char", "unsigned char",
+                            "short", "short int", "signed short",
+                            "signed short int", "unsigned short",
+                            "unsigned short int", "int", "signed",
+                            "signed int", "unsigned", "unsigned int",
+                            "long", "long int", "signed long",
+                            "signed long int", "unsigned long",
+                            "unsigned long int", "long long",
+                            "long long int", "unsigned long long",
+                            "unsigned long long int",
+                        }
+                    ):
+                        node_range = statement.get("range") or {}
+                        operand_range = operand.get("range") or {}
+                        begin = node_range.get("begin") or {}
+                        end = node_range.get("end") or {}
+                        operand_begin = operand_range.get("begin") or {}
+                        operand_end = operand_range.get("end") or {}
+                        start_offset = begin.get("offset")
+                        end_offset = end.get("offset")
+                        operand_start = operand_begin.get("offset")
+                        operand_end_offset = operand_end.get("offset")
+                        operand_length = operand_end.get("tokLen", 1)
+                        if all(isinstance(value, int) for value in (
+                            start_offset, end_offset, operand_start,
+                            operand_end_offset, operand_length,
+                        )):
+                            end_exclusive = end_offset + int(end.get("tokLen", 1))
+                            operand_exclusive = operand_end_offset + operand_length
+                            if (
+                                0 <= start_offset <= operand_start
+                                and operand_start < operand_exclusive <= end_exclusive <= len(source)
+                            ):
+                                inc_dec.append({
+                                    "start": start_offset,
+                                    "end": end_exclusive,
+                                    "operand_start": operand_start,
+                                    "operand_end": operand_exclusive,
+                                    "operator": statement["opcode"],
+                                    "is_postfix": bool(statement.get("isPostfix")),
+                                })
+                collect_statement_mutations(statement)
+
+    collect_statement_mutations(body_raw)
+
     return _Function(
         name=raw.get("name", ""),
         body=_Compound(items),
         fingerprint=hashlib.sha256(fingerprint_payload).hexdigest(),
+        inc_dec=inc_dec,
     )
 
 
