@@ -62,15 +62,16 @@ def run_queue(repo_root: Path, version: str, baseline_path: Path,
         if len(reports) >= limit:
             break
         symbol = str(row["name"])
+        seed = deterministic_seed(version, symbol)
         sources = locate_source(version_root, symbol)
         if len(sources) != 1:
-            reports.append({"symbol": symbol, "status": "skipped",
+            reports.append({"symbol": symbol, "status": "skipped", "seed": seed,
                             "reason": f"expected one source definition, found {len(sources)}"})
             continue
         source = sources[0]
         original = source.read_bytes()
         if find_function_span(original.decode("latin-1"), symbol) is None:
-            reports.append({"symbol": symbol, "status": "skipped",
+            reports.append({"symbol": symbol, "status": "skipped", "seed": seed,
                             "reason": "source span is not safely identifiable"})
             continue
         evaluator = SweepEvaluator(version, symbol, repo_root=str(repo_root), build=True)
@@ -84,7 +85,6 @@ def run_queue(repo_root: Path, version: str, baseline_path: Path,
             "gnu++98" if source_language == "c++" else "gnu89"
         )
         try:
-            seed = deterministic_seed(version, symbol)
             result = hill_climb(
                 str(source), symbol, evaluator, max_iters=max_iters, seed=seed
             )
@@ -107,7 +107,7 @@ def run_queue(repo_root: Path, version: str, baseline_path: Path,
         except Exception as exc:
             source.write_bytes(original)
             reports.append({"symbol": symbol, "status": "rejected",
-                            "seed": locals().get("seed"),
+                            "seed": seed,
                             "reason": str(exc)[:2000]})
         finally:
             if previous_language is None:
