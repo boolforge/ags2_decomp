@@ -34,7 +34,7 @@ def main() -> int:
 
     rng = random.Random(0xA65)
     object_data = rng.randbytes(args.size)
-    target_data = b"\xf3" * 37 + object_data + b"\xf4" * 29
+    target_data = b"\xf3" * 40 + object_data + b"\xf4" * 29
     relocations = tuple(range(13, args.size, 997))
     options = dict(
         object_relocation_offsets=relocations,
@@ -56,6 +56,8 @@ def main() -> int:
     )
     if actual != expected:
         raise SystemExit("native output differs from Python reference")
+    if not actual[0] or int(actual[1].get("anchor_count", 0)) < args.repeat:
+        raise SystemExit("benchmark fixture produced no usable section-map anchors")
     print(json.dumps({
         "size_bytes": args.size,
         "repeat": args.repeat,
