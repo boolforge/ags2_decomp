@@ -1,13 +1,13 @@
 {
   "analysis_identity": "5b4e5d8520307bb279fc09f52703b48455a5f316cdb7d1fe8f3c71c9d0c899a0",
-  "analysis_input_path": "raw/recovered/2.21.158/Calsoon.exe",
+  "analysis_input_path": "raw/ags221/orig/builds/2.21.158/Calsoon.exe",
   "analysis_wrapper": null,
   "engines": {
     "zword": {
       "command": [
         "zword",
         "sweep-export",
-        "work/decompiler-inputs/raw/recovered/2.21.158/Calsoon.exe",
+        "work/decompiler-inputs/raw/ags221/orig/builds/2.21.158/Calsoon.exe",
         "--output",
         "work/zword-artifacts/2.21.158-0735beda9d79/zword/sweep.tsv",
         "--store",
@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.372,
+      "elapsed_seconds": 0.244,
       "exported": 1851,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
         "candidate_count": 1851,
-        "export_ms": 232,
+        "export_ms": 175,
         "exported": 1851,
         "prepare": {
           "binary_id": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "05d51c64d3721d4c03b4fc511ae340524a3fe26b8f5f17a016fedc06c5c83319"
         },
-        "prepare_ms": 13,
+        "prepare_ms": 9,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -155,11 +155,12 @@
     ],
     "schema": 2,
     "seed_sha256": "45d8c57b403261d7a98414aaecc435a7f5df8d72b983f46789573af13b54cf6d",
-    "source_manifest": "decompilations/2.21.158/2.21.158-0735beda9d79/787484876fa80e74/manifest.json",
+    "source_manifest": "ags221/decomp/2.21.158/2.21.158-0735beda9d79/787484876fa80e74/manifest.json",
     "source_manifests": [
-      "decompilations/2.21.158/2.21.158-0735beda9d79/787484876fa80e74/manifest.json",
-      "decompilations/2.21.158/2.21.158-0735beda9d79/d6d683b8e97d4c1a/manifest.json",
-      "decompilations/2.21.158/2.21.158-0735beda9d79/f2b59f5308b2c355/manifest.json"
+      "ags221/decomp/2.21.158/2.21.158-0735beda9d79/787484876fa80e74/manifest.json",
+      "ags221/decomp/2.21.158/2.21.158-0735beda9d79/a0f1ff169e1d6e4c/manifest.json",
+      "ags221/decomp/2.21.158/2.21.158-0735beda9d79/d6d683b8e97d4c1a/manifest.json",
+      "ags221/decomp/2.21.158/2.21.158-0735beda9d79/f2b59f5308b2c355/manifest.json"
     ],
     "status": "cached"
   },
@@ -201,11 +202,12 @@
     ],
     "schema": 2,
     "seed_sha256": "45d8c57b403261d7a98414aaecc435a7f5df8d72b983f46789573af13b54cf6d",
-    "source_manifest": "decompilations/2.21.158/2.21.158-0735beda9d79/787484876fa80e74/manifest.json",
+    "source_manifest": "ags221/decomp/2.21.158/2.21.158-0735beda9d79/787484876fa80e74/manifest.json",
     "source_manifests": [
-      "decompilations/2.21.158/2.21.158-0735beda9d79/787484876fa80e74/manifest.json",
-      "decompilations/2.21.158/2.21.158-0735beda9d79/d6d683b8e97d4c1a/manifest.json",
-      "decompilations/2.21.158/2.21.158-0735beda9d79/f2b59f5308b2c355/manifest.json"
+      "ags221/decomp/2.21.158/2.21.158-0735beda9d79/787484876fa80e74/manifest.json",
+      "ags221/decomp/2.21.158/2.21.158-0735beda9d79/a0f1ff169e1d6e4c/manifest.json",
+      "ags221/decomp/2.21.158/2.21.158-0735beda9d79/d6d683b8e97d4c1a/manifest.json",
+      "ags221/decomp/2.21.158/2.21.158-0735beda9d79/f2b59f5308b2c355/manifest.json"
     ],
     "status": "cached"
   },
@@ -216,7 +218,7 @@
   "input_size": 2865508,
   "schema": 1,
   "source_analysis_sha256": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
-  "source_path": "recovered/2.21.158/Calsoon.exe",
+  "source_path": "ags221/orig/builds/2.21.158/Calsoon.exe",
   "source_sha256": "0735beda9d79e60223adca519635d40999bf1b8c80815925124c730252f1f5ed",
   "verified_function_seeds": {
     "address_map": {
@@ -256,11 +258,12 @@
     ],
     "schema": 2,
     "seed_sha256": "45d8c57b403261d7a98414aaecc435a7f5df8d72b983f46789573af13b54cf6d",
-    "source_manifest": "decompilations/2.21.158/2.21.158-0735beda9d79/787484876fa80e74/manifest.json",
+    "source_manifest": "ags221/decomp/2.21.158/2.21.158-0735beda9d79/787484876fa80e74/manifest.json",
     "source_manifests": [
-      "decompilations/2.21.158/2.21.158-0735beda9d79/787484876fa80e74/manifest.json",
-      "decompilations/2.21.158/2.21.158-0735beda9d79/d6d683b8e97d4c1a/manifest.json",
-      "decompilations/2.21.158/2.21.158-0735beda9d79/f2b59f5308b2c355/manifest.json"
+      "ags221/decomp/2.21.158/2.21.158-0735beda9d79/787484876fa80e74/manifest.json",
+      "ags221/decomp/2.21.158/2.21.158-0735beda9d79/a0f1ff169e1d6e4c/manifest.json",
+      "ags221/decomp/2.21.158/2.21.158-0735beda9d79/d6d683b8e97d4c1a/manifest.json",
+      "ags221/decomp/2.21.158/2.21.158-0735beda9d79/f2b59f5308b2c355/manifest.json"
     ],
     "status": "cached"
   },

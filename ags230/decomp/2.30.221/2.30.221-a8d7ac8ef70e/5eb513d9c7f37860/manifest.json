@@ -1,13 +1,13 @@
 {
   "analysis_identity": "5eb513d9c7f3786067df06569494db83776ac8d641c3d0ae4bfff1e0142ebf89",
-  "analysis_input_path": "raw/recovered/2.30.221/a8d7ac8ef70e27849edf61298cd93253fa1206a41efc2dec946555f35adad227.exe",
+  "analysis_input_path": "raw/ags230/orig/builds/2.30.221/a8d7ac8ef70e27849edf61298cd93253fa1206a41efc2dec946555f35adad227.exe",
   "analysis_wrapper": null,
   "engines": {
     "zword": {
       "command": [
         "zword",
         "sweep-export",
-        "work/decompiler-inputs/raw/recovered/2.30.221/a8d7ac8ef70e27849edf61298cd93253fa1206a41efc2dec946555f35adad227.exe",
+        "work/decompiler-inputs/raw/ags230/orig/builds/2.30.221/a8d7ac8ef70e27849edf61298cd93253fa1206a41efc2dec946555f35adad227.exe",
         "--output",
         "work/zword-artifacts/2.30.221-a8d7ac8ef70e/zword/sweep.tsv",
         "--store",
@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.401,
+      "elapsed_seconds": 0.22,
       "exported": 1713,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "a8d7ac8ef70e27849edf61298cd93253fa1206a41efc2dec946555f35adad227",
         "candidate_count": 1713,
-        "export_ms": 222,
+        "export_ms": 159,
         "exported": 1713,
         "prepare": {
           "binary_id": "a8d7ac8ef70e27849edf61298cd93253fa1206a41efc2dec946555f35adad227",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "5cfb2fc40fd547c482d7391ad1428bb27e5235d7e47f75d3a89475da9e82152a"
         },
-        "prepare_ms": 14,
+        "prepare_ms": 9,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -155,9 +155,9 @@
     ],
     "schema": 2,
     "seed_sha256": "7b45d97b21088392a3650df6ebd8e1299a633770e11c296c2d33ec1424143620",
-    "source_manifest": "decompilations/2.30.221/2.30.221-a8d7ac8ef70e/032b7fd279d0d796/manifest.json",
+    "source_manifest": "ags230/decomp/2.30.221/2.30.221-a8d7ac8ef70e/032b7fd279d0d796/manifest.json",
     "source_manifests": [
-      "decompilations/2.30.221/2.30.221-a8d7ac8ef70e/032b7fd279d0d796/manifest.json"
+      "ags230/decomp/2.30.221/2.30.221-a8d7ac8ef70e/032b7fd279d0d796/manifest.json"
     ],
     "status": "cached"
   },
@@ -199,9 +199,9 @@
     ],
     "schema": 2,
     "seed_sha256": "7b45d97b21088392a3650df6ebd8e1299a633770e11c296c2d33ec1424143620",
-    "source_manifest": "decompilations/2.30.221/2.30.221-a8d7ac8ef70e/032b7fd279d0d796/manifest.json",
+    "source_manifest": "ags230/decomp/2.30.221/2.30.221-a8d7ac8ef70e/032b7fd279d0d796/manifest.json",
     "source_manifests": [
-      "decompilations/2.30.221/2.30.221-a8d7ac8ef70e/032b7fd279d0d796/manifest.json"
+      "ags230/decomp/2.30.221/2.30.221-a8d7ac8ef70e/032b7fd279d0d796/manifest.json"
     ],
     "status": "cached"
   },
@@ -212,7 +212,7 @@
   "input_size": 3431385,
   "schema": 1,
   "source_analysis_sha256": "a8d7ac8ef70e27849edf61298cd93253fa1206a41efc2dec946555f35adad227",
-  "source_path": "recovered/2.30.221/a8d7ac8ef70e27849edf61298cd93253fa1206a41efc2dec946555f35adad227.exe",
+  "source_path": "ags230/orig/builds/2.30.221/a8d7ac8ef70e27849edf61298cd93253fa1206a41efc2dec946555f35adad227.exe",
   "source_sha256": "a8d7ac8ef70e27849edf61298cd93253fa1206a41efc2dec946555f35adad227",
   "verified_function_seeds": {
     "address_map": {
@@ -252,9 +252,9 @@
     ],
     "schema": 2,
     "seed_sha256": "7b45d97b21088392a3650df6ebd8e1299a633770e11c296c2d33ec1424143620",
-    "source_manifest": "decompilations/2.30.221/2.30.221-a8d7ac8ef70e/032b7fd279d0d796/manifest.json",
+    "source_manifest": "ags230/decomp/2.30.221/2.30.221-a8d7ac8ef70e/032b7fd279d0d796/manifest.json",
     "source_manifests": [
-      "decompilations/2.30.221/2.30.221-a8d7ac8ef70e/032b7fd279d0d796/manifest.json"
+      "ags230/decomp/2.30.221/2.30.221-a8d7ac8ef70e/032b7fd279d0d796/manifest.json"
     ],
     "status": "cached"
   },
