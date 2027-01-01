@@ -785,6 +785,17 @@ old files only after CI proves no stale consumer remains.
 - **Safety correction:** the generic batch converter is not a migration plan. Its former push/schedule triggers could create Markdown replicas for unclassified decompiler JSON/JSONL without migrating their producers or consumers, increasing duplication rather than reducing it. The batch workflow is now manual-only. Do not dispatch it against the whole tree; first classify a bounded schema family, migrate its producer and every consumer, verify round trips and references, and only then complete source removal. Original game/build binaries are immutable evidence and are never Markdown migration candidates. The dedicated Markdown test workflow was also removed because the full pull-request `repo-ci` suite already runs those tests; keep one required validation path rather than maintaining overlapping workflows.
 
 
+## C06 parasite target manifest consumer migration (2027-01-01)
+
+The 2.06 parasite target list already has a lossless Markdown representation
+at `ags206/parasite_manifest.md`, but `tools/parasite_bulk.py` still read the
+JSON source. The drafter now reads the Markdown table through the shared
+`load_markdown_records` parser, validates each ordered three-field range,
+and defaults to the Markdown path. Added focused tests for ordered hexadecimal
+ranges and malformed rows; `ags206/README.md` now points to the Markdown
+authority. The legacy JSON source remains pending until current-head CI and
+the full consumer/reference audit prove it can be removed safely.
+
 ## C06 external dependency manifest migration (2027-01-01)
 
 Converted `config/external_dependency_versions.json` into
