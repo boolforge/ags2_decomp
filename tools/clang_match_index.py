@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 from collections import defaultdict
 from pathlib import Path
@@ -28,9 +29,53 @@ def _relative_source(row: dict[str, Any], root: Path) -> None:
         row["source_file"] = str(value)
 
 
+def source_files_from_makefile(path: Path) -> list[Path]:
+    """Read the explicit SRCS list; never index unbuilt extra files by glob."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for index, line in enumerate(lines):
+        if not re.match(r"^SRCS\\s*=", line):
+            continue
+        first = line.split("=", 1)[1].strip()
+        chunks = [first.rstrip("\\\\").strip()]
+        if not first.endswith("\\\\"):
+            return [Path(name) for name in " ".join(chunks).split() if name.endswith((".c", ".cc", ".cpp", ".cxx"))]
+        for continuation in lines[index + 1:]:
+            value = continuation.strip()
+            chunks.append(value.rstrip("\\\\").strip())
+            if not value.endswith("\\\\"):
+                break
+        return [Path(name) for name in " ".join(chunks).split() if name.endswith((".c", ".cc", ".cpp", ".cxx"))]
+    raise ValueError(f"no SRCS assignment found in {path}")
+
+
+def configured_clang_args(
+    config_path: Path, version: str, root: Path, toolchain: Path | None,
+) -> tuple[list[str], dict[str, Any]]:
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    target = config.get("targets", {}).get(version)
+    if not isinstance(target, dict):
+        raise ValueError(f"no Clang AST target configuration for AGS {version}")
+    version_root = root / ("ags" + "".join(ch for ch in version if ch.isdigit()))
+    substitutions = {
+        "version_root": str(version_root),
+        "toolchain": str(toolchain) if toolchain else "",
+    }
+    args = [f"--target={target['target_triple']}", f"-std={target['standard']}"]
+    args.extend("-D" + define for define in target.get("defines", []))
+    args.extend(target.get("flags", []))
+    args.append("-Wno-everything")
+    for template in target.get("include_paths", []):
+        if "{toolchain}" in template and toolchain is None:
+            raise ValueError("--toolchain is required by the selected target config")
+        expanded = template.format(**substitutions)
+        path = Path(expanded)
+        args.extend(["-isystem" if "{toolchain}" in template else "-I", str(path)])
+    return args, target
+
+
 def build_index(
     matcher: Path, root: Path, version: str, sources: list[Path],
-    clang_args: list[str],
+    clang_args: list[str], target_config: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     invocations = []
@@ -74,6 +119,7 @@ def build_index(
         "version": version,
         "matcher": str(matcher),
         "clang_args": clang_args,
+        "target_config": target_config,
         "sources": [str(path.resolve().relative_to(root)) for path in sources],
         "invocations": invocations,
         "functions": functions,
@@ -161,6 +207,7 @@ def markdown_report(index: dict[str, Any], comparison: dict[str, Any] | None) ->
         "",
         f"- Status: **{index['status']}**",
         f"- Translation units: {len(index['sources'])}",
+        f"- Target: `{(index.get('target_config') or {}).get('target_triple', 'compiler default')}`",
         f"- Function definitions: {len(index['functions'])}",
         f"- Record layouts: {len(index['records'])}",
         f"- One-byte local variables: {len(index['byte_variables'])}",
@@ -204,7 +251,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--matcher", type=Path, default=Path("tools/clang_matcher/build/ags-clang-match"))
     parser.add_argument("--version", required=True)
-    parser.add_argument("--source", type=Path, action="append", required=True)
+    parser.add_argument("--source", type=Path, action="append", default=[])
+    parser.add_argument("--makefile", type=Path,
+                        help="read the exact translation-unit list from its SRCS assignment")
+    parser.add_argument("--target-config", type=Path,
+                        help="load the reviewed per-version Clang target configuration")
+    parser.add_argument("--toolchain", type=Path,
+                        help="historical compiler root used by target-config include paths")
     parser.add_argument("--compare", type=Path)
     parser.add_argument("--json", type=Path, required=True)
     parser.add_argument("--markdown", type=Path)
@@ -216,7 +269,22 @@ def main(argv: list[str] | None = None) -> int:
     if not matcher.is_file():
         parser.error(f"LibTooling matcher executable not found: {matcher}")
     sources = [path if path.is_absolute() else root / path for path in args.source]
-    index = build_index(matcher, root, args.version, sources, args.clang_arg)
+    if args.makefile:
+        makefile = args.makefile if args.makefile.is_absolute() else root / args.makefile
+        source_dir = makefile.parent / "src"
+        sources.extend(source_dir / item for item in source_files_from_makefile(makefile))
+    if not sources:
+        parser.error("provide at least one --source or an --makefile")
+    target_config = None
+    clang_args = list(args.clang_arg)
+    if args.target_config:
+        config_path = args.target_config if args.target_config.is_absolute() else root / args.target_config
+        configured, target_config = configured_clang_args(
+            config_path, args.version, root,
+            args.toolchain.resolve() if args.toolchain else None,
+        )
+        clang_args = configured + clang_args
+    index = build_index(matcher, root, args.version, sources, clang_args, target_config)
     comparison = None
     if args.compare:
         reference = json.loads(args.compare.read_text(encoding="utf-8"))
