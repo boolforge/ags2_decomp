@@ -241,7 +241,9 @@ class Inventory final : public MatchFinder::MatchCallback {
     if (const auto *Sizeof = Result.Nodes.getNodeAs<UnaryExprOrTypeTraitExpr>("sizeof")) {
       llvm::json::Object Row;
       Row["kind"] = "sizeof";
-      Row["argument_type"] = Sizeof->getArgumentType().getCanonicalType().getAsString();
+      const QualType ArgumentType = Sizeof->isArgumentType()
+          ? Sizeof->getArgumentType() : Sizeof->getArgumentExpr()->getType();
+      Row["argument_type"] = ArgumentType.getCanonicalType().getAsString();
       Row["source_file"] = sourceFile(Sizeof->getBeginLoc(), SM);
       Row["source_offset"] = sourceOffset(Sizeof->getBeginLoc(), SM);
       Rows.push_back(std::move(Row));
