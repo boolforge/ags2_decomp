@@ -41,14 +41,19 @@ def run(argv, timeout):
  telemetry = None
  try:
   env={**os.environ,"NO_COLOR":"1","TERM":"dumb"}
+  monitor_type=None
   if os.environ.get("AGS2_PROFILE", "").strip().lower() in {"1","true","yes","on"}:
    try:
-    from tools.process_telemetry import ProcessTreeMonitor
-   except ModuleNotFoundError:
-    from process_telemetry import ProcessTreeMonitor
+    try:
+     from tools.process_telemetry import ProcessTreeMonitor as monitor_type
+    except ModuleNotFoundError:
+     from process_telemetry import ProcessTreeMonitor as monitor_type
+   except ImportError:
+    monitor_type=None
+  if monitor_type is not None:
    process=subprocess.Popen(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,
                             errors="replace",env=env)
-   monitor=ProcessTreeMonitor(process.pid).start()
+   monitor=monitor_type(process.pid).start()
    try:
     stdout,stderr=process.communicate(timeout=timeout)
    except subprocess.TimeoutExpired:
@@ -56,6 +61,14 @@ def run(argv, timeout):
     stdout,stderr=process.communicate()
     telemetry=monitor.stop()
     result={"argv":argv,"returncode":124,"stdout":stdout,"stderr":stderr,
+            "elapsed_seconds":round(time.monotonic()-t,3),"status":"timeout"}
+    result["telemetry"]=telemetry
+    return result
+   telemetry=monitor.stop()
+   p=subprocess.CompletedProcess(argv,process.returncode,stdout,stderr)
+  else:
+   p=subprocess.run(argv,capture_output=True,text=True,errors="replace",timeout=timeout,check=False,env=env)
+  result={"argv":argv,"returncode":124,"stdout":stdout,"stderr":stderr,
             "elapsed_seconds":round(time.monotonic()-t,3),"status":"timeout"}
     result["telemetry"]=telemetry
     return result
