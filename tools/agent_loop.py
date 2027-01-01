@@ -298,10 +298,19 @@ def main(argv=None):
     symbol_address_map = load_symbol_address_map(version_root)
     sec = providers.sections(str(a.coff))
     breaker = providers.Breaker()
+    # Persist the run-wide cap beside the durable task ledger. GitHub's run
+    # ID is stable across worker restarts; local callers may provide an explicit
+    # AGS_AGENT_RUN_ID when they want the same restart-safe budget semantics.
+    provider_run_id = (
+        os.environ.get("GITHUB_RUN_ID")
+        or os.environ.get("AGS_AGENT_RUN_ID")
+        or ("local-%s-%s" % (os.getpid(), time.time_ns()))
+    )
     ledger = AttemptLedger(
         max_per_task=a.max_attempts,
         max_per_provider_task=a.max_attempts_per_provider_task,
         max_per_provider_run=a.max_attempts_per_provider_run,
+        database_path=task_ledger_dir / "provider-attempts.sqlite",
     )
     deadline = time.monotonic() + a.budget
     task_reports = []
@@ -434,7 +443,7 @@ def main(argv=None):
             durable_ledger.heartbeat(
                 task_id, worker_id, lease_token, lease_seconds=lease_seconds
             )
-            if not breaker.ok(pid) or not ledger.reserve(name, pid):
+            if not breaker.ok(pid) or not ledger.reserve(name, pid, run_id=provider_run_id):
                 continue
             prompt = make_prompt(base_evidence, feedback, source_context)
             if len(prompt.encode("utf-8")) > 100000:

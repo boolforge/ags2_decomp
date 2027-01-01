@@ -4,43 +4,108 @@ Provider pricing is never guessed: operators explicitly list free-tier IDs.
 The primary local model is tried before unclassified hosted providers; the
 local fallback is deliberately last so a small attempt budget still explores
 an independent provider instead of spending every attempt on local variants.
+
+When database_path is supplied, the run-wide provider cap is stored in SQLite
+and reserved transactionally. This prevents a process restart or concurrent
+worker from resetting/spending the same run budget twice.
 """
 from __future__ import annotations
 
+import sqlite3
 import threading
+from contextlib import contextmanager
+from pathlib import Path
 
 
 class AttemptLedger:
     def __init__(self, max_per_task=3, max_per_provider_task=1,
-                 max_per_provider_run=0):
-        if max_per_task < 1 or max_per_provider_task < 1:
-            raise ValueError("attempt limits must be positive")
-        if max_per_provider_run < 0:
-            raise ValueError("provider run limit cannot be negative")
+                 max_per_provider_run=0, database_path=None):
+        for name, value, minimum in (
+            ("max_per_task", max_per_task, 1),
+            ("max_per_provider_task", max_per_provider_task, 1),
+            ("max_per_provider_run", max_per_provider_run, 0),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+                raise ValueError(f"{name} must be an integer >= {minimum}")
         self.max_per_task = max_per_task
         self.max_per_provider_task = max_per_provider_task
         self.max_per_provider_run = max_per_provider_run
+        self.database_path = Path(database_path) if database_path is not None else None
         self._task = {}
         self._provider_task = {}
         self._provider_run = {}
         self._usage = {}
         self._lock = threading.Lock()
+        if self.database_path is not None:
+            self.database_path.parent.mkdir(parents=True, exist_ok=True)
+            with self._connect() as db:
+                db.execute("""
+                    CREATE TABLE IF NOT EXISTS provider_run_budget (
+                        run_id TEXT NOT NULL,
+                        provider_id TEXT NOT NULL,
+                        reservations INTEGER NOT NULL CHECK(reservations >= 0),
+                        PRIMARY KEY (run_id, provider_id)
+                    )
+                """)
 
-    def reserve(self, task_id, provider_id):
+    @contextmanager
+    def _connect(self):
+        db = sqlite3.connect(self.database_path, timeout=30, isolation_level=None)
+        try:
+            db.execute("PRAGMA busy_timeout=30000")
+            yield db
+        finally:
+            db.close()
+
+    def reserve(self, task_id, provider_id, run_id="default"):
+        if (not isinstance(task_id, str) or not task_id
+                or not isinstance(provider_id, str) or not provider_id
+                or not isinstance(run_id, str) or not run_id):
+            raise ValueError("task_id, provider_id, and run_id must be non-empty strings")
         with self._lock:
             task_count = self._task.get(task_id, 0)
             pair = (task_id, provider_id)
             pair_count = self._provider_task.get(pair, 0)
-            run_count = self._provider_run.get(provider_id, 0)
             if task_count >= self.max_per_task:
                 return False
             if pair_count >= self.max_per_provider_task:
                 return False
-            if self.max_per_provider_run and run_count >= self.max_per_provider_run:
-                return False
+
+            if self.database_path is not None and self.max_per_provider_run:
+                # BEGIN IMMEDIATE serializes reservations across processes. The
+                # budget check and increment therefore form one atomic operation.
+                with self._connect() as db:
+                    db.execute("BEGIN IMMEDIATE")
+                    row = db.execute(
+                        "SELECT reservations FROM provider_run_budget "
+                        "WHERE run_id=? AND provider_id=?",
+                        (run_id, provider_id),
+                    ).fetchone()
+                    run_count = row[0] if row else 0
+                    if run_count >= self.max_per_provider_run:
+                        db.rollback()
+                        return False
+                    if row:
+                        db.execute(
+                            "UPDATE provider_run_budget SET reservations=? "
+                            "WHERE run_id=? AND provider_id=?",
+                            (run_count + 1, run_id, provider_id),
+                        )
+                    else:
+                        db.execute(
+                            "INSERT INTO provider_run_budget "
+                            "(run_id,provider_id,reservations) VALUES(?,?,1)",
+                            (run_id, provider_id),
+                        )
+                    db.commit()
+            else:
+                run_count = self._provider_run.get(provider_id, 0)
+                if self.max_per_provider_run and run_count >= self.max_per_provider_run:
+                    return False
+                self._provider_run[provider_id] = run_count + 1
+
             self._task[task_id] = task_count + 1
             self._provider_task[pair] = pair_count + 1
-            self._provider_run[provider_id] = run_count + 1
             return True
 
     def record(self, provider_id, elapsed_seconds, usage=None, status="unknown"):
