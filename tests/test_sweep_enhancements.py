@@ -171,6 +171,15 @@ class TestCoffParser(unittest.TestCase):
                 hb = S._coff_cache_sha256(fb)
             self.assertEqual(ha, hb)
 
+    def test_sweep_reads_coff_relocation_offsets_without_objdump(self):
+        raw = _build_synthetic_coff(relocs=[(4, 1, CP.REL_DISP32), (8, 2, CP.REL_DIR32)])
+        with tempfile.TemporaryDirectory() as tmpdir:
+            obj = Path(tmpdir) / 'relocations.o'
+            obj.write_bytes(raw)
+            with patch.object(S.J, 'run', side_effect=AssertionError('valid COFF must not spawn objdump')):
+                self.assertEqual(S.object_section_relocation_offsets(str(obj), '.text'), [4, 8])
+                self.assertEqual(S.object_section_relocation_offsets(str(obj), '.data'), [])
+
     def test_sweep_coff_cache_sha256_fallbacks_for_non_coff_pe_and_malformed(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             # Non-COFF
