@@ -11,6 +11,7 @@ on:
       - 'tools/audit_djgpp_libc.py'
       - 'tools/verify_strict.py'
       - 'tools/match_archive_externals.py'
+      - '.github/workflows/engine-gate.yml'
       - 'ags200/orig/externals_report.json'
       - 'ags201/orig/externals_report.json'
       - 'ags202/orig/externals_report.json'
