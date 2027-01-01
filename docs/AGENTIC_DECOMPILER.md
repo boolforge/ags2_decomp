@@ -40,11 +40,12 @@ through an assumed DJGPP toolchain. PRE200 binaries without recoverable source
 remain in the decompiler evidence campaign until source and build provenance
 are recovered.
 
-The Python source permuter currently consumes a Clang JSON-AST adapter for
-C/C++ function snippets. It uses AST-derived scope/declaration facts as a
-conservative mutation guard; it is not yet a full translation-unit-aware
-LibTooling rewrite engine. Its location-independent JSON-AST fingerprints are
-candidate deduplication hints only.
+The Python source permuter uses Clang AST facts to constrain source-preserving
+mutations. The LibTooling index supplies the complete translation-unit
+definition range and target-specific compilation arguments; AST-dependent
+operators parse the surrounding translation unit so external typedefs,
+macros, declarations and headers remain available. AST fingerprints are
+candidate deduplication hints, never proof of binary equivalence.
 
 The active mutation set also includes prefix/postfix ++/-- swaps, but only
 when Clang identifies a built-in scalar increment/decrement of a direct
@@ -58,10 +59,10 @@ complete exact full-sweep regression oracle before it can be retained.
 The queue derives a stable SHA-256-based randomization seed from the version and
 symbol, and records it for every processed target so candidate ordering can be
 reproduced without forcing every function through the same permutation order.
-Repeated source snippets are parsed through a bounded 64-entry cache keyed by
-source text, language mode, standard and selected Clang executable. This avoids
-spawning Clang separately for each mutation operator when they inspect the same
-function, while keeping C and C++ (and different target dialects) isolated.
+Snippet-only parsing uses a bounded cache keyed by source text, language mode,
+standard and selected Clang executable. Full-translation-unit parsing has a
+separate bounded cache and is performed once per mutation batch, not once per
+candidate. Both paths keep C/C++ and target dialects isolated.
 The LibTooling index also records each function's full source range from its
 own translation unit. `run_permuter_queue.py --ast-index` uses that range to
 select the exact definition instead of rediscovering it with a source regex;
