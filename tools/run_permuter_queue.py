@@ -137,7 +137,10 @@ def run_queue(repo_root: Path, version: str, baseline_path: Path,
             result = hill_climb(
                 str(source), symbol, evaluator, max_iters=max_iters, seed=seed,
                 function_span=span,
-                clang_args=tuple(ast_index.get("clang_args") or ()) if ast_index else None,
+                clang_args=(
+                    tuple(ast_index.get("clang_args") or ())
+                    + ("-iquote", str(source.parent.resolve()))
+                ) if ast_index is not None else None,
                 use_full_tu_ast=ast_index is not None,
             )
             if not result.get("exact"):
