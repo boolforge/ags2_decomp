@@ -30,7 +30,7 @@ class ExternalArchiveBuildPlanTests(unittest.TestCase):
             self.assertEqual(diagnostics["allegro"]["log_tail"], ["compile failed"])
             self.assertFalse(diagnostics["seer"]["log_present"])
             (root / "external-dosbox.log").write_text(
-                "DOSBox failed to initialize SDL\\n[host] DOSBox exit code: 1; timed_out=false\\n",
+                "DOSBox failed to initialize SDL\n[host] DOSBox exit code: 1; timed_out=false\n",
                 encoding="utf-8",
             )
             report = root / "reports" / "external-build.md"
