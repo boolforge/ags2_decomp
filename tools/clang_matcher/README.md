@@ -27,8 +27,8 @@ The matcher emits JSON rows for:
 - Function definitions and a formatting-independent SHA-256 candidate
   fingerprint derived from the canonical function type and Clang pretty-printed
   AST body.
-- Local variables, including one-byte types such as `std::byte`,
-  `uint8_t`, `unsigned char`, and aliases that resolve to one byte.
+- Variables (parameters, locals and globals), including one-byte types such as
+  `std::byte`, `uint8_t`, `unsigned char`, and aliases that resolve to one byte.
 - Record size, alignment, data size, field byte/bit offsets, bitfields,
   non-virtual bases, virtual bases, and C++ vptr/vbptr layout facts where
   Clang's target ABI provides them.
