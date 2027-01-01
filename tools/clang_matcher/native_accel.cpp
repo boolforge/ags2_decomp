@@ -152,10 +152,13 @@ extern "C" const char *ags_native_section_map_json(
 
     std::vector<Anchor> anchors;
     Candidates candidates;
+    candidates.reserve(object_size);
     for (std::size_t wi = 0; wi < window_count; ++wi) {
       const std::size_t window = window_sizes[wi];
       if (!window || object_size < window || target_size < window) continue;
       Positions object_index, target_index;
+      object_index.reserve((object_size - window) / stride + 1);
+      target_index.reserve((target_size - window) / stride + 1);
       for (std::size_t offset = 0; offset <= object_size - window; offset += stride)
         add_position(object_index,
             std::string(reinterpret_cast<const char *>(object_data + offset), window),
