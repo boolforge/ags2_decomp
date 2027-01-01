@@ -68,6 +68,14 @@ select the exact definition instead of rediscovering it with a source regex;
 partial indexes and ambiguous/missing definitions are rejected. The mutation
 operators still run on the selected function text, so this is not yet a claim
 that every rewrite has full-TU semantic context.
+The relocation resolver may now retain a unique external address marked
+`candidate` by `externals_report.json`, but that address is not trusted as
+standalone evidence. The normal i386 relocation formula must independently
+reproduce the original linked four-byte field exactly; ambiguous candidate
+addresses are discarded, and a one-byte mismatch remains unresolved. This
+recovers usable evidence from heuristic archive-member matches without
+promoting heuristic matches directly to exact or weakening the byte oracle.
+
 The queue also excludes rows whose strict relocation-applied byte verdict is
 already `exact`, even if pre-relocation instruction normalization still labels
 them `mismatch`. Those rows are diagnostic normalization false positives, not
