@@ -57,15 +57,27 @@ Build it with CMake against the installed LLVM/Clang development packages.
 The checked-in fixture covers `std::byte`, `uint8_t`, record layout and
 function identity.
 
-The LibTooling inventory is deliberately not yet treated as an ABI oracle:
-its layout is only as trustworthy as the compilation arguments, target triple,
-headers and ABI options supplied for that translation unit. Do not apply
-`-m32`, `-fpack-struct`, DJGPP macros or MSVC compatibility flags globally.
-Record and validate them per historical build target, then compare the AST
-layout against COFF symbols, section data and relocation evidence. The
-LibTooling matcher is currently a tested inventory component; integrating its
-full compilation-database output into the mutation queue and cross-version
-candidate index remains a follow-up, not a claimed completed feature.
+The engine gate now builds the LibTooling matcher and inventories the exact
+`SRCS` translation units from each target's `Makefile.dj`. Its target-specific
+configuration records the i586 DJGPP triple, legacy C++ parsing dialect,
+target macros and include roots. The Makefiles select
+`i586-pc-msdosdjgpp-g++`, include `inc` and `src`, and add
+`-fpermissive` for cross builds; they do not explicitly record a language
+standard. Therefore `gnu++98` is a conservative Clang parsing mode, not a
+claim that the original GCC invocation passed that flag. Clang AST inventory
+is allowed to be partial and its artifact is retained without turning parser
+limitations into a false engine-gate pass or failure.
+
+The inventory is deliberately not treated as an ABI oracle: its layout is
+only as trustworthy as the compilation arguments, target triple, headers and
+ABI options supplied for that translation unit. The selected i586 DJGPP
+triple already supplies the 32-bit target data model, so a separate `-m32`
+is not added. No `-fpack-struct=1` is assumed because it is not present in the
+reviewed Makefiles. DJGPP macros are supplied because Clang does not define
+them for this target triple; MSVC compatibility flags remain separate. The
+index tool can compare AST function fingerprints and record layouts across
+versions, but those are candidate matches only. Compare every ABI hypothesis
+against COFF symbols, section data, relocations and the exact binary sweep.
 
 The engine gate invokes `tools/run_permuter_queue.py` on a bounded mismatch
 subset after the agent loop (and even when no model provider is configured).
