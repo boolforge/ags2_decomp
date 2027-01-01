@@ -6,10 +6,27 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from clang_match_index import compare_indexes  # noqa: E402
+from clang_match_index import compare_indexes, source_files_from_makefile  # noqa: E402
 
 
 class TestClangMatchIndex(unittest.TestCase):
+    def test_reads_only_the_makefile_translation_unit_list(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            makefile = Path(directory) / "Makefile.dj"
+            makefile.write_text(
+                "SRCS = \\\n"
+                "    ac.cpp \\\n"
+                "    acdialog.cpp \\\n"
+                "    Clib32.cpp\n"
+                "OBJS = $(SRCS:.cpp=.o)\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                source_files_from_makefile(makefile),
+                [Path("ac.cpp"), Path("acdialog.cpp"), Path("Clib32.cpp")],
+            )
+
     def test_matches_ast_fingerprints_and_reports_layout_drift(self):
         current = {
             "version": "2.06",
