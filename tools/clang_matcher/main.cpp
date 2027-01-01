@@ -95,7 +95,13 @@ class Inventory final : public MatchFinder::MatchCallback {
       Row["ast_source_sha256"] = structuralHash(FD, Context);
       Row["source_file"] = sourceFile(FD->getBeginLoc(), SM);
       Row["source_offset"] = sourceOffset(FD->getBeginLoc(), SM);
+      Row["function_end_offset"] = sourceOffset(
+          Lexer::getLocForEndOfToken(FD->getEndLoc(), 0, SM,
+                                     Context.getLangOpts()), SM);
       Row["body_offset"] = sourceOffset(FD->getBody()->getBeginLoc(), SM);
+      Row["body_end_offset"] = sourceOffset(
+          Lexer::getLocForEndOfToken(FD->getBody()->getEndLoc(), 0, SM,
+                                     Context.getLangOpts()), SM);
       Rows.push_back(std::move(Row));
       return;
     }
