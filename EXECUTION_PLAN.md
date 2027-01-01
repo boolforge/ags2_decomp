@@ -44,7 +44,7 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | Relocation docs | COFF_RELOCATION_MODEL.md consolidates the BFD/COFF model |
 | Compilation units | 2.06 and 2.07 each have a 10-unit DOS source-to-object map; regression test compares it with Makefile.dj |
 | Alignment inventory | `tools/audit_asm_alignment.py` now excludes original/generated trees and records literal `SRCS` units from `Makefile.dj`; focused tests added. It still does not capture compiler-generated assembly; CI is pending |
-| Build evidence | research/build_evidence.md has 86 fixed-schema build rows covering 132 executable/object files; the 429 decompiler runs are split into 170 exact current hashes, 88 stale hashes, 49 paths absent from the catalogue and 122 version-level anchors |
+| Build evidence | research/build_evidence.md has 86 fixed-schema build rows covering 132 executable/object files; the current DECOMPILATIONS.md index has 439 runs: 170 exact original hashes, 90 stale hashes, 55 paths absent from the build catalogue and 124 version-level anchors |
 | P05.5 evidence | `research/provenance_gaps.md` now lists 21 unresolved directories / 38 binaries. Run #51994031485 verified 13 archive members across 11 builds by exact archive-member and output hashes; 10 directories are complete and 2.14.110 is partial (1/2). Remaining entries stay unresolved; no inferred originals are added |
 | Build catalogue | research/build_numbers.md regenerated with canonical agsNNN paths; 160 records / 139 unique hashes |
 | Status generator | tools/status_report.py reduced from the oversized duplicate auditor to a compact version-root renderer; STATUS_MEASURED.md has no retired scratch paths |
@@ -82,13 +82,23 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 - These fixes are committed as one focused batch; the next CI run must pass before any of these items are marked complete. No strict bit-match count has changed from this batch.
 - Keep the 28 specialized workflows for now: several are historical source/toolchain experiments, archive harvest/recovery, or distinct decompiler paths. The next audit will consolidate only proven overlapping harvest/report logic; compiler and toolchain comparison workflows remain separate by design.
 
+
+## Current CI and corpus checkpoint (2027-01-01)
+
+- Corpus inventory from repo-ci run #53105838172 completed and uploaded successfully: 195 original executable/object paths across 45 version directories, 187 unique binary hashes, 8 exact binary aliases, 114 platform source roots, 15 source-matching-eligible versions and zero unclassified binary paths. The 8 aliases retain distinct shipped filenames/provenance; do not delete them. Full list and artifact digest are in docs/repository-deduplication.md.
+- The same run failed its measured-report check because STATUS_MEASURED.md said 429 decompiler runs while DECOMPILATIONS.md contained 439. Updated the aggregate to 439 in commit 08241c6dfdba6625d0eca8f1b0bbc788082d5207. Fresh repo-ci runs for the correction and subsequent documentation are queued/in progress; no pass is claimed yet.
+- 2.06 gate run #53105838173 observed 620 symbols, 303 engine functions, 317 symbols without compiled-object counterparts, 85 normalized instruction matches and 263/303 strict relocation-applied exact functions (38/303 raw object-byte exact). It failed its baseline contract: expected 616 symbols/299 engine functions/299 matches/zero mismatches, but observed 620/303/85/218. Do not silently replace the 299-function denominator; reconcile the four extra symbols/functions and baseline provenance first.
+- 2.05 run #53105838156 observed 348 symbols, 331 engine functions, 17 symbols not in objects, 72 normalized instruction matches and 249/331 strict relocation-applied exact functions (22/331 raw object-byte exact). A positive-control test failed because the declared checked count did not match per-function verdicts; this is a gate/report contract issue, not a clean pass.
+- 2.07 run #53105838156 failed before sweep: the selected gcc-2.8.1-official variant could not resolve a version-matched libstdcxx.a/libgpp.a, so the DOSBox dependency build did not reach its completion marker. Do not substitute an unverified C++ runtime archive.
+- These CI measurements are diagnostics, not accepted baselines or proof of bit identity. Reconcile exact inputs, denominator manifests and per-function verdicts before promotion.
+
 ## DOSBox-X migration
 
 DOSBox-X is the target DOS runtime for reproducible DOS-side validation. The pinned upstream-source build and headless workflow at .github/workflows/dosbox-x-smoke.yml use release dosbox-x-v2026.12.01 / commit 9a9f97e98453ffc8fa5f270ad6a30b57c6f0a4fc, with one tracked config at tools/dosboxx/dosbox-x.conf. Run #51994108663 passed: DOSBox-X built, started headlessly with SDL dummy, mounted the fixed test drive, copied INPUT.TXT to OUTPUT.TXT inside DOS, and produced identical SHA-256 5cdfa863…. This proves a real DOS file operation, not just process startup. It does not yet prove DJGPP or AGS binaries run; next gate is to provision a verified DJGPP toolchain and execute its compiler/assembler and a real AGS build under DOSBox-X. Keep one config and explicit fixed mount points.
 
 ## Simplification and repository hygiene audit
 
-The latest complete recursive Git tree inventory (main, 2027-01-01) contains 19,939 entries and was not truncated. Preserve the 4,658 hash-bound version-owned decompiler outputs and canonical originals. Earlier per-directory counts are stale and are not used as current measurements.
+The latest complete recursive Git tree inventory (main, 2027-01-01; commit 61eac43946c88bc81e704885177d614562247f05) contains 20,171 entries, 18,179 blob paths, 9,908 unique blobs, 1,506 exact-duplicate groups and 8,271 extra path entries; the tree was not truncated. Preserve the 4,658 hash-bound version-owned decompiler outputs and canonical originals. The 457 .txt/.rst/.adoc paths form 69 exact-duplicate groups (326 paths); 10 dependency .md files are byte-identical twins of .txt files, not completed conversions. Detailed inventory and safe-handling rules: docs/repository-deduplication.md.
 
 | Finding | Evidence | Action |
 |---|---|---|
