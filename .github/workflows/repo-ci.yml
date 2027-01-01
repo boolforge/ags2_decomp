@@ -1,6 +1,7 @@
 name: repo-ci
 on:
   pull_request:
+  # No paths-ignore: documentation and policy changes require full validation too.
   push:
     branches:
       - main
