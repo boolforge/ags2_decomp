@@ -132,6 +132,7 @@ extern "C" const char *ags_native_section_map_json(
   thread_local std::string result;
   try {
     if ((!object_data && object_size) || (!target_data && target_size) ||
+        (!relocation_offsets && relocation_count) ||
         (!window_sizes && window_count) || stride == 0) return nullptr;
     std::vector<std::uint64_t> relocations;
     if (relocation_count)
@@ -168,14 +169,19 @@ extern "C" const char *ags_native_section_map_json(
 
     const Positions object_strings = scan_cstrings(object_data, object_size, 8);
     const Positions target_strings = scan_cstrings(target_data, target_size, 8);
+    std::vector<std::pair<std::size_t, std::string>> ordered_strings;
     for (const auto &entry : object_strings) {
-      if (entry.second.size() != 1) continue;
-      const auto target = target_strings.find(entry.first);
+      if (entry.second.size() == 1)
+        ordered_strings.emplace_back(entry.second.front(), entry.first);
+    }
+    std::sort(ordered_strings.begin(), ordered_strings.end());
+    for (const auto &entry : ordered_strings) {
+      const auto target = target_strings.find(entry.second);
       if (target == target_strings.end() || target->second.size() != 1) continue;
-      const auto offset = entry.second.front();
-      if (overlaps_relocation(offset, entry.first.size(), relocations)) continue;
+      const auto offset = entry.first;
+      if (overlaps_relocation(offset, entry.second.size(), relocations)) continue;
       add_anchor(anchors, candidates, offset, target->second.front(),
-                 entry.first.size(), true);
+                 entry.second.size(), true);
     }
     result = make_json(anchors, candidates, min_anchors);
     return result.c_str();
