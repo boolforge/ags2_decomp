@@ -134,7 +134,7 @@ is never accepted as a reconstruction by itself.
 
 ## Native C++ acceleration of the exact sweep
 
-The highest-value measured-code candidate is the byte-window search used to
+The highest-value CPU-heavy candidate identified by inspection is the byte-window search used to
 map object .text and .data offsets into the linked image. Its Python
 reference performs repeated per-window hashing, uniqueness indexing,
 relocation-overlap exclusion and byte-offset candidate expansion. The
