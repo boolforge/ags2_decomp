@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+
+import ast
 """Unit tests for sweep.py & matching-pipeline optimization roadmap.
 
 Covers:
@@ -122,6 +124,15 @@ def _build_synthetic_coff(
         0,
     )
     return bytes(file_hdr + opt_header + sec_headers + sec_payloads + symtab + strtab)
+
+
+class TestSweepSourceIntegrity(unittest.TestCase):
+    def test_sweep_has_no_duplicate_top_level_function_definitions(self):
+        source_path = TOOLS_DIR / "sweep.py"
+        tree = ast.parse(source_path.read_text(encoding="utf-8"), filename=str(source_path))
+        names = [node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        duplicates = sorted({name for name in names if names.count(name) > 1})
+        self.assertEqual(duplicates, [], f"duplicate top-level sweep definitions: {duplicates}")
 
 
 class TestCoffParser(unittest.TestCase):
