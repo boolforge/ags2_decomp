@@ -340,7 +340,7 @@ jobs:
           python3 tools/build_external_archives.py \
             --version "$AGS_VERSION" --repo-root "$GITHUB_WORKSPACE" \
             --doswork "$AGS_DOSWORK" --toolchain "$AGS_TOOLCHAIN" \
-            --dosbox "$AGS_DOSBOX"
+            --dosbox "$AGS_DOSBOX" \
             --diagnostics-md work/external-build-diagnostics.md
           mkdir -p work
           python3 - <<'PY' > work/system-archives.txt
