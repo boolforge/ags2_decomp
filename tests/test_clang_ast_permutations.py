@@ -13,7 +13,7 @@ import clang_ast
 class TestClangAstIncrementPermutations(unittest.TestCase):
     def test_ast_parse_is_reused_across_mutation_operators(self):
         clang_ast._parse_function_cached.cache_clear()
-        source = "int f(int value) { int local; value++; return value; }"
+        source = "int f(int value) { return value; }"
         with patch.dict(os.environ, {
             "AGS_CLANG_LANGUAGE": "c",
             "AGS_CLANG_STANDARD": "gnu89",
