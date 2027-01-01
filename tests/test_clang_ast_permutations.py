@@ -65,6 +65,38 @@ class TestClangAstIncrementPermutations(unittest.TestCase):
             sum(label.startswith("toggle_inc_dec:") for label, _ in generated), 2
         )
 
+    def test_full_translation_unit_context_resolves_external_typedefs(self):
+        translation_unit = (
+            "typedef int counter_t;\\n"
+            "static int helper(counter_t value) { return value; }\\n"
+            "int f(counter_t value) { value++; return helper(value); }\\n"
+        )
+        start = translation_unit.index("int f(")
+        end = translation_unit.index("\\n", start)
+        snippet = translation_unit[start:end]
+        clang_ast._parse_translation_unit_function_cached.cache_clear()
+        with patch.dict(os.environ, {
+            "AGS_CLANG_LANGUAGE": "c",
+            "AGS_CLANG_STANDARD": "gnu89",
+        }):
+            ast, function = clang_ast.parse_function(
+                snippet, "f",
+                translation_unit_source=translation_unit,
+                function_span=(start, end),
+                clang_args=("-std=gnu89",),
+            )
+            self.assertIsNotNone(function)
+            self.assertEqual(function.name, "f")
+            self.assertEqual(len(function.inc_dec), 1)
+            context = {
+                "prefix": translation_unit[:start],
+                "suffix": translation_unit[end:],
+                "clang_args": ("-std=gnu89",),
+            }
+            mutations = gen_inc_dec_toggles(snippet, context)
+        self.assertEqual(len(mutations), 1)
+        self.assertIn("++value;", mutations[0][1])
+
     def test_does_not_rewrite_overloaded_cpp_increment(self):
         source = """
 struct Counter {
