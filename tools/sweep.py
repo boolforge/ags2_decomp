@@ -102,6 +102,17 @@ def _parsed_coff(path, allow_opt_header=False):
     return parsed
 
 
+def _coff_section_payload(path, section_name, allow_opt_header=False):
+    """Return (section VMA, exact raw bytes) for a complete COFF section."""
+    section = _parsed_coff(path, allow_opt_header=allow_opt_header).section_by_name(section_name)
+    if section is None:
+        raise CP.CoffParseError(f'{path}: missing {section_name} section')
+    if len(section.data) != int(section.raw_size):
+        raise CP.CoffParseError(
+            f'{path}: truncated {section_name} section ({len(section.data)}/{section.raw_size})'
+        )
+    return int(section.vaddr), section.data
+
 
 def _coff_cache_sha256(path):
     """Fingerprint semantic i386 COFF inputs directly in pure Python.
@@ -539,21 +550,50 @@ def object_section_relocation_offsets(object_path, section_name):
 def infer_object_section_data_offset_map(object_path):
     """Infer exact object .data -> linked-image .data byte mappings."""
     global _target_section_data_cache
-    section_values = [
-        int(value) for (_, name), value in J.object_section_symbol_table(object_path).items()
-        if name == '.data'
-    ]
-    target_sections = [section for section in J.image_sections()
-                       if section.get('name') == '.data']
-    if len(section_values) != 1 or len(target_sections) != 1:
-        return {}, {
-            'accepted': False,
-            'reason': 'missing or ambiguous .data section header',
-            'object_section_count': len(section_values),
-            'target_section_count': len(target_sections),
-        }
-    object_vma = section_values[0]
-    target_vma = int(target_sections[0]['vma'])
+    try:
+        object_vma, object_data = _coff_section_payload(
+            object_path, '.data', allow_opt_header=False)
+        target_vma, target_data = _coff_section_payload(
+            J.ORIG, '.data', allow_opt_header=True)
+        if _target_section_data_cache is None or _target_section_data_cache[0] != target_vma:
+            _target_section_data_cache = (target_vma, target_data)
+        else:
+            cached_vma, cached_data = _target_section_data_cache
+            if cached_vma != target_vma or cached_data != target_data:
+                _target_section_data_cache = (target_vma, target_data)
+    except (OSError, CP.CoffParseError, ValueError, struct.error):
+        section_values = [
+            int(value) for (_, name), value in J.object_section_symbol_table(object_path).items()
+            if name == '.data'
+        ]
+        target_sections = [section for section in J.image_sections()
+                           if section.get('name') == '.data']
+        if len(section_values) != 1 or len(target_sections) != 1:
+            return {}, {
+                'accepted': False,
+                'reason': 'missing or ambiguous .data section header',
+                'object_section_count': len(section_values),
+                'target_section_count': len(target_sections),
+            }
+        object_vma = section_values[0]
+        target_vma = int(target_sections[0]['vma'])
+        object_output = J.run(['objdump', '-s', '-j', '.data', object_path]).stdout
+        object_dump_vma, object_data, object_error = parse_objdump_section_contents(object_output)
+        if object_error:
+            return {}, {'accepted': False, 'reason': 'object ' + object_error}
+        if object_dump_vma != object_vma:
+            return {}, {'accepted': False, 'reason': 'object .data dump VMA disagrees with section header'}
+        if _target_section_data_cache is None or _target_section_data_cache[0] != target_vma:
+            target_output = J.run(['objdump', '-s', '-j', '.data', J.ORIG]).stdout
+            target_dump_vma, target_data, target_error = parse_objdump_section_contents(target_output)
+            if target_error:
+                return {}, {'accepted': False, 'reason': 'target ' + target_error}
+            if target_dump_vma != target_vma:
+                return {}, {'accepted': False, 'reason': 'target .data dump VMA disagrees with section header'}
+            _target_section_data_cache = (target_vma, target_data)
+    cached_vma, target_data = _target_section_data_cache
+    if cached_vma != target_vma:
+        return {}, {'accepted': False, 'reason': 'cached target .data VMA changed'}
     try:
         object_output = J.run(['objdump', '-s', '-j', '.data', object_path]).stdout
         object_dump_vma, object_data, object_error = parse_objdump_section_contents(object_output)
