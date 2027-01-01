@@ -39,7 +39,7 @@ class MarkdownOnlyCatalogueTests(unittest.TestCase):
         runs = load_markdown_index(ROOT / "DECOMPILATIONS.md")
         coff = parse_coff(ROOT / "docs" / "ORIGINAL_COFF_CORPUS.md")
         self.assertEqual(len(builds["binaries"]), 160)
-        self.assertEqual(len(runs["results"]), 429)
+        self.assertEqual(len(runs["results"]), 462)
         self.assertEqual(len(coff), 15)
         self.assertTrue(all(len(item["identity"]) == 64 for item in runs["results"]))
         self.assertTrue(all("Archive SHA-256" in row for row in coff))
