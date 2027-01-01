@@ -68,6 +68,8 @@ int fingerprint( int value )
         self.assertIn("body_offset", function)
         self.assertTrue(any(row["kind"] == "explicit-cast" for row in rows))
         self.assertTrue(any(row["kind"] == "sizeof" for row in rows))
+        self.assertTrue(any(row["kind"] == "address_taken" and
+                            row.get("name") == "raw" for row in rows))
 
 
 if __name__ == "__main__":
