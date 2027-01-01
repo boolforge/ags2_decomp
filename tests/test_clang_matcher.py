@@ -41,6 +41,8 @@ class TestClangMatcherTool(unittest.TestCase):
                         if row["kind"] == "function" and row["name"] == "byte_probe")
         self.assertTrue(function["ast_source_sha256"])
         self.assertIn("body_offset", function)
+        self.assertTrue(any(row["kind"] == "explicit-cast" for row in rows))
+        self.assertTrue(any(row["kind"] == "sizeof" for row in rows))
 
 
 if __name__ == "__main__":
