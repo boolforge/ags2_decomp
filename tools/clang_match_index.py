@@ -90,7 +90,7 @@ def build_index(
 def _layout_signature(record: dict[str, Any]) -> tuple:
     fields = tuple(
         (
-            field.get("name"), field.get("type"), field.get("offset_bits"),
+            field.get("type"), field.get("size_bytes"), field.get("offset_bits"),
             field.get("is_bitfield"), field.get("bit_width"),
         )
         for field in record.get("fields", [])
@@ -100,8 +100,9 @@ def _layout_signature(record: dict[str, Any]) -> tuple:
         for base in record.get("bases", [])
     )
     return (
-        record.get("size_bits"), record.get("align_bytes"), fields, bases,
-        record.get("has_vfptr"), record.get("has_vbptr"),
+        record.get("size_bits"), record.get("align_bytes"),
+        record.get("data_size_bytes"), record.get("char_width_bits"),
+        fields, bases, record.get("has_vfptr"), record.get("has_vbptr"),
         record.get("vbptr_offset_bytes"),
     )
 
