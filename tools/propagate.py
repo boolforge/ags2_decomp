@@ -26,223 +26,55 @@ try:
 except ImportError:
     import coff_parser as CP
 
-_PREFIXES = frozenset({0x26, 0x2E, 0x36, 0x3E, 0x64, 0x65, 0x66, 0x67, 0xF0, 0xF2, 0xF3})
+def function_relocation_offsets(
+    coff_obj: "CP.CoffObject",
+    function_start: int,
+    function_end: int,
+    section_name: str = ".text",
+) -> List[int]:
+    """Return offsets of supported 32-bit COFF relocations within a function."""
+    section = coff_obj.section_by_name(section_name)
+    if section is None:
+        return []
+    supported = {CP.REL_DIR32, CP.REL_DIR32NB, CP.REL_DISP32}
+    offsets = []
+    for relocation in section.relocations:
+        if relocation.rtype not in supported:
+            continue
+        field_start = int(relocation.vaddr)
+        if function_start <= field_start and field_start + 4 <= function_end:
+            offsets.append(field_start - function_start)
+    return sorted(set(offsets))
 
-# Opcodes with a ModR/M byte (1-byte primary opcode map, x86-32)
-_HAS_MODRM_1BYTE = frozenset(
-    list(range(0x00, 0x04)) + list(range(0x08, 0x0C))
-    + list(range(0x10, 0x14)) + list(range(0x18, 0x1C))
-    + list(range(0x20, 0x24)) + list(range(0x28, 0x2C))
-    + list(range(0x30, 0x34)) + list(range(0x38, 0x3C))
-    + [0x62, 0x63, 0x69, 0x6B]
-    + list(range(0x80, 0x90))
-    + [0xC0, 0xC1, 0xC4, 0xC5, 0xC6, 0xC7]
-    + [0xD0, 0xD1, 0xD2, 0xD3]
-    + list(range(0xD8, 0xE0))
-    + [0xF6, 0xF7, 0xFE, 0xFF]
-)
 
-_VERSION_DIR_RE = re.compile(r"^ags(2\d\d)[a-z]?$")
+def mask_x86_relocations(raw: bytes, relocation_offsets: Iterable[int] = ()) -> bytes:
+    """Mask only four-byte fields named by actual COFF relocation records.
 
-
-def mask_x86_relocations(raw: bytes) -> bytes:
-    """Zero x86-32 DISP32/DIR32 immediates and disp32 operands in machine code.
-
-    This produces a position-independent byte stream suitable for hashing
-    identical functions compiled at different link addresses across AGS 2.x
-    versions.
+    This deliberately does not decode x86 instructions: an immediate or
+    displacement is not relocation-dependent merely because it resembles an
+    address. Offsets must come from the corresponding COFF section table.
     """
     buf = bytearray(raw)
-    n = len(buf)
-    i = 0
-
-    def _zero4(pos: int) -> None:
-        end = min(pos + 4, n)
-        for k in range(pos, end):
-            buf[k] = 0
-
-    while i < n:
-        op_size_16 = False
-        while i < n and buf[i] in _PREFIXES:
-            if buf[i] == 0x66:
-                op_size_16 = True
-            i += 1
-        if i >= n:
-            break
-
-        op = buf[i]
-        i += 1
-
-        # 2-byte escape 0x0F
-        if op == 0x0F:
-            if i >= n:
-                break
-            op2 = buf[i]
-            i += 1
-            # Jcc rel32 (0F 80..8F)
-            if 0x80 <= op2 <= 0x8F:
-                _zero4(i)
-                i += 4
-                continue
-            # ModR/M 2-byte opcodes (movzx/movsx/imul/setcc/cmovcc/bt/shld/shrd/bsf/bsr)
-            if (
-                (0x40 <= op2 <= 0x4F)
-                or (0x90 <= op2 <= 0x9F)
-                or op2 in (0xA3, 0xA4, 0xA5, 0xAB, 0xAC, 0xAD, 0xAF,
-                           0xB0, 0xB1, 0xB6, 0xB7, 0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xBF,
-                           0xC0, 0xC1)
-            ):
-                if i >= n:
-                    break
-                modrm = buf[i]
-                i += 1
-                mod = (modrm >> 6) & 3
-                rm = modrm & 7
-                if mod != 3 and rm == 4:
-                    if i >= n:
-                        break
-                    sib = buf[i]
-                    i += 1
-                    base = sib & 7
-                    if mod == 0 and base == 5:
-                        _zero4(i)
-                        i += 4
-                if mod == 0 and rm == 5:
-                    _zero4(i)
-                    i += 4
-                elif mod == 1:
-                    i += 1
-                elif mod == 2:
-                    _zero4(i)
-                    i += 4
-                if op2 in (0xA4, 0xAC, 0xBA):
-                    i += 1  # imm8
-                continue
-            # Other 2-byte opcodes (rdtsc, cpuid, etc.) - no extra bytes
-            continue
-
-        # Direct rel32 call/jmp
-        if op in (0xE8, 0xE9):
-            _zero4(i)
-            i += 4
-            continue
-
-        # Short jumps / loops (rel8)
-        if (0x70 <= op <= 0x7F) or op in (0xEB, 0xE0, 0xE1, 0xE2, 0xE3):
-            i += 1
-            continue
-
-        # moffs32: mov al/eax, [disp32] and mov [disp32], al/eax
-        if op in (0xA0, 0xA1, 0xA2, 0xA3):
-            _zero4(i)
-            i += 4
-            continue
-
-        # push imm32 / push imm8
-        if op == 0x68:
-            if op_size_16:
-                i += 2
-            else:
-                _zero4(i)
-                i += 4
-            continue
-        if op == 0x6A:
-            i += 1
-            continue
-
-        # mov r8, imm8
-        if 0xB0 <= op <= 0xB7:
-            i += 1
-            continue
-
-        # mov r32, imm32 (often DIR32 global/string address)
-        if 0xB8 <= op <= 0xBF:
-            if op_size_16:
-                i += 2
-            else:
-                _zero4(i)
-                i += 4
-            continue
-
-        # Immediate ALU with AL/EAX
-        if op in (0x04, 0x0C, 0x14, 0x1C, 0x24, 0x2C, 0x34, 0x3C, 0xA8, 0xCD, 0xE4, 0xE5, 0xE6, 0xE7):
-            i += 1
-            continue
-        if op in (0x05, 0x0D, 0x15, 0x1D, 0x25, 0x2D, 0x35, 0x3D, 0xA9):
-            if op_size_16:
-                i += 2
-            else:
-                _zero4(i)
-                i += 4
-            continue
-
-        # ret imm16 / enter imm16, imm8
-        if op in (0xC2, 0xCA):
-            i += 2
-            continue
-        if op == 0xC8:
-            i += 3
-            continue
-
-        # ModR/M 1-byte opcodes
-        if op in _HAS_MODRM_1BYTE:
-            if i >= n:
-                break
-            modrm = buf[i]
-            i += 1
-            mod = (modrm >> 6) & 3
-            reg = (modrm >> 3) & 7
-            rm = modrm & 7
-            if mod != 3 and rm == 4:
-                if i >= n:
-                    break
-                sib = buf[i]
-                i += 1
-                base = sib & 7
-                if mod == 0 and base == 5:
-                    _zero4(i)
-                    i += 4
-            if mod == 0 and rm == 5:
-                _zero4(i)
-                i += 4
-            elif mod == 1:
-                i += 1
-            elif mod == 2:
-                _zero4(i)
-                i += 4
-
-            # Trailing immediate bytes for ModR/M opcodes
-            if op in (0x6B, 0x80, 0x82, 0x83, 0xC0, 0xC1, 0xC6):
-                i += 1
-            elif op in (0x69, 0x81, 0xC7):
-                if op_size_16:
-                    i += 2
-                else:
-                    _zero4(i)
-                    i += 4
-            elif op == 0xF6 and reg in (0, 1):
-                i += 1
-            elif op == 0xF7 and reg in (0, 1):
-                if op_size_16:
-                    i += 2
-                else:
-                    _zero4(i)
-                    i += 4
-            continue
-
-        # All other 1-byte instructions (push/pop reg, inc/dec reg, nop, ret, leave, etc.)
-
+    for offset in sorted(set(int(value) for value in relocation_offsets)):
+        if offset < 0 or offset + 4 > len(buf):
+            raise ValueError(f"relocation field [{offset}, {offset + 4}) is outside function bytes")
+        buf[offset:offset + 4] = b"\\x00" * 4
     return bytes(buf)
 
 
-def compute_function_hashes(raw: bytes) -> Dict[str, object]:
-    """Return raw SHA-256, relocation-masked SHA-256, and length for function bytes."""
-    masked = mask_x86_relocations(raw)
+def compute_function_hashes(
+    raw: bytes,
+    relocation_offsets: Iterable[int] = (),
+) -> Dict[str, object]:
+    """Return raw and COFF-relocation-masked SHA-256 hashes for function bytes."""
+    offsets = sorted(set(int(value) for value in relocation_offsets))
+    masked = mask_x86_relocations(raw, offsets)
     return {
         "nbytes": len(raw),
         "raw_sha256": hashlib.sha256(raw).hexdigest(),
         "masked_sha256": hashlib.sha256(masked).hexdigest(),
         "masked_bytes": masked,
+        "masked_relocation_count": len(offsets),
     }
 
 
@@ -335,7 +167,8 @@ def build_index(
             raw = coff_obj.extract_vma_bytes(".text", start, end + 1)
             if not raw:
                 continue
-            h = compute_function_hashes(raw)
+            relocation_offsets = function_relocation_offsets(coff_obj, start, end + 1)
+            h = compute_function_hashes(raw, relocation_offsets)
             rec = {
                 "version": ver,
                 "name": name,
@@ -344,6 +177,7 @@ def build_index(
                 "nbytes": h["nbytes"],
                 "raw_sha256": h["raw_sha256"],
                 "masked_sha256": h["masked_sha256"],
+                "masked_relocation_count": h["masked_relocation_count"],
             }
             if include_masked_hex:
                 rec["masked_hex"] = h["masked_bytes"].hex()
@@ -351,7 +185,7 @@ def build_index(
             by_masked[rec["masked_sha256"]].append(rec)
 
     return {
-        "schema_version": 1,
+        "schema_version": 2,\n        "masking_policy": "coff-relocations-only-v1",
         "versions": ver_list,
         "total_functions": len(entries),
         "unique_masked_hashes": len(by_masked),
@@ -409,10 +243,14 @@ def find_clones(
         coff_path = os.path.join(repo_root, version, "orig", "ac.coff")
         if os.path.isfile(coff_path):
             try:
-                raw = CP.parse_coff_file(coff_path).extract_vma_bytes(
+                target_coff = CP.parse_coff_file(coff_path)
+                raw = target_coff.extract_vma_bytes(
                     ".text", target_rec["start"], target_rec["end"] + 1
                 )
-                target_masked = mask_x86_relocations(raw)
+                offsets = function_relocation_offsets(
+                    target_coff, target_rec["start"], target_rec["end"] + 1
+                )
+                target_masked = mask_x86_relocations(raw, offsets)
             except (OSError, CP.CoffParseError):
                 target_masked = None
 
@@ -444,7 +282,10 @@ def find_clones(
                 if cobj is not None:
                     raw = cobj.extract_vma_bytes(".text", rec["start"], rec["end"] + 1)
                     if raw:
-                        cand_masked = mask_x86_relocations(raw)
+                        offsets = function_relocation_offsets(
+                            cobj, rec["start"], rec["end"] + 1
+                        )
+                        cand_masked = mask_x86_relocations(raw, offsets)
             if not cand_masked:
                 continue
             sim = jaccard_similarity(target_masked, cand_masked)
@@ -523,6 +364,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.load_index and os.path.isfile(args.load_index):
         with open(args.load_index, "r", encoding="utf-8") as fh:
             index = json.load(fh)
+        if index.get("schema_version") != 2 or index.get("masking_policy") != "coff-relocations-only-v1":
+            raise ValueError("stale clone index: rebuild with COFF-relocations-only masking schema v2")
     else:
         index = build_index(args.repo_root, ver_filter)
 

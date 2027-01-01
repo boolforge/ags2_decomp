@@ -44,7 +44,9 @@ python3 tools/sweep.py --version ags207 --agent-packet _save_room
 
 ### 2. Cross-Version Relocation-Masked Hash Propagator (`tools/propagate.py`)
 
-Scans `ags200`–`ags272` (`orig/ac.coff` + `orig/ac_symbols*.txt`) using `tools/coff_parser.py`, zeros x86-32 `DISP32`/`DIR32` immediates and displacements, and identifies exact and near-exact cross-version clones so matched functions can be propagated across sibling versions for 0 tokens.
+Scans `ags200`–`ags272` (`orig/ac.coff` + `orig/ac_symbols*.txt`) using `tools/coff_parser.py`. Its v2 index masks only four-byte fields named by actual `DIR32`, `DIR32NB` or `DISP32` COFF relocation records inside each function. It never masks an immediate or displacement merely because an x86 decoder thinks it resembles an address.
+
+`exact_raw` means byte-for-byte function equality. `exact_masked` means equality after masking those recorded relocation fields; it is a cross-version candidate, **not** proof that source or object content can be copied without rebuilding and running the strict verifier. `near_exact` is a similarity heuristic only. The tool reports candidates; it does not apply source changes or claim verified 0-token propagation.
 
 ```bash
 # Build and save the cross-version clone index + summary report:
@@ -56,7 +58,7 @@ python3 tools/propagate.py --find-clones ags206 save_room
 
 ### 3. GCC 2.8.1 x86 C AST Permuter (`tools/permuter.py`)
 
-Deterministic 0-token C mutation hill-climber supporting local variable declaration permutations, signed/unsigned type & cast toggles, `if`/`else` condition inversion, `&`/`|` <-> `&&`/`||` toggles, and `i++` <-> `++i` toggles. Scores candidates with `golf_diff.py` via `sweep.py --only <func>` and automatically rolls back any regression or compile failure.
+The current implementation is a conservative source-level hill-climber, **not an AST parser**. Its regex-based operators are experimental: signedness changes and bitwise/logical substitutions can change program semantics, and prefix/postfix changes are safe only in restricted contexts. Do not treat generated mutations as semantics-preserving or accept them solely because a golf score improves. A production AST-backed, semantics-preserving operator set remains unfinished. The evaluator scores candidates with `sweep.py --only <func>` and rolls back compile failures and non-improvements; it does not prove behavioral equivalence.
 
 ```bash
 # Dry-run to inspect generated mutations without modifying source:

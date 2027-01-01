@@ -418,14 +418,26 @@ class TestLinkerContextAndFixedPoint(unittest.TestCase):
 
 
 class TestPropagate(unittest.TestCase):
-    def test_relocation_masking_normalizes_disp32_and_dir32(self):
-        # push ebp; mov ebp, esp; mov eax, imm32; call rel32; mov eax, [disp32]; leave; ret
-        fn_v1 = bytes.fromhex("55 89 e5 b8 11 22 33 44 e8 aa bb cc dd a1 10 20 30 40 c9 c3")
-        fn_v2 = bytes.fromhex("55 89 e5 b8 99 88 77 66 e8 12 34 56 78 a1 fe dc ba 98 c9 c3")
-        h1 = PR.compute_function_hashes(fn_v1)
-        h2 = PR.compute_function_hashes(fn_v2)
+    def test_relocation_masking_uses_only_recorded_coff_offsets(self):
+        fn_v1 = bytes.fromhex("b8 11 22 33 44 e8 aa bb cc dd a1 10 20 30 40")
+        fn_v2 = bytes.fromhex("b8 99 88 77 66 e8 12 34 56 78 a1 fe dc ba 98")
+        offsets = [0, 5, 11]
+        h1 = PR.compute_function_hashes(fn_v1, offsets)
+        h2 = PR.compute_function_hashes(fn_v2, offsets)
         self.assertNotEqual(h1["raw_sha256"], h2["raw_sha256"])
         self.assertEqual(h1["masked_sha256"], h2["masked_sha256"])
+        self.assertEqual(h1["masked_relocation_count"], 3)
+
+    def test_unrelocated_immediates_are_not_masked(self):
+        fn_v1 = bytes.fromhex("b8 11 22 33 44 e8 aa bb cc dd a1 10 20 30 40")
+        fn_v2 = bytes.fromhex("b8 99 88 77 66 e8 aa bb cc dd a1 10 20 30 40")
+        h1 = PR.compute_function_hashes(fn_v1, [5])
+        h2 = PR.compute_function_hashes(fn_v2, [5])
+        self.assertNotEqual(h1["masked_sha256"], h2["masked_sha256"])
+
+    def test_relocation_mask_rejects_out_of_range_fields(self):
+        with self.assertRaisesRegex(ValueError, "outside function bytes"):
+            PR.mask_x86_relocations(b"\\x90\\xc3", [1])
 
     def test_index_find_clones_and_report_across_versions(self):
         fn_a1 = bytes.fromhex("55 89 e5 b8 11 22 33 44 e8 01 02 03 04 c9 c3")
@@ -441,7 +453,10 @@ class TestPropagate(unittest.TestCase):
                     opt_header=b"\x00" * 28,
                     text_vaddr=0x1000,
                     text_bytes=fa + fb,
-                    relocs=[],
+                    relocs=[
+                        (0x1004, 1, CP.REL_DIR32),
+                        (0x1009, 1, CP.REL_DISP32),
+                    ],
                     symbols=[],
                 )
                 (orig / "ac.coff").write_bytes(coff_bytes)

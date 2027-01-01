@@ -6,6 +6,10 @@
 3. Trace producers, consumers, tests, workflows and links before changing formats or paths.
 4. Work on `main`; inspect the current head before committing. Keep related changes consolidated.
 
+## Documentation is a completion gate
+
+Every change to shared code, tests, workflows, schemas, or repository behavior must inspect and update the relevant canonical Markdown documentation in the same logical change. Update command examples, accepted semantics, limitations, and measured status where affected. A generic changelog entry is not a substitute for updating the owning guide. Before completion, verify links and examples and ensure documentation does not claim unmeasured results. A code change is not complete while its required documentation is stale.
+
 ## Evidence rules
 - Never fabricate originals, provenance, build identities, object boundaries or match results.
 - Original bytes are immutable. Derived inputs need distinct paths, hashes and transformation records.
