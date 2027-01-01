@@ -60,6 +60,17 @@ class IncrementalJudgeBuildTests(unittest.TestCase):
         self.assertTrue(judge._write_build_state(global_hash, source_hashes))
         return global_hash, source_hashes
 
+    def test_build_state_receipt_uses_canonical_lf_newlines(self):
+        global_hash = judge._build_global_fingerprint()
+        source_hashes = judge._build_source_fingerprints()
+
+        self.assertTrue(judge._write_build_state(global_hash, source_hashes))
+        receipt = Path(judge._build_state_path()).read_bytes()
+
+        self.assertTrue(receipt.endswith(b"\n"))
+        self.assertNotIn(b"\r\n", receipt)
+        self.assertEqual(receipt.splitlines()[0], ("schema=" + judge._BUILD_STATE_SCHEMA).encode("ascii"))
+
     def test_source_sync_detects_same_size_change_with_preserved_mtime(self):
         staged = self.build_src / "ac.cpp"
         staged.write_bytes(b"int ac() { return 1; }\n")

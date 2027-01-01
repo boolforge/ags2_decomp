@@ -406,8 +406,8 @@ def _write_build_state(global_fingerprint, source_fingerprints):
         records.append('object:' + object_name + '=' + _sha256_file(object_path))
     os.makedirs(BUILD_TREE, exist_ok=True)
     temporary = _build_state_path() + '.tmp'
-    with open(temporary, 'w', encoding='utf-8', newline='\\n') as stream:
-        stream.write('\\n'.join(records) + '\\n')
+    with open(temporary, 'w', encoding='utf-8', newline='\n') as stream:
+        stream.write('\n'.join(records) + '\n')
         stream.flush()
         os.fsync(stream.fileno())
     os.replace(temporary, _build_state_path())

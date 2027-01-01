@@ -52,6 +52,10 @@ Current denominators are 315, 316, 320, 323, 327, 331, 299 and 332 for `ags200` 
 
 These denominators have one source of truth: `config/strict_gate_baselines.json` (`expected_engine_functions`). Both `tools/check_gate_report.py` and `tools/verify_strict.py` read that manifest; do not add another hardcoded per-version count map.
 
+## Incremental build receipt
+
+`tools/judge.py` writes its build-state receipt only after a complete engine build and verifies that the expected object files exist. The receipt is written to a temporary file, flushed, and atomically replaced. Its line separator is a real LF newline (`\n` in Python source); a literal backslash followed by `n` is not a valid `open(..., newline=...)` value and must not be used. The incremental-build regression test checks the receipt's LF-only byte representation.
+
 ## Remaining scope
 
 - The measured strict function-byte result is partial for all eight versions.
