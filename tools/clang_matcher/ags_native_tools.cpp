@@ -3,8 +3,10 @@
 #include <capstone/capstone.h>
 #include <cctype>
 #include <cstdint>
+#include <chrono>
 #include <cstring>
 #include <fstream>
+#include <filesystem>
 #include <iomanip>
 #include <limits>
 #include <map>
@@ -21,6 +23,9 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+#if defined(__linux__)
+#include <unistd.h>
+#endif
 
 namespace py = pybind11;
 namespace {
@@ -991,6 +996,82 @@ py::dict score_diff_native(py::sequence target, py::sequence object) {
   return result;
 }
 
+
+py::dict monotonic_clock_native() {
+  const auto now = std::chrono::steady_clock::now().time_since_epoch();
+  py::dict result;
+  result["monotonic_ns"] = std::chrono::duration_cast<std::chrono::nanoseconds>(now).count();
+  return result;
+}
+
+py::list process_tree_sample_native(std::int64_t root_pid) {
+  py::list result;
+#if defined(__linux__)
+  if (root_pid <= 0) return result;
+  struct ProcRow {
+    std::int64_t pid;
+    std::int64_t ppid;
+    std::uint64_t user_ticks;
+    std::uint64_t system_ticks;
+    std::uint64_t rss_bytes;
+  };
+  std::vector<ProcRow> rows;
+  std::error_code ec;
+  for (std::filesystem::directory_iterator it("/proc", ec), end; !ec && it != end; it.increment(ec)) {
+    const std::string name = it->path().filename().string();
+    if (name.empty() || !std::all_of(name.begin(), name.end(), [](unsigned char ch) { return ch >= '0' && ch <= '9'; })) continue;
+    std::ifstream stat(it->path() / "stat");
+    std::string line;
+    if (!std::getline(stat, line)) continue;
+    const auto close = line.rfind(')');
+    if (close == std::string::npos || close + 2 >= line.size()) continue;
+    std::istringstream fields(line.substr(close + 2));
+    std::string state;
+    std::int64_t ppid = 0, pgrp = 0;
+    std::uint64_t ignored = 0, user = 0, system = 0;
+    if (!(fields >> state >> ppid >> pgrp)) continue;
+    // Fields after state are stat fields 4..; utime/stime are fields 14/15.
+    for (int field = 4; field <= 13; ++field) {
+      if (!(fields >> ignored)) { ignored = 0; break; }
+    }
+    if (!(fields >> user >> system)) continue;
+    std::string token;
+    for (int field = 16; field <= 23; ++field)
+      if (!(fields >> token)) { token.clear(); break; }
+    std::int64_t rss_pages = 0;
+    if (!(fields >> rss_pages)) rss_pages = 0;
+    const auto pid = static_cast<std::int64_t>(std::strtoll(name.c_str(), nullptr, 10));
+    const long page_size = ::sysconf(_SC_PAGESIZE);
+    rows.push_back({pid, ppid, user, system,
+                    rss_pages > 0 && page_size > 0
+                      ? static_cast<std::uint64_t>(rss_pages) * static_cast<std::uint64_t>(page_size)
+                      : 0});
+  }
+  std::set<std::int64_t> members{root_pid};
+  bool changed = true;
+  while (changed) {
+    changed = false;
+    for (const auto &row : rows)
+      if (!members.count(row.pid) && members.count(row.ppid)) {
+        members.insert(row.pid);
+        changed = true;
+      }
+  }
+  for (const auto &row : rows) {
+    if (!members.count(row.pid)) continue;
+    py::dict item;
+    item["pid"] = row.pid;
+    item["user_ticks"] = row.user_ticks;
+    item["system_ticks"] = row.system_ticks;
+    item["rss_bytes"] = row.rss_bytes;
+    result.append(std::move(item));
+  }
+#else
+  (void)root_pid;
+#endif
+  return result;
+}
+
 py::list disassemble_native(py::bytes input, std::uint64_t base,
                             py::list relocations) {
   auto b = as_bytes(input);
@@ -1171,6 +1252,8 @@ PYBIND11_MODULE(_ags_native_tools, m) {
     return b.size() >= 20 && u16(b, 0) == I386_MAGIC &&
            (u16(b, 16) == 0 || u16(b, 16) == 28);
   });
+  m.def("monotonic_clock", &monotonic_clock_native);
+  m.def("process_tree_sample", &process_tree_sample_native, py::arg("root_pid"));
   m.def("disassemble_bytes", &disassemble_native, py::arg("data"),
         py::arg("base_address"), py::arg("relocations") = py::list());
   m.def("instruction_pair_cost", [](py::object a, py::object b) {
