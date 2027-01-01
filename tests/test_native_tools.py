@@ -2,6 +2,8 @@
 """Contracts for the shared native C++17 COFF/x86/golf implementation."""
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -47,6 +49,32 @@ class TestNativeTools(unittest.TestCase):
         expected = hashlib.sha256(malformed[:4] + bytes(4) + malformed[8:]).hexdigest()
         self.assertEqual(CP.coff_semantic_sha256(malformed), expected)
 
+    def test_native_process_tree_sampler_tracks_nested_children(self):
+        from tools.process_telemetry import ProcessTreeMonitor
+        from tools.native_tools import native
+
+        own = native.process_tree_sample(os.getpid())
+        self.assertTrue(any(int(row["pid"]) == os.getpid() for row in own))
+        child_code = (
+            "import time; end=time.monotonic()+0.35; value=0; "
+            "exec('while time.monotonic()<end: value += 1')"
+        )
+        parent_code = (
+            "import subprocess,sys,time; "
+            "p=subprocess.Popen([sys.executable,'-c',sys.argv[1]]); "
+            "time.sleep(0.4); p.wait()"
+        )
+        process = subprocess.Popen([sys.executable, "-c", parent_code, child_code])
+        monitor = ProcessTreeMonitor(process.pid, interval_seconds=0.01).start()
+        try:
+            self.assertEqual(process.wait(timeout=5), 0)
+        finally:
+            metrics = monitor.stop()
+        self.assertTrue(metrics["available"])
+        self.assertGreaterEqual(metrics["sample_count"], 2)
+        self.assertGreaterEqual(metrics["peak_process_count"], 2)
+        self.assertGreater(metrics["peak_rss_bytes"], 0)
+        self.assertGreater(metrics["cpu_user_seconds"], 0)
     def test_native_banded_alignment_returns_complete_ordered_path(self):
         target = ["mov eax, 1"] * 502
         obj = ["mov eax, 2"] * 502
