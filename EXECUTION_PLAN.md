@@ -88,7 +88,7 @@ DOSBox-X is the target DOS runtime for reproducible DOS-side validation. The pin
 
 ## Simplification and repository hygiene audit
 
-The main tree currently contains 14,546 entries (not truncated), 153 files under tools/, 77 test files, 146 research files, 28 workflows and four short docs. These counts are an inventory, not a deletion target. Keep the 4,658 hash-bound version-owned decompiler outputs and canonical originals intact.
+The latest complete recursive Git tree inventory (main, 2027-01-01) contains 19,939 entries and was not truncated. Preserve the 4,658 hash-bound version-owned decompiler outputs and canonical originals. Earlier per-directory counts are stale and are not used as current measurements.
 
 | Finding | Evidence | Action |
 |---|---|---|
@@ -188,7 +188,7 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 
 #### P03 — Continue measured deduplication and simplification
 
-1. Inventory exact Git blob IDs and LFS object IDs across the complete tree. Group duplicate paths by byte identity, then classify each as immutable original, provenance alias, generated evidence, cache, source, test fixture or documentation.
+1. **Git blob inventory completed; LFS audit remains open.** The complete recursive Git tree at the current plan checkpoint contains 19,939 entries (not truncated). Exact blob grouping found 1,484 duplicate groups spanning 9,699 paths, with 5,423,603,874 bytes of repeated path payload. There are 579 duplicate groups whose paths are all code/source extensions and 444 whose paths are all documentation extensions. Git already shares identical blobs internally; the byte figure measures duplicate paths materialized in a checkout, not Git pack savings. Enumerate LFS pointer blobs and referenced LFS object IDs separately before declaring the LFS inventory complete. Classify every duplicate as immutable original, provenance alias, generated evidence, cache, source, test fixture or documentation.
 2. Trace producers, consumers, workflow artifacts, manifest references and version ownership before deleting anything. Preserve canonical originals, hashes, build identity, provenance and historically distinct measurements even when filenames or bytes resemble another item.
 3. Consolidate duplicated code only when call graphs, CLI behavior and same-input output parity prove one implementation is strictly stronger. Prefer the maintained external implementation when it is demonstrably more robust and compatible; wrap/reuse it rather than retaining a weaker internal clone. Pin dependencies and test licensing, offline reproducibility and failure behavior.
 4. Consolidate overlapping workflow jobs only when triggers, permissions, concurrency, artifacts, platform coverage and required checks remain equivalent. Keep intentionally distinct historical compiler/toolchain experiments separate.
@@ -196,7 +196,7 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 6. For every dedup batch, record exact paths, blob/LFS hashes, bytes/files removed, canonical survivor, preserved references, tests and CI run. Require zero broken references and unchanged required coverage before and after.
 7. Keep this as a continuous review criterion for every task: prefer existing tested code and external maintained libraries over bespoke code when they are genuinely better; reject unnecessary abstraction, duplicated state, stale facts and unrelated distractions.
 
-**P03 is open.** The earlier duplicate-path inventory is not a full recursive Git/LFS audit and no repository-wide physical deduplication is claimed.
+**P03 is open.** The Git blob inventory is complete for the current tree, but the LFS object inventory, producer/consumer tracing and safe path-level deduplication are not. Large exact duplicate groups include repeated Allegro dependency files across 15 version roots and repeated hash-bound Ghidra/Rizin outputs across run directories. These are candidates for canonicalization, not automatic deletion: version-local build paths and evidence/run references must be preserved or migrated with tested compatibility. No physical duplicate paths have been removed in this audit.
 
 #### P04 — Continue the binary-reconstruction pipeline
 
@@ -274,6 +274,15 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 - P03 makes deduplication continuous but evidence-led: exact Git/LFS identity, producer/consumer tracing, preservation of originals/provenance, parity before replacing internal code with a better maintained external implementation, and measured deletion/validation records.
 - Current limitation: the connected local build environment is not available in this session. These are recorded implementation tasks, not claims that the AST helper, documentation checker or repository-wide deduplication has already been implemented or tested.
 - This plan update itself is documentation-only. The main repository workflow must still run its full core validation suite on the resulting commit; no CI result is presumed.
+
+### Exact Git-tree duplicate inventory — 2027-01-01
+
+- Recursive Git Trees API inventory: **19,939 entries**, `truncated=false`.
+- Exact Git blob grouping: **1,484 duplicate groups**, **9,699 paths** in those groups, and **5,423,603,874 repeated path bytes** (sum of every copy beyond one canonical blob path per group).
+- Classification by path extension: 579 groups consist entirely of code/source extensions; 444 groups consist entirely of Markdown/text documentation extensions. Mixed groups remain separate.
+- Representative high-confidence repetition: the same Allegro dependency source/header blobs are present under 15 `agsNNN/deps/allegro/` roots. Large decompiler-output groups include identical Ghidra listing/function-disassembly payloads under multiple run directories and matching `.data/sha256/` shards.
+- These are byte-identity facts, not permission to delete. Git's object database already stores identical blobs once; the repeated-byte total describes checkout path payload. Removing version-local dependency paths could break historical build recipes, and removing decompiler run paths could break run manifests, so each group needs producer/consumer/reference tracing and a canonical-path migration test.
+- LFS pointer object IDs have not yet been enumerated from blob contents; the Git tree inventory alone is not a completed LFS audit. No duplicate paths were deleted in this pass.
 
 ## Content-addressed incremental judge build — 2027-01-01
 
