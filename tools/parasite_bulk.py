@@ -34,6 +34,11 @@ import time
 import urllib.error
 import urllib.request
 from bisect import bisect_right
+
+try:
+    from .markdown_records import load_markdown_records
+except ImportError:
+    from markdown_records import load_markdown_records
 from datetime import datetime, timezone
 
 # ---------------------------------------------------------------------------
@@ -279,26 +284,37 @@ def disassemble_all(coff):
 # symbol lists, resolver report, source index
 # ---------------------------------------------------------------------------
 def load_targets(path):
-    """Return list of dicts {name, start, end}."""
+    """Return ordered {name, start, end} targets from Markdown or legacy text."""
     out = []
-    if path.endswith('.json'):
-        raw = json.load(open(path))
-        for item in raw:
-            name, s, e = item[0], item[1], item[2]
-            out.append({'name': name,
-                        'start': int(s, 16) if isinstance(s, str) else int(s),
-                        'end': int(e, 16) if isinstance(e, str) else int(e)})
+    if path.endswith('.md'):
+        raw = load_markdown_records(path)
+        if not isinstance(raw, list):
+            raise ValueError(f"target manifest must contain an array: {path}")
+        for index, item in enumerate(raw):
+            if not isinstance(item, list) or len(item) != 3:
+                raise ValueError(f"target manifest row {index} must have three fields")
+            name, start, end = item
+            if not isinstance(name, str):
+                raise ValueError(f"target manifest row {index} has a non-string name")
+            try:
+                start = int(start, 16) if isinstance(start, str) else int(start)
+                end = int(end, 16) if isinstance(end, str) else int(end)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"target manifest row {index} has an invalid address") from exc
+            if end <= start:
+                raise ValueError(f"target manifest row {index} has an invalid range")
+            out.append({'name': name, 'start': start, 'end': end})
     else:
-        for line in open(path):
+        for line in open(path, encoding='utf-8'):
             p = line.strip().split(';')
             if len(p) != 3:
                 continue
             try:
-                s, e = int(p[1]), int(p[2])
+                start, end = int(p[1]), int(p[2])
             except ValueError:
                 continue
-            if e > s:
-                out.append({'name': p[0], 'start': s, 'end': e})
+            if end > start:
+                out.append({'name': p[0], 'start': start, 'end': end})
     return out
 
 
@@ -1225,7 +1241,7 @@ def main(argv=None):
     ap.add_argument('--version', default='2.06')
     ap.add_argument('--coff', default=None)
     ap.add_argument('--symbols', default=None,
-                    help='target list: manifest json or name;start;end txt')
+                    help='target list: lossless Markdown manifest or name;start;end text')
     ap.add_argument('--ranges', default=None,
                     help='symbol range list (name;start;end) for call target lookup')
     ap.add_argument('--report', default=None, help='resolver report json')
@@ -1252,7 +1268,7 @@ def main(argv=None):
 
     repo = args.repo
     coff = args.coff or os.path.join(repo, 'ags206/orig/ac.coff')
-    symbols_path = args.symbols or os.path.join(repo, 'ags206/parasite_manifest.json')
+    symbols_path = args.symbols or os.path.join(repo, 'ags206/parasite_manifest.md')
     ranges_path = args.ranges or os.path.join(repo, 'ags206/orig/ac_symbols_resolved.txt')
     report_path = args.report or os.path.join(repo, 'ags206/orig/externals_report.json')
     outdir = args.out or os.path.join('/workspace/work/parasite', args.version)
