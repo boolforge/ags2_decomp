@@ -31,6 +31,10 @@ VERSIONS = (
 
 
 def version_root(version):
+    # Historical labels do not all use the same dotted release notation.
+    legacy = {"sr1-1998": "ags100", "1.1-1999": "ags110"}
+    if version in legacy:
+        return legacy[version]
     if re.fullmatch(r"ags\d{3}", version):
         return version
     match = re.match(r"(\d+)\.(\d{2})", version)
