@@ -167,6 +167,26 @@ class TestSweepSourceIntegrity(unittest.TestCase):
         self.assertEqual(duplicates, [], f"duplicate top-level sweep definitions: {duplicates}")
 
 
+class TestJudgeCoffParserIntegration(unittest.TestCase):
+    def test_object_symbol_and_section_tables_do_not_spawn_objdump(self):
+        raw = _build_synthetic_coff()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            obj_path = str(Path(tmpdir) / "symbols.o")
+            Path(obj_path).write_bytes(raw)
+            S.J._obj_sym_cache.pop(obj_path, None)
+            S.J._obj_func_sym_cache.pop(obj_path, None)
+            S.J._obj_section_sym_cache.pop(obj_path, None)
+            with patch.object(S.J, "run", side_effect=AssertionError("COFF parser must avoid objdump")):
+                symbols = S.J.object_symbol_table(obj_path)
+                functions = S.J.object_function_symbol_table(obj_path)
+                sections = S.J.object_section_symbol_table(obj_path)
+            self.assertEqual(symbols["_my_func"], (1, 0))
+            self.assertEqual(symbols["_g_var"], (2, 0))
+            self.assertEqual(functions, {"_my_func": (1, 0)})
+            self.assertEqual(sections[(1, ".text")], 0)
+            self.assertEqual(sections[(2, ".data")], 0x100)
+
+
 class TestCoffParser(unittest.TestCase):
     def test_parse_headers_sections_relocs_symbols_and_string_table(self):
         raw = _build_synthetic_coff(
