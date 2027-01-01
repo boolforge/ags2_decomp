@@ -110,9 +110,9 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
             schema = "**Schema:** " + chr(96) + "ags-engine-gate-policy/v2" + chr(96) + "\n\n"
             path.write_text(
                 schema
-                + "| version | min_engine_functions | min_engine_functions | min_bitmatch_exact | expected_total | expected_engine_functions | expected_matches | require_zero_mismatches | expected_bitmatch_exact | require_all_strict_exact | required_exact_functions |\\n"
-                + "|---|---:|---:|---:|---:|---:|---:|---|---:|---|---|\\n"
-                + "| ags200 | 1 | 1 | 1 | - | 315 | - | false | - | false | vga256 |\\n",
+                + "| version | min_engine_functions | min_engine_functions | min_bitmatch_exact | expected_total | expected_engine_functions | expected_matches | require_zero_mismatches | expected_bitmatch_exact | require_all_strict_exact | required_exact_functions |\n"
+                + "|---|---:|---:|---:|---:|---:|---:|---|---:|---|---|\n"
+                + "| ags200 | 1 | 1 | 1 | - | 315 | - | false | - | false | vga256 |\n",
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "columns do not match schema"):
@@ -122,9 +122,9 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "policy.md"
             schema = "**Schema:** " + chr(96) + "ags-engine-gate-policy/v2" + chr(96) + "\n\n"
-            header = "| version | min_engine_functions | min_bitmatch_exact | expected_total | expected_engine_functions | expected_matches | require_zero_mismatches | expected_bitmatch_exact | require_all_strict_exact | required_exact_functions |\\n"
-            separator = "|---|---:|---:|---:|---:|---:|---|---:|---|---|\\n"
-            row = "| ags200 | 1 | 1 | - | 315 | - | false | - | false | vga256 |\\n"
+            header = "| version | min_engine_functions | min_bitmatch_exact | expected_total | expected_engine_functions | expected_matches | require_zero_mismatches | expected_bitmatch_exact | require_all_strict_exact | required_exact_functions |\n"
+            separator = "|---|---:|---:|---:|---:|---:|---|---:|---|---|\n"
+            row = "| ags200 | 1 | 1 | - | 315 | - | false | - | false | vga256 |\n"
             path.write_text(schema + header + separator + row + row, encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "duplicate engine gate policy version"):
                 load_baseline(str(path), "ags200")
