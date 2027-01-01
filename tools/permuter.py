@@ -420,10 +420,6 @@ def gen_bitwise_logical_toggles(body: str) -> List[Tuple[str, str]]:
 # ---------------------------------------------------------------------------
 # Mutation Operator 5: i++ <-> ++i and i-- <-> --i toggles
 # ---------------------------------------------------------------------------
-_POST_INCDEC_RE = re.compile(r"\b([A-Za-z_]\w*)\s*(\+\+|--)")
-_PRE_INCDEC_RE = re.compile(r"(\+\+|--)\s*([A-Za-z_]\w*)\b")
-
-
 def gen_inc_dec_toggles(body: str) -> List[Tuple[str, str]]:
     """Toggle built-in scalar ++/-- only when the expression value is discarded.
 
