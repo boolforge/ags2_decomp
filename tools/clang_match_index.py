@@ -20,7 +20,10 @@ def _relative_source(row: dict[str, Any], root: Path) -> None:
     if not value:
         return
     try:
-        row["source_file"] = str(Path(value).resolve().relative_to(root))
+        source_path = Path(value)
+        if not source_path.is_absolute():
+            source_path = root / source_path
+        row["source_file"] = str(source_path.resolve().relative_to(root))
     except (OSError, ValueError):
         row["source_file"] = str(value)
 
