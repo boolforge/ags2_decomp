@@ -55,6 +55,9 @@ Source ranges come from Clang's AST and are mapped from UTF-8 byte offsets to
 Python character offsets before applying source-preserving replacements.
 Every candidate still has to improve the per-function score and pass the
 complete exact full-sweep regression oracle before it can be retained.
+The queue derives a stable SHA-256-based randomization seed from the version and
+symbol, and records it for every processed target so candidate ordering can be
+reproduced without forcing every function through the same permutation order.
 
 A separate compiled C++ tool lives in `tools/clang_matcher/`. It uses
 LibTooling and LibASTMatchers (with `IgnoreUnlessSpelledInSource`) to inventory
