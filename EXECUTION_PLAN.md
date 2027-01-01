@@ -1128,3 +1128,24 @@ Profiled runs now carry an explicit `profiled=true` marker in shard results and 
 - No end-to-end timing baseline or performance optimization has been measured. PERF-02 remains in progress.
 
 **Next:** wait for latest-head repo-ci; reproduce/fix the catalogue test failure with its complete traceback; confirm the new profile/cache/timing tests; only then add the bounded event writer and proceed to pinned 2.06/2.07 baseline collection.
+
+
+
+### Remote execution and native benchmark verification — 2027-01-01
+
+**Execution fallback:** a separate Linux cloud VM was provisioned and used to clone the public repository with a sparse checkout. This removes the dependency on the user's computer and Shellway for native builds and focused validation. The VM is constrained (4 vCPU, approximately 1 GiB RAM); it is suitable for bounded builds/tests, not the full corpus or long all-version matrix.
+
+**Verified on the cloud VM at main revision `42ed9c9e6ed2a71d2faa3b895e20d689e1cdbd75`:**
+- Built `tools/clang_matcher/ags_native_tools.cpp` as a C++17 Python extension with GCC 11 at `-O0` to fit the VM's resource limit.
+- `tests.test_native_tools`: **9/9 passed**, including COFF parsing, x86 disassembly, instruction alignment, process-tree sampling, timeout telemetry and profiled/unprofiled output parity.
+- `tests.test_markdown_only_catalogues`: **4/4 passed** after fixing its stale 471-row expectation to the measured 502 rows.
+- Built `tools/clang_matcher/native_accel.cpp` at `-O2`; `tests.test_native_section_map`: **4/4 passed** against the Python reference.
+- Corrected the benchmark fixture prefix from 37 to 40 bytes. With stride 4, the former offset misaligned every target window and produced zero anchors despite parity. The benchmark now fails closed if it produces no usable anchors.
+- Changed the CI invocation to `python3 -m tools.benchmark_native_accel`; direct script invocation did not resolve the repository package in the clean VM.
+- Repeated benchmark, 262,144-byte input, 3 repetitions: Python median **5.601617 s**, native median **0.609559 s**, **9.19x** speedup, **253,714** anchors, **260,300** mapped offsets, exact parity. This is a bounded cloud-VM microbenchmark, not an end-to-end decompiler baseline and not a substitute for the pinned 2.06/2.07 measurements.
+
+**Full-suite limitation:** `unittest discover` was killed with exit 137 after about 133 seconds in the 1-GiB VM. Its sparse checkout also omitted the six historical Rizin snapshots required by one round-trip test. The incremental-judge test that appeared to fail under the overloaded full run passed when reproduced alone. Do not classify the full suite as passed or the omitted-snapshot test as a product defect. Re-run the complete suite on the GitHub-hosted runner with its full prescribed sparse paths.
+
+**Commits on main:** `e55a3ea` initially updated the catalogue count but unintentionally changed escaped fixture literals; this was immediately corrected by `f76a434`, whose diff against the prior source is exactly the one-line 471→502 correction. Benchmark hardening is in `432a99d`; the module-style workflow invocation is in `42ed9c9`. All three focused suites and the benchmark were rerun successfully after syncing the final main revision.
+
+**CI caveat:** the GitHub connector commits did not yield a newly observable push-triggered workflow run. The remote VM validations above are direct command results; they are not reported as GitHub Actions success. PERF-02 remains in progress. Next: restore full test inputs on a hosted runner, complete CI validation, then add the bounded versioned native event writer and stable run/task identity before pinned 2.06/2.07 baselines.
