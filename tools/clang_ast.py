@@ -1,0 +1,189 @@
+"""Clang JSON-AST frontend for source-preserving C/C++ matching mutations.
+
+Uses Clang's real parser and semantic AST. No text-parser fallback is used for
+C++: if Clang is unavailable or rejects a translation unit, the function is
+skipped. The adapter exposes the small compatibility surface consumed by the
+conservative permuter.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass
+from types import SimpleNamespace
+from typing import Optional
+
+
+class TypeDecl:
+    pass
+
+
+class IdentifierType:
+    pass
+
+
+class Decl:
+    pass
+
+
+class FuncDef:
+    pass
+
+
+@dataclass
+class _IdentifierType(IdentifierType):
+    names: list[str]
+
+
+@dataclass
+class _TypeDecl(TypeDecl):
+    type: object
+
+
+@dataclass
+class _Decl(Decl):
+    name: str
+    type: object
+    init: object = None
+    bitsize: object = None
+    storage: tuple = ()
+    coord: object = None
+
+
+@dataclass
+class _Coord:
+    line: int
+
+
+@dataclass
+class _Function(FuncDef):
+    name: str
+    body: object
+
+
+@dataclass
+class _Compound:
+    block_items: list
+
+
+def _language(source: str) -> tuple[str, str, str]:
+    cpp = bool(re.search(
+        r"\b(class|namespace|template|typename|constexpr|nullptr|"
+        r"static_cast|dynamic_cast|reinterpret_cast|new|delete|virtual|"
+        r"override|public|private|protected)\b|::|\bstd\s*<",
+        source,
+    ))
+    return ("c++", "gnu++17", "clang++") if cpp else ("c", "gnu89", "clang")
+
+
+def _adapt_function(raw: dict, source: str):
+    body_raw = next(
+        (item for item in raw.get("inner", []) if item.get("kind") == "CompoundStmt"),
+        None,
+    )
+    if body_raw is None:
+        return None
+
+    offsets = [0]
+    offsets.extend(i + 1 for i, char in enumerate(source) if char == "\n")
+
+    def line_for(node):
+        offset = (node.get("loc") or {}).get("offset")
+        if offset is None:
+            offset = (node.get("range") or {}).get("begin", {}).get("offset", 0)
+        import bisect
+        return bisect.bisect_right(offsets, int(offset))
+
+    def declaration(node):
+        qtype = (node.get("type") or {}).get("qualType", "")
+        base = re.sub(r"\b(const|volatile|restrict)\b", "", qtype)
+        base = re.sub(r"\s*\*.*$", "", base).strip()
+        base = re.sub(r"\s*&.*$", "", base).strip()
+        tokens = base.split()
+        primitive = {"char", "short", "int", "long", "float", "double", "signed", "unsigned", "bool", "wchar_t"}
+        if not tokens or not set(tokens).issubset(primitive):
+            return None
+        children = node.get("inner") or []
+        # Clang emits initializer expressions as children; type information is
+        # carried in qualType, not as a child node.
+        return _Decl(
+            name=node.get("name", ""),
+            type=_TypeDecl(_IdentifierType(tokens)),
+            init=children[0] if children else None,
+            bitsize=None,
+            storage=(node["storageClass"],) if node.get("storageClass") else (),
+            coord=_Coord(line_for(node)),
+        )
+
+    items = []
+    for child in body_raw.get("inner", []):
+        kind = child.get("kind")
+        if kind == "DeclStmt":
+            decls = [declaration(item) for item in child.get("inner", []) if item.get("kind") == "VarDecl"]
+            items.extend(decl for decl in decls if decl is not None)
+            if not decls:
+                items.append(object())
+        elif kind == "VarDecl":
+            decl = declaration(child)
+            items.append(decl if decl is not None else object())
+        else:
+            # Preserve statement boundaries: declarations on opposite sides of
+            # any statement are not considered adjacent.
+            items.append(object())
+
+    return _Function(
+        name=raw.get("name", ""),
+        body=_Compound(items),
+    )
+
+
+def parse_function(source: str, function_name: Optional[str] = None):
+    """Return (compatibility namespace, adapted function) using Clang AST JSON."""
+    language, standard, compiler = _language(source)
+    executable = os.environ.get("AGS_CLANGXX" if language == "c++" else "AGS_CLANG", compiler)
+    path = shutil.which(executable) or (executable if os.path.isfile(executable) else None)
+    if not path:
+        return None, None
+    command = [
+        path, "-x", language, "-std=" + standard, "-fsyntax-only",
+        "-Wno-everything", "-ferror-limit=20", "-Xclang", "-ast-dump=json", "-",
+    ]
+    try:
+        proc = subprocess.run(
+            command, input=source, text=True, capture_output=True,
+            timeout=20, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None, None
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return None, None
+    try:
+        tree = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return None, None
+
+    function_kinds = {"FunctionDecl", "CXXMethodDecl", "CXXConstructorDecl", "CXXDestructorDecl", "FunctionTemplateDecl"}
+    stack = list(tree.get("inner", []))
+    selected = None
+    while stack:
+        node = stack.pop(0)
+        kind = node.get("kind")
+        candidate = node
+        if kind == "FunctionTemplateDecl":
+            candidate = next((x for x in node.get("inner", []) if x.get("kind") in function_kinds), node)
+        if candidate.get("kind") in function_kinds and candidate.get("name") and (function_name is None or candidate.get("name") == function_name):
+            if any(x.get("kind") == "CompoundStmt" for x in candidate.get("inner", [])):
+                selected = candidate
+                break
+        stack[0:0] = node.get("inner", [])
+    if selected is None:
+        return None, None
+    function = _adapt_function(selected, source)
+    namespace = SimpleNamespace(
+        FuncDef=FuncDef, Decl=Decl, TypeDecl=TypeDecl,
+        IdentifierType=IdentifierType, frontend="clang",
+    )
+    return namespace, function
