@@ -71,6 +71,7 @@ class PermuterQueueTests(unittest.TestCase):
         ast_index = self.root / "ast-index.json"
         ast_index.write_text(json.dumps({
             "status": "complete",
+            "clang_args": ["--target=i586-pc-msdosdjgpp", "-std=gnu89"],
             "functions": [{
                 "name": "target_fn",
                 "source_file": "ags206/src/unit.c",
@@ -82,6 +83,11 @@ class PermuterQueueTests(unittest.TestCase):
 
         def fake_hill_climb(path, _symbol, _evaluator, **kwargs):
             self.assertEqual(kwargs["function_span"], (0, len(text.rstrip("\n"))))
+            self.assertTrue(kwargs["use_full_tu_ast"])
+            self.assertEqual(
+                kwargs["clang_args"],
+                ("--target=i586-pc-msdosdjgpp", "-std=gnu89", "-iquote", str(self.source.parent.resolve())),
+            )
             Path(path).write_text(text, encoding="latin-1")
             return {"exact": False, "iterations": 1, "best_score": 50}
 
