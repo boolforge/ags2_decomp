@@ -102,6 +102,8 @@ def _adapt_function(raw: dict, source: str):
 
     def declaration(node):
         qtype = (node.get("type") or {}).get("qualType", "")
+        if "*" in qtype or "&" in qtype or "[" in qtype:
+            return None
         base = re.sub(r"\b(const|volatile|restrict)\b", "", qtype)
         base = re.sub(r"\s*\*.*$", "", base).strip()
         base = re.sub(r"\s*&.*$", "", base).strip()
@@ -125,9 +127,15 @@ def _adapt_function(raw: dict, source: str):
     for child in body_raw.get("inner", []):
         kind = child.get("kind")
         if kind == "DeclStmt":
-            decls = [declaration(item) for item in child.get("inner", []) if item.get("kind") == "VarDecl"]
-            items.extend(decl for decl in decls if decl is not None)
-            if not decls:
+            decls = [
+                parsed for item in child.get("inner", [])
+                if item.get("kind") == "VarDecl"
+                for parsed in [declaration(item)] if parsed is not None
+            ]
+            if decls:
+                items.extend(decls)
+            else:
+                # An unsupported declaration still separates adjacent scopes.
                 items.append(object())
         elif kind == "VarDecl":
             decl = declaration(child)
