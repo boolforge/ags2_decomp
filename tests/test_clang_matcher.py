@@ -20,6 +20,31 @@ class TestClangMatcherTool(unittest.TestCase):
         if not Path(cls.binary).is_file():
             raise unittest.SkipTest("compiled LibTooling matcher is not available")
 
+    def _function_hash(self, source):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.cpp"
+            path.write_text(source, encoding="utf-8")
+            result = subprocess.run(
+                [self.binary, str(path), "--", "-std=c++17"],
+                check=True, text=True, capture_output=True, timeout=30,
+            )
+        rows = json.loads(result.stdout)
+        return next(row["ast_source_sha256"] for row in rows
+                    if row.get("kind") == "function" and row.get("name") == "fingerprint")
+
+    def test_function_fingerprint_ignores_formatting_but_detects_code_changes(self):
+        compact = "int fingerprint(int value) { return value + 1; }"
+        formatted = """
+int fingerprint( int value )
+{
+    return value + 1;
+}
+"""
+        changed = "int fingerprint(int value) { return value + 2; }"
+        self.assertEqual(self._function_hash(compact), self._function_hash(formatted))
+        self.assertNotEqual(self._function_hash(compact), self._function_hash(changed))
+
     def test_emits_byte_variables_record_layout_and_function_identity(self):
         result = subprocess.run(
             [self.binary, str(FIXTURE), "--", "-std=c++17"],
