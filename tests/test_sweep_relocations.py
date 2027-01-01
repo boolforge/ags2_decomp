@@ -1237,3 +1237,16 @@ class TextByteWindowRelocationTests(unittest.TestCase):
         self.assertIn(12, diagnostics["window_sizes"])
         self.assertEqual(mapping[0x20], target_vma + 0x20 + 32)
         self.assertEqual(mapping[0x5C], target_vma + 0x5C + 32)
+
+class SectionBaseFixedPointDiagnosticsTests(unittest.TestCase):
+    def test_fixed_point_metadata_is_separate_from_section_diagnostics(self):
+        sweep.infer_object_section_bases([])
+
+        self.assertEqual(
+            sweep._object_section_base_fixed_point_diagnostics,
+            {"passes": 1, "converged": True},
+        )
+        self.assertTrue(
+            all(isinstance(sections, dict)
+                for sections in sweep._object_section_base_diagnostics.values())
+        )

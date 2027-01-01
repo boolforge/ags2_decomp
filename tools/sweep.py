@@ -51,6 +51,7 @@ _obj_cache = {}
 _object_section_bases_by_path = {}
 _object_section_base_evidence = {}
 _object_section_base_diagnostics = {}
+_object_section_base_fixed_point_diagnostics = {}
 _object_section_offset_maps = {}
 _object_section_offset_evidence = {}
 _object_section_offset_diagnostics = {}
@@ -1934,6 +1935,7 @@ def infer_global_symbol_address_consensus(samples, min_objects=2, min_functions=
 def infer_object_section_bases(symbols, max_passes=3):
     """Infer per-object section bases, section offsets and external symbol addresses."""
     global _object_section_offset_maps, _object_section_offset_evidence
+    global _object_section_base_fixed_point_diagnostics
     global _object_section_offset_diagnostics, _object_section_data_alignment_diagnostics
     global _object_symbol_address_maps, _object_symbol_address_evidence
     global _object_symbol_address_diagnostics
@@ -1942,6 +1944,7 @@ def infer_object_section_bases(symbols, max_passes=3):
     global _object_instruction_offset_samples, _object_relocation_target_offsets
     _object_instruction_offset_samples = []
     _object_relocation_target_offsets = {}
+    _object_section_base_fixed_point_diagnostics = {}
     _object_section_data_alignment_diagnostics = {}
     section_samples, symbol_samples = [], []
     for name, start, end in symbols:
@@ -2204,8 +2207,10 @@ def infer_object_section_bases(symbols, max_passes=3):
             converged = True
             break
         prev_state = curr_state
-    _object_section_base_diagnostics['fixed_point_passes'] = passes_run
-    _object_section_base_diagnostics['fixed_point_converged'] = converged
+    _object_section_base_fixed_point_diagnostics = {
+        'passes': passes_run,
+        'converged': converged,
+    }
     return section_bases_by_path, section_base_evidence
 
 
@@ -3023,6 +3028,7 @@ def main():
                     'section_base_application_functions': section_base_application_functions,
                    'object_section_base_inference': _object_section_base_evidence,
                    'object_section_base_inference_diagnostics': _object_section_base_diagnostics,
+                   'object_section_base_fixed_point_diagnostics': _object_section_base_fixed_point_diagnostics,
                    'object_section_base_inference_summary': inference_summary,
                    'object_section_offset_inference': offset_summary,
                    'object_section_offset_inference_diagnostics': _object_section_offset_diagnostics,

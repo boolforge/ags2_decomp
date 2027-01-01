@@ -327,14 +327,14 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_check_gate_report.py' -v
           if [[ "$VERSION_TAG" =~ ^20[0-6]$ ]]; then
             # vga256 is a strict relocation-applied positive control in every
-            # original DOS build from 2.00 through 2.05.
+            # original DOS build from 2.00 through 2.06.
             python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
               --min-bitmatch-exact 1 --require-exact-functions vga256
           fi
           if [[ "$VERSION_TAG" == "206" ]]; then
             python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
-              --expected-total 616 --expected-engine-functions 299 \
-              --expected-matches 299 --require-zero-mismatches
+              --expected-total 620 --expected-engine-functions 303 \
+              --expected-matches 303 --require-zero-mismatches
           fi
 
       - name: Audit pinned DJGPP libc.a against engine symbols and sources
