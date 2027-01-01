@@ -94,6 +94,14 @@ class IncrementalJudgeBuildTests(unittest.TestCase):
         self.assertFalse((self.build_src / "ac.o").exists())
         self.assertFalse((self.build_src / "other.o").exists())
 
+    def test_compiler_environment_flags_invalidate_all_engine_objects(self):
+        self.save_current_state()
+        with patch.dict(os.environ, {"CXXFLAGS": "-O2"}):
+            _global, _sources, invalidated, global_changed = judge._prepare_incremental_build()
+
+        self.assertTrue(global_changed)
+        self.assertEqual(set(invalidated), {"ac.o", "other.o"})
+
     def test_compiler_change_invalidates_all_engine_objects(self):
         self.save_current_state()
         (self.bin_dir / "gxx.exe").write_bytes(b"compiler-v2")
