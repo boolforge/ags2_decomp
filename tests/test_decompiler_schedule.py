@@ -1,6 +1,13 @@
 import random, unittest
 from tools.decompiler_schedule import SCHEDULE_CRONS, schedule_slot_for_cron, select_schedule_batch
 class DecompilerScheduleTests(unittest.TestCase):
+    def test_scheduled_batches_have_distinct_concurrency_groups(self):
+        workflow = (
+            __import__('pathlib').Path(__file__).resolve().parents[1]
+            / '.github' / 'workflows' / 'agentic-decompiler.yml'
+        ).read_text(encoding='utf-8')
+        self.assertIn('github.event.schedule || github.run_id', workflow)
+        self.assertEqual(workflow.count('github.event.schedule || github.run_id'), 1)
     def test_fifteen_slots_partition_all_inputs_once_with_balanced_batches(self):
         rows=[{"version":f"2.{i//10:02d}","key":f"key-{i:03d}"} for i in range(52)]
         batches=[select_schedule_batch(rows,slot) for slot in range(15)]

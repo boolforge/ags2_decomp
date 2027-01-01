@@ -82,7 +82,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ags2-decompiler-${{ github.workflow_ref }}-${{ github.ref }}
+# Each cron is a disjoint LPT batch; keep its run from replacing another slot.
+  group: ags2-decompiler-${{ github.workflow_ref }}-${{ github.ref }}-${{ github.event.schedule || github.run_id }}
   cancel-in-progress: false
 jobs:
   prepare:
