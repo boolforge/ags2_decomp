@@ -824,3 +824,13 @@ The 2.07 cross-version recovery section now contains a deduplicated
 and SHA-256 for each candidate. The hashes identify extracted function
 bodies, not source files. Source transfer remains blocked on range,
 calling-convention, dependency and exact 2.07 rebuild verification.
+
+
+## CI recovery checkpoint (2027-01-01)
+
+- Push run `53121770142` against `bda4962404526f3a5d9d4324cfe414ba74679502` failed. Python/shell syntax and gate detection passed. The unit-test runner received a shutdown signal before producing a complete unittest summary; do not treat its partial output as a finished test result.
+- Repaired the 2.07 external-archive command continuation in `.github/workflows/engine-gate.yml` (the missing continuation was also the Actionlint/ShellCheck SC2215 finding).
+- Expanded the focused-test sparse checkout to include the six exact `.data/sha256/*-document.md` evidence files required by the preserved Rizin round-trip test.
+- Updated the Markdown decompilation-catalogue regression expectation and `STATUS_MEASURED.md` from 449 to the index's current 462 records. The measured-data gate had correctly rejected the stale aggregate.
+- Updated `test_judge_object_build.py` to isolate the newly introduced incremental-build fingerprint/state layer when testing DOSBox invocation. This keeps the test focused on the build command contract rather than ambient repository/toolchain state.
+- All fixes are committed directly to `main`; the next fresh `repo-ci` run must validate them together. No result from the failed run is counted as a pass, and the 2.06 parasite JSON source remains pending until migration completion checks pass.
