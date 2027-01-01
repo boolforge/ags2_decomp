@@ -421,7 +421,7 @@ class TestPropagate(unittest.TestCase):
     def test_relocation_masking_uses_only_recorded_coff_offsets(self):
         fn_v1 = bytes.fromhex("b8 11 22 33 44 e8 aa bb cc dd a1 10 20 30 40")
         fn_v2 = bytes.fromhex("b8 99 88 77 66 e8 12 34 56 78 a1 fe dc ba 98")
-        offsets = [0, 5, 11]
+        offsets = [1, 6, 11]
         h1 = PR.compute_function_hashes(fn_v1, offsets)
         h2 = PR.compute_function_hashes(fn_v2, offsets)
         self.assertNotEqual(h1["raw_sha256"], h2["raw_sha256"])
@@ -431,8 +431,8 @@ class TestPropagate(unittest.TestCase):
     def test_unrelocated_immediates_are_not_masked(self):
         fn_v1 = bytes.fromhex("b8 11 22 33 44 e8 aa bb cc dd a1 10 20 30 40")
         fn_v2 = bytes.fromhex("b8 99 88 77 66 e8 aa bb cc dd a1 10 20 30 40")
-        h1 = PR.compute_function_hashes(fn_v1, [5])
-        h2 = PR.compute_function_hashes(fn_v2, [5])
+        h1 = PR.compute_function_hashes(fn_v1, [6])
+        h2 = PR.compute_function_hashes(fn_v2, [6])
         self.assertNotEqual(h1["masked_sha256"], h2["masked_sha256"])
 
     def test_relocation_mask_rejects_out_of_range_fields(self):
