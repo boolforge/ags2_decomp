@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "targets": {
+    "2.06": {
+      "target_triple": "i586-pc-msdosdjgpp",
+      "language": "c++",
+      "standard": "gnu++98",
+      "defines": ["__DJGPP__", "__MSDOS__"],
+      "include_paths": [
+        "{version_root}/inc",
+        "{version_root}/src",
+        "{toolchain}/include"
+      ],
+      "flags": ["-fpermissive"],
+      "evidence": [
+        "ags206/Makefile.dj selects i586-pc-msdosdjgpp-g++",
+        "ags206/Makefile.dj sets -I$(INC_DIR) and -I$(SRC_DIR)",
+        "ags206/Makefile.dj adds -fpermissive for CROSS builds"
+      ],
+      "standard_note": "The historical Makefile does not pass -std; gnu++98 is the conservative Clang parsing dialect for this pre-C++11 source era, not a claim about a recorded GCC command line.",
+      "status": "analysis-candidate-not-abi-validated"
+    },
+    "2.07": {
+      "target_triple": "i586-pc-msdosdjgpp",
+      "language": "c++",
+      "standard": "gnu++98",
+      "defines": ["__DJGPP__", "__MSDOS__"],
+      "include_paths": [
+        "{version_root}/inc",
+        "{version_root}/src",
+        "{toolchain}/include"
+      ],
+      "flags": ["-fpermissive"],
+      "evidence": [
+        "ags207/Makefile.dj selects i586-pc-msdosdjgpp-g++",
+        "ags207/Makefile.dj sets -I$(INC_DIR) and -I$(SRC_DIR)",
+        "ags207/Makefile.dj adds -fpermissive for CROSS builds"
+      ],
+      "standard_note": "The historical Makefile does not pass -std; gnu++98 is the conservative Clang parsing dialect for this pre-C++11 source era, not a claim about a recorded GCC command line.",
+      "status": "analysis-candidate-not-abi-validated"
+    }
+  }
+}
