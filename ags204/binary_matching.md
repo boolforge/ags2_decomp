@@ -358,7 +358,7 @@ relocation application:
 
 | Engine functions | Binutils 2.7 (historical baseline) | Binutils 2.8.1 (experimental) |
 |---:|---:|---:|
-| 315 | 126/315 (40.00%) | 169/315 (53.65%) |
+| 327 | 126/327 (38.53%) | 177/327 (54.13%) |
 
 These are function-level strict byte comparisons: no padding stripping,
 normalized instruction acceptance, or whole-image equivalence is implied.
