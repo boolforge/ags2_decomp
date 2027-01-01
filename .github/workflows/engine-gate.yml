@@ -387,7 +387,7 @@ jobs:
           retention-days: 14
 
       - name: Install in-process x86 disassembler
-        run: python3 -m pip install --disable-pip-version-check 'capstone==5.0.6'
+        run: python3 -m pip install --disable-pip-version-check 'capstone==5.0.6' 'pycparser==2.22'
 
       - name: Build and sweep the selected version
         run: |
