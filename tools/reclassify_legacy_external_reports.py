@@ -52,8 +52,10 @@ def main(argv=None):
         report = json.loads(path.read_text(encoding='utf-8'))
         report, changed = reclassify(report)
         if changed:
-            path.write_text(json.dumps(report, indent=2) + '\\n', encoding='utf-8')
-        print(f'{path}: exact={report.get(\"resolved_count\", 0)} candidates={report.get(\"candidate_count\", 0)} changed={changed}')
+            path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        exact_count = report.get('resolved_count', 0)
+        candidate_count = report.get('candidate_count', 0)
+        print(f"{path}: exact={exact_count} candidates={candidate_count} changed={changed}")
     return 0
 
 
