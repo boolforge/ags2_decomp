@@ -1,6 +1,10 @@
-# AGS204 Windows binary-matching inventory
+# AGS 2.04 Windows function-matching inventory
 
-## Matched functions and symbols
+Names and status markers are preserved from the previous text report. Markers
+are not reinterpreted here. This report is Windows-specific and must not be
+combined with the DOS report for the same version.
+
+## Recorded as done
 
 - `wsetscreen`
 - `wsetrgb`
@@ -16,7 +20,7 @@
 - `wgtprintf`
 - `wputblock`
 - `wbutt`
-- `DisplayAlert` — marked partial in source
+- `(*) DisplayAlert`
 - `cunpackbitl`
 - `fputstring`
 - `fgetstring`
@@ -27,7 +31,7 @@
 - `freadmissout`
 - `add_to_eventblock`
 - `load_main_block`
-- `load_room` — marked partial in source
+- `(*) load_room`
 - `unload_amp`
 - `cd_player_control`
 - `amp_decode`
@@ -54,18 +58,18 @@
 - `save_game_dialog`
 - `prepare_text_script`
 - `post_script_cleanup`
-- `run_text_script` — marked partial in source
+- `(*) run_text_script`
 - `run_text_script_iparam`
 - `run_text_script_2iparam`
-- `remove_screen_overlay` — marked partial in source
-- `add_screen_overlay` — marked partial in source
+- `(*) remove_screen_overlay`
+- `(*) add_screen_overlay`
 - `my_fade_from_range`
 - `my_fade_out`
 - `FadeOut`
 - `my_fade_in`
 - `fix_bitmap_size`
 - `save_room_data_segment`
-- `load_new_room` — marked partial in source
+- `(*) load_new_room`
 - `new_room`
 - `main_loop_until`
 - `run_animation_stage`
@@ -85,7 +89,7 @@
 - `run_event_block_inv`
 - `check_controls`
 - `fix_player_sprite`
-- `update_stuff` — marked partial in source
+- `(*) update_stuff`
 - `printtext`
 - `update_invorder`
 - `draw_interface`
@@ -93,28 +97,28 @@
 - `clear_sprite_list`
 - `add_to_sprite_list`
 - `draw_sprite_list`
-- `draw_screen_background` — marked partial in source
-- `draw_topbar` — marked partial in source
+- `(*) draw_screen_background`
+- `(*) draw_topbar`
 - `update_screen`
-- `atexit_handler` — marked partial in source
-- `quit` — marked partial in source
+- `(*) atexit_handler`
+- `(*) quit`
 - `setup_sierra_interface`
 - `load_game_file`
 - `poll_mp3`
 - `do_corner`
-- `draw_button_background` — marked partial in source
+- `(*) draw_button_background`
 - `break_up_text_into_lines`
 - `ensure_text_valid`
-- `_display_at` — marked partial in source
+- `(*) _display_at`
 - `DisplayAt`
-- `DisplaySpeech` — marked partial in source
+- `(*) DisplaySpeech`
 - `Display`
 - `__sc_displayspeech`
-- `DisplayMessage` — marked partial in source
-- `CaptureScreen` — marked partial in source
-- `EndCapture` — marked partial in source
-- `CapturedPrint` — marked partial in source
-- `SaveScreenShot` — marked partial in source
+- `(*) DisplayMessage`
+- `(*) CaptureScreen`
+- `(*) EndCapture`
+- `(*) CapturedPrint`
+- `(*) SaveScreenShot`
 - `SetObjectView`
 - `SetObjectFrame`
 - `AnimateCharacter`
@@ -129,15 +133,15 @@
 - `play_audio_clip_by_index`
 - `add_inventory`
 - `RunDialog`
-- `run_event_block` — marked partial in source
+- `(*) run_event_block`
 - `isposinbox`
-- `is_pos_in_sprite` — marked partial in source
-- `check_click_on_object` — marked partial in source
-- `is_pos_on_character` — marked partial in source
+- `(*) is_pos_in_sprite`
+- `(*) check_click_on_object`
+- `(*) is_pos_on_character`
 - `check_click_on_character`
 - `move_object`
 - `walk_character`
-- `ProcessClick` — marked partial in source
+- `(*) ProcessClick`
 - `do_movelist_move`
 - `stopmusic`
 - `update_music_volume`
@@ -162,7 +166,7 @@
 - `RefreshMouse`
 - `GetCursorMode`
 - `GiveScore`
-- `GetLocationName` — marked partial in source
+- `(*) GetLocationName`
 - `GetInvName`
 - `MoveCharacter`
 - `MoveObject`
@@ -185,17 +189,17 @@
 - `do_conversation`
 - `find_highest_room_entered`
 - `save_game`
-- `load_game` — marked partial in source
+- `(*) load_game`
 - `__actual_invscreen`
 - `invscreen`
 - `sc_invscreen`
-- `setup_script_exports` — marked partial in source
+- `(*) setup_script_exports`
 - `mainloop`
 - `check_write_access`
-- `main_game_loop` — marked partial in source
+- `(*) main_game_loop`
 - `do_main_cycle`
 - `init_cd_player`
-- `main` — marked partial in source
+- `(*) main`
 - `__my_wbutt`
 - `multiply_up`
 - `CSCIDrawWindow`
@@ -233,15 +237,15 @@
 - `clibfopen`
 - `myputc`
 - `lzwexpand`
-- `mgetgraphpos` — marked partial in source
+- `(*) mgetgraphpos`
 - `domouse`
 - `ismouseinbox`
 - `mgetbutton`
 - `misbuttondown`
-- `mgraphconfine` — marked partial in source
+- `(*) mgraphconfine`
 - `msetgraphpos`
 - `msethotspot`
-- `minstalled` — marked partial in source
+- `(*) minstalled`
 - `init_pathfinder`
 - `line_callback`
 - `can_see_from`
@@ -252,6 +256,14 @@
 - `getlong`
 - `load_script_configuration`
 - `load_graphical_scripts`
-## Remaining work
 
+## Recorded as TODO
 
+No TODO entries were recorded in the source file.
+
+## Interpretation
+
+This historical inventory is not, by itself, a strict relocation-applied
+byte-match measurement. See the [central function-matching index](../docs/function-matching-index.md)
+for navigation and the linked run artifacts / version reports for measured
+results.

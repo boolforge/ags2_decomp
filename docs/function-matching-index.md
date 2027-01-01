@@ -11,8 +11,10 @@ function list.
 | 2.00 | [AGS 2.00](../ags200/binary_matching.md) | Historical function inventory; see report for preserved status markers. |
 | 2.01 | [AGS 2.01](../ags201/binary_matching.md) | Historical function inventory; see report for preserved status markers. |
 | 2.02 | [AGS 2.02](../ags202/binary_matching.md) | Historical function inventory; see report for preserved status markers. |
-| 2.03 | [AGS 2.03](../ags203/binary_matching.md) | Historical function inventory; see report for preserved status markers. |
-| 2.04 | [AGS 2.04](../ags204/binary_matching.md) | Historical function inventory; see report for preserved status markers. |
+| 2.03 DOS | [AGS 2.03](../ags203/binary_matching.md) | Historical function inventory; see report for preserved status markers. |
+| 2.03 Windows | [AGS 2.03 Windows](../ags203/binary_matching_win.md) | Separate Windows inventory; do not merge with DOS. |
+| 2.04 DOS | [AGS 2.04](../ags204/binary_matching.md) | Historical function inventory; see report for preserved status markers. |
+| 2.04 Windows | [AGS 2.04 Windows](../ags204/binary_matching_win.md) | Separate Windows inventory; do not merge with DOS. |
 | 2.05 | [AGS 2.05](../ags205/binary_matching.md) | Historical function inventory; measured evidence is also in the CI artifacts. |
 | 2.06 | [AGS 2.06](../ags206/binary_matching.md) | Current 303-function catalogue and 2027-01-01 strict relocation-applied result. |
 | 2.06 historical | [2026-12-19 report](../ags206/binary_matching.2026-12-19.md) | Preserved historical snapshot; not current. |

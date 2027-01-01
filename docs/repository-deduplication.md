@@ -329,3 +329,8 @@ current report and README now use the 303-function catalogue and latest
 2027-01-01 artifact figures; earlier 299-function measurements are labelled
 historical. No original binaries, source snapshots or vendor payloads were
 changed.
+
+
+The 2.03 and 2.04 Windows-specific function inventories were converted to
+Markdown as separate `binary_matching_win.md` reports and linked from the
+central index. Platform-specific records remain separate from DOS reports.

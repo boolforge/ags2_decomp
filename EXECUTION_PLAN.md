@@ -713,3 +713,9 @@ relocation-applied exact function bytes, and 38/303 raw object-byte exact
 functions. The four-function catalogue extension is documented. Older
 299-function measurements remain explicitly historical; no denominator is
 silently carried forward.
+
+
+The two remaining platform-specific `binary_matching_win.txt` inventories
+for 2.03 and 2.04 were also converted to `binary_matching_win.md` and added
+to the central index as separate Windows reports. DOS and Windows function
+inventories remain distinct; no platform evidence was merged.
