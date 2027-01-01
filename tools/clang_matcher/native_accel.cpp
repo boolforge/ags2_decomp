@@ -18,7 +18,7 @@ struct Anchor {
 };
 
 using Positions = std::unordered_map<std::string, std::vector<std::size_t>>;
-using Candidates = std::map<std::size_t, std::set<std::size_t>>;
+using Candidates = std::unordered_map<std::size_t, std::vector<std::size_t>>;
 
 void add_position(Positions &index, std::string key, std::size_t offset) {
   auto &positions = index[std::move(key)];
@@ -59,24 +59,33 @@ void add_anchor(std::vector<Anchor> &anchors, Candidates &candidates,
                 std::size_t object, std::size_t target, std::size_t length,
                 bool cstring) {
   anchors.push_back({length, object, target, cstring});
-  for (std::size_t i = 0; i < length; ++i)
-    candidates[object + i].insert(target + i);
+  for (std::size_t i = 0; i < length; ++i) {
+    auto &targets = candidates[object + i];
+    const auto value = target + i;
+    if (std::find(targets.begin(), targets.end(), value) == targets.end())
+      targets.push_back(value);
+  }
 }
 
 std::string make_json(const std::vector<Anchor> &anchors,
                       const Candidates &candidates, std::size_t min_anchors) {
   std::set<std::size_t> window_sizes;
   std::map<std::int64_t, std::size_t> deltas;
-  std::size_t conflicts = 0, mapped = 0;
+  std::size_t conflicts = 0;
+  std::vector<std::pair<std::size_t, std::size_t>> mapped_entries;
   for (const auto &a : anchors) {
     window_sizes.insert(a.window);
     ++deltas[static_cast<std::int64_t>(a.target) -
              static_cast<std::int64_t>(a.object)];
   }
   for (const auto &entry : candidates) {
-    if (entry.second.size() == 1) ++mapped;
-    else ++conflicts;
+    if (entry.second.size() == 1)
+      mapped_entries.emplace_back(entry.first, entry.second.front());
+    else
+      ++conflicts;
   }
+  std::sort(mapped_entries.begin(), mapped_entries.end());
+  const std::size_t mapped = mapped_entries.size();
   const bool accepted = anchors.size() >= min_anchors && mapped >= 64;
   std::ostringstream out;
   out << "{\"accepted\":" << (accepted ? "true" : "false")
@@ -113,11 +122,10 @@ std::string make_json(const std::vector<Anchor> &anchors,
   }
   out << "],\"mapping\":[";
   first = true;
-  for (const auto &entry : candidates) {
-    if (entry.second.size() != 1) continue;
+  for (const auto &entry : mapped_entries) {
     if (!first) out << ',';
     first = false;
-    out << '[' << entry.first << ',' << *entry.second.begin() << ']';
+    out << '[' << entry.first << ',' << entry.second << ']';
   }
   out << "]}";
   return out.str();
