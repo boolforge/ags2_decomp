@@ -1,9 +1,13 @@
 import unittest
 
-from tools.status_report import render
+from tools.status_report import render, version_root
 
 
 class StatusReportTests(unittest.TestCase):
+    def test_legacy_decompilation_labels_map_to_corpus_roots(self):
+        self.assertEqual(version_root("sr1-1998"), "ags100")
+        self.assertEqual(version_root("1.1-1999"), "ags110")
+
     def test_status_is_an_aggregate_not_a_duplicate_version_table(self):
         rows = [
             {'version': '2.06', 'original': 'yes', 'source': 'yes', 'units': 'yes', 'decomp': '16'},
