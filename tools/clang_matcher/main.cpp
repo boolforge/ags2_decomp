@@ -10,6 +10,7 @@
 #include "llvm/ADT/FoldingSet.h"
 #include "llvm/Support/CommandLine.h"
 #include "llvm/Support/JSON.h"
+#include "llvm/Support/SHA256.h"
 #include "llvm/Support/raw_ostream.h"
 
 #include <cstdint>
@@ -49,10 +50,26 @@ std::string sourceFile(SourceLocation Loc, const SourceManager &SM) {
   return Loc.isValid() ? SM.getFilename(Loc).str() : "";
 }
 
-std::string structuralHash(const Stmt *Body, ASTContext &Context) {
-  llvm::FoldingSetNodeID ID;
-  Body->Profile(ID, Context, true);
-  return std::to_string(ID.ComputeHash());
+std::string structuralHash(const FunctionDecl *FD, ASTContext &Context) {
+  std::string CanonicalBody;
+  llvm::raw_string_ostream BodyOS(CanonicalBody);
+  PrintingPolicy Policy(Context.getLangOpts());
+  FD->getBody()->printPretty(BodyOS, nullptr, Policy);
+  BodyOS.flush();
+
+  llvm::SHA256 Hasher;
+  Hasher.update(FD->getType().getCanonicalType().getAsString());
+  Hasher.update("\\n");
+  Hasher.update(CanonicalBody);
+  const auto Digest = Hasher.final();
+  static constexpr char Hex[] = "0123456789abcdef";
+  std::string Result;
+  Result.reserve(Digest.size() * 2);
+  for (uint8_t Byte : Digest) {
+    Result.push_back(Hex[Byte >> 4]);
+    Result.push_back(Hex[Byte & 0x0f]);
+  }
+  return Result;
 }
 
 class Inventory final : public MatchFinder::MatchCallback {
@@ -68,7 +85,7 @@ class Inventory final : public MatchFinder::MatchCallback {
       Row["kind"] = "function";
       Row["name"] = FD->getQualifiedNameAsString();
       Row["type"] = FD->getType().getCanonicalType().getAsString();
-      Row["ast_profile_hash"] = structuralHash(FD->getBody(), Context);
+      Row["ast_source_sha256"] = structuralHash(FD, Context);
       Row["source_file"] = sourceFile(FD->getBeginLoc(), SM);
       Row["source_offset"] = sourceOffset(FD->getBeginLoc(), SM);
       Row["body_offset"] = sourceOffset(FD->getBody()->getBeginLoc(), SM);
