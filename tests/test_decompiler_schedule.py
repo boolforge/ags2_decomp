@@ -1,9 +1,19 @@
 import random, unittest
+from pathlib import Path
 from tools.decompiler_schedule import SCHEDULE_CRONS, schedule_slot_for_cron, select_schedule_batch
 class DecompilerScheduleTests(unittest.TestCase):
+    def test_promotion_stages_existing_decomp_files_without_a_wildcard_directory_pathspec(self):
+        workflow = (
+            Path(__file__).resolve().parents[1]
+            / '.github' / 'workflows' / 'agentic-decompiler.yml'
+        ).read_text(encoding='utf-8')
+        self.assertIn("find . -path './ags[0-9][0-9][0-9]/decomp/*'", workflow)
+        self.assertIn('git add -- DECOMPILATIONS.md', workflow)
+        self.assertNotIn("git add -- 'ags*/decomp/'", workflow)
+
     def test_scheduled_batches_have_distinct_concurrency_groups(self):
         workflow = (
-            __import__('pathlib').Path(__file__).resolve().parents[1]
+            Path(__file__).resolve().parents[1]
             / '.github' / 'workflows' / 'agentic-decompiler.yml'
         ).read_text(encoding='utf-8')
         self.assertIn('github.event.schedule || github.run_id', workflow)
