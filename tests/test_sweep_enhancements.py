@@ -127,6 +127,19 @@ def _build_synthetic_coff(
     return bytes(file_hdr + opt_header + sec_headers + sec_payloads + symtab + strtab)
 
 
+class TestSweepCandidateRanking(unittest.TestCase):
+    def test_weighted_golf_score_precedes_first_difference_position(self):
+        later_but_better = {
+            "bitmatch_status": "mismatch", "status": "mismatch",
+            "golf_score": 135, "first_diff_index": 8, "object": "a.o",
+        }
+        early_but_worse = {
+            "bitmatch_status": "mismatch", "status": "mismatch",
+            "golf_score": 420, "first_diff_index": 1, "object": "b.o",
+        }
+        self.assertLess(S.candidate_rank(later_but_better), S.candidate_rank(early_but_worse))
+
+
 class TestInProcessX86Disassembly(unittest.TestCase):
     @unittest.skipUnless(XD.available(), "Capstone is not installed")
     def test_disassembles_i386_and_attaches_coff_relocations(self):
