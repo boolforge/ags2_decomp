@@ -227,24 +227,17 @@ def _build_sources():
 
 
 def _build_state():
-    """Return (stale, missing): whether a built source is newer than its .O."""
-    stale = []
+    """Return missing engine objects; freshness is decided by content fingerprints."""
     missing = []
     on_disk = {}
     if os.path.isdir(BUILD_SRC):
-        for f in os.listdir(BUILD_SRC):
-            on_disk[f.lower()] = f
+        for name in os.listdir(BUILD_SRC):
+            on_disk[name.lower()] = name
     for name in _build_sources():
-        sp = os.path.join(SRC_REPO, name)
-        op = os.path.splitext(name)[0].lower() + '.o'
-        cand = on_disk.get(op)
-        if cand is None:
+        object_name = os.path.splitext(name)[0].lower() + '.o'
+        if object_name not in on_disk:
             missing.append(name)
-        else:
-            cand = os.path.join(BUILD_SRC, cand)
-            if os.stat(cand).st_mtime + 1 < os.stat(sp).st_mtime:
-                stale.append(name)
-    return stale, missing
+    return [], missing
 
 
 _BUILD_STATE_SCHEMA = "ags-incremental-build/v1"
