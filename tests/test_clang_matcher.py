@@ -54,6 +54,11 @@ int fingerprint( int value )
         byte_vars = [row for row in rows if row["kind"] == "byte_variable"]
         self.assertGreaterEqual(len(byte_vars), 2)
         self.assertTrue(all(row["size_bytes"] == 1 for row in byte_vars))
+        self.assertTrue(any(row.get("is_byte_array") and
+                            row.get("array_length") == 4 for row in rows
+                            if row.get("kind") == "variable"))
+        self.assertTrue(any(row.get("is_byte_pointer") for row in rows
+                            if row.get("kind") == "variable"))
         self.assertTrue(any(row.get("source_macro") == "DOS_BYTE" for row in byte_vars))
 
         record = next(row for row in rows
