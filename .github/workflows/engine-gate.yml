@@ -187,6 +187,14 @@ jobs:
           mkdir -p work
           echo 'binutils_variant=2.7' > work/toolchain_variant.txt
 
+      - name: Restore checksum-pinned historical compiler archives
+        if: inputs.compiler_variant != 'current'
+        id: compiler-archive-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ags-compiler-archives
+          key: ags2-compiler-${{ inputs.compiler_variant }}-v1-${{ runner.os }}-${{ runner.arch }}
+
       - name: Overlay checksum-pinned historical GCC/G++ toolchain
         if: inputs.compiler_variant != 'current'
         shell: bash
@@ -220,14 +228,18 @@ jobs:
               exit 2
               ;;
           esac
-          mkdir -p /tmp/ags-compiler
+          ARCHIVE_DIR="$HOME/.cache/ags-compiler-archives"
+          mkdir -p "$ARCHIVE_DIR"
           for spec in "${packages[@]}"; do
             archive="${spec%%:*}"
             expected="${spec#*:}"
-            curl --retry 2 --connect-timeout 15 -fSsL "$base/$archive" -o "/tmp/ags-compiler/$archive"
-            echo "$expected  /tmp/ags-compiler/$archive" | sha256sum -c -
-            unzip -tqq "/tmp/ags-compiler/$archive"
-            unzip -oq "/tmp/ags-compiler/$archive" -d "$AGS_TOOLCHAIN"
+            if [[ ! -s "$ARCHIVE_DIR/$archive" ]]; then
+              curl --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 30 --max-time 180 \
+                -fSsL "$base/$archive" -o "$ARCHIVE_DIR/$archive"
+            fi
+            echo "$expected  $ARCHIVE_DIR/$archive" | sha256sum -c -
+            unzip -tqq "$ARCHIVE_DIR/$archive"
+            unzip -oq "$ARCHIVE_DIR/$archive" -d "$AGS_TOOLCHAIN"
           done
           if [[ "${{ inputs.compiler_variant }}" == "gcc-2.7.2.1" ]]; then
             # This DJGPP G++ package supplies gxx.exe, not the separate g++.exe driver.
@@ -246,6 +258,13 @@ jobs:
             done
             find "$AGS_TOOLCHAIN" -iname cc1.exe -o -iname cc1plus.exe | while read -r binary; do sha256sum "$binary"; done
           } >> work/toolchain_variant.txt
+
+      - name: Cache checksum-pinned historical compiler archives
+        if: inputs.compiler_variant != 'current' && steps.compiler-archive-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ags-compiler-archives
+          key: ags2-compiler-${{ inputs.compiler_variant }}-v1-${{ runner.os }}-${{ runner.arch }}
 
       - name: Record current compiler variant
         if: inputs.compiler_variant == 'current'

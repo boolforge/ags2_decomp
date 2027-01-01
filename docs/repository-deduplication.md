@@ -260,3 +260,26 @@ a reversed test expectation on 2.05, an unresolved 616/299 versus 620/303
 for 2.07. The 2.06 baseline is intentionally unchanged. The measured report
 also lagged the new 449-row index; `STATUS_MEASURED.md` is corrected to 449
 and must be verified by a fresh repo-ci run.
+
+
+## 2.06 baseline and historical compiler-download reliability (2027-01-01)
+
+The 2.06 symbol catalogue has 303 engine-function rows and 317 rows without
+compiled-object counterparts (620 total). Four function names were added in
+commit `e836c44`: `lzwcompress`, `save_graphical_scripts`,
+`load_graphical_scripts` and `init_pathfinder`. The CI baseline now
+expects 620/303/303 while retaining the requirement for zero normalized
+mismatches; this is a denominator correction, not a relaxed gate.
+
+The current shared relocation-aware matcher recorded 263/303 strict
+relocation-applied exact functions, 38/303 raw object-byte exact functions,
+and 85/303 normalized instruction-sequence matches. The old 303/303 result
+from the pre-shared matcher is not comparable because it did not use the same
+exact COFF relocation application.
+
+Run `53119365446` failed before producing new engine measurements: three
+parallel compiler-overlay jobs exhausted their retries while connecting to
+the pinned historical archive mirror (curl exit 28). The workflow now
+persists checksum-pinned historical compiler archives in a variant-keyed
+Actions cache, retries longer, and verifies SHA-256 on every use. The earlier
+2.07 missing-`jdone.txt` DOSBox failure remains a separate unresolved issue.

@@ -158,3 +158,48 @@ The 23-job matrix [51898726568](https://github.com/boolforge/ags2_decomp/actions
 | `ld` 2.8.1 with `as` 2.7 | 125/299 (41.81%) |
 
 The controlled gain is **44 exact functions (+14.72 pp)**. Assembler-only 2.8.1 reproduces the full result; linker-only 2.8.1 reproduces the 2.7 baseline. The older 119/299 result from run 51726092991 used an earlier analysis source tree; it remains historical and is not the current paired baseline. Original COFF, GCC 2.8.1 and `libc.a` are unchanged in the current pair.
+
+
+## Current shared-matcher audit (2027-01-01; Actions run 53118463301)
+
+The original symbol catalogue has since been extended from 299 to **303 engine
+functions** by commit
+[`e836c44`](https://github.com/boolforge/ags2_decomp/commit/e836c449c4719108f79251bc783bbfbdc9c7c113).
+The four appended function symbols are `lzwcompress`,
+`save_graphical_scripts`, `load_graphical_scripts` and `init_pathfinder`.
+The corresponding current inventory is 620 rows: 303 engine functions and
+317 symbols without compiled-object counterparts.
+
+The latest shared relocation-aware matcher artifact
+[`ags-gate-2.06-53118463301`](https://github.com/boolforge/ags2_decomp/actions/runs/53118463301)
+records:
+
+| Measure | Current observed result |
+|---|---:|
+| Total symbol rows | 620 |
+| Engine functions | 303 |
+| Symbols without compiled-object counterparts | 317 |
+| Normalized instruction-sequence matches | 85/303 |
+| Normalized instruction-sequence mismatches | 218/303 |
+| Strict relocation-applied exact function bytes | **263/303 (86.80%)** |
+| Raw object instruction bytes equal before relocations | 38/303 |
+
+The 263/303 verdict is based on exact COFF relocation application and does
+not canonicalize padding. The 38/303 raw-byte figure is a separate
+pre-relocation measure. The 85/303 normalized instruction-sequence count is
+also a separate measure; it compares the pre-relocation normalized streams
+and must not be conflated with relocation-applied byte identity.
+
+The older run [`53050688770`](https://github.com/boolforge/ags2_decomp/actions/runs/53050688770)
+reported 303/303 with the pre-shared `sweep206.py` implementation. That
+implementation did not perform the same exact COFF relocation application as
+the current shared matcher. Its 303/303 result is therefore not a comparable
+strict relocation-applied baseline and must not overwrite the current
+263/303 evidence. The 299/299 normalized snapshot above is likewise
+historical and superseded.
+
+The CI policy catalogue has been corrected to expect 620 total rows and 303
+engine functions, while still requiring all 303 normalized matches and zero
+mismatches. This fixes the denominator; it does **not** relax acceptance.
+The current 85/303 normalized result still fails the gate. The strict
+relocation-applied byte count remains a separately reported measure.

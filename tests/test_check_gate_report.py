@@ -89,9 +89,9 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
     def test_manifest_loads_conservative_positive_control_policy(self):
         root = Path(__file__).resolve().parents[1]
         baseline = load_baseline(str(root / "config" / "strict_gate_baselines.json"), "ags206")
-        self.assertEqual(baseline["expected_total"], 616)
-        self.assertEqual(baseline["expected_engine_functions"], 299)
-        self.assertEqual(baseline["expected_matches"], 299)
+        self.assertEqual(baseline["expected_total"], 620)
+        self.assertEqual(baseline["expected_engine_functions"], 303)
+        self.assertEqual(baseline["expected_matches"], 303)
         self.assertEqual(baseline["min_bitmatch_exact"], 1)
         self.assertEqual(baseline["required_exact_functions"], {"vga256"})
         self.assertFalse(baseline["require_all_strict_exact"])
