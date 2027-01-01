@@ -743,3 +743,17 @@ log tails. On failure it writes a structured Markdown report
 the build step fails. This keeps durable diagnostic output in Markdown and
 avoids persisting opaque JSON or raw log sidecars as competing authorities.
 The archive build itself remains unverified until a fresh 2.07 run succeeds.
+
+
+## Strict gate policy Markdown migration (2027-01-01)
+
+The engine-gate acceptance policy is migrated to
+`config/strict_gate_baselines.md`, a single version-keyed Markdown table.
+`tools/check_gate_report.py` parses and validates this table directly;
+`engine-gate.yml` and the policy tests use the Markdown path. The old JSON
+policy file is deleted, not retained as a compatibility copy. All version
+thresholds, unset values, boolean controls, and positive-control names are
+preserved. The 2.06 policy remains 620 total symbols, 303 engine functions,
+303 normalized matches required, zero mismatches, and the `vga256` strict
+positive control. This migration still requires focused tests and current-head
+CI before it is considered complete.

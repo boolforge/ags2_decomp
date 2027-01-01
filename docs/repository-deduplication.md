@@ -373,3 +373,13 @@ state and the remaining corpus are tracked in the execution plan, the sole
 task checklist. Historical version evidence stays in its owning version tree;
 central indexes link to it without merging distinct releases or platforms.
 
+
+
+## Strict gate policy migrated to Markdown (2027-01-01)
+
+The strict engine-gate acceptance policy is now a version-keyed Markdown
+table. The checker parses and validates that table directly; workflow
+arguments and contract tests point to the same authority. The old JSON
+manifest is removed. Optional thresholds remain unset rather than being
+coerced to zero, and positive-control symbols, denominators and boolean
+acceptance controls are preserved. CI proof remains pending.

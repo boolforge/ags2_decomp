@@ -208,38 +208,70 @@ def validate(
     }
 
 
-def load_baseline(manifest_path: str, version: str) -> dict:
-    """Load one version's measured acceptance policy from the shared manifest."""
-    with open(manifest_path, encoding="utf-8") as stream:
-        manifest = json.load(stream)
-    if manifest.get("schema") != "ags-engine-gate-policy/v2":
+def _parse_policy_table(text: str) -> tuple[str, dict[str, dict]]:
+    """Parse the canonical Markdown gate-policy table."""
+    schema = None
+    for line in text.splitlines():
+        if line.startswith("**Schema:**"):
+            schema = line.split("`", 2)[1] if "`" in line else None
+            break
+    if schema != "ags-engine-gate-policy/v2":
         raise ValueError("unsupported engine gate policy schema")
-    versions = manifest.get("versions")
-    if not isinstance(versions, dict) or version not in versions:
+    table = [line.strip() for line in text.splitlines() if line.strip().startswith("|")]
+    if len(table) < 3:
+        raise ValueError("engine gate policy Markdown table is missing")
+    headers = [cell.strip() for cell in table[0].strip("|").split("|")]
+    required_headers = {
+        "version", "min_engine_functions", "min_bitmatch_exact",
+        "expected_total", "expected_engine_functions", "expected_matches",
+        "require_zero_mismatches", "expected_bitmatch_exact",
+        "require_all_strict_exact", "required_exact_functions",
+    }
+    if set(headers) != required_headers:
+        raise ValueError("engine gate policy Markdown columns do not match schema")
+    policies = {}
+    for line in table[2:]:
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if len(cells) != len(headers):
+            raise ValueError("malformed engine gate policy row")
+        row = dict(zip(headers, cells))
+        version = row.pop("version")
+        if not version or version in policies:
+            raise ValueError("empty or duplicate engine gate policy version")
+        policies[version] = row
+    return schema, policies
+
+
+def load_baseline(manifest_path: str, version: str) -> dict:
+    """Load one version's measured acceptance policy from the Markdown manifest."""
+    with open(manifest_path, encoding="utf-8") as stream:
+        _schema, versions = _parse_policy_table(stream.read())
+    if version not in versions:
         raise ValueError(f"no engine gate policy for {version}")
     policy = versions[version]
-    if not isinstance(policy, dict):
-        raise ValueError(f"invalid engine gate policy for {version}")
 
     def optional_count(key: str, minimum: int = 0):
-        value = policy.get(key)
-        if value is not None and (
-            not isinstance(value, int) or isinstance(value, bool) or value < minimum
-        ):
+        raw = policy.get(key, "")
+        if raw in ("", "-"):
+            return None
+        try:
+            value = int(raw, 10)
+        except ValueError as exc:
+            raise ValueError(f"invalid {key} policy for {version}") from exc
+        if value < minimum:
             raise ValueError(f"invalid {key} policy for {version}")
         return value
 
-    required = policy.get("required_exact_functions", [])
-    if (
-        not isinstance(required, list)
-        or any(not isinstance(name, str) or not name for name in required)
-        or len(required) != len(set(required))
-    ):
+    def optional_bool(key: str) -> bool:
+        raw = policy.get(key, "false").lower()
+        if raw not in ("true", "false", "", "-"):
+            raise ValueError(f"invalid {key} policy for {version}")
+        return raw == "true"
+
+    required_raw = policy.get("required_exact_functions", "")
+    required = [] if required_raw in ("", "-") else [name.strip() for name in required_raw.split(",")]
+    if any(not name for name in required) or len(required) != len(set(required)):
         raise ValueError(f"invalid required_exact_functions policy for {version}")
-    zero_mismatches = policy.get("require_zero_mismatches", False)
-    require_all = policy.get("require_all_strict_exact", False)
-    if not isinstance(zero_mismatches, bool) or not isinstance(require_all, bool):
-        raise ValueError(f"invalid boolean gate policy for {version}")
 
     return {
         "expected_total": optional_count("expected_total"),
@@ -248,8 +280,8 @@ def load_baseline(manifest_path: str, version: str) -> dict:
         "min_engine_functions": optional_count("min_engine_functions", 1),
         "min_bitmatch_exact": optional_count("min_bitmatch_exact"),
         "expected_bitmatch_exact": optional_count("expected_bitmatch_exact"),
-        "require_zero_mismatches": zero_mismatches,
-        "require_all_strict_exact": require_all,
+        "require_zero_mismatches": optional_bool("require_zero_mismatches"),
+        "require_all_strict_exact": optional_bool("require_all_strict_exact"),
         "required_exact_functions": set(required),
     }
 

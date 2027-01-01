@@ -400,7 +400,7 @@ jobs:
             --tsv "work/sweep_gate_${VERSION_TAG}.tsv" \
             --version-name "$AGS_VERSION"
           python3 tools/check_gate_report.py "work/sweep_gate_${VERSION_TAG}.json" \
-            --baseline-manifest config/strict_gate_baselines.json --version "ags${VERSION_TAG}"
+            --baseline-manifest config/strict_gate_baselines.md --version "ags${VERSION_TAG}"
           python3 -m unittest discover -s tests -p 'test_check_gate_report.py' -v
 
       - name: Audit pinned DJGPP libc.a against engine symbols and sources

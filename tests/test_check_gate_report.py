@@ -88,7 +88,7 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
 
     def test_manifest_loads_conservative_positive_control_policy(self):
         root = Path(__file__).resolve().parents[1]
-        baseline = load_baseline(str(root / "config" / "strict_gate_baselines.json"), "ags206")
+        baseline = load_baseline(str(root / "config" / "strict_gate_baselines.md"), "ags206")
         self.assertEqual(baseline["expected_total"], 620)
         self.assertEqual(baseline["expected_engine_functions"], 303)
         self.assertEqual(baseline["expected_matches"], 303)
@@ -99,18 +99,21 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
 
     def test_manifest_rejects_unsupported_schema(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            path = Path(tmpdir) / "policy.json"
-            path.write_text(json.dumps({"schema": "old/v1", "versions": {}}), encoding="utf-8")
+            path = Path(tmpdir) / "policy.md"
+            path.write_text("**Schema:** `old/v1`\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "unsupported engine gate policy schema"):
                 load_baseline(str(path), "ags200")
 
     def test_manifest_rejects_boolean_as_numeric_threshold(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            path = Path(tmpdir) / "policy.json"
-            path.write_text(json.dumps({
-                "schema": "ags-engine-gate-policy/v2",
-                "versions": {"ags200": {"min_engine_functions": True}}
-            }), encoding="utf-8")
+            path = Path(tmpdir) / "policy.md"
+            path.write_text(
+                "**Schema:** `ags-engine-gate-policy/v2`\n\n"
+                "| version | min_engine_functions | min_bitmatch_exact | expected_total | expected_engine_functions | expected_matches | require_zero_mismatches | expected_bitmatch_exact | require_all_strict_exact | required_exact_functions |\n"
+                "|---|---:|---:|---:|---:|---:|---|---:|---|---|\n"
+                "| ags200 | true | - | - | - | - | false | - | false | - |\n",
+                encoding="utf-8",
+            )
             with self.assertRaisesRegex(ValueError, "min_engine_functions"):
                 load_baseline(str(path), "ags200")
 
