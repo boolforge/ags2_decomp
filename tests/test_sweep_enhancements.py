@@ -577,5 +577,27 @@ int target_fn(int x) {
 
 
 
+class TestPermuterSourceDeduplication(unittest.TestCase):
+    def test_permuter_has_one_if_matcher_and_no_dead_declaration_helpers(self):
+        source_path = TOOLS_DIR / "permuter.py"
+        source = source_path.read_text(encoding="utf-8")
+        tree = ast.parse(source, filename=str(source_path))
+        function_names = [
+            node.name for node in tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        ]
+        duplicates = sorted({name for name in function_names if function_names.count(name) > 1})
+        self.assertEqual(duplicates, [])
+        matcher_definitions = [
+            node for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "_IF_RE" for target in node.targets)
+        ]
+        self.assertEqual(len(matcher_definitions), 1)
+        self.assertNotIn("_local_decl_match", source)
+        self.assertNotIn("_is_local_decl_line", source)
+        self.assertNotIn("_NON_DECL_KW", source)
+
+
 if __name__ == "__main__":
     unittest.main()
