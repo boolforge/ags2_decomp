@@ -18,3 +18,11 @@ else()
     clangEdit clangAnalysis clangToolingCore)
 endif()
 target_link_libraries(ags-clang-match PRIVATE LLVM)
+
+# Dependency-free native kernel used by the Python sweep's exact section mapper.
+add_library(ags_native_accel SHARED native_accel.cpp)
+target_compile_features(ags_native_accel PRIVATE cxx_std_17)
+set_target_properties(ags_native_accel PROPERTIES
+  CXX_VISIBILITY_PRESET hidden
+  VISIBILITY_INLINES_HIDDEN YES
+)
