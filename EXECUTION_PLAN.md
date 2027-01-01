@@ -783,3 +783,13 @@ Markdown tables, update readers/writers and round-trip tests, then remove the
 old files only after CI proves no stale consumer remains.
 
 - **Safety correction:** the generic batch converter is not a migration plan. Its former push/schedule triggers could create Markdown replicas for unclassified decompiler JSON/JSONL without migrating their producers or consumers, increasing duplication rather than reducing it. The batch workflow is now manual-only. Do not dispatch it against the whole tree; first classify a bounded schema family, migrate its producer and every consumer, verify round trips and references, and only then complete source removal. Original game/build binaries are immutable evidence and are never Markdown migration candidates.
+
+
+## C06 external dependency manifest migration (2027-01-01)
+
+Converted `config/external_dependency_versions.json` into
+`config/external_dependency_versions.md`. The 44 typed Path/Type/Value rows
+preserve every nested object, array index, scalar type, exact string and
+conflicting version marker. The 2.07 engine-gate workflow now fingerprints
+the Markdown authority. The matching tool records the Markdown file's path
+and SHA-256 as provenance; no JSON compatibility copy remains.

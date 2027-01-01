@@ -400,3 +400,9 @@ Complete recursive tree scan (`truncated=false`, 20,316 entries) at
 outside `agsNNN/decomp/`. One JSON file was removed by the strict-gate
 policy migration. No bulk deletion or blind extension rename was performed;
 each decompiler schema still needs producer/consumer and field-parity work.
+
+
+The external dependency source-marker manifest is now a 44-row typed
+Markdown Path/Type/Value table. Its workflow consumer fingerprints the
+Markdown file and records its SHA-256; the former JSON manifest was removed.
+Conflicting SeeR release markers and exact source-tree scope are preserved.

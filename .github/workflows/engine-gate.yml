@@ -358,7 +358,7 @@ jobs:
             --coff ags207/orig/ac.coff
             --out work/externals_report_207.json
             --source-version "$AGS_VERSION"
-            --dependency-manifest config/external_dependency_versions.json
+            --dependency-manifest config/external_dependency_versions.md
             --source-commit "$GITHUB_SHA"
             --toolchain-id "djgpp201-gcc281-${{ inputs.compiler_variant }}-binutils-${{ inputs.binutils_variant }}"
             --source-root ags207/deps/allegro
