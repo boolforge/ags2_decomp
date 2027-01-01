@@ -138,20 +138,11 @@ import status_report as SR  # noqa: E402
 BIN_DIR = {label: bindir for label, bindir, _tree in SR.VERSIONS}
 LABEL_BY_BIN_DIR = {v: k for k, v in BIN_DIR.items()}
 
-# Repo tree -> the version label we publish for it.
-TREE_LABEL = {
-    "ags200": "2.00", "ags201": "2.01", "ags202": "2.02", "ags203": "2.03",
-    "ags204": "2.04", "ags205": "2.05", "ags206": "2.06", "ags207": "2.07",
-    "ags210": "2.10", "ags211": "2.11", "ags212": "2.12", "ags214": "2.14",
-    "ags215": "2.15", "ags220": "2.20", "ags221": "2.21", "ags222": "2.22",
-    "ags230": "2.30", "ags231": "2.31", "ags240": "2.40", "ags250": "2.50",
-    "ags251": "2.51", "ags252": "2.52", "ags254": "2.54", "ags255": "2.55",
-    "ags256": "2.56", "ags261": "2.61", "ags262": "2.62", "ags270": "2.70",
-    "ags271": "2.71", "ags272": "2.72",
-    "ags241": "2.41", "ags253": "2.53", "ags257": "2.57",
-    "ags260": "2.60", "ags300": "3.00", "ags301": "3.01",
-    "ags312": "3.12", "ags320": "3.20", "ags321": "3.21",
-}
+def tree_label(tree):
+    """Derive the published major.minor line from a canonical agsNNN root."""
+    match = re.fullmatch(r"ags(\d)(\d{2})", tree)
+    return f"{match.group(1)}.{match.group(2)}" if match else None
+
 
 # The image every tree is anchored to, recorded in this source-level version map.
 # Trees whose orig/ holds the image itself use their own copy.
@@ -216,7 +207,7 @@ def label_for(path, build):
     group = group_of(path)
     if group in ("bin", "unpacked", "unpacked_pe"):
         return LABEL_BY_BIN_DIR.get(dir_of(path))
-    return TREE_LABEL.get(rel(path).split("/")[0])
+    return tree_label(rel(path).split("/")[0])
 
 
 def collect(roots):
@@ -279,7 +270,9 @@ def render_md(data):
 
 def build_md(tree, data):
     """The orig/BUILD.md of one tree: what image the tree is anchored to."""
-    label = TREE_LABEL[tree]
+    label = tree_label(tree)
+    if label is None:
+        raise ValueError(f"not a canonical AGS version root: {tree}")
     image = TREE_IMAGE[tree]
     row = data["by_path"].get(image)
     own = [
@@ -436,7 +429,7 @@ def main(argv=None):
             if got != want:
                 print("FAIL: %s differs from the generated content" % path)
                 ok = False
-        for tree in sorted(TREE_LABEL):
+        for tree in sorted(TREE_IMAGE):
             path = os.path.join(ROOT, tree, "orig", "BUILD.md")
             want = build_md(tree, data)
             if not os.path.isfile(path):
@@ -461,7 +454,7 @@ def main(argv=None):
         "wrote %s and %d orig/BUILD.md files (%d binaries)"
         % (
             os.path.relpath(args.md, ROOT),
-            len(TREE_LABEL),
+            len(TREE_IMAGE),
             len(records),
         )
     )
