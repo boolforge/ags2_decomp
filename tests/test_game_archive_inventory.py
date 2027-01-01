@@ -60,12 +60,15 @@ class GameArchiveInventoryTests(unittest.TestCase):
         self.assertEqual(sum(row["size_bytes"] for row in rows), 57590157399)
         expected = {(row["path"], row["size_bytes"], row["drive_file_id"], row["suffix"])
                     for row in rows}
-        manifest = (root / "research/game_archive_inventory.tsv").read_text(encoding="utf-8").splitlines()
-        self.assertEqual(manifest[0], "path\tsize_bytes\tdrive_file_id\tformat\taliases")
-        actual = set()
-        for line in manifest[1:]:
-            path, size, file_id, suffix, aliases = line.split("\t")
-            actual.add((path, int(size), file_id, suffix))
+        from tools.markdown_tables import iter_tables
+        source = (root / "research/game_archive_inventory.md").read_text(encoding="utf-8")
+        tables = [(headers, rows) for headers, rows in iter_tables(source)
+                  if headers == ["path", "size_bytes", "drive_file_id", "format", "aliases"]]
+        self.assertEqual(len(tables), 1)
+        actual = {
+            (path, int(size), file_id, suffix)
+            for path, size, file_id, suffix, _aliases in tables[0][1]
+        }
         self.assertEqual(actual, expected)
         self.assertEqual(len(actual), 3867)
 
