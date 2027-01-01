@@ -46,6 +46,16 @@ conservative mutation guard; it is not yet a full translation-unit-aware
 LibTooling rewrite engine. Its location-independent JSON-AST fingerprints are
 candidate deduplication hints only.
 
+The active mutation set also includes prefix/postfix ++/-- swaps, but only
+when Clang identifies a built-in scalar increment/decrement of a direct
+variable as a complete expression statement (the expression value is
+discarded). Overloaded C++ operators, pointer expressions, and increments
+whose value is consumed (for example in return value++) are excluded.
+Source ranges come from Clang's AST and are mapped from UTF-8 byte offsets to
+Python character offsets before applying source-preserving replacements.
+Every candidate still has to improve the per-function score and pass the
+complete exact full-sweep regression oracle before it can be retained.
+
 A separate compiled C++ tool lives in `tools/clang_matcher/`. It uses
 LibTooling and LibASTMatchers (with `IgnoreUnlessSpelledInSource`) to inventory
 function definitions, local variables, calls and record declarations. Its
