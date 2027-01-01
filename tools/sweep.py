@@ -302,6 +302,46 @@ def coff_section_vmas(image_sections):
     }
 
 
+def external_symbol_address_candidates(report):
+    """Return unique external addresses; heuristic candidates need byte-level proof later.
+
+    A candidate address is never accepted on report status alone. The relocation
+    applier must independently reproduce the original linked four-byte field
+    from that address and the COFF addend. Ambiguous names are omitted.
+    """
+    exact = {}
+    candidates = defaultdict(set)
+    for item in report.get('targets', []):
+        if not isinstance(item, dict):
+            continue
+        name = item.get('resolved_name') or item.get('raw_symbol')
+        if not isinstance(name, str) or not name:
+            continue
+        try:
+            address = int(item['target'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        evidence = item.get('evidence') or {}
+        if (
+            item.get('status') == 'resolved'
+            and evidence.get('mode') == 'exact'
+            and float(item.get('confidence') or 0) == 1.0
+            and is_exact_match_kind(evidence.get('match_kind', ''))
+        ):
+            exact.setdefault(name, address)
+        elif (
+            item.get('status') == 'candidate'
+            and evidence.get('mode') == 'heuristic'
+            and isinstance(evidence.get('match_kind'), str)
+            and evidence.get('match_kind')
+        ):
+            candidates[name].add(address)
+    for name, addresses in candidates.items():
+        if len(addresses) == 1:
+            exact.setdefault(name, next(iter(addresses)))
+    return exact
+
+
 def load_target_symbol_addresses():
     """Load exact symbol, original COFF, section-base and call-site relocation evidence."""
     global _target_symbol_address_cache, _target_symbol_callsite_address_cache, _target_coff_symbol_candidates, _target_section_bases
@@ -341,12 +381,13 @@ def load_target_symbol_addresses():
         try:
             with open(external_path, encoding='utf-8') as stream:
                 report = json.load(stream)
+            mapping.update({
+                name: address for name, address in
+                external_symbol_address_candidates(report).items()
+                if name not in mapping
+            })
             for item in report.get('targets', []):
                 if not isinstance(item, dict):
-                    continue
-                try:
-                    target_address = int(item['target'])
-                except (KeyError, TypeError, ValueError):
                     continue
                 evidence = item.get('evidence') or {}
                 if (
@@ -356,6 +397,10 @@ def load_target_symbol_addresses():
                     or not is_exact_match_kind(evidence.get('match_kind', ''))
                 ):
                     continue
+                try:
+                    target_address = int(item['target'])
+                except (KeyError, TypeError, ValueError):
+                    continue
                 raw_symbol = item.get('raw_symbol')
                 if isinstance(raw_symbol, str):
                     for callsite in item.get('call_sites', []):
@@ -364,9 +409,6 @@ def load_target_symbol_addresses():
                         except (TypeError, ValueError):
                             continue
                         callsite_mapping.setdefault((site, raw_symbol), set()).add(target_address)
-                name = item.get('resolved_name')
-                if isinstance(name, str):
-                    mapping.setdefault(name, target_address)
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             pass
     _target_symbol_address_cache = mapping
