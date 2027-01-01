@@ -21,6 +21,32 @@ Decompiler output is evidence for one immutable input hash. It is not reconstruc
 - `work/` is temporary staging; it is not a second corpus.
 - A byte-identical move does not trigger re-analysis. A changed input hash does.
 
+## Mass PRE200/PRE250 automation
+
+The scheduled decompiler campaign discovers native inputs across the integrated
+repository corpus, including PRE200 and PRE250 directories. Its fifteen daily
+LPT-partitioned refresh slots analyse immutable, hash-identified binaries with
+the configured native-format engine set. This is decompiler evidence coverage;
+it is not a claim that source reconstruction has completed.
+
+Source-candidate reconstruction is a separate, stricter stage. The
+`config/reconstruction_toolchains.md` allow-list and
+`tools/reconstruction_matrix.py` discover source trees and original COFF
+inputs, then admit only versions with an explicitly reviewed Binutils gate
+configuration. Current agent-ready entries are 2.06 and 2.07; 2.05 remains a
+strict donor baseline. Other versions are reported as missing source, missing
+COFF/symbol evidence, or unverified toolchain and are not silently forced
+through an assumed DJGPP toolchain. PRE200 binaries without recoverable source
+remain in the decompiler evidence campaign until source and build provenance
+are recovered.
+
+The source permuter now uses pycparser AST scopes to identify adjacent,
+uninitialized primitive declarations and to validate candidate if/else
+structures before source-preserving mutations. Unsupported C extensions and
+C++ constructs are skipped. The exact build/sweep oracle, repeatability checks
+and rollback remain authoritative; an AST mutation or improved heuristic score
+is never accepted as a reconstruction by itself.
+
 ## Acceptance boundary
 
 An analysis run is complete only when required outputs are non-empty, schema-valid and bound to the exact input hash. `unsupported`, `partial`, `skipped`, `failed` and missing outputs remain distinct states; none is a pass.
