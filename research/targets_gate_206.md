@@ -2,6 +2,7 @@
 # targets_gate_206
 
 > Lossless structured metadata. Path uses JSON-Pointer escaping; Type preserves scalar and container types.
+> Historical snapshot from 2026-12-20. Its 299/299 normalized result is superseded by the current 303-function measurement in `ags206/binary_matching.md`: 85 normalized matches, 218 mismatches, and 263 strict relocation-applied exact function bodies. The 317-entry no-object symbol inventory remains a separate category.
 
 | Path | Type | Value |
 |---|---|---|
