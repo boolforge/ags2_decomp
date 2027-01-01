@@ -834,3 +834,13 @@ calling-convention, dependency and exact 2.07 rebuild verification.
 - Updated the Markdown decompilation-catalogue regression expectation to 462 records. Corrected `tools/status_report.py` to map legacy `sr1-1998` and `1.1-1999` labels to `ags100` and `ags110`; without those aliases, eight pre-2.00 runs were omitted from the aggregate. `STATUS_MEASURED.md` now records the full 462. Added regression coverage for both aliases.
 - Updated `test_judge_object_build.py` to isolate the newly introduced incremental-build fingerprint/state layer when testing DOSBox invocation. This keeps the test focused on the build command contract rather than ambient repository/toolchain state.
 - All fixes are committed directly to `main`; the next fresh `repo-ci` run must validate them together. No result from the failed run is counted as a pass, and the 2.06 parasite JSON source remains pending until migration completion checks pass.
+
+
+## Agentic gate and test-fixture recovery (2027-01-01)
+
+- The `agentic-reconstruction` run `53134023564` refreshed hash-verified decompiler outputs and raised the decompilation index from 462 to 471 records. These are additional analysis runs, not new exact engine bitmatches; the records retain their per-tool partial/complete statuses and original input hashes.
+- The 2.06 strict gate still reports 303 checked engine functions, 263 strict exact object-byte matches, 218 normalized mismatches and 317 symbols without compiled-object counterparts. This is not a full binary identity result and does not meet the configured all-match normalized gate.
+- The 2.07 build remains blocked because the version-matched `libstdcxx.a`/`libgpp.a` dependency archive is missing and the DOSBox dependency build has no valid completion marker. Do not substitute another release's archive or claim a completed build.
+- The 2.05 run exposed two unit-test fixture defects: the duplicate-policy tests wrote literal `\\n` text instead of line breaks, so the parser correctly reported a missing Markdown table before reaching the intended duplicate-column/duplicate-row assertions. Fixed both fixtures to write actual newlines in `tests/test_check_gate_report.py`.
+- The 2.05 test run also reported a strict gate mismatch; keep this separate from the fixture repair and inspect its report before changing acceptance policy. No gate threshold has been weakened.
+- Re-run `repo-ci` and the focused strict-gate tests on the latest `main` before further manifest deletion or declaring this checkpoint green.
