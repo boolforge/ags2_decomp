@@ -62,6 +62,12 @@ Repeated source snippets are parsed through a bounded 64-entry cache keyed by
 source text, language mode, standard and selected Clang executable. This avoids
 spawning Clang separately for each mutation operator when they inspect the same
 function, while keeping C and C++ (and different target dialects) isolated.
+The LibTooling index also records each function's full source range from its
+own translation unit. `run_permuter_queue.py --ast-index` uses that range to
+select the exact definition instead of rediscovering it with a source regex;
+partial indexes and ambiguous/missing definitions are rejected. The mutation
+operators still run on the selected function text, so this is not yet a claim
+that every rewrite has full-TU semantic context.
 
 A separate compiled C++ tool lives in `tools/clang_matcher/`. It uses
 LibTooling and LibASTMatchers (with `IgnoreUnlessSpelledInSource`) to inventory
