@@ -10,6 +10,8 @@ class ExternalProvenanceAuditTests(unittest.TestCase):
     def make_report(self, root):
         original = root / 'ac.coff'
         original.write_bytes(b'original-linked-coff')
+        dependency_manifest = root / 'external_dependency_versions.json'
+        dependency_manifest.write_text('{\"schema_version\": 1}\n', encoding='utf-8')
         source_root = root / 'sources'
         source_root.mkdir()
         (source_root / 'engine.c').write_text('int engine(void) { return 1; }\n', encoding='ascii')
@@ -35,6 +37,7 @@ class ExternalProvenanceAuditTests(unittest.TestCase):
             'build_provenance': {
                 'source_version': '2.07', 'source_commit': 'abc123', 'toolchain_id': 'djgpp-test',
                 'source_roots': [fingerprint_source_tree(source_root)],
+                'dependency_manifest': {'path': str(dependency_manifest), 'sha256': sha256_file(dependency_manifest)},
             },
             'targets': [{
                 'raw_symbol': '_external', 'resolved_name': '_external', 'target': 4096,

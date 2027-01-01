@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "scope": "Version-local AGS 2.00-2.07 third-party source markers and DJGPP system-library reference provenance",
+  "common_dependencies": {
+    "allegro": {
+      "declared_version": "3.1",
+      "evidence": [
+        "deps/allegro/allegro.h: ALLEGRO_VERSION=3, ALLEGRO_SUB_VERSION=1, ALLEGRO_DATE=19990103",
+        "deps/allegro/readme.txt: Version 3.1"
+      ],
+      "status": "version-marker-confirmed"
+    },
+    "libamp": {
+      "declared_version": "0.2",
+      "evidence": [
+        "deps/libamp/readme.txt: LibAmp 0.2"
+      ],
+      "status": "version-marker-confirmed"
+    },
+    "jgmod": {
+      "declared_version": "0.99",
+      "evidence": [
+        "deps/jgmod/src/jgmod.h: JGMOD_VERSION=0, JGMOD_SUB_VERSION=99, JGMOD_VERSION_STR=0.99"
+      ],
+      "status": "version-marker-confirmed"
+    }
+  },
+  "seer": {
+    "ags200-ags202": {
+      "header_version": "0.92a",
+      "readme_version": "0.94a",
+      "makefile_version": "0.95a",
+      "evidence": [
+        "deps/seer/seer.h: SeeR_VERSION_STR=0.92a",
+        "deps/seer/seer.h: explicit patch note says modified for 0.92 script compatibility and not a full behaviour recreation",
+        "deps/seer/readme.txt: 0.94a",
+        "deps/seer/Makefile.all: SeeR library v0.95a"
+      ],
+      "status": "conflicting-version-markers; identify by exact source-tree fingerprint, not release label"
+    },
+    "ags203-ags207": {
+      "header_version": "0.94a",
+      "readme_version": "0.94a",
+      "makefile_wrapper_comment": "0.95a",
+      "evidence": [
+        "deps/seer/seer.h: SeeR_VERSION_STR=0.94a and date 1999-09-23",
+        "deps/seer/readme.txt: 0.94a",
+        "deps/seer/Makefile: wrapper comment says original SeeR 0.95a makefile"
+      ],
+      "status": "conflicting-build-metadata; identify by exact source-tree fingerprint, not release label"
+    }
+  },
+  "djgpp_system_libraries": {
+    "reference_libc_sha256": "e5de4efea11a03a66af3995a1281c6f9fa6931b20b38c5eca10395c80ff69860",
+    "status": "shared-reference-only",
+    "note": "The all-version audit compares every AGS tree against this same reference libc.a. It does not establish that each original release used this exact archive."
+  }
+}

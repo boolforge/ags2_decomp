@@ -34,6 +34,16 @@ def audit_report(report: dict) -> tuple[list[str], dict]:
     for field in ('source_version', 'source_commit', 'toolchain_id'):
         if not isinstance(build.get(field), str) or not build[field].strip():
             issues.append(f'missing build provenance field: {field}')
+    dependency_manifest = build.get('dependency_manifest')
+    if not isinstance(dependency_manifest, dict):
+        issues.append('missing dependency-version manifest fingerprint')
+    else:
+        manifest_path = Path(str(dependency_manifest.get('path', '')))
+        if not manifest_path.is_file():
+            issues.append(f'dependency-version manifest is unavailable: {manifest_path}')
+        elif sha256_file(manifest_path) != dependency_manifest.get('sha256'):
+            issues.append('dependency-version manifest SHA-256 does not match the report')
+
     source_roots = build.get('source_roots')
     if not isinstance(source_roots, list) or not source_roots:
         issues.append('no source-root fingerprints were recorded')

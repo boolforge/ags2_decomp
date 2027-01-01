@@ -259,6 +259,7 @@ def main() -> int:
     ap.add_argument("--source-version", help="Version represented by the candidate source trees")
     ap.add_argument("--source-commit", default=None, help="Git commit containing the candidate source trees")
     ap.add_argument("--toolchain-id", default=None, help="Pinned compiler/linker identity used to build candidates")
+    ap.add_argument("--dependency-manifest", type=Path, help="Versioned source-marker manifest used for provenance")
     args = ap.parse_args()
 
     orig_bytes = args.coff.read_bytes()
@@ -633,6 +634,10 @@ def main() -> int:
             "source_commit": args.source_commit or os.environ.get("GITHUB_SHA"),
             "toolchain_id": args.toolchain_id or os.environ.get("AGS2_TOOLCHAIN_ID"),
             "source_roots": source_roots,
+            "dependency_manifest": ({
+                "path": str(args.dependency_manifest.resolve()),
+                "sha256": sha256_file(args.dependency_manifest),
+            } if args.dependency_manifest else None),
         },
         "targets": targets,
     }
