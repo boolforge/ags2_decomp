@@ -204,9 +204,17 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 - Repository-wide physical duplicate removal is **not yet measured**. The GitHub file connector does not expose a recursive Git tree inventory in this session, and no local checkout is attached. Do not delete files by matching names or guessed paths. Next dedup pass must inventory Git blob IDs and LFS pointers, distinguish immutable originals/provenance aliases from generated duplicate outputs, then remove only proven redundant non-original paths while retaining their provenance references.
 - CI: latest commit `3a5b0cb` has independent security review #53082053193 pending; no fresh repo-ci run or focused test result is available. The new tests and generator changes are therefore committed but not claimed as executed.
 
+## Content-addressed incremental judge build — 2027-01-01
+
+- `tools/judge.py` no longer decides freshness from source/object mtimes alone. Source synchronization compares bytes even when size and mtime are preserved.
+- A plain-text ignored-worktree receipt fingerprints each engine TU, all version source headers, dependency/include trees, generated `build.mk`, version makefiles, DJGPP compiler/assembler binaries and environment, DOSBox binary/configuration, and the `run2.exe` wrapper.
+- A changed TU invalidates only its object. A header, dependency, makefile/flag, toolchain or emulator change invalidates all engine objects. The receipt also hashes output objects and is written only after all expected objects exist. Missing or corrupt receipts fail closed and rebuild.
+- Added `tests/test_judge_incremental.py` for same-size/same-mtime source edits, per-TU invalidation, header invalidation and compiler invalidation. Updated `docs/sweep.md` with the exact cache contract.
+- This is not yet a persistent DOSBox session: emulator startup still occurs per build invocation. No strict-match increase is claimed. The new tests have not run in this session; require fresh CI before accepting the optimization.
+
 ## Checkpoint
 
-Current main checkpoint: `0765824d0cf3bee1a933d8ca95c4db4a320a35fa` (2027-01-01). The 2.00–2.07 platform/SR matrix is in `ORIGINALS.md`; the duplicate build-root catalogue and dead permuter helpers were removed in this batch. The new generator/permuter regression tests are committed but have not been executed in this session. No fresh repo-ci run or current-head security result has been returned. PR #79 remains open and is not being merged as part of this work. Only `main` exists as a branch. Continue with the Clang AST permuter, dependency-fingerprinted incremental build loop, data-layout/relocation work, version-local external provenance, and a complete Git-blob/LFS duplicate inventory; do not mark validation complete without a green current-head run.
+Code checkpoint: `4b463f5a8283f0297b89b5a2a1a35cc26c626109` (2027-01-01). The 2.00–2.07 platform/SR matrix is in `ORIGINALS.md`; duplicate version metadata and dead permuter helpers were removed; `tools/judge.py` now uses per-TU/global content fingerprints with object-hash receipts. Generator, permuter and incremental-build tests are committed but unexecuted in this session. No current-head repo-ci or security-review result has been returned. PR #79 remains open and is not being merged as part of this work. Only `main` exists as a branch. Continue with the Clang AST permuter, persistent DOSBox batching, data-layout/relocation work, version-local external provenance, and a complete Git-blob/LFS duplicate inventory; do not mark validation complete without a green current-head run.
 
 
 ## Branch reconciliation and cleanup — 2026-12-26
