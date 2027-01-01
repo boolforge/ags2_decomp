@@ -3,7 +3,10 @@ import unittest
 from pathlib import Path
 import tempfile
 
-from tools.verify_strict import (\n    ENGINE_SOURCES, EXPECTED_ENGINE_FUNCTIONS, load_expected_engine_functions,\n    resolve_engine_sources, validate_strict_report,\n)
+from tools.verify_strict import (
+    ENGINE_SOURCES, EXPECTED_ENGINE_FUNCTIONS, load_expected_engine_functions,
+    resolve_engine_sources, validate_strict_report,
+)
 
 
 class StrictVerifierContractTests(unittest.TestCase):
