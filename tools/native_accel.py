@@ -10,7 +10,6 @@ import ctypes
 import json
 import os
 from pathlib import Path
-import sys
 from typing import Any
 
 _LIBRARY = None
