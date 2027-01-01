@@ -1,6 +1,9 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from tools.check_gate_report import validate
+from tools.check_gate_report import load_baseline, validate
 
 
 class StrictBitmatchPositiveControlTests(unittest.TestCase):
@@ -41,6 +44,41 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
         problems, _ = validate(report, None, False)
         self.assertTrue(any("results contain 1 strict exact" in item for item in problems))
 
+
+    def test_manifest_loads_version_policy(self):
+        manifest = {
+            "schema_version": 1,
+            "versions": {
+                "2.06": {
+                    "expected_total": 616,
+                    "expected_engine_functions": 299,
+                    "expected_matches": 299,
+                    "require_zero_mismatches": True,
+                    "require_exact_functions": ["vga256"],
+                }
+            },
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baselines.json"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            self.assertEqual(load_baseline(path, "2.06"), manifest["versions"]["2.06"])
+
+    def test_manifest_rejects_missing_version(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baselines.json"
+            path.write_text(json.dumps({"schema_version": 1, "versions": {}}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "no gate policy"):
+                load_baseline(path, "2.06")
+
+    def test_manifest_rejects_unknown_policy_keys(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baselines.json"
+            path.write_text(json.dumps({
+                "schema_version": 1,
+                "versions": {"2.06": {"expected_matches": 299, "silent_success": True}},
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "unknown policy key"):
+                load_baseline(path, "2.06")
 
     def test_duplicate_exact_symbol_names_are_counted_as_separate_rows(self):
         report = self.report()
