@@ -13,7 +13,8 @@ except ImportError:
 
 
 def reclassify(report: dict) -> tuple[dict, bool]:
-    if report.get('classification_schema') == 'ags-external-match-classification/v1':
+    if (report.get('classification_schema') == 'ags-external-match-classification/v1'
+            and 'candidate_targets' in report and 'candidate_count' in report):
         return report, False
     exact = []
     candidates = []

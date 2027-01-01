@@ -18,6 +18,8 @@ def audit_report(report: dict) -> tuple[list[str], dict]:
     issues = []
     if report.get('provenance_schema') != 'ags-externals-provenance/v1':
         issues.append('missing or unsupported external provenance schema')
+    if report.get('classification_schema') != 'ags-external-match-classification/v1':
+        issues.append('missing or unsupported exact-versus-heuristic classification schema')
     targets = report.get('targets')
     if not isinstance(targets, list):
         return issues + ['targets must be an array'], {}

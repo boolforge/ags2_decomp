@@ -653,6 +653,7 @@ def main() -> int:
     report = {
         "schema": "ags-externals-exact/v1",
         "provenance_schema": "ags-externals-provenance/v1",
+        "classification_schema": "ags-external-match-classification/v1",
         "orig_coff": str(args.coff.resolve()),
         "orig_sha256": sha256_bytes(orig_bytes),
         "resolved_count": len(targets),
