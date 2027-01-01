@@ -105,12 +105,24 @@ def run_process_group(argv, *, cwd, timeout, env, terminate_grace=5.0):
     if os.name == "posix":
         kwargs["start_new_session"] = True
     process = subprocess.Popen(argv, **kwargs)
+    monitor = None
+    if os.environ.get("AGS2_PROFILE", "").strip().lower() in {"1", "true", "yes", "on"}:
+        try:
+            from tools.process_telemetry import ProcessTreeMonitor
+        except ModuleNotFoundError:
+            from process_telemetry import ProcessTreeMonitor
+        monitor = ProcessTreeMonitor(process.pid).start()
     try:
         stdout, stderr = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired as exc:
         stdout, stderr = _terminate_process_group(process, terminate_grace)
+        if monitor is not None:
+            monitor.stop()
         raise subprocess.TimeoutExpired(argv, timeout, output=stdout, stderr=stderr) from exc
-    return subprocess.CompletedProcess(argv, process.returncode, stdout, stderr)
+    completed = subprocess.CompletedProcess(argv, process.returncode, stdout, stderr)
+    if monitor is not None:
+        completed.telemetry = monitor.stop()
+    return completed
 
 
 def file_sha256(path, chunk_size=1 << 20):
@@ -390,12 +402,16 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                 optional_complete = all(engine_status.get(name) == "ok" for name in optional)
                 cache_complete = (valid and optional_complete
                                   and all(status == "ok" for status in core_statuses))
-                attempt_reports.append({
+                attempt_report = {
                     "attempt": attempt, "returncode": rc,
                     "valid_core": valid, "fully_complete": cache_complete,
                     "optional_complete": optional_complete,
                     "engine_status": engine_status,
-                })
+                }
+                process_telemetry = getattr(completed, "telemetry", None)
+                if process_telemetry is not None:
+                    attempt_report["process_telemetry"] = process_telemetry
+                attempt_reports.append(attempt_report)
                 last_error = (completed.stderr or "")[-3000:]
                 if valid and optional_complete:
                     break
@@ -454,6 +470,8 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                 "engine_status": engine_status, "input_immutable": immutable,
                 "stdout_tail": (completed.stdout or "")[-2000:],
                 "stderr_tail": (completed.stderr or "")[-3000:],
+                **({"process_telemetry": completed.telemetry}
+                   if getattr(completed, "telemetry", None) is not None else {}),
             })
         append_progress(progress_path, row, "finished", status=results[-1]["status"],
                         cached=False, cache_complete=cache_complete,
