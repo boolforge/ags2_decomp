@@ -122,10 +122,12 @@ std::string make_json(const std::vector<Anchor> &anchors,
   }
   out << "],\"mapping\":[";
   first = true;
-  for (const auto &entry : mapped_entries) {
-    if (!first) out << ',';
-    first = false;
-    out << '[' << entry.first << ',' << entry.second << ']';
+  if (accepted) {
+    for (const auto &entry : mapped_entries) {
+      if (!first) out << ',';
+      first = false;
+      out << '[' << entry.first << ',' << entry.second << ']';
+    }
   }
   out << "]}";
   return out.str();
