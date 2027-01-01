@@ -38,6 +38,7 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
 
     def test_all_engine_functions_must_have_strict_exact_verdicts(self):
         report = self.report()
+        del report["results"][1]["bitmatch_status"]
         report["bitmatch_checked"] = 1
         problems, _ = validate(
             report, None, False, min_engine_functions=2,
@@ -53,7 +54,7 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
 
     def test_declared_checked_count_must_match_per_function_verdicts(self):
         report = self.report()
-        report["bitmatch_checked"] = 2
+        report["bitmatch_checked"] = 1
         problems, _ = validate(report, None, False)
         self.assertTrue(any("bitmatch_checked=2" in item for item in problems))
 
