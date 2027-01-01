@@ -214,6 +214,8 @@ jobs:
         run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5' 'capstone==5.0.6'
       - name: Run pipeline guard tests
         run: python3 -m unittest discover -s tests -v
+      - name: Benchmark native section-map kernel against Python reference
+        run: python3 tools/benchmark_native_accel.py --size 262144 --repeat 3
 
   measured-data:
     name: measured report consistency
