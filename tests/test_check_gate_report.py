@@ -1,6 +1,9 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from tools.check_gate_report import validate
+from tools.check_gate_report import load_baseline, validate
 
 
 class StrictBitmatchPositiveControlTests(unittest.TestCase):
@@ -83,6 +86,33 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertEqual(summary["bitmatch_exact"], 2)
 
+    def test_manifest_loads_conservative_positive_control_policy(self):
+        root = Path(__file__).resolve().parents[1]
+        baseline = load_baseline(str(root / "config" / "strict_gate_baselines.json"), "ags206")
+        self.assertEqual(baseline["expected_total"], 620)
+        self.assertEqual(baseline["expected_engine_functions"], 303)
+        self.assertEqual(baseline["expected_matches"], 303)
+        self.assertEqual(baseline["min_bitmatch_exact"], 1)
+        self.assertEqual(baseline["required_exact_functions"], {"vga256"})
+        self.assertFalse(baseline["require_all_strict_exact"])
+        self.assertIsNone(baseline["expected_bitmatch_exact"])
+
+    def test_manifest_rejects_unsupported_schema(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "policy.json"
+            path.write_text(json.dumps({"schema": "old/v1", "versions": {}}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "unsupported engine gate policy schema"):
+                load_baseline(str(path), "ags200")
+
+    def test_manifest_rejects_boolean_as_numeric_threshold(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "policy.json"
+            path.write_text(json.dumps({
+                "schema": "ags-engine-gate-policy/v2",
+                "versions": {"ags200": {"min_engine_functions": True}}
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "min_engine_functions"):
+                load_baseline(str(path), "ags200")
 
 
 if __name__ == "__main__":

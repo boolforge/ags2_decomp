@@ -165,6 +165,7 @@ jobs:
             /.github/
             /tools/
             /tests/
+            /config/
             /research/
             /DECOMPILATIONS.md
             /docs/

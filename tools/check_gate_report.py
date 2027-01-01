@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Validate a tools/sweep.py JSON report for CI.
 
-The checker verifies report integrity and can enforce a known exact-match
-baseline. A mismatch count is not treated as a build failure unless the caller
+The checker verifies report integrity and enforces a version-specific acceptance policy
+without confusing normalized matches with strict byte-exact matches. A mismatch count is not treated as a build failure unless the caller
 supplies --require-zero-mismatches; unfinished versions have known mismatches.
 """
 
@@ -209,32 +209,47 @@ def validate(
 
 
 def load_baseline(manifest_path: str, version: str) -> dict:
-    """Load one version's strict gate contract from the shared manifest."""
+    """Load one version's measured acceptance policy from the shared manifest."""
     with open(manifest_path, encoding="utf-8") as stream:
         manifest = json.load(stream)
-    if manifest.get("schema") != "ags-strict-gate-baselines/v1":
-        raise ValueError("unsupported strict gate baseline schema")
+    if manifest.get("schema") != "ags-engine-gate-policy/v2":
+        raise ValueError("unsupported engine gate policy schema")
     versions = manifest.get("versions")
     if not isinstance(versions, dict) or version not in versions:
-        raise ValueError(f"no strict gate baseline for {version}")
-    baseline = versions[version]
-    if not isinstance(baseline, dict):
-        raise ValueError(f"invalid strict gate baseline for {version}")
-    engine_functions = baseline.get("engine_functions")
-    if not isinstance(engine_functions, int) or isinstance(engine_functions, bool) or engine_functions < 1:
-        raise ValueError(f"invalid engine_functions baseline for {version}")
-    exact = baseline.get("strict_exact")
-    if exact is not None and (
-        not isinstance(exact, int) or isinstance(exact, bool) or exact < 0 or exact > engine_functions
+        raise ValueError(f"no engine gate policy for {version}")
+    policy = versions[version]
+    if not isinstance(policy, dict):
+        raise ValueError(f"invalid engine gate policy for {version}")
+
+    def optional_count(key: str, minimum: int = 0):
+        value = policy.get(key)
+        if value is not None and (
+            not isinstance(value, int) or isinstance(value, bool) or value < minimum
+        ):
+            raise ValueError(f"invalid {key} policy for {version}")
+        return value
+
+    required = policy.get("required_exact_functions", [])
+    if (
+        not isinstance(required, list)
+        or any(not isinstance(name, str) or not name for name in required)
+        or len(required) != len(set(required))
     ):
-        raise ValueError(f"invalid strict_exact baseline for {version}")
-    required = baseline.get("required_exact_functions", [])
-    if not isinstance(required, list) or any(not isinstance(name, str) or not name for name in required):
-        raise ValueError(f"invalid required_exact_functions baseline for {version}")
+        raise ValueError(f"invalid required_exact_functions policy for {version}")
+    zero_mismatches = policy.get("require_zero_mismatches", False)
+    require_all = policy.get("require_all_strict_exact", False)
+    if not isinstance(zero_mismatches, bool) or not isinstance(require_all, bool):
+        raise ValueError(f"invalid boolean gate policy for {version}")
+
     return {
-        "engine_functions": engine_functions,
-        "strict_exact": exact,
-        "require_all_strict_exact": baseline.get("require_all_strict_exact") is True,
+        "expected_total": optional_count("expected_total"),
+        "expected_engine_functions": optional_count("expected_engine_functions", 1),
+        "expected_matches": optional_count("expected_matches"),
+        "min_engine_functions": optional_count("min_engine_functions", 1),
+        "min_bitmatch_exact": optional_count("min_bitmatch_exact"),
+        "expected_bitmatch_exact": optional_count("expected_bitmatch_exact"),
+        "require_zero_mismatches": zero_mismatches,
+        "require_all_strict_exact": require_all,
         "required_exact_functions": set(required),
     }
 
@@ -264,7 +279,12 @@ def main(argv=None):
         print(f"ERROR: cannot read sweep report: {exc}", file=sys.stderr)
         return 2
 
+    expected_total = args.expected_total
     expected_engine_functions = args.expected_engine_functions
+    expected_matches = args.expected_matches
+    zero_mismatches = args.require_zero_mismatches
+    min_engine_functions = args.min_engine_functions
+    min_bitmatch_exact = args.min_bitmatch_exact
     expected_bitmatch_exact = args.expected_bitmatch_exact
     require_all_strict_exact = args.require_all_strict_exact
     required_exact_functions = {
@@ -277,23 +297,26 @@ def main(argv=None):
         try:
             baseline = load_baseline(args.baseline_manifest, args.version)
         except (OSError, json.JSONDecodeError, ValueError) as exc:
-            print(f"ERROR: cannot load strict gate baseline: {exc}", file=sys.stderr)
+            print(f"ERROR: cannot load engine gate policy: {exc}", file=sys.stderr)
             return 2
-        if expected_engine_functions is None:
-            expected_engine_functions = baseline["engine_functions"]
-        if expected_bitmatch_exact is None:
-            expected_bitmatch_exact = baseline["strict_exact"]
+        expected_total = expected_total if expected_total is not None else baseline["expected_total"]
+        expected_engine_functions = expected_engine_functions if expected_engine_functions is not None else baseline["expected_engine_functions"]
+        expected_matches = expected_matches if expected_matches is not None else baseline["expected_matches"]
+        min_engine_functions = min_engine_functions if min_engine_functions is not None else baseline["min_engine_functions"]
+        min_bitmatch_exact = min_bitmatch_exact if min_bitmatch_exact is not None else baseline["min_bitmatch_exact"]
+        expected_bitmatch_exact = expected_bitmatch_exact if expected_bitmatch_exact is not None else baseline["expected_bitmatch_exact"]
+        zero_mismatches = zero_mismatches or baseline["require_zero_mismatches"]
         require_all_strict_exact = require_all_strict_exact or baseline["require_all_strict_exact"]
         required_exact_functions.update(baseline["required_exact_functions"])
 
     problems, summary = validate(
         report,
-        args.expected_matches,
-        args.require_zero_mismatches,
-        args.expected_total,
+        expected_matches,
+        zero_mismatches,
+        expected_total,
         expected_engine_functions,
-        args.min_engine_functions,
-        args.min_bitmatch_exact,
+        min_engine_functions,
+        min_bitmatch_exact,
         required_exact_functions,
         expected_bitmatch_exact,
         require_all_strict_exact,

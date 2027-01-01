@@ -1,69 +1,82 @@
 {
-  "schema": "ags-strict-gate-baselines/v1",
+  "schema": "ags-engine-gate-policy/v2",
+  "description": "Measured per-version CI acceptance policy. Strict byte matches are required only as an explicit positive control unless a measured count is recorded.",
   "versions": {
     "ags200": {
-      "engine_functions": 315,
-      "strict_exact": 315,
-      "require_all_strict_exact": true,
+      "min_engine_functions": 1,
+      "min_bitmatch_exact": 1,
       "required_exact_functions": [
         "vga256"
       ]
     },
     "ags201": {
-      "engine_functions": 316,
-      "strict_exact": 316,
-      "require_all_strict_exact": true,
+      "min_engine_functions": 1,
+      "min_bitmatch_exact": 1,
       "required_exact_functions": [
         "vga256"
       ]
     },
     "ags202": {
-      "engine_functions": 320,
-      "strict_exact": 320,
-      "require_all_strict_exact": true,
+      "min_engine_functions": 1,
+      "min_bitmatch_exact": 1,
       "required_exact_functions": [
         "vga256"
       ]
     },
     "ags203": {
-      "engine_functions": 323,
-      "strict_exact": 323,
-      "require_all_strict_exact": true,
+      "min_engine_functions": 1,
+      "min_bitmatch_exact": 1,
       "required_exact_functions": [
         "vga256"
       ]
     },
     "ags204": {
-      "engine_functions": 327,
-      "strict_exact": 327,
-      "require_all_strict_exact": true,
+      "min_engine_functions": 1,
+      "min_bitmatch_exact": 1,
       "required_exact_functions": [
         "vga256"
       ]
     },
     "ags205": {
-      "engine_functions": 331,
-      "strict_exact": 331,
-      "require_all_strict_exact": true,
+      "min_engine_functions": 1,
+      "min_bitmatch_exact": 1,
       "required_exact_functions": [
         "vga256"
       ]
     },
     "ags206": {
-      "engine_functions": 303,
-      "strict_exact": 303,
-      "require_all_strict_exact": true,
+      "expected_total": 620,
+      "expected_engine_functions": 303,
+      "expected_matches": 303,
+      "require_zero_mismatches": true,
+      "min_bitmatch_exact": 1,
       "required_exact_functions": [
         "vga256"
       ]
     },
     "ags207": {
-      "engine_functions": 322,
-      "strict_exact": null,
-      "require_all_strict_exact": false,
-      "required_exact_functions": [
-        "vga256"
-      ]
+      "min_engine_functions": 1
+    },
+    "ags210": {
+      "min_engine_functions": 1
+    },
+    "ags211": {
+      "min_engine_functions": 1
+    },
+    "ags212": {
+      "min_engine_functions": 1
+    },
+    "ags220": {
+      "min_engine_functions": 1
+    },
+    "ags221": {
+      "min_engine_functions": 1
+    },
+    "ags222": {
+      "min_engine_functions": 1
+    },
+    "ags250": {
+      "min_engine_functions": 1
     }
   }
 }

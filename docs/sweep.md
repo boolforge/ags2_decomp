@@ -73,3 +73,8 @@ python3 tools/permuter.py --version ags207 --func _my_func --src ags207/src/AC.C
 - [Reproducible 100.00% Strict Bit-Match Guide](reproducible-strict-bitmatch.md)
 - [COFF Relocation Model](../COFF_RELOCATION_MODEL.md)
 - [Quality Contract](../QUALITY.md)
+
+
+## Declarative engine-gate policy
+
+`config/strict_gate_baselines.json` is the single source of CI acceptance thresholds. It distinguishes normalized engine-function coverage from strict byte-exact coverage: a version with no measured full exact baseline must not claim one. For AGS 2.00–2.06, CI requires the known strict `vga256` positive control, but does not infer that every engine function is byte-identical. The 2.06 policy separately checks the measured report denominator and normalized match count (620 total symbols, 303 engine functions and 303 normalized matches); these are **not** 303 strict byte matches. AGS 2.07 does not inherit the 2.00–2.06 positive-control requirement. New policy entries must be based on measured evidence and documented denominators.
