@@ -7,6 +7,7 @@ conservative permuter.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -62,6 +63,7 @@ class _Coord:
 class _Function(FuncDef):
     name: str
     body: object
+    fingerprint: str
 
 
 @dataclass
@@ -134,9 +136,26 @@ def _adapt_function(raw: dict, source: str):
             # any statement are not considered adjacent.
             items.append(object())
 
+    def canonical(node):
+        if isinstance(node, list):
+            return [canonical(item) for item in node]
+        if not isinstance(node, dict):
+            return node
+        # Exclude source coordinates, pointer-like IDs and formatting metadata.
+        keys = (
+            "kind", "name", "type", "opcode", "value", "castKind",
+            "storageClass", "tagUsed", "isArrow", "valueCategory",
+            "isImplicit", "inner",
+        )
+        return {key: canonical(node[key]) for key in keys if key in node}
+
+    fingerprint_payload = json.dumps(
+        canonical(raw), sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
     return _Function(
         name=raw.get("name", ""),
         body=_Compound(items),
+        fingerprint=hashlib.sha256(fingerprint_payload).hexdigest(),
     )
 
 
