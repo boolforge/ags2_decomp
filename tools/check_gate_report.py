@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Validate a tools/sweep.py JSON report for CI.
+"""Validate a tools/sweep.py JSON report against a declarative version policy.
 
-The checker verifies report integrity and can enforce a known exact-match
-baseline. A mismatch count is not treated as a build failure unless the caller
-supplies --require-zero-mismatches; unfinished versions have known mismatches.
+The report schema and validation logic are shared by every engine version.
+Version-specific expectations live in config/engine_gate_baselines.json.
 """
 
 from __future__ import annotations
@@ -12,8 +11,18 @@ import argparse
 import json
 import sys
 from collections import Counter
+from pathlib import Path
 
 KNOWN_STATUSES = {"match", "mismatch", "not_in_objects", "error"}
+POLICY_KEYS = {
+    "expected_total",
+    "expected_engine_functions",
+    "min_engine_functions",
+    "expected_matches",
+    "require_zero_mismatches",
+    "min_bitmatch_exact",
+    "require_exact_functions",
+}
 
 
 def parse_offset(value):
@@ -28,6 +37,42 @@ def parse_offset(value):
             return None
         return offset if offset >= 0 else None
     return None
+
+
+def load_baseline(path: str | Path, version: str) -> dict:
+    """Load and validate one version's policy from the baseline manifest."""
+    with open(path, encoding="utf-8") as fh:
+        manifest = json.load(fh)
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
+        raise ValueError("baseline manifest must be an object with schema_version=1")
+    versions = manifest.get("versions")
+    if not isinstance(versions, dict):
+        raise ValueError("baseline manifest versions must be an object")
+    policy = versions.get(version)
+    if not isinstance(policy, dict):
+        raise ValueError(f"no gate policy declared for AGS {version}")
+    unknown = set(policy) - POLICY_KEYS
+    if unknown:
+        raise ValueError("unknown policy key(s): " + ", ".join(sorted(unknown)))
+    for key in POLICY_KEYS - {"require_zero_mismatches", "require_exact_functions"}:
+        if key in policy and (
+            not isinstance(policy[key], int)
+            or isinstance(policy[key], bool)
+            or policy[key] < 0
+        ):
+            raise ValueError(f"{version}.{key} must be a non-negative integer")
+    if "require_zero_mismatches" in policy and not isinstance(
+        policy["require_zero_mismatches"], bool
+    ):
+        raise ValueError(f"{version}.require_zero_mismatches must be boolean")
+    names = policy.get("require_exact_functions", [])
+    if not isinstance(names, list) or any(
+        not isinstance(name, str) or not name.strip() for name in names
+    ):
+        raise ValueError(f"{version}.require_exact_functions must be an array of names")
+    if len(names) != len(set(names)):
+        raise ValueError(f"{version}.require_exact_functions contains duplicates")
+    return policy
 
 
 def validate(
@@ -65,10 +110,6 @@ def validate(
             problems.append(f"results[{index}].name must be a non-empty string")
         start = parse_offset(row.get("start"))
         end = parse_offset(row.get("end"))
-        # Some anchored symbol tables contain zero-width entries for
-        # symbols that have no corresponding built object. Preserve these as
-        # explicitly unmeasured evidence; never permit a zero-width range to
-        # claim a match, mismatch, or execution error.
         valid_zero_width_missing = (
             start is not None and end is not None
             and start == end and status == "not_in_objects"
@@ -84,9 +125,7 @@ def validate(
         elif isinstance(name, str) and name:
             identity = (name, start, end)
             if identity in identities:
-                problems.append(
-                    f"duplicate result identity: {name} at {start}-{end}"
-                )
+                problems.append(f"duplicate result identity: {name} at {start}-{end}")
             else:
                 identities.add(identity)
         if row.get("bitmatch_status") == "exact":
@@ -98,13 +137,11 @@ def validate(
         else:
             observed[status] += 1
 
-    declared = {}
     for status in KNOWN_STATUSES:
         value = counts.get(status, 0)
         if not isinstance(value, int) or isinstance(value, bool) or value < 0:
             problems.append(f"counts.{status} must be a non-negative integer")
             continue
-        declared[status] = value
         if value != observed[status]:
             problems.append(
                 f"counts.{status}={value}, but results contain {observed[status]}"
@@ -128,8 +165,7 @@ def validate(
         )
     if min_bitmatch_exact is not None and exact_count < min_bitmatch_exact:
         problems.append(
-            f"expected at least {min_bitmatch_exact} strict bitmatches, "
-            f"found {exact_count}"
+            f"expected at least {min_bitmatch_exact} strict bitmatches, found {exact_count}"
         )
     missing_exact = sorted((required_exact_functions or set()) - exact_functions)
     if missing_exact:
@@ -139,8 +175,7 @@ def validate(
         problems.append("engine_functions must be an integer")
     elif engine_functions != matches + mismatches:
         problems.append(
-            f"engine_functions={engine_functions}, but match+mismatch="
-            f"{matches + mismatches}"
+            f"engine_functions={engine_functions}, but match+mismatch={matches + mismatches}"
         )
     if (
         min_engine_functions is not None
@@ -149,10 +184,8 @@ def validate(
         and engine_functions < min_engine_functions
     ):
         problems.append(
-            f"expected at least {min_engine_functions} engine functions, "
-            f"found {engine_functions}"
+            f"expected at least {min_engine_functions} engine functions, found {engine_functions}"
         )
-
     if (
         expected_engine_functions is not None
         and isinstance(engine_functions, int)
@@ -160,10 +193,8 @@ def validate(
         and engine_functions != expected_engine_functions
     ):
         problems.append(
-            f"expected {expected_engine_functions} engine functions, "
-            f"found {engine_functions}"
+            f"expected {expected_engine_functions} engine functions, found {engine_functions}"
         )
-
     if observed["error"]:
         problems.append(f"sweep contains {observed['error']} error result(s)")
     if expected_matches is not None and matches != expected_matches:
@@ -186,6 +217,8 @@ def validate(
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", help="JSON report written by tools/sweep.py")
+    parser.add_argument("--baseline-manifest", help="JSON file containing per-version gate policy")
+    parser.add_argument("--version", help="AGS version key in the baseline manifest, e.g. 2.06")
     parser.add_argument("--expected-total", type=int)
     parser.add_argument("--expected-engine-functions", type=int)
     parser.add_argument("--min-engine-functions", type=int)
@@ -197,6 +230,19 @@ def main(argv=None):
         help="comma-separated function names that must have strict bitmatch_status=exact",
     )
     args = parser.parse_args(argv)
+
+    policy = {}
+    if args.baseline_manifest:
+        if not args.version:
+            parser.error("--version is required with --baseline-manifest")
+        try:
+            policy = load_baseline(args.baseline_manifest, args.version)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"ERROR: cannot load gate baseline: {exc}", file=sys.stderr)
+            return 2
+    elif args.version:
+        parser.error("--version requires --baseline-manifest")
+
     try:
         with open(args.report, encoding="utf-8") as fh:
             report = json.load(fh)
@@ -204,15 +250,20 @@ def main(argv=None):
         print(f"ERROR: cannot read sweep report: {exc}", file=sys.stderr)
         return 2
 
+    required = set(policy.get("require_exact_functions", []))
+    if args.require_exact_functions:
+        required.update(
+            name.strip() for name in args.require_exact_functions.split(",") if name.strip()
+        )
     problems, summary = validate(
         report,
-        args.expected_matches,
-        args.require_zero_mismatches,
-        args.expected_total,
-        args.expected_engine_functions,
-        args.min_engine_functions,
-        args.min_bitmatch_exact,
-        {name.strip() for name in (args.require_exact_functions or "").split(",") if name.strip()},
+        args.expected_matches if args.expected_matches is not None else policy.get("expected_matches"),
+        args.require_zero_mismatches or policy.get("require_zero_mismatches", False),
+        args.expected_total if args.expected_total is not None else policy.get("expected_total"),
+        args.expected_engine_functions if args.expected_engine_functions is not None else policy.get("expected_engine_functions"),
+        args.min_engine_functions if args.min_engine_functions is not None else policy.get("min_engine_functions"),
+        args.min_bitmatch_exact if args.min_bitmatch_exact is not None else policy.get("min_bitmatch_exact"),
+        required,
     )
     if problems:
         for problem in problems:
@@ -220,7 +271,6 @@ def main(argv=None):
         if summary:
             print(f"observed: {json.dumps(summary, sort_keys=True)}", file=sys.stderr)
         return 1
-
     print(f"OK: {json.dumps(summary, sort_keys=True)}")
     return 0
 

@@ -165,6 +165,7 @@ jobs:
             /.github/
             /tools/
             /tests/
+            /config/
             /research/
             /DECOMPILATIONS.md
             /docs/
@@ -232,7 +233,6 @@ jobs:
         run: python3 tools/render_build_numbers.py --check
       - name: Validate human-readable decompilation index
         run: python3 tools/render_decompilation_index.py --check
-
   engine-gate:
     name: exact DOSBox instruction gate (${{ matrix.version }})
     needs: [detect, syntax, workflow-lint, unit-tests, measured-data]
