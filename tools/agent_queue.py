@@ -58,7 +58,10 @@ def build_queue(report: dict, limit: int = 0, min_instructions: int = 1,
     eligible = source_definition_counts(source_root, names) if source_root is not None else None
     queue = []
     for row in report["results"]:
-        if not isinstance(row, dict) or row.get("status") != "mismatch":
+        if (
+            not isinstance(row, dict) or row.get("status") != "mismatch"
+            or row.get("bitmatch_status") == "exact"
+        ):
             continue
         if not _valid_function_row(row):
             continue
