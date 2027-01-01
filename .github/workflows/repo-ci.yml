@@ -167,10 +167,22 @@ jobs:
             /.data/sha256/b6149e1e0d71dc1ac1b553c79f06b7f4536ea14ef08c310d0bb3615a0b17aae5-document.md
             /.data/sha256/ce67015883cf537c4b26482e46db3f75cd5a301fe10cfae0a3fc5a379f4fd4be-document.md
           sparse-checkout-cone-mode: false
-      - name: Install Clang AST frontend
+      - name: Install Clang LibTooling build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y clang
+          sudo apt-get install --no-install-recommends -y clang libclang-dev llvm-dev cmake ninja-build
+      - name: Build LibTooling AST matcher
+        run: |
+          set -euo pipefail
+          cmake -S tools/clang_matcher -B tools/clang_matcher/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build tools/clang_matcher/build --parallel 2
+          echo "AGS_CLANG_MATCHER=$GITHUB_WORKSPACE/tools/clang_matcher/build/ags-clang-match" >> "$GITHUB_ENV"
+      - name: Smoke-test LibTooling byte and layout matchers
+        run: |
+          set -euo pipefail
+          "$AGS_CLANG_MATCHER" tests/fixtures/clang_matcher.cpp -- -std=c++17 > work-clang-matcher.json
+          python3 -c 'import json; d=json.load(open("work-clang-matcher.json")); assert any(x.get("kind") == "record" and x.get("name") == "LayoutProbe" for x in d); assert any(x.get("kind") == "byte_variable" for x in d)'
+
       - name: Install test dependencies
         run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5' 'capstone==5.0.6'
       - name: Run pipeline guard tests
