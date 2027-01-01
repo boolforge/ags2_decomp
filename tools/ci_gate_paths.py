@@ -14,7 +14,9 @@ import sys
 SHARED = {
     "tools/check_gate_report.py", "tools/ci_tree.py", "tools/ci_gate_paths.py",
     "tools/djrun.py", "tools/judge.py", "tools/resolve_externals.py",
-    "tools/sweep.py", "tools/symtransfer.py", "tools/djp_unpack.py",
+    "tools/sweep.py", "tools/x86_disasm.py", "tools/coff_parser.py",
+    "tools/golf_diff.py", "tools/propagate.py", "tools/permuter.py",
+    "tools/symtransfer.py", "tools/djp_unpack.py",
     "tools/fix_coff.py",
     ".github/workflows/engine-gate.yml", ".github/workflows/repo-ci.yml",
     ".github/workflows/ags-gate.yml",

@@ -5,6 +5,11 @@ on:
     paths:
       # Workflow-only edits are checked by repo-ci; avoid spawning this full matrix for YAML-only changes.
       - 'tools/sweep.py'
+      - 'tools/x86_disasm.py'
+      - 'tools/coff_parser.py'
+      - 'tools/golf_diff.py'
+      - 'tools/propagate.py'
+      - 'tools/permuter.py'
       - 'tools/judge.py'
       - 'tools/bitmatch_cache.py'
       - 'tools/ci_tree.py'
