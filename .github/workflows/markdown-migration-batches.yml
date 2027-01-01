@@ -1,20 +1,6 @@
 name: markdown-migration-batches
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 4 * * 0"
-  push:
-    branches: [main]
-    paths:
-      - "tools/markdown_*.py"
-      - "tools/migrate_json_to_markdown.py"
-      - "tools/migrate_markdown_batch.py"
-      - "tools/repair_rizin_function_exports.py"
-      - "tests/test_markdown_*.py"
-      - "tests/test_agentic_decompile.py"
-      - "tools/agentic_decompile.py"
-      - ".github/workflows/markdown-migration-batches.yml"
-      - ".github/workflows/markdown-migration-tests.yml"
 permissions:
   contents: write
 concurrency:
