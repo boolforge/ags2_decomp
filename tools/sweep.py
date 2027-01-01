@@ -510,7 +510,7 @@ def _unique_cstring_anchors(object_data, target_data, relocation_offsets, min_le
     return out
 
 
-def infer_exact_section_data_offset_map(object_data, target_data,
+def _infer_exact_section_data_offset_map_python(object_data, target_data,
                                         object_relocation_offsets=(),
                                         window_sizes=(16, 24, 64), stride=1,
                                         min_anchors=4):
@@ -591,6 +591,31 @@ def infer_exact_section_data_offset_map(object_data, target_data,
     if not diagnostics['accepted']:
         return {}, diagnostics
     return mapping, diagnostics
+
+
+def infer_exact_section_data_offset_map(object_data, target_data,
+                                        object_relocation_offsets=(),
+                                        window_sizes=(16, 24, 64), stride=1,
+                                        min_anchors=4):
+    """Use the native C++ byte-window kernel when built; retain Python as oracle."""
+    try:
+        try:
+            from .native_accel import infer_exact_section_data_offset_map as native_map
+        except ImportError:
+            from native_accel import infer_exact_section_data_offset_map as native_map
+        native_result = native_map(
+            object_data, target_data, object_relocation_offsets,
+            window_sizes, stride, min_anchors,
+        )
+        if native_result is not None:
+            return native_result
+    except (OSError, RuntimeError):
+        # A missing or unusable optional accelerator must never block the oracle.
+        pass
+    return _infer_exact_section_data_offset_map_python(
+        object_data, target_data, object_relocation_offsets,
+        window_sizes, stride, min_anchors,
+    )
 
 
 def object_section_relocation_offsets(object_path, section_name):
