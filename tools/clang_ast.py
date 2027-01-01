@@ -75,7 +75,8 @@ def _language(source: str) -> tuple[str, str, str]:
     cpp = bool(re.search(
         r"\b(class|namespace|template|typename|constexpr|nullptr|"
         r"static_cast|dynamic_cast|reinterpret_cast|new|delete|virtual|"
-        r"override|public|private|protected)\b|::|\bstd\s*<",
+        r"override|public|private|protected|bool|using|operator|friend|"
+        r"explicit|mutable|decltype|noexcept|typeid|throw|this)\b|::|\bstd\s*<",
         source,
     ))
     return ("c++", "gnu++17", "clang++") if cpp else ("c", "gnu89", "clang")
