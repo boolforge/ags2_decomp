@@ -40,15 +40,20 @@ try:
     from .bitmatch_cache import ExactResultCache
     from . import coff_parser as CP
     from . import golf_diff as GD
+    from . import x86_disasm as XD
 except ImportError:
     from bitmatch_cache import ExactResultCache
     import coff_parser as CP
     import golf_diff as GD
+    import x86_disasm as XD
 
 RESOLVED = None
 TVMA = TEND = None
 _tgt_cache = {}
 _obj_cache = {}
+_target_text_disassembly = None
+_target_text_disassembly_identity = None
+_object_text_disassembly = {}
 _object_section_bases_by_path = {}
 _object_section_base_evidence = {}
 _object_section_base_diagnostics = {}
@@ -214,10 +219,36 @@ _tgt_cache = {}
 
 def orig_from(start, hint=0):
     """Disassemble the original from start; return (insns, end)."""
+    global _target_text_disassembly, _target_text_disassembly_identity
     if start in _tgt_cache:
         insns, end = _tgt_cache[start]
         if end is not None:
             return insns, end
+    if XD.available():
+        try:
+            stat = os.stat(J.ORIG)
+            identity = (
+                os.path.realpath(J.ORIG), stat.st_size,
+                getattr(stat, 'st_mtime_ns', int(stat.st_mtime * 1_000_000_000)),
+                getattr(stat, 'st_ctime_ns', int(stat.st_ctime * 1_000_000_000)),
+            )
+            if (_target_text_disassembly is None or
+                    _target_text_disassembly_identity != identity):
+                _coff, _section, decoded = XD.disassemble_coff_section(
+                    J.ORIG, '.text', allow_opt_header=True)
+                _target_text_disassembly = decoded
+                _target_text_disassembly_identity = identity
+                _tgt_cache.clear()
+            all_insns = _target_text_disassembly
+            insns = [item for item in all_insns if int(item['addr']) >= int(start)]
+            end = J.object_code_end(insns, start)
+            if end is not None:
+                bounded = [item for item in insns if int(item['addr']) < end]
+                _tgt_cache[start] = (bounded, end)
+                return bounded, end
+        except (OSError, CP.CoffParseError, RuntimeError, ValueError, struct.error):
+            # Preserve legacy support for non-COFF images and unsupported encodings.
+            pass
     window = max(0x2000, (hint or 0) * 2 + 0x200)
     insns = []
     end = None
@@ -1202,6 +1233,37 @@ def apply_linked_instruction_bytes(target_items, object_items, target_start, obj
 
 def extract_object(objpath, off, end):
     key = (objpath, off, end)
+    if key not in _obj_cache and XD.available():
+        try:
+            real = os.path.realpath(objpath)
+            stat = os.stat(real)
+            identity = (
+                stat.st_size,
+                getattr(stat, 'st_mtime_ns', int(stat.st_mtime * 1_000_000_000)),
+                getattr(stat, 'st_ctime_ns', int(stat.st_ctime * 1_000_000_000)),
+            )
+            cached = _object_text_disassembly.get(real)
+            if cached is None or cached[0] != identity:
+                _coff, _section, decoded = XD.disassemble_coff_section(
+                    real, '.text', allow_opt_header=False)
+                cached = (identity, decoded)
+                _object_text_disassembly[real] = cached
+                for stale_key in [item for item in _obj_cache if item[0] == objpath]:
+                    _obj_cache.pop(stale_key, None)
+            all_insns = cached[1]
+            insns = [item for item in all_insns if int(off) <= int(item['addr']) < int(end)]
+            notes = []
+            code_end = J.object_code_end(insns, off)
+            if code_end is not None:
+                dropped = [item for item in insns if item['addr'] >= code_end]
+                if dropped:
+                    notes.append('%d trailing non-code instructions ignored' % len(dropped))
+                insns = [item for item in insns if item['addr'] < code_end]
+            items = [make_object_item(insn, objpath, notes) for insn in insns]
+            _obj_cache[key] = (items, notes)
+        except (OSError, CP.CoffParseError, RuntimeError, ValueError, struct.error):
+            # Unsupported or malformed objects retain the tested objdump path.
+            pass
     if key not in _obj_cache:
         out = J.run(['objdump', '-dr', '-z', '--disassembler-options=intel',
                      '--section=.text', '--start-address=%d' % off,
