@@ -13,9 +13,9 @@ except ImportError:
 from pathlib import Path, PurePosixPath
 
 try:
-    from .coff_address_map import verify_address_map
+    from .coff_address_map import parse_function_address, verify_address_map
 except ImportError:
-    from coff_address_map import verify_address_map
+    from coff_address_map import parse_function_address, verify_address_map
 
 
 def sha256_file(path: Path) -> str:
@@ -82,6 +82,7 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
         "schema": 1, "binary_results_seen": len(items),
         "binary_results_total": len(index["results"]),
         "binary_results_validated": 0, "binary_results_rejected": 0,
+        "binary_results_without_ghidra_export": 0,
         "functions_seen": 0, "functions_with_pseudocode": 0,
         "functions_complete": 0, "functions_partial": 0,
         "functions_without_pseudocode": 0, "duplicate_function_keys": 0,
@@ -106,9 +107,10 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
                 result_dir = safe_repo_dir(root, item["path"])
                 manifest_path = result_dir / "manifest.json"
                 functions_path = result_dir / "ghidra" / "functions.jsonl"
-                if (manifest_path.is_symlink() or functions_path.is_symlink()
-                        or not manifest_path.is_file() or not functions_path.is_file()):
-                    raise ValueError("manifest or Ghidra function export missing/unsafe")
+                if manifest_path.is_symlink() or not manifest_path.is_file():
+                    raise ValueError("manifest missing or unsafe")
+                if functions_path.is_symlink():
+                    raise ValueError("Ghidra function export is a symlink")
                 manifest_bytes = manifest_path.read_bytes()
                 manifest = json.loads(manifest_bytes)
                 manifest_identity = (manifest.get("analysis_identity")
@@ -131,6 +133,11 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
                 for engine, status in engine_status.items():
                     key = engine + ":" + str(status)
                     summary["engines"][key] = summary["engines"].get(key, 0) + 1
+                if not functions_path.is_file():
+                    if engine_status.get("ghidra") in (None, "not_applicable"):
+                        summary["binary_results_without_ghidra_export"] += 1
+                        continue
+                    raise ValueError("Ghidra function export missing despite engine status")
 
                 # Pass 1 retains only entry strings needed by address-map
                 # verification. Pseudocode bodies are parsed and emitted in
@@ -154,7 +161,7 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
                 address_map = verify_address_map(source_binary, input_sha, entries)
                 summary["address_maps_verified" if address_map.get("verified") else "address_maps_rejected"] += 1
                 verified_entries = {
-                    int(value, 16) for value in address_map.pop("verified_entries", [])
+                    parse_function_address(value) for value in address_map.pop("verified_entries", [])
                 }
                 address_map.pop("unmapped_entries", None)
                 summary["address_mappings"].append({
@@ -180,13 +187,13 @@ def build_catalog(repo_root: Path, index_path: Path, output: Path, version_filte
                             if not pseudocode.strip():
                                 summary["functions_without_pseudocode"] += 1
                                 continue
-                            key = (input_sha, entry.lower())
+                            key = (input_sha, format(parse_function_address(entry), "x"))
                             if key in seen:
                                 summary["duplicate_function_keys"] += 1
                                 continue
                             seen.add(key)
                             complete = function.get("decompile_completed") is True
-                            address_verified = int(entry, 16) in verified_entries
+                            address_verified = parse_function_address(entry) in verified_entries
                             summary["functions_address_mapped" if address_verified else "functions_address_unmapped"] += 1
                             record = {
                                 "schema": 1, "version": version,

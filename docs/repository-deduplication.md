@@ -283,3 +283,16 @@ the pinned historical archive mirror (curl exit 28). The workflow now
 persists checksum-pinned historical compiler archives in a variant-keyed
 Actions cache, retries longer, and verifies SHA-256 on every use. The earlier
 2.07 missing-`jdone.txt` DOSBox failure remains a separate unresolved issue.
+
+
+## Decompiler catalog input classification (2027-01-01)
+
+The current decompiler catalog artifact contained 996 rejected function rows
+from segmented 16-bit Ghidra addresses (`segment:offset`) and 210 result
+directories with no Ghidra export because those runs were Zword-only. The
+catalogue parser now converts segmented addresses to canonical linear
+addresses while retaining the original text, deduplicates segment aliases,
+and records Zword-only results as lacking a Ghidra export rather than as
+integrity failures. A missing export remains a rejection when the index says
+Ghidra completed or partially ran. This preserves the distinction between
+"engine not run" and "engine failed to export".

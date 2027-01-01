@@ -86,6 +86,25 @@ class CoffAddressMapTests(unittest.TestCase):
             self.assertTrue(result["verified"])
             self.assertEqual(result["verified_entries"], ["1010"])
 
+    def test_byte_identical_segmented_entries_are_converted_to_linear_addresses(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "dos.exe"
+            source.write_bytes(b"same DOS image")
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            result = verify_address_map(source, digest, ["1000:0000", "1000:0154"])
+            self.assertTrue(result["verified"])
+            self.assertEqual(result["verified_entries"], ["10000", "10154"])
+            self.assertEqual(result["verified_function_count"], 2)
+
+    def test_rejects_malformed_segmented_address(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "dos.exe"
+            source.write_bytes(b"same DOS image")
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            result = verify_address_map(source, digest, ["1000:not-hex"])
+            self.assertFalse(result["verified"])
+            self.assertEqual(result["reason"], "malformed function entry address")
+
     def test_byte_identical_inputs_need_no_normalizer(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "input.bin"

@@ -22,6 +22,22 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def parse_function_address(value: str) -> int:
+    """Parse flat hexadecimal or 16-bit real-mode segment:offset addresses."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("function entry address is empty or not text")
+    value = value.strip()
+    segmented = __import__("re").fullmatch(r"([0-9a-fA-F]{1,4}):([0-9a-fA-F]{1,4})", value)
+    if segmented:
+        segment = int(segmented.group(1), 16)
+        offset = int(segmented.group(2), 16)
+        return (segment << 4) + offset
+    try:
+        return int(value, 16)
+    except ValueError as exc:
+        raise ValueError("malformed function entry address: " + value) from exc
+
+
 def _sections(path: Path, file_size: int) -> list[dict] | None:
     """Read only the COFF header table; never materialize the complete file."""
     with path.open("rb") as stream:
@@ -76,11 +92,12 @@ def verify_address_map(source: Path, expected_analysis_sha256: str,
     """Verify identity VMA mapping, not merely a matching source filename/hash."""
     source = source.resolve(strict=True)
     source_sha = sha256_file(source)
+    try:
+        addresses = [parse_function_address(value) for value in entries]
+    except (TypeError, ValueError):
+        return {"verified": False, "reason": "malformed function entry address"}
     if source_sha == expected_analysis_sha256:
-        try:
-            mapped_entries = sorted({format(int(value, 16), "x") for value in entries})
-        except (TypeError, ValueError):
-            return {"verified": False, "reason": "malformed function entry address"}
+        mapped_entries = sorted({format(address, "x") for address in addresses})
         return {
             "verified": bool(mapped_entries), "method": "byte-identical",
             "source_sha256": source_sha, "analysis_sha256": expected_analysis_sha256,
@@ -88,10 +105,6 @@ def verify_address_map(source: Path, expected_analysis_sha256: str,
             "verified_entries": mapped_entries, "unmapped_entries": [],
             "verified_function_count": len(mapped_entries), "unmapped_function_count": 0,
         }
-    try:
-        addresses = [int(value, 16) for value in entries]
-    except (TypeError, ValueError):
-        return {"verified": False, "reason": "malformed function entry address"}
     if not addresses:
         return {"verified": False, "reason": "no function entries to map"}
     with tempfile.TemporaryDirectory(prefix="ags-coff-map-") as temp:

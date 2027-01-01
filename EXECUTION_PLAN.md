@@ -642,3 +642,27 @@ The retirement removes 25 files under `tools/lanes/`, the manual workflow and it
 - The previous run [53050688770](https://github.com/boolforge/ags2_decomp/actions/runs/53050688770) reported 303/303 under the pre-shared `sweep206.py`. That implementation did not apply COFF relocations using the current exact relocation path; the 303/303 result is not comparable to the current relocation-applied strict measure. Do not retain it as proof of strict relocation-applied identity.
 - A fresh matrix run [53119365446](https://github.com/boolforge/ags2_decomp/actions/runs/53119365446) did not produce new engine measurements for 2.06 or 2.07: the compiler-overlay step failed first because all three curl attempts to the pinned historical package mirror timed out (exit 28). The workflow now caches the checksum-pinned compiler archives per compiler variant and retries longer. Hash validation remains mandatory on both cached and newly downloaded archives.
 - The previous 2.07 failure in run 53118463301 was a separate DOSBox batch-completion failure (`jdone.txt` missing), not the network timeout above. Preserve both failure classes until a fresh 2.07 run reaches the archive-build and external-provenance stages.
+
+
+## Decompilation catalog recovery: segmented DOS addresses (2027-01-01)
+
+The 2027-01-01 decompiler catalog artifact `ags-decompilation-catalog-53115798718`
+(`summary.json`, SHA-256 `d0419905f08e545b05d2a7a7b7583bd359c86be0084788241acbe2ddc95fe156`)
+showed a parser defect affecting the oldest DOS targets:
+
+- 996 function rows were rejected because Ghidra emitted 16-bit real-mode
+  addresses such as `1000:0154`, while the catalogue parser only accepted
+  flat hexadecimal strings.
+- 210 binary results had no Ghidra function export because the indexed run
+  contained only Zword output. These were counted as rejected binaries even
+  though the Ghidra engine had not run for those rows.
+- 12 address-map rejections included the segmented-address parsing failures;
+  other normalizer identity mismatches remain independent and must not be
+  silently accepted.
+
+The catalogue importer now has a shared segmented-address parser
+(`segment * 16 + offset`), preserves the original Ghidra entry string in
+the output record, and deduplicates aliases by canonical linear address.
+It also distinguishes a validated Zword-only result from a missing export
+after Ghidra reported success. Tests cover segment conversion, malformed
+addresses, alias deduplication, and missing-export classification.

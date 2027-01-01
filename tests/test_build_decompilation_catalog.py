@@ -65,6 +65,67 @@ class DecompilationCatalogTests(unittest.TestCase):
             self.assertEqual(rows[1]["decompilation_status"], "partial")
             self.assertNotEqual(rows[0]["input_sha256"], rows[0]["source_sha256"])
 
+    def test_segmented_function_entries_are_preserved_and_address_mapped(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            index = self.fixture(root)
+            result_dir = next((root / "ags206" / "decomp" / "2.06").glob("sample/*"))
+            rows_path = result_dir / "ghidra" / "functions.jsonl"
+            rows_path.write_text(
+                json.dumps({"name": "segmented", "entry": "1000:0010",
+                            "decompile_completed": True, "pseudocode": "int f(void) { return 1; }"}) + "\n",
+                encoding="utf-8",
+            )
+            summary = build_catalog(root, index, root / "catalog")
+            rows = [json.loads(line) for line in
+                    (root / "catalog" / "functions.jsonl").read_text().splitlines()]
+            self.assertEqual(summary["functions_with_pseudocode"], 1)
+            self.assertEqual(rows[0]["entry"], "1000:0010")
+            self.assertTrue(rows[0]["address_mapping_verified"])
+
+    def test_segment_offset_aliases_deduplicate_by_linear_address(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            index = self.fixture(root)
+            result_dir = next((root / "ags206" / "decomp" / "2.06").glob("sample/*"))
+            rows_path = result_dir / "ghidra" / "functions.jsonl"
+            rows_path.write_text("".join(json.dumps(row) + "\n" for row in [
+                {"name": "first", "entry": "1000:0010", "decompile_completed": True,
+                 "pseudocode": "int f(void) { return 1; }"},
+                {"name": "alias", "entry": "1001:0000", "decompile_completed": True,
+                 "pseudocode": "int f(void) { return 1; }"},
+            ]), encoding="utf-8")
+            summary = build_catalog(root, index, root / "catalog")
+            rows = [json.loads(line) for line in
+                    (root / "catalog" / "functions.jsonl").read_text().splitlines()]
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(summary["duplicate_function_keys"], 1)
+
+    def test_missing_ghidra_export_is_classified_as_not_run(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            index = self.fixture(root)
+            result_dir = next((root / "ags206" / "decomp" / "2.06").glob("sample/*"))
+            (result_dir / "ghidra" / "functions.jsonl").unlink()
+            (result_dir / "ghidra").rmdir()
+            index_data = json.loads(index.read_text(encoding="utf-8"))
+            index_data["results"][0]["engines"] = {"zword": "partial"}
+            index.write_text(json.dumps(index_data), encoding="utf-8")
+            summary = build_catalog(root, index, root / "catalog")
+            self.assertEqual(summary["binary_results_validated"], 1)
+            self.assertEqual(summary["binary_results_rejected"], 0)
+            self.assertEqual(summary["binary_results_without_ghidra_export"], 1)
+
+    def test_missing_ghidra_export_after_success_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            index = self.fixture(root)
+            result_dir = next((root / "ags206" / "decomp" / "2.06").glob("sample/*"))
+            (result_dir / "ghidra" / "functions.jsonl").unlink()
+            summary = build_catalog(root, index, root / "catalog")
+            self.assertEqual(summary["binary_results_validated"], 0)
+            self.assertEqual(summary["binary_results_rejected"], 1)
+
     def test_rejects_source_binary_hash_mismatch(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
