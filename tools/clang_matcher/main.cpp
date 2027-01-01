@@ -193,7 +193,7 @@ class Inventory final : public MatchFinder::MatchCallback {
           ? "byte_variable" : "variable";
       Row["name"] = VD->getQualifiedNameAsString();
       Row["scope"] = VD->isLocalVarDecl() ? "local" :
-          (VD->isParmVarDecl() ? "parameter" : "global");
+          (isa<ParmVarDecl>(VD) ? "parameter" : "global");
       Row["type"] = QT.getAsString();
       Row["canonical_type"] = QT.getCanonicalType().getAsString();
       if (VD->getBeginLoc().isMacroID()) {
