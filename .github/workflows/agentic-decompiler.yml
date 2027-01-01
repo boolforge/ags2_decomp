@@ -843,14 +843,21 @@ jobs:
           rebuild_promotion() {
             local base_sha="$1"
             git reset --hard "$base_sha" || return $?
-            git clean -fd -- 'ags*/decomp/' || return $?
+            for decomp_dir in ags[0-9][0-9][0-9]/decomp; do
+              [[ -d "$decomp_dir" ]] || continue
+              git clean -fd -- "$decomp_dir" || return $?
+            done
             python3 tools/promote_decompiler_results.py \
               --artifacts work/decompiler-artifacts \
               --output . \
               --report work/promotion-report.md \
               --repo-root . || return $?
             python3 tools/render_decompilation_index.py --index DECOMPILATIONS.md --output DECOMPILATIONS.md || return $?
-            git add -- 'ags*/decomp/' DECOMPILATIONS.md || return $?
+            mapfile -d '' decomp_files < <(find . -path './ags[0-9][0-9][0-9]/decomp/*' -type f -print0)
+            if (( ${#decomp_files[@]} )); then
+              git add -A -- "${decomp_files[@]}" || return $?
+            fi
+            git add -- DECOMPILATIONS.md || return $?
             if git diff --cached --quiet; then
               return 2
             fi

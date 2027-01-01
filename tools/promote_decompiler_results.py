@@ -159,12 +159,16 @@ def _copy_engine(source,destination):
 def _completeness(manifest):
     return sum(v.get("status")=="ok" for v in manifest.get("engines",{}).values() if isinstance(v,dict))
 
-def _version_output(version):
+def _version_output(version, source_path=None):
     if re.fullmatch(r"ags\d{3}", version):
         return version, "source-tree"
+    if isinstance(source_path, str):
+        parts = PurePosixPath(source_path.replace("\\", "/")).parts
+        if parts and re.fullmatch(r"ags\d{3}", parts[0]):
+            return parts[0], version
     match = re.fullmatch(r"(\d+)\.(\d{2})(?:\.\d+)?", version)
     if not match:
-        raise ValueError(f"unrecognized AGS version identity: {version!r}")
+        raise ValueError(f"unrecognized AGS version identity without a version-owned source path: {version!r}")
     return f"ags{int(match.group(1))}{int(match.group(2)):02d}", version
 
 
@@ -181,7 +185,7 @@ def promote(artifact_root,output_root,report_path,repo_root=Path.cwd()):
             version=_safe_component(manifest.get("version"),"version")
             key=_safe_component(manifest.get("input_key") or manifest_path.parent.name,"input_key")
             identity=_identity(manifest,manifest_path)
-            version_dir, version_leaf = _version_output(version)
+            version_dir, version_leaf = _version_output(version, manifest.get('source_path'))
             destination=output_root/version_dir/"decomp"/version_leaf/key/identity[:16]
             existing_path=destination/"manifest.json"; existing={}
             if existing_path.is_file():

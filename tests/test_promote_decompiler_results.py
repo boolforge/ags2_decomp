@@ -1,8 +1,24 @@
 import gzip, hashlib, json, tempfile, unittest
 from pathlib import Path
-from tools.promote_decompiler_results import promote
+from tools.promote_decompiler_results import _version_output, promote
 
 class PromoteDecompilerResultsTests(unittest.TestCase):
+    def test_legacy_114_output_uses_its_verified_ags114_source_root(self):
+        self.assertEqual(
+            _version_output('1.14-1999', 'ags114/orig/builds/1.14-1999/ROOMMAKE.EXE'),
+            ('ags114', '1.14-1999'),
+        )
+
+    def test_sr1_output_uses_its_verified_ags100_source_root(self):
+        self.assertEqual(
+            _version_output('sr1-1998', 'ags100/orig/builds/sr1-1998/PROJMAN.EXE'),
+            ('ags100', 'sr1-1998'),
+        )
+
+    def test_unknown_legacy_identity_without_version_owned_source_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'without a version-owned source path'):
+            _version_output('sr1-1998')
+
     def make_artifact(self,root,angr_status="timeout",bad_source=False):
         repo=root/"repo"; source=repo/"ags206"/"orig"/"builds"/"2.06.054"/"sample.exe"; source.parent.mkdir(parents=True)
         source.write_bytes(b"MZ-sample"); digest=hashlib.sha256(source.read_bytes()).hexdigest()
