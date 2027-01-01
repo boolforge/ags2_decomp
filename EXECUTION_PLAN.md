@@ -1070,3 +1070,26 @@ This protocol applies to the entire PERF programme and remains in force until PE
 **PERF-01c status:** build invocation graph and version-local dependency structure are traced from workflow to generated DOS build tree, build, strict sweep, audit and artifacts. Historical provenance of each original's exact compiler/assembler/linker/runtime and complete external archive ownership is not yet resolved; leave PERF-01c **in progress** until that evidence is reconciled. The eight-version source graph itself is now documented.
 
 **PERF-01 status:** PERF-01a, 01b, 01d and 01e have validated source traces; 01c has a validated invocation graph with provenance caveats. No end-to-end timing/resource baseline exists yet. The next batch is implementation, not another speculative optimization: add opt-in C++17 telemetry and subprocess-tree resource accounting, then run profiler-off/on parity fixtures before the pinned 2.06/2.07 baseline.
+
+
+### PERF-02 implementation batch — 2027-01-01
+
+**Current remote head at start:** `64adf45579d584dfc0c938d090f77e1f7c82d354`. Implementation committed directly to `main`; no PR or branch created.
+
+**Commits/files**
+- `faf5a46` + `88a7d27` + `376207e`: `tools/clang_matcher/ags_native_tools.cpp` adds C++17 monotonic clock and Linux `/proc` process-tree sampling. The sampler returns PID, user/system CPU ticks and RSS bytes for the root and currently observable descendants. The parser explicitly treats signed `/proc/<pid>/stat` fields as text before reading CPU/RSS fields.
+- `ee043d3`: `tools/process_telemetry.py` adds a small opt-in Python orchestration adapter. It samples every 50 ms, tracks maximum observed CPU ticks per PID and peak aggregate sampled RSS/process count. Profiling is off by default and enabled only by `AGS2_PROFILE=1|true|yes|on`.
+- `28876d2` and `b431c46`: `tools/agentic_decompile.py` records process telemetry in subprocess results and bounded angr attempt records when enabled. The unprofiled path still uses the original `subprocess.run` call.
+- `87ff501`: `tools/run_decompiler_shard.py` attaches sampled process-tree metrics to attempt and per-input results, retaining existing timeout process-group cleanup and engine verdict rules.
+- `0dd6e62`: `tests/test_native_tools.py` adds a nested-process sampler test checking self visibility, descendant count, sampled RSS and nonzero CPU ticks.
+- `4926e81` and `79ed964`: `docs/performance-profiling.md` documents the opt-in switch, output metrics and sampling limitations.
+
+**Important telemetry semantics/limits**
+- This is sampled Linux `/proc` telemetry, not kernel-complete process accounting. Very short-lived processes between samples and descendants reparented after their parent exits can be missed. CPU is max observed ticks per PID; RSS is max sampled sum across observed tree members. These are explicitly described in output and documentation.
+- Non-Linux returns no process-tree rows and therefore unavailable metrics, never numeric zero as a claim of no resource use.
+- Profiler is observational; no compiler flags, command arguments, input bytes, timeout, cache identity or strict matching acceptance rules are intentionally changed. The profile branch in `agentic_decompile.run` uses Popen/communicate and retains its return/timeout result contract; unprofiled branch is unchanged.
+- No event writer/schema, stable run/task IDs, profiler-on/off output hash parity, or benchmark baseline exists yet. Do not mark PERF-02 complete or run full expensive 2.06/2.07 baseline matrix until CI confirms native build and nested-process test, then add parity tests.
+
+**Validation status:** not yet validated. Repo CI runs were queued/in progress for earlier intermediate commits when checked; the latest implementation head must be checked for its own workflow run. No local build, unit-test result or performance measurement is claimed in this batch.
+
+**Next actions:** (1) check latest-head repo-ci build/test results and fix native compile/parser/test failures; (2) add timeout/termination telemetry tests and explicit profiler-off/on result parity; (3) implement a bounded versioned native event writer and stable run/task identity; (4) only then run pinned repeated 2.06/2.07 baseline.
