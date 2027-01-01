@@ -50,32 +50,32 @@ def run(argv, timeout):
      from process_telemetry import ProcessTreeMonitor as monitor_type
    except ImportError:
     monitor_type=None
-  if monitor_type is not None:
-   process=subprocess.Popen(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,
-                            errors="replace",env=env)
-   monitor=monitor_type(process.pid).start()
+  if monitor_type is None:
+   p=subprocess.run(argv,capture_output=True,text=True,errors="replace",
+                    timeout=timeout,check=False,env=env)
+  else:
+   process=subprocess.Popen(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                            text=True,errors="replace",env=env)
+   try:
+    monitor=monitor_type(process.pid).start()
+   except Exception:
+    monitor=None
    try:
     stdout,stderr=process.communicate(timeout=timeout)
    except subprocess.TimeoutExpired:
     process.kill()
     stdout,stderr=process.communicate()
-    telemetry=monitor.stop()
+    if monitor is not None:
+     try: telemetry=monitor.stop()
+     except Exception: telemetry=None
     result={"argv":argv,"returncode":124,"stdout":stdout,"stderr":stderr,
             "elapsed_seconds":round(time.monotonic()-t,3),"status":"timeout"}
-    result["telemetry"]=telemetry
+    if telemetry is not None: result["telemetry"]=telemetry
     return result
-   telemetry=monitor.stop()
+   if monitor is not None:
+    try: telemetry=monitor.stop()
+    except Exception: telemetry=None
    p=subprocess.CompletedProcess(argv,process.returncode,stdout,stderr)
-  else:
-   p=subprocess.run(argv,capture_output=True,text=True,errors="replace",timeout=timeout,check=False,env=env)
-  result={"argv":argv,"returncode":124,"stdout":stdout,"stderr":stderr,
-            "elapsed_seconds":round(time.monotonic()-t,3),"status":"timeout"}
-    result["telemetry"]=telemetry
-    return result
-   telemetry=monitor.stop()
-   p=subprocess.CompletedProcess(argv,process.returncode,stdout,stderr)
-  else:
-   p=subprocess.run(argv,capture_output=True,text=True,errors="replace",timeout=timeout,check=False,env=env)
   result={"argv":argv,"returncode":p.returncode,"stdout":p.stdout,"stderr":p.stderr,
           "elapsed_seconds":round(time.monotonic()-t,3),"status":"ok" if p.returncode==0 else "failed"}
   if telemetry is not None: result["telemetry"]=telemetry
