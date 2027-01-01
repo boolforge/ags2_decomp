@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -18,6 +19,12 @@ except ImportError:
     from candidate_oracle import compare_full_sweep, full_sweep_command
     from permuter import SweepEvaluator, find_function_span, hill_climb
     from validate_agent_candidates import locate_source
+
+
+def deterministic_seed(version: str, symbol: str) -> int:
+    """Give each target a stable but distinct permutation order."""
+    payload = (version + "\\0" + symbol).encode("utf-8")
+    return int.from_bytes(hashlib.sha256(payload).digest()[:4], "big") or 1
 
 
 def run_full_sweep(repo_root: Path, version: str) -> dict:
@@ -77,28 +84,30 @@ def run_queue(repo_root: Path, version: str, baseline_path: Path,
             "gnu++98" if source_language == "c++" else "gnu89"
         )
         try:
+            seed = deterministic_seed(version, symbol)
             result = hill_climb(
-                str(source), symbol, evaluator, max_iters=max_iters, seed=0
+                str(source), symbol, evaluator, max_iters=max_iters, seed=seed
             )
             if not result.get("exact"):
                 source.write_bytes(original)
-                reports.append({"symbol": symbol, "status": "not-exact",
+                reports.append({"symbol": symbol, "status": "not-exact", "seed": seed,
                                 "iterations": result.get("iterations", 0),
                                 "best_score": result.get("best_score")})
                 continue
             if result.get("iterations", 0) == 0:
-                reports.append({"symbol": symbol, "status": "already-exact"})
+                reports.append({"symbol": symbol, "status": "already-exact", "seed": seed})
                 continue
             candidate = run_full_sweep(repo_root, version)
             compare_full_sweep(baseline, candidate, symbol)
             baseline = candidate
             accepted += 1
-            reports.append({"symbol": symbol, "status": "accepted-exact",
+            reports.append({"symbol": symbol, "status": "accepted-exact", "seed": seed,
                             "iterations": result["iterations"],
                             "accepted_mutations": result["accepted_mutations"]})
         except Exception as exc:
             source.write_bytes(original)
             reports.append({"symbol": symbol, "status": "rejected",
+                            "seed": locals().get("seed"),
                             "reason": str(exc)[:2000]})
         finally:
             if previous_language is None:
