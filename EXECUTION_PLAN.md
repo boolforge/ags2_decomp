@@ -1117,3 +1117,14 @@ Profiling adds nondeterministic wall/CPU/RSS samples to runner evidence. Reusing
 ### Profiling and scheduler-history isolation — 2027-01-01
 
 Profiled runs now carry an explicit `profiled=true` marker in shard results and progress records. The GitHub Actions per-binary timing artifact preserves that marker, and `update_decompiler_timings.py` excludes profiled observations from the EWMA scheduling history. This prevents profiler overhead and sampled-run variability from biasing future LPT estimates. Regression coverage verifies profiled measurements are omitted while ordinary observations remain eligible.
+
+
+### CI checkpoint — 2027-01-01
+
+- Run [53186859446](https://github.com/boolforge/ags2_decomp/actions/runs/53186859446), source revision `376207e01cd298cda58cc8b276dd63a9d2c643f1`: native CMake build and LibTooling smoke test passed; Python/shell syntax and actionlint passed; `test_native_process_tree_sampler_tracks_nested_children` passed. The full focused-test job did **not** finish: it reported one existing catalogue test as `FAIL` without reaching the unittest traceback/summary, then the hosted runner received a shutdown signal and the job was cancelled. This is not a green run and the catalogue failure needs a targeted reproduction before classifying it as unrelated.
+- The measured-report job on that earlier revision failed because `STATUS_MEASURED.md` still reported 487 decompiler rows while the generator's current DECOMPILATIONS table has 502. The aggregate was corrected in commit `886e45a9ae2913a3a1b1636790624982152397d1`; latest-head measured-report validation is still queued.
+- Latest implementation and cache/history-isolation commit: `24ac6c17ad47ce639990ade1df1e5ad758cb06c5`. Its `repo-ci` run [53188574705](https://github.com/boolforge/ags2_decomp/actions/runs/53188574705) was queued at the time of this update. Do not claim latest-head CI success.
+- The profiler sampler test itself passed on the earlier compiled revision, but profiler parity, timeout telemetry, profile cache bypass and timing-history exclusion tests are not yet CI-validated.
+- No end-to-end timing baseline or performance optimization has been measured. PERF-02 remains in progress.
+
+**Next:** wait for latest-head repo-ci; reproduce/fix the catalogue test failure with its complete traceback; confirm the new profile/cache/timing tests; only then add the bounded event writer and proceed to pinned 2.06/2.07 baseline collection.
