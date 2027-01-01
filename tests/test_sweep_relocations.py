@@ -1250,3 +1250,54 @@ class SectionBaseFixedPointDiagnosticsTests(unittest.TestCase):
             all(isinstance(sections, dict)
                 for sections in sweep._object_section_base_diagnostics.values())
         )
+
+class HeuristicExternalRelocationCandidateTests(unittest.TestCase):
+    def test_only_unique_heuristic_external_addresses_enter_relocation_candidates(self):
+        report = {"targets": [
+            {"raw_symbol": "_good", "resolved_name": "_good", "target": 0x1234,
+             "status": "candidate",
+             "evidence": {"mode": "heuristic", "match_kind": "member_prologue"}},
+            {"raw_symbol": "_ambiguous", "resolved_name": "_ambiguous", "target": 0x2000,
+             "status": "candidate",
+             "evidence": {"mode": "heuristic", "match_kind": "member_prologue"}},
+            {"raw_symbol": "_ambiguous", "resolved_name": "_ambiguous", "target": 0x3000,
+             "status": "candidate",
+             "evidence": {"mode": "heuristic", "match_kind": "member_prologue"}},
+            {"raw_symbol": "_unverified", "resolved_name": "_unverified", "target": 0x4000,
+             "status": "resolved",
+             "evidence": {"mode": "heuristic", "match_kind": "member_prologue"}},
+        ]}
+        self.assertEqual(
+            sweep.external_symbol_address_candidates(report),
+            {"_good": 0x1234},
+        )
+
+    def test_heuristic_candidate_is_accepted_only_when_relocation_field_matches(self):
+        report = {"targets": [{
+            "raw_symbol": "_fread", "resolved_name": "_fread", "target": 656620,
+            "status": "candidate",
+            "evidence": {"mode": "heuristic", "match_kind": "member_prologue"},
+        }]}
+        candidates = sweep.external_symbol_address_candidates(report)
+        target = [{"addr": 6290, "bytes": "e855ec0900", "text": "call 0xa04ec",
+                   "norm": "call T", "pad": False, "nbytes": 5}]
+        obj = [{"addr": 754, "bytes": "e809fdffff", "text": "call 0 <.text>",
+                "norm": "call T", "pad": False, "nbytes": 5,
+                "relocs": [(755, "DISP32", "_fread")]}]
+
+        linked, applied, _pads, unresolved, semantic, padding_ok = (
+            apply_linked_instruction_bytes(target, obj, 6272, 736, candidates)
+        )
+        self.assertEqual(linked, bytes.fromhex("e855ec0900"))
+        self.assertEqual(applied, 1)
+        self.assertEqual(unresolved, [])
+        self.assertTrue(semantic)
+        self.assertTrue(padding_ok)
+
+        wrong = {"_fread": 656621}
+        _linked, applied, _pads, unresolved, _semantic, _padding_ok = (
+            apply_linked_instruction_bytes(target, obj, 6272, 736, wrong)
+        )
+        self.assertEqual(applied, 0)
+        self.assertTrue(unresolved)
+
