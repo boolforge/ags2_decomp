@@ -3,10 +3,23 @@ import unittest
 from pathlib import Path
 import tempfile
 
-from tools.verify_strict import ENGINE_SOURCES, resolve_engine_sources, validate_strict_report
+from tools.verify_strict import (\n    ENGINE_SOURCES, EXPECTED_ENGINE_FUNCTIONS, load_expected_engine_functions,\n    resolve_engine_sources, validate_strict_report,\n)
 
 
 class StrictVerifierContractTests(unittest.TestCase):
+    def test_function_denominators_come_from_the_shared_gate_manifest(self):
+        self.assertEqual(
+            EXPECTED_ENGINE_FUNCTIONS,
+            {
+                "ags200": 315, "ags201": 316, "ags202": 320, "ags203": 323,
+                "ags204": 327, "ags205": 331, "ags206": 299, "ags207": 332,
+            },
+        )
+        self.assertEqual(
+            load_expected_engine_functions(),
+            EXPECTED_ENGINE_FUNCTIONS,
+        )
+
     def test_clean_build_requires_every_engine_translation_unit(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
