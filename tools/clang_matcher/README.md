@@ -8,15 +8,29 @@ LibASTMatchers, not regexes over source text.
 From the repository root:
 
 ```sh
-cmake -S tools/clang_matcher -B tools/clang_matcher/build -DCMAKE_BUILD_TYPE=Release
+LLVM_MAJOR="$(llvm-config --version | cut -d. -f1)"
+LLVM_CONFIG="$(command -v "llvm-config-$LLVM_MAJOR")"
+CLANGXX="$(command -v "clang++-$LLVM_MAJOR")"
+LLVM_CMAKE_DIR="$("$LLVM_CONFIG" --cmakedir)"
+LLVM_LIBDIR="$("$LLVM_CONFIG" --libdir)"
+LLVM_PREFIX="$(dirname "$(dirname "$(dirname "$LLVM_CMAKE_DIR")")")"
+CLANG_CMAKE_DIR="$LLVM_PREFIX/lib/cmake/clang"
+test -s "$LLVM_LIBDIR/libclangBasic.a"
+cmake -S tools/clang_matcher -B tools/clang_matcher/build \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DLLVM_DIR="$LLVM_CMAKE_DIR" -DClang_DIR="$CLANG_CMAKE_DIR" \
+  -DCMAKE_CXX_COMPILER="$CLANGXX"
 cmake --build tools/clang_matcher/build --parallel
 ```
 
-The build requires the LLVM and Clang development packages matching the
-installed Clang toolchain. On Debian/Ubuntu, install the versioned static
-development package selected by `llvm-config --version` (for example,
-`libclang-22-dev` for LLVM 22); the CMake Clang targets reference static
-libraries such as `libclangBasic.a` that the generic runtime package may omit.
+The build requires matching LLVM and Clang development packages. On
+Debian/Ubuntu, install `clang-$LLVM_MAJOR llvm-$LLVM_MAJOR-dev
+libclang-$LLVM_MAJOR-dev` (plus CMake and Ninja). Keep the compiler, LLVM
+CMake package, Clang CMake package and static libraries on the same major
+version: mixing a preinstalled Clang with the distro's `llvm-config` can
+make CMake load a different `ClangConfig.cmake` whose imported static
+libraries are absent. The explicit `LLVM_DIR`, `Clang_DIR` and compiler
+selection above prevent that cross-version discovery.
 
 ## Inspect one translation unit
 
