@@ -2775,7 +2775,7 @@ def write_targets(path, sw, version_name, all_targets=False, syms=None, note=Non
     return out
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--json', default=None)
     ap.add_argument('--bitmatch-cache', default=None,
@@ -2803,7 +2803,7 @@ def main():
     ap.add_argument('--all-targets', action='store_true',
                     help='with --targets: list every symbol as a target (0 matched / no objects)')
     ap.add_argument('--note', default=None, help='with --targets: extra top-level note field')
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     J.configure(repo_root=args.repo_root, version=args.version, doswork=args.doswork,
                 toolchain=args.toolchain, objects=args.objects,
