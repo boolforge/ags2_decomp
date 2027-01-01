@@ -58,7 +58,6 @@ jobs:
             /.github/
             /tools/ci_gate_paths.py
             /tools/ci_decompiler_paths.py
-            /config/
             /research/decompiler-request-*.json
           sparse-checkout-cone-mode: false
 
@@ -166,6 +165,7 @@ jobs:
             /.github/
             /tools/
             /tests/
+            /config/
             /research/
             /DECOMPILATIONS.md
             /docs/
