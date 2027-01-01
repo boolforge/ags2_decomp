@@ -211,3 +211,36 @@ aggregate to 439 in commit
 correction; it does not create new decompiler evidence or change binary
 matching results. The full report check must pass on a fresh current-head CI
 run before the correction is marked validated.
+
+## Updated exact-blob inventory after corpus recovery (2027-01-01)
+
+A fresh complete recursive tree scan at
+`ff1afb41e0e25e1cfb94aedb6bdf67ff0bf61622` returned 20,171 entries
+(`truncated=false`), comprising 18,179 blob paths and 9,908 unique Git
+blobs. The exact-blob grouping found 1,506 duplicate groups, 9,777 paths
+participating in those groups, and 8,271 extra paths beyond one canonical
+path per group. These are checkout-path counts, not Git packfile savings.
+
+The suffix scan now finds 457 `.txt`, `.rst` and `.adoc` paths in 69
+duplicate groups (326 paths in those groups). The increase from the prior
+450-path scan is generated decompiler summary evidence added by the corpus
+recovery/decompiler runs, not seven new human-authored documents.
+
+A further cross-extension check found 10 Markdown files under version-owned
+dependency trees whose Git blob IDs are identical to existing `.txt`
+files:
+
+- Allegro: `ags200/deps/allegro/readme.md`
+- JGMOD: `ags200/deps/jgmod/readme.md` and its five documentation files
+  under `ags200/deps/jgmod/docs/`
+- libamp: `ags200/deps/libamp/readme.md`
+- SEER: `ags200/deps/seer/readme.md`
+- all3927: `ags203/deps/all3927/readme.md`
+
+These are byte-identical extension twins, not independently formatted
+Markdown conversions. Do not count them as completed Markdown migration.
+The next safe action is to establish one canonical Markdown presentation per
+third-party document, preserve the original text payload and provenance, and
+replace only redundant Markdown twins with explicit aliases after checking
+all links and build/package consumers. The version-local `.txt` vendor
+payloads remain untouched in this batch.
