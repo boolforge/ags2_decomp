@@ -168,6 +168,13 @@ def _adapt_function(raw: dict, source: str):
     # Restricting the operand to a direct scalar variable excludes overloaded
     # operators, pointer expressions, and value-producing contexts.
     inc_dec = []
+    encoded_source = source.encode("utf-8")
+
+    def character_offset(byte_offset):
+        try:
+            return len(encoded_source[:byte_offset].decode("utf-8"))
+        except UnicodeDecodeError:
+            return None
 
     def collect_statement_mutations(node):
         if not isinstance(node, dict):
@@ -213,15 +220,19 @@ def _adapt_function(raw: dict, source: str):
                         )):
                             end_exclusive = end_offset + int(end.get("tokLen", 1))
                             operand_exclusive = operand_end_offset + operand_length
+                            char_offsets = tuple(character_offset(value) for value in (
+                                start_offset, end_exclusive, operand_start, operand_exclusive
+                            ))
                             if (
-                                0 <= start_offset <= operand_start
-                                and operand_start < operand_exclusive <= end_exclusive <= len(source)
+                                all(value is not None for value in char_offsets)
+                                and 0 <= char_offsets[0] <= char_offsets[2]
+                                and char_offsets[2] < char_offsets[3] <= char_offsets[1] <= len(source)
                             ):
                                 inc_dec.append({
-                                    "start": start_offset,
-                                    "end": end_exclusive,
-                                    "operand_start": operand_start,
-                                    "operand_end": operand_exclusive,
+                                    "start": char_offsets[0],
+                                    "end": char_offsets[1],
+                                    "operand_start": char_offsets[2],
+                                    "operand_end": char_offsets[3],
                                     "operator": statement["opcode"],
                                     "is_postfix": bool(statement.get("isPostfix")),
                                 })
