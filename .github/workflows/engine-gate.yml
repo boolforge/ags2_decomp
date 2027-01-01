@@ -708,6 +708,18 @@ jobs:
             --object-cache "$AGS_DOSWORK/ags${VERSION_TAG}/src" \
             --budget 4200 --max-attempts 2
 
+      - name: Run bounded AST permuter against remaining mismatches
+        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
+        run: |
+          set -euo pipefail
+          VERSION_TAG="${AGS_VERSION//./}"
+          python3 tools/run_permuter_queue.py \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --version "$AGS_VERSION" \
+            --baseline-report "work/sweep_gate_${VERSION_TAG}.json" \
+            --limit 2 --max-iters 8 \
+            --json "work/permuter_run_${VERSION_TAG}.json"
+
       - name: Skip LLM drafting when no provider is configured
         if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0' && steps.hosted_provider.outputs.available != 'true' && vars.AGS_ENABLE_LOCAL_AGENT != 'true'
         run: echo "::notice::No hosted provider is configured and local CPU drafting is opt-in; deterministic mismatch queues and bit-match evidence are retained without unusable model retries."
