@@ -9,7 +9,10 @@ from tools.permuter import generate_mutations, gen_inc_dec_toggles
 import clang_ast
 
 
-@unittest.skipUnless(shutil.which("clang++"), "clang++ is required")
+@unittest.skipUnless(
+    shutil.which("clang") and shutil.which("clang++"),
+    "clang and clang++ are required",
+)
 class TestClangAstIncrementPermutations(unittest.TestCase):
     def test_ast_parse_is_reused_across_mutation_operators(self):
         clang_ast._parse_function_cached.cache_clear()
