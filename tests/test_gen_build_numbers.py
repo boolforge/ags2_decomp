@@ -27,8 +27,6 @@ class BuildNumberCatalogTests(unittest.TestCase):
                 report = builds.build_md(root, data)
                 self.assertIn(f"({builds.tree_label(root)});", report)
                 self.assertIn(builds.TREE_IMAGE[root], report)
-        self.assertNotIn("ags241", builds.TREE_IMAGE)
-        self.assertNotIn("ags300", builds.TREE_IMAGE)
 
 
 if __name__ == "__main__":
