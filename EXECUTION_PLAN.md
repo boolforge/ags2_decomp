@@ -29,7 +29,7 @@ Reconstruct AGS 2.00–2.50 and pre-2.00 engine releases/ports from authentic ev
 | COFF_RELOCATION_MODEL.md | GO32 COFF/BFD parsing and relocation rules |
 | ORIGINALS.md, DECOMPILATIONS.md | Human-readable corpus indexes |
 
-No committed work/ tree. It is runtime scratch and ignored. Markdown is the canonical and only permitted persistent non-code data/interchange format; maintained docs, manifests, measurements, provenance, indexes and durable analysis records must be native Markdown and parsed directly by their consumers. Code remains code, and authentic original binary inputs remain immutable binary evidence. Do not introduce JSON/JSONL, YAML, TOML, CSV, XML, database exports or opaque sidecars as alternate sources of truth or runtime prerequisites. Migrations must preserve every field, type, value, hash, status and provenance detail, with round-trip tests before retiring the old source. Use one canonical document per topic, link version-owned evidence from central indexes, avoid duplicate payloads and empty directories, and update affected documentation in the same change as every code, test, CI, restoration or measurement change.
+No committed work/ tree. It is runtime scratch and ignored. Persistent non-code structured data is Markdown. Lossless nested data uses typed `Path | Type | Value` rows, JSON-Pointer escaping and explicit scalar/container types. Do not add JSON/JSONL sidecars to migrated records. Keep one canonical record per fact; the execution plan is the only task checklist. Original binary inputs remain immutable, and version-owned evidence retains its provenance.
 
 ## Verified cleanup checkpoint
 
