@@ -45,9 +45,9 @@
       ]
     },
     "2.06": {
-      "expected_total": 616,
-      "expected_engine_functions": 299,
-      "expected_matches": 299,
+      "expected_total": 620,
+      "expected_engine_functions": 303,
+      "expected_matches": 303,
       "require_zero_mismatches": true,
       "min_bitmatch_exact": 1,
       "require_exact_functions": [
