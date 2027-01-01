@@ -2,7 +2,13 @@
 #include <cstring>
 #include <cstdint>
 
-extern int pack_getc(void *);\n\nstruct LayoutProbe {
+extern int pack_getc(void *);
+#define DOS_BYTE unsigned char
+
+int legacy_byte_probe() {
+  DOS_BYTE legacy = 0;
+  return legacy;
+}\n\nstruct LayoutProbe {
   char tag;
   std::uint32_t payload;
 };
