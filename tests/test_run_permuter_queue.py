@@ -47,7 +47,7 @@ class PermuterQueueTests(unittest.TestCase):
         self.assertEqual(
             queue.ast_function_span(index, self.root, self.source,
                                     "_target_fn", len(self.source.read_bytes())),
-            (0, len(text.rstrip("\\n"))),
+            (0, len(text.rstrip("\n"))),
         )
 
     def test_queue_passes_ast_indexed_range_to_hill_climb(self):
@@ -59,13 +59,13 @@ class PermuterQueueTests(unittest.TestCase):
                 "name": "target_fn",
                 "source_file": "ags206/src/unit.c",
                 "source_offset": 0,
-                "function_end_offset": len(text.rstrip("\\n")),
+                "function_end_offset": len(text.rstrip("\n")),
             }],
         }), encoding="utf-8")
         original = self.source.read_bytes()
 
         def fake_hill_climb(path, _symbol, _evaluator, **kwargs):
-            self.assertEqual(kwargs["function_span"], (0, len(text.rstrip("\\n"))))
+            self.assertEqual(kwargs["function_span"], (0, len(text.rstrip("\n"))))
             Path(path).write_text(text, encoding="latin-1")
             return {"exact": False, "iterations": 1, "best_score": 50}
 
