@@ -18,6 +18,17 @@ that every 2.06 release package or service release has been recovered. The separ
 2.06.053 Win32 demo is stored at orig/builds/2.06.053/ACWIN.EXE; it is not the
 2.06.054 DOS reference image.
 
+## Literal source version strings
+
+The reconstructed engine source currently defines the historical strings literally:
+
+```c
+#define AC_VERSION_TEXT "2.06 "
+#define ACI_VERSION_TEXT "2.06.054"
+```
+
+The trailing space in `AC_VERSION_TEXT` is intentional. The complete ACI identifier is `2.06.054`; `2.06.05` is only a truncated prefix. Keep the release line (2.06), service-release label (2.06 SR-1), measured build/ACI identifier (2.06.054), and workspace name (`ags206`) distinct. The original-image build measurement is documented in [orig/BUILD.md](orig/BUILD.md), and the cross-version literal table is in [VERSIONS.md](../VERSIONS.md#literal-engine-version-identifiers-200207).
+
 ## Directory contents
 
 - `orig/`: immutable reference COFF, symbol exports/resolution and external-symbol
