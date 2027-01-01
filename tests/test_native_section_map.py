@@ -18,6 +18,12 @@ class NativeSectionMapParityTests(unittest.TestCase):
             object_data, target_data, relocations, windows, stride, min_anchors
         )
         self.assertEqual(actual, expected)
+        self.assertEqual(
+            sweep.infer_exact_section_data_offset_map(
+                object_data, target_data, relocations, windows, stride, min_anchors
+            ),
+            expected,
+        )
 
     def test_unique_windows_strings_and_relocation_exclusion(self):
         rng = random.Random(20270101)
