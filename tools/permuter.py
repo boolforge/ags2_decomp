@@ -438,9 +438,9 @@ def gen_inc_dec_toggles(body: str) -> List[Tuple[str, str]]:
     for node in function.inc_dec:
         operand = body[node["operand_start"]:node["operand_end"]]
         replacement = (
-            operand + node["operator"]
+            node["operator"] + operand
             if node["is_postfix"]
-            else node["operator"] + operand
+            else operand + node["operator"]
         )
         mutated = body[:node["start"]] + replacement + body[node["end"]:]
         direction = "postfix-to-prefix" if node["is_postfix"] else "prefix-to-postfix"
