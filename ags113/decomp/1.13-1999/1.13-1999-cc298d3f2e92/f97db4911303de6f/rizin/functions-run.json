@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "/home/runner/work/_temp/rizin/bin/rizin",
+    "-q",
+    "-c",
+    "aaa",
+    "-c",
+    "aflj",
+    "-c",
+    "q",
+    "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/ags113/orig/builds/1.13-1999/PROJMANW.EXE"
+  ],
+  "elapsed_seconds": 2.249,
+  "returncode": 0,
+  "status": "ok",
+  "stderr": "\u001b[2K\n",
+  "stdout": "[{\"offset\":4199184,\"name\":\"sub.MSVBVM50.DLL_ThunRTMain\",\"size\":6,\"is-pure\":true,\"realsz\":6,\"noreturn\":false,\"stackframe\":0,\"calltype\":\"cdecl\",\"cost\":3,\"cc\":1,\"loops\":0,\"bits\":32,\"type\":\"fcn\",\"nbbs\":1,\"edges\":0,\"ebbs\":1,\"signature\":\"sub.MSVBVM50.DLL_ThunRTMain();\",\"minbound\":4199184,\"maxbound\":4199190,\"callrefs\":[{\"from\":4199184,\"to\":4252220,\"type\":\"CODE\"}],\"datarefs\":[],\"codexrefs\":[{\"from\":4199197,\"to\":4199184,\"type\":\"CALL\"}],\"dataxrefs\":[],\"indegree\":1,\"outdegree\":0,\"nlocals\":0,\"nargs\":0,\"stackvars\":[],\"regvars\":[]},{\"offset\":4199192,\"name\":\"entry0\",\"size\":66,\"is-pure\":false,\"realsz\":66,\"noreturn\":false,\"stackframe\":8,\"calltype\":\"cdecl\",\"cost\":29,\"cc\":1,\"loops\":0,\"bits\":32,\"type\":\"int\",\"nbbs\":1,\"edges\":0,\"ebbs\":1,\"signature\":\"entry0();\",\"minbound\":4199192,\"maxbound\":4199258,\"callrefs\":[{\"from\":4199197,\"to\":4199184,\"type\":\"CALL\"}],\"datarefs\":[{\"from\":4199192,\"to\":4201808,\"type\":\"DATA\"}],\"indegree\":0,\"outdegree\":1},{\"offset\":4210568,\"name\":\"fcn.00403f88\",\"size\":25,\"is-pure\":false,\"realsz\":25,\"noreturn\":false,\"stackframe\":4,\"calltype\":\"cdecl\",\"cost\":13,\"cc\":3,\"loops\":0,\"bits\":32,\"type\":\"fcn\",\"nbbs\":3,\"edges\":2,\"ebbs\":2,\"signature\":\"fcn.00403f88();\",\"minbound\":4210568,\"maxbound\":4210593,\"callrefs\":[],\"datarefs\":[{\"from\":4210568,\"to\":4240404,\"type\":\"DATA\"},{\"from\":4210579,\"to\":4210552,\"type\":\"DATA\"},{\"from\":4210584,\"to\":4198896,\"type\":\"DATA\"}],\"codexrefs\":[{\"from\":4224085,\"to\":4210568,\"type\":\"CALL\"}],\"dataxrefs\":[],\"indegree\":1,\"outdegree\":0,\"nlocals\":0,\"nargs\":0,\"stackvars\":[],\"regvars\":[]},{\"offset\":4210644,\"name\":\"fcn.00403fd4\",\"size\":25,\"is-pure\":false,\"realsz\":25,\"noreturn\":false,\"stackframe\":4,\"calltype\":\"cdecl\",\"cost\":13,\"cc\":3,\"loops\":0,\"bits\":32,\"type\":\"fcn\",\"nbbs\":3,\"edges\":2,\"ebbs\":2,\"signature\":\"fcn.00403fd4();\",\"minbound\":4210644,\"maxbound\":4210669,\"callrefs\":[],\"datarefs\":[{\"from\":4210644,\"to\":4240416,\"type\":\"DATA\"},{\"from\":4210655,\"to\":4210628,\"type\":\"DATA\"},{\"from\":4210660,\"to\":4198896,\"type\":\"DATA\"}],\"codexrefs\":[{\"from\":4225166,\"to\":4210644,\"type\":\"CALL\"}],\"dataxrefs\":[],\"indegree\":1,\"outdegree\":0,\"nlocals\":0,\"nargs\":0,\"stackvars\":[],\"regvars\":[]},{\"offset\":4210768,\"name\":\"fcn.00404050\",\"size\":25,\"is-pure\":false,\"realsz\":25,\"noreturn\":false,\"stackframe\":4,\"calltype\":\"cdecl\",\"cost\":13,\"cc\":3,\"loops\":0,\"bits\":32,\"type\":\"fcn\",\"nbbs\":3,\"edges\":2,\"ebbs\":2,\"signature\":\"fcn.00404050();\",\"minbound\":4210768,\"maxbound\":4210793,\"callrefs\":[],\"datarefs\":[{\"from\":4210768,\"to\":4240440,\"type\":\"DATA\"},{\"from\":4210779,\"to\":4210752,\"type\":\"DATA\"},{\"from\":4210784,\"to\":4198896,\"type\":\"DATA\"}],\"codexrefs\":[{\"from\":4227113,\"to\":4210768,\"type\":\"CALL\"}],\"dataxrefs\":[],\"indegree\":1,\"outdegree\":0,\"nlocals\":0,\"nargs\":0,\"stackvars\":[],\"regvars\":[]}]\n"
+}
