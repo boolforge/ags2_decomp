@@ -17,6 +17,7 @@ int byte_probe(int input) {
   std::uint8_t raw = static_cast<std::uint8_t>(input);
   std::byte marker{0};
   std::uint8_t *raw_pointer = &raw;
+  std::uint8_t raw_buffer[4] = {0, 1, 2, 3};
   std::memcpy(&raw, &marker, sizeof(raw));
-  return static_cast<int>(*raw_pointer) + static_cast<int>(marker) +\n         static_cast<int>(sizeof(LayoutProbe)) + pack_getc(nullptr);
+  return static_cast<int>(*raw_pointer) + static_cast<int>(marker) +\n         static_cast<int>(sizeof(LayoutProbe)) + raw_buffer[0] + pack_getc(nullptr);
 }
