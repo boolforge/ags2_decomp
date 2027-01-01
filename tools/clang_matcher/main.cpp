@@ -68,7 +68,7 @@ class Inventory final : public MatchFinder::MatchCallback {
       Row["kind"] = "function";
       Row["name"] = FD->getQualifiedNameAsString();
       Row["type"] = FD->getType().getCanonicalType().getAsString();
-      Row["ast_hash"] = structuralHash(FD->getBody(), Context);
+      Row["ast_profile_hash"] = structuralHash(FD->getBody(), Context);
       Row["source_file"] = sourceFile(FD->getBeginLoc(), SM);
       Row["source_offset"] = sourceOffset(FD->getBeginLoc(), SM);
       Row["body_offset"] = sourceOffset(FD->getBody()->getBeginLoc(), SM);
@@ -85,9 +85,14 @@ class Inventory final : public MatchFinder::MatchCallback {
           llvm::json::Object B;
           B["type"] = Base.getType().getCanonicalType().getAsString();
           B["is_virtual"] = Base.isVirtual();
-          B["offset_bits"] = static_cast<int64_t>(
-              Layout.getBaseClassOffset(Base.getType()->getAsCXXRecordDecl()).getQuantity() *
-              Context.getCharWidth());
+          const CXXRecordDecl *BaseDecl = Base.getType()->getAsCXXRecordDecl();
+          if (BaseDecl) {
+            const CharUnits Offset = Base.isVirtual()
+                ? Layout.getVBaseClassOffset(BaseDecl)
+                : Layout.getBaseClassOffset(BaseDecl);
+            B["offset_bits"] = static_cast<int64_t>(
+                Offset.getQuantity() * Context.getCharWidth());
+          }
           Bases.push_back(std::move(B));
         }
       }
