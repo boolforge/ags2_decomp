@@ -84,7 +84,7 @@ def _language(source: str) -> tuple[str, str, str]:
     return ("c++", "gnu++17", "clang++") if cpp else ("c", "gnu89", "clang")
 
 
-def _adapt_function(raw: dict, source: str):
+def _adapt_function(raw: dict, source: str, source_byte_base: int = 0,\n                    source_encoding: str = "utf-8"):
     body_raw = next(
         (item for item in raw.get("inner", []) if item.get("kind") == "CompoundStmt"),
         None,
@@ -100,7 +100,8 @@ def _adapt_function(raw: dict, source: str):
         if offset is None:
             offset = (node.get("range") or {}).get("begin", {}).get("offset", 0)
         import bisect
-        return bisect.bisect_right(offsets, int(offset))
+        local_offset = int(offset) - source_byte_base
+        return bisect.bisect_right(offsets, max(0, local_offset))
 
     def declaration(node):
         qtype = (node.get("type") or {}).get("qualType", "")
@@ -169,11 +170,14 @@ def _adapt_function(raw: dict, source: str):
     # Restricting the operand to a direct scalar variable excludes overloaded
     # operators, pointer expressions, and value-producing contexts.
     inc_dec = []
-    encoded_source = source.encode("utf-8")
+    encoded_source = source.encode(source_encoding)
 
     def character_offset(byte_offset):
+        local_offset = int(byte_offset) - source_byte_base
+        if local_offset < 0:
+            return None
         try:
-            return len(encoded_source[:byte_offset].decode("utf-8"))
+            return len(encoded_source[:local_offset].decode(source_encoding))
         except UnicodeDecodeError:
             return None
 
@@ -249,8 +253,15 @@ def _adapt_function(raw: dict, source: str):
     )
 
 
-def parse_function(source: str, function_name: Optional[str] = None):
-    """Parse once per source and explicit Clang configuration."""
+def parse_function(
+    source: str,
+    function_name: Optional[str] = None,
+    *,
+    translation_unit_source: Optional[str] = None,
+    function_span: Optional[tuple[int, int]] = None,
+    clang_args: tuple[str, ...] | list[str] = (),
+):
+    """Parse a function snippet or select it from its complete translation unit."""
     configured = os.environ.get("AGS_CLANG_LANGUAGE", "").lower()
     if configured == "c++":
         language = "c++"
@@ -265,9 +276,100 @@ def parse_function(source: str, function_name: Optional[str] = None):
     executable = os.environ.get(
         "AGS_CLANGXX" if language == "c++" else "AGS_CLANG", compiler
     )
+    if translation_unit_source is not None:
+        if (
+            function_span is None or len(function_span) != 2
+            or not (0 <= function_span[0] < function_span[1] <= len(translation_unit_source))
+            or translation_unit_source[function_span[0]:function_span[1]] != source
+        ):
+            return None, None
+        return _parse_translation_unit_function_cached(
+            translation_unit_source, source, function_name, tuple(function_span),
+            language, standard, executable, tuple(clang_args),
+        )
     return _parse_function_cached(
         source, function_name, language, standard, compiler, executable
     )
+
+
+@lru_cache(maxsize=8)
+def _parse_translation_unit_function_cached(
+    translation_unit_source: str,
+    source: str,
+    function_name: Optional[str],
+    function_span: tuple[int, int],
+    language: str,
+    standard: str,
+    executable: str,
+    clang_args: tuple[str, ...],
+):
+    """Parse the real translation unit and adapt only its indexed definition."""
+    path = shutil.which(executable) or (
+        executable if os.path.isfile(executable) else None
+    )
+    if not path:
+        return None, None
+    configured_standard = next(
+        (arg[5:] for arg in clang_args if arg.startswith("-std=")), standard
+    )
+    extra_args = [arg for arg in clang_args if not arg.startswith("-std=")]
+    command = [
+        path, "-x", language, "-std=" + configured_standard,
+        *extra_args, "-fsyntax-only", "-Wno-everything", "-ferror-limit=20",
+        "-Xclang", "-ast-dump=json", "-",
+    ]
+    try:
+        proc = subprocess.run(
+            command, input=translation_unit_source.encode("latin-1"),
+            capture_output=True, timeout=180, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None, None
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return None, None
+    try:
+        tree = json.loads(proc.stdout.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None, None
+
+    function_kinds = {
+        "FunctionDecl", "CXXMethodDecl", "CXXConstructorDecl",
+        "CXXDestructorDecl",
+    }
+    start, end = function_span
+    matches = []
+    stack = list(tree.get("inner", []))
+    while stack:
+        node = stack.pop()
+        kind = node.get("kind")
+        if kind == "FunctionTemplateDecl":
+            stack.extend(node.get("inner", []))
+            continue
+        if kind in function_kinds and node.get("name"):
+            begin = (node.get("range") or {}).get("begin") or {}
+            offset = begin.get("offset")
+            body = any(
+                item.get("kind") == "CompoundStmt"
+                for item in node.get("inner", [])
+            )
+            if (
+                isinstance(offset, int) and start <= offset < end and body
+                and (function_name is None or node.get("name") == function_name)
+            ):
+                matches.append(node)
+        stack.extend(node.get("inner", []))
+    if len(matches) != 1:
+        return None, None
+    function = _adapt_function(
+        matches[0], source, source_byte_base=start, source_encoding="latin-1"
+    )
+    namespace = SimpleNamespace(
+        FuncDef=FuncDef, Decl=Decl, TypeDecl=TypeDecl,
+        IdentifierType=IdentifierType, frontend="clang",
+        language=language, standard=configured_standard,
+        translation_unit=True,
+    )
+    return namespace, function
 
 
 @lru_cache(maxsize=64)
