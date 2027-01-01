@@ -35,6 +35,7 @@ for _p in ('/workspace/tools', os.path.join(os.path.dirname(_HERE), 'tools'), _H
         sys.path.insert(0, _p)
 import judge as J  # noqa: E402
 import build_guard as BG  # noqa: E402
+from match_archive_externals import is_exact_match_kind  # noqa: E402
 try:
     from .bitmatch_cache import ExactResultCache
     from . import coff_parser as CP
@@ -290,6 +291,14 @@ def load_target_symbol_addresses():
                     target_address = int(item['target'])
                 except (KeyError, TypeError, ValueError):
                     continue
+                evidence = item.get('evidence') or {}
+                if (
+                    item.get('status') != 'resolved'
+                    or evidence.get('mode') != 'exact'
+                    or float(item.get('confidence') or 0) != 1.0
+                    or not is_exact_match_kind(evidence.get('match_kind', ''))
+                ):
+                    continue
                 raw_symbol = item.get('raw_symbol')
                 if isinstance(raw_symbol, str):
                     for callsite in item.get('call_sites', []):
@@ -298,11 +307,6 @@ def load_target_symbol_addresses():
                         except (TypeError, ValueError):
                             continue
                         callsite_mapping.setdefault((site, raw_symbol), set()).add(target_address)
-                if item.get('status') != 'resolved':
-                    continue
-                evidence = item.get('evidence') or {}
-                if evidence.get('mode') != 'exact' or float(item.get('confidence') or 0) != 1.0:
-                    continue
                 name = item.get('resolved_name')
                 if isinstance(name, str):
                     mapping.setdefault(name, target_address)

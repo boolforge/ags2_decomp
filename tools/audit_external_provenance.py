@@ -9,9 +9,9 @@ import json
 from pathlib import Path
 
 try:
-    from .match_archive_externals import fingerprint_source_tree, parse_ar, sha256_bytes, sha256_file
+    from .match_archive_externals import fingerprint_source_tree, is_exact_match_kind, parse_ar, sha256_bytes, sha256_file
 except ImportError:
-    from match_archive_externals import fingerprint_source_tree, parse_ar, sha256_bytes, sha256_file
+    from match_archive_externals import fingerprint_source_tree, is_exact_match_kind, parse_ar, sha256_bytes, sha256_file
 
 
 def audit_report(report: dict) -> tuple[list[str], dict]:
@@ -137,8 +137,10 @@ def audit_report(report: dict) -> tuple[list[str], dict]:
             issues.append(f'duplicate external target at row {index}: {identity}')
         seen_targets.add(identity)
         evidence = target.get('evidence') or {}
-        if target.get('status') != 'resolved' or target.get('confidence') != 1.0 or evidence.get('mode') != 'exact':
-            issues.append(f'target row {index} is not an exact confidence-1 resolution')
+        if (target.get('status') != 'resolved' or target.get('confidence') != 1.0
+                or evidence.get('mode') != 'exact'
+                or not is_exact_match_kind(evidence.get('match_kind', ''))):
+            issues.append(f'target row {index} is not an allowed exact confidence-1 resolution')
         label = evidence.get('source')
         member = evidence.get('member')
         expected_hash = evidence.get('member_sha256')

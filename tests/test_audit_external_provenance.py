@@ -76,6 +76,13 @@ class ExternalProvenanceAuditTests(unittest.TestCase):
             issues, _ = audit_report(report)
             self.assertTrue(any('incorrectly labelled' in item for item in issues))
 
+    def test_similarity_match_kind_cannot_be_smuggled_into_exact_targets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = self.make_report(Path(directory))
+            report['targets'][0]['evidence']['match_kind'] = 'high_sim_98'
+            issues, _ = audit_report(report)
+            self.assertTrue(any('allowed exact' in item for item in issues))
+
     def test_missing_source_version_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:
             report = self.make_report(Path(directory))
