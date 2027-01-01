@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "/home/runner/work/_temp/rizin/bin/rz-bin",
+    "-Sj",
+    "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/normalized/sr1-1998/ROOMMAKE-db870c868460.coff"
+  ],
+  "elapsed_seconds": 0.035,
+  "parsed_count": 1,
+  "parsed_type": "dict",
+  "returncode": 0,
+  "status": "ok",
+  "stderr": "",
+  "stdout": "{\"sections\":[{\"name\":\".text\",\"size\":296752,\"vsize\":296752,\"perm\":\"-r-x\",\"flags\":[\"CNT_CODE\",\"MEM_NO_READ\"],\"paddr\":2256,\"vaddr\":4304},{\"name\":\".data\",\"size\":46080,\"vsize\":46080,\"perm\":\"-rw-\",\"flags\":[\"CNT_INIT_DATA\",\"MEM_NO_READ\"],\"paddr\":299008,\"vaddr\":301056},{\"name\":\".bss\",\"size\":28672,\"vsize\":28672,\"perm\":\"-rw-\",\"flags\":[\"CNT_UNIN_DATA\",\"MEM_NO_READ\"],\"paddr\":0,\"vaddr\":347136},{\"name\":\".eh_fram\",\"size\":28460,\"vsize\":28460,\"perm\":\"-r--\",\"flags\":[\"CNT_CODE\",\"MEM_NO_READ\"],\"paddr\":345088,\"vaddr\":375808}]}\n"
+}

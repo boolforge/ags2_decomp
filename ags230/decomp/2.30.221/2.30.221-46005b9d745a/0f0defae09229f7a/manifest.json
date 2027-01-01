@@ -1,0 +1,154 @@
+{
+  "analysis_identity": "0f0defae09229f7a8aee8ec8bf1693d60ecf90d3901fadb4e5a6822477105c55",
+  "analysis_lane": "native-pe",
+  "angr_timeout_seconds": 1800,
+  "binary_format": "pe",
+  "engines": {
+    "angr": {
+      "attempts": [
+        {
+          "elapsed_seconds": 600.037,
+          "status": "timeout",
+          "timeout_seconds": 600
+        },
+        {
+          "elapsed_seconds": 600.032,
+          "status": "timeout",
+          "timeout_seconds": 600
+        },
+        {
+          "elapsed_seconds": 599.032,
+          "status": "timeout",
+          "timeout_seconds": 599
+        }
+      ],
+      "checkpoint_functions": 1812,
+      "input_transform": null,
+      "reason": "angr total analysis budget exhausted",
+      "status": "timeout"
+    },
+    "ghidra": {
+      "elapsed_seconds": 56.236,
+      "export_validation": {
+        "fallback_function_count": 0,
+        "fallback_functions": [],
+        "function_count": 1674,
+        "incomplete_functions": [],
+        "instruction_count": 152865,
+        "pseudocode_nonempty": 1674,
+        "status": "ok",
+        "xref_count": 62722
+      },
+      "exports_present": [
+        "checkpoint",
+        "functions.jsonl",
+        "listing.jsonl",
+        "pseudocode.c",
+        "runner.json",
+        "summary.txt",
+        "xrefs.jsonl"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "stderr_tail": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)\n"
+    },
+    "rizin": {
+      "batch_invocations": 42,
+      "function_count": 1343,
+      "function_disassemblies": 1343,
+      "function_disassembly_failed_or_empty": 0,
+      "individual_fallback_invocations": 0,
+      "metadata_ok": true,
+      "promotion_validation": {
+        "compressed_size_bytes": 5424156,
+        "format": "jsonl.gz",
+        "function_count": 1343,
+        "invalid_files": [],
+        "record_count": 1343,
+        "schema": 1,
+        "sha256": "64a804f6c6f90dfa9273a3928bd69bb9a3359d1113bcc5cc3b15d3e6d0be619f",
+        "source_file_count": 1343,
+        "status": "partial",
+        "uncompressed_size_bytes": 77021551
+      },
+      "status": "partial",
+      "steps": [
+        {
+          "name": "info",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "sections",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "symbols",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "strings",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "relocations",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        }
+      ]
+    }
+  },
+  "generated_utc": "2027-01-01T08:49:59Z",
+  "ghidra_input": {
+    "byte_identical": true,
+    "original_name": "acwin.exe",
+    "sha256": "46005b9d745aeb4ad17a3484d1cfc6a1f60ae0b9ecf7a1961b7d06269b83c1af",
+    "source_sha256": "46005b9d745aeb4ad17a3484d1cfc6a1f60ae0b9ecf7a1961b7d06269b83c1af",
+    "staged_name": "input-46005b9d745aeb4a.exe",
+    "status": "ok"
+  },
+  "input": "acwin.exe",
+  "input_immutable": true,
+  "input_key": "2.30.221-46005b9d745a",
+  "input_sha256": "46005b9d745aeb4ad17a3484d1cfc6a1f60ae0b9ecf7a1961b7d06269b83c1af",
+  "input_sha256_after": "46005b9d745aeb4ad17a3484d1cfc6a1f60ae0b9ecf7a1961b7d06269b83c1af",
+  "input_size": 643072,
+  "optional_engines": [
+    "angr"
+  ],
+  "required_engines": [
+    "ghidra",
+    "rizin",
+    "angr"
+  ],
+  "schema": 1,
+  "source_path": "ags230/orig/builds/2.30.221/acwin.exe",
+  "source_sha256": "46005b9d745aeb4ad17a3484d1cfc6a1f60ae0b9ecf7a1961b7d06269b83c1af",
+  "tools": {
+    "java": {
+      "path": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64/bin/java",
+      "version_output": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)\n"
+    },
+    "objdump": {
+      "path": "/usr/bin/objdump",
+      "version_output": "GNU objdump (GNU Binutils for Ubuntu) 2.46\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or (at your option) any later version.\nThis program has absolutely no warranty.\n"
+    },
+    "rizin": {
+      "path": "/home/runner/work/_temp/rizin/bin/rizin",
+      "version_output": "rizin 0.9.1 @ linux-x86-64\ncommit: c3a90e9226d977f58f4e9c75f78fa6b07afe13c7\n"
+    },
+    "rz-bin": {
+      "path": "/home/runner/work/_temp/rizin/bin/rz-bin",
+      "version_output": "rz-bin 0.9.1 @ linux-x86-64\ncommit: c3a90e9226d977f58f4e9c75f78fa6b07afe13c7\n"
+    }
+  },
+  "version": "2.30.221"
+}

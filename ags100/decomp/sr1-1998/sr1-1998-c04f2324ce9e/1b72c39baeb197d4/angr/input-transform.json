@@ -1,0 +1,5 @@
+{
+  "reason": "ValueError('expected three AGS2 COFF sections, found 4')",
+  "source_sha256": "c04f2324ce9e0639a033167ce6100a59d464966901778384665d0a834ed0cf1c",
+  "status": "failed"
+}

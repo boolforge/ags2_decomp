@@ -1,0 +1,86 @@
+{
+  "analysis_sha256": "9a936071b232c463e47680110dfc2ed4ba08719f8a907556f7067e282156c01c",
+  "analysis_size": 425984,
+  "base_of_code": 4304,
+  "base_of_data": 336896,
+  "bss_zero_filled": true,
+  "cfg_regions": [
+    [
+      4304,
+      336896
+    ]
+  ],
+  "entry_point": 4304,
+  "file_backed_bytes_preserved": true,
+  "linker_version": [
+    0,
+    0
+  ],
+  "loader_options": {
+    "arch": "i386",
+    "backend": "blob",
+    "base_addr": 0,
+    "entry_point": 4304,
+    "segments": [
+      [
+        208,
+        4304,
+        332592
+      ],
+      [
+        332800,
+        336896,
+        52736
+      ],
+      [
+        385536,
+        389632,
+        40448
+      ]
+    ]
+  },
+  "machine": 332,
+  "optional_header_magic": 267,
+  "optional_header_size": 28,
+  "schema": 3,
+  "section_count": 3,
+  "sections": {
+    ".bss": {
+      "characteristics": 128,
+      "file_offset_in_blob": 385536,
+      "index": 2,
+      "kind": "zero_fill",
+      "raw_pointer": 0,
+      "raw_size": 40448,
+      "virtual_address": 389632,
+      "virtual_size_field": 389632
+    },
+    ".data": {
+      "characteristics": 64,
+      "file_offset_in_blob": 332800,
+      "index": 1,
+      "kind": "file_backed",
+      "raw_pointer": 332800,
+      "raw_size": 52736,
+      "virtual_address": 336896,
+      "virtual_size_field": 336896
+    },
+    ".text": {
+      "characteristics": 32,
+      "file_offset_in_blob": 208,
+      "index": 0,
+      "kind": "file_backed",
+      "raw_pointer": 208,
+      "raw_size": 332592,
+      "virtual_address": 4304,
+      "virtual_size_field": 4304
+    }
+  },
+  "size_of_code": 332592,
+  "size_of_initialized_data": 52736,
+  "size_of_uninitialized_data": 40448,
+  "source_sha256": "447dad01280c9e9a13993715cd749bb515d485cf81005387fbc4a229b5b9d5cd",
+  "source_size": 385536,
+  "transform": "ags2_coff_to_virtual-address_blob",
+  "virtual_layout_validated": true
+}
