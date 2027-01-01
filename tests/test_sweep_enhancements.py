@@ -31,6 +31,7 @@ import golf_diff as GD  # noqa: E402
 import permuter as PM  # noqa: E402
 import propagate as PR  # noqa: E402
 import sweep as S  # noqa: E402
+import x86_disasm as XD  # noqa: E402
 
 
 def _build_synthetic_coff(
@@ -124,6 +125,24 @@ def _build_synthetic_coff(
         0,
     )
     return bytes(file_hdr + opt_header + sec_headers + sec_payloads + symtab + strtab)
+
+
+class TestInProcessX86Disassembly(unittest.TestCase):
+    @unittest.skipUnless(XD.available(), "Capstone is not installed")
+    def test_disassembles_i386_and_attaches_coff_relocations(self):
+        raw = _build_synthetic_coff(
+            text_bytes=bytes.fromhex("55 89 e5 e8 00 00 00 00 5d c3"),
+            relocs=[(4, 1, CP.REL_DISP32)],
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            obj_path = Path(tmpdir) / "decode.o"
+            obj_path.write_bytes(raw)
+            _coff, section, insns = XD.disassemble_coff_section(
+                str(obj_path), ".text", allow_opt_header=False)
+        self.assertEqual(section.vaddr, 0)
+        call = next(insn for insn in insns if insn["text"].startswith("call "))
+        self.assertEqual(call["bytes"], "e800000000")
+        self.assertEqual(call["relocs"], [(4, "DISP32", "_very_long_external_symbol_name")])
 
 
 class TestSweepSourceIntegrity(unittest.TestCase):
