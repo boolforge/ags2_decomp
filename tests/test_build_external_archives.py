@@ -34,7 +34,7 @@ class ExternalArchiveBuildPlanTests(unittest.TestCase):
                 encoding="utf-8",
             )
             report = root / "reports" / "external-build.md"
-            write_dependency_diagnostics(report, "ags207", False, diagnostics)
+            write_dependency_diagnostics(report, "ags207", False, diagnostics, doswork=root)
             rendered = report.read_text()
             self.assertIn("# ags207 external dependency build diagnostics", rendered)
             self.assertIn("compile failed", rendered)
