@@ -717,7 +717,7 @@ jobs:
             --repo-root "$GITHUB_WORKSPACE" \
             --version "$AGS_VERSION" \
             --baseline-report "work/sweep_gate_${VERSION_TAG}.json" \
-            --limit 2 --max-iters 8 \
+            --limit 1 --max-iters 4 \
             --json "work/permuter_run_${VERSION_TAG}.json"
 
       - name: Skip LLM drafting when no provider is configured
