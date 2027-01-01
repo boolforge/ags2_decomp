@@ -40,14 +40,34 @@ through an assumed DJGPP toolchain. PRE200 binaries without recoverable source
 remain in the decompiler evidence campaign until source and build provenance
 are recovered.
 
-The source permuter uses Clang's semantic JSON AST for C and C++ (including
-class methods, templates and nested scopes supported by the selected Clang
-language mode). AST nodes, rather than regex-discovered declarations, identify
-same-scope uninitialized primitive declarations and validate candidate if/else
-structures before source-preserving mutations. Unsupported syntax, missing
-Clang frontends and parse failures are skipped closed. Location-independent Clang AST fingerprints deduplicate structurally identical
-mutation candidates across formatting differences. Fingerprints are candidate
-identity evidence only; they never replace the exact binary sweep. The engine gate invokes `tools/run_permuter_queue.py` on a bounded mismatch
+The Python source permuter currently consumes a Clang JSON-AST adapter for
+C/C++ function snippets. It uses AST-derived scope/declaration facts as a
+conservative mutation guard; it is not yet a full translation-unit-aware
+LibTooling rewrite engine. Its location-independent JSON-AST fingerprints are
+candidate deduplication hints only.
+
+A separate compiled C++ tool lives in `tools/clang_matcher/`. It uses
+LibTooling and LibASTMatchers (with `IgnoreUnlessSpelledInSource`) to inventory
+function definitions, local variables, calls and record declarations. Its
+byte-size matcher measures types in the active target's `char` width, and its
+record report includes size, alignment, base offsets, field bit offsets and
+source-file byte offsets. Function candidates receive a SHA-256 fingerprint
+from Clang's canonical pretty-printed AST body and canonical function type.
+Build it with CMake against the installed LLVM/Clang development packages.
+The checked-in fixture covers `std::byte`, `uint8_t`, record layout and
+function identity.
+
+The LibTooling inventory is deliberately not yet treated as an ABI oracle:
+its layout is only as trustworthy as the compilation arguments, target triple,
+headers and ABI options supplied for that translation unit. Do not apply
+`-m32`, `-fpack-struct`, DJGPP macros or MSVC compatibility flags globally.
+Record and validate them per historical build target, then compare the AST
+layout against COFF symbols, section data and relocation evidence. The
+LibTooling matcher is currently a tested inventory component; integrating its
+full compilation-database output into the mutation queue and cross-version
+candidate index remains a follow-up, not a claimed completed feature.
+
+The engine gate invokes `tools/run_permuter_queue.py` on a bounded mismatch
 subset after the agent loop (and even when no model provider is configured).
 The queue uses the per-function sweep to explore candidates, then runs the
 complete sweep and `compare_full_sweep` regression oracle before retaining an
