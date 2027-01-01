@@ -185,7 +185,8 @@ def build_index(
             by_masked[rec["masked_sha256"]].append(rec)
 
     return {
-        "schema_version": 2,\n        "masking_policy": "coff-relocations-only-v1",
+        "schema_version": 2,
+        "masking_policy": "coff-relocations-only-v1",
         "versions": ver_list,
         "total_functions": len(entries),
         "unique_masked_hashes": len(by_masked),
