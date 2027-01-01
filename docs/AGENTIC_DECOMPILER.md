@@ -58,6 +58,10 @@ complete exact full-sweep regression oracle before it can be retained.
 The queue derives a stable SHA-256-based randomization seed from the version and
 symbol, and records it for every processed target so candidate ordering can be
 reproduced without forcing every function through the same permutation order.
+Repeated source snippets are parsed through a bounded 64-entry cache keyed by
+source text, language mode, standard and selected Clang executable. This avoids
+spawning Clang separately for each mutation operator when they inspect the same
+function, while keeping C and C++ (and different target dialects) isolated.
 
 A separate compiled C++ tool lives in `tools/clang_matcher/`. It uses
 LibTooling and LibASTMatchers (with `IgnoreUnlessSpelledInSource`) to inventory
