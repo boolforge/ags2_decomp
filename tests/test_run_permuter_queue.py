@@ -33,6 +33,31 @@ class PermuterQueueTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_ast_index_supplies_exact_full_translation_unit_function_span(self):
+        text = self.source.read_text(encoding="latin-1")
+        index = {
+            "status": "complete",
+            "functions": [{
+                "name": "target_fn",
+                "source_file": "ags206/src/unit.c",
+                "source_offset": 0,
+                "function_end_offset": len(text.rstrip("\\n")),
+            }],
+        }
+        self.assertEqual(
+            queue.ast_function_span(index, self.root, self.source,
+                                    "_target_fn", len(self.source.read_bytes())),
+            (0, len(text.rstrip("\\n"))),
+        )
+
+    def test_ast_index_fails_closed_when_translation_unit_index_is_partial(self):
+        with self.assertRaisesRegex(ValueError, "not complete"):
+            queue.ast_function_span(
+                {"status": "partial", "functions": []},
+                self.root, self.source, "_target_fn",
+                len(self.source.read_bytes()),
+            )
+
     def test_non_exact_permutation_is_rolled_back(self):
         original = self.source.read_bytes()
 
