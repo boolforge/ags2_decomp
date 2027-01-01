@@ -389,3 +389,14 @@ The Markdown gate-policy parser validates unique complete columns, table
 separator syntax and unique version rows before loading values. Its tests
 cover malformed/duplicate policy structure as well as schema and scalar-type
 errors.
+
+
+## C06 latest structured-data inventory (2027-01-01)
+
+Complete recursive tree scan (`truncated=false`, 20,316 entries) at
+`bb2f66fd798ba3b02ff2bf5892167abfaa6b8c7e`: 2,907 `.json` files and
+959 `.jsonl` files. Decompiler outputs account for 2,865 JSON plus all
+959 JSONL files (3,824 files; 7,895,970,578 bytes). There are 42 JSON files
+outside `agsNNN/decomp/`. One JSON file was removed by the strict-gate
+policy migration. No bulk deletion or blind extension rename was performed;
+each decompiler schema still needs producer/consumer and field-parity work.

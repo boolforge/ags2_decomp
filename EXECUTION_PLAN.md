@@ -763,3 +763,21 @@ The strict-gate Markdown parser now rejects duplicate/missing columns,
 malformed table separators and duplicate version rows before interpreting
 thresholds. Tests cover these fail-closed cases in addition to invalid schema
 and numeric/boolean types.
+
+
+## C06 current structured-data inventory (2027-01-01)
+
+A fresh complete recursive Git-tree inventory at `bb2f66fd798ba3b02ff2bf5892167abfaa6b8c7e`
+(`truncated=false`, 20,316 tree entries) finds **2,907 JSON files and
+959 JSONL files** (3,866 total). Of these, **2,865 JSON and all 959 JSONL
+files** are under version-owned `agsNNN/decomp/` outputs: 3,824
+hash-bound decompiler records occupying 7,895,970,578 bytes. The remaining
+42 JSON files are outside decompiler output. The strict gate policy migration
+removed one of those JSON files; no decompiler evidence was bulk-renamed or
+deleted. These counts supersede earlier C06 inventory snapshots but do not
+complete the migration.
+
+The next C06 work remains schema-by-schema: map each decompiler output
+producer/consumer, preserve run identity and all nested fields in bounded
+Markdown tables, update readers/writers and round-trip tests, then remove the
+old files only after CI proves no stale consumer remains.
