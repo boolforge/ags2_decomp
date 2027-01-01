@@ -190,6 +190,8 @@ class Inventory final : public MatchFinder::MatchCallback {
           Context.getTypeSize(QT) == Context.getCharWidth())
           ? "byte_variable" : "variable";
       Row["name"] = VD->getQualifiedNameAsString();
+      Row["scope"] = VD->isLocalVarDecl() ? "local" :
+          (VD->isParmVarDecl() ? "parameter" : "global");
       Row["type"] = QT.getAsString();
       Row["canonical_type"] = QT.getCanonicalType().getAsString();
       Row["is_initialized"] = VD->hasInit();
@@ -221,7 +223,9 @@ class Inventory final : public MatchFinder::MatchCallback {
           ? Call->getDirectCallee()->getQualifiedNameAsString() : "<indirect>";
       Row["callee"] = Callee;
       if (Callee == "memcpy" || Callee == "memmove" ||
-          Callee == "memset" || Callee == "memcmp")
+          Callee == "memset" || Callee == "memcmp" ||
+          Callee == "std::memcpy" || Callee == "std::memmove" ||
+          Callee == "std::memset" || Callee == "std::memcmp")
         Row["operation_class"] = "byte-memory";
       else if (Callee == "pack_getc" || Callee == "pack_putc" ||
                Callee == "pack_fread" || Callee == "pack_fwrite" ||
@@ -289,10 +293,10 @@ class Action final : public ASTFrontendAction {
     Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
         recordDecl(isDefinition(), unless(isImplicit())).bind("record")), &Callback);
     Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
-        varDecl(isLocalVarDecl(), unless(isImplicit()),
+        varDecl(unless(isImplicit()),
                 hasType(hasByteSize(1))).bind("variable")), &Callback);
     Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
-        varDecl(isLocalVarDecl(), unless(isImplicit()),
+        varDecl(unless(isImplicit()),
                 unless(hasType(hasByteSize(1)))).bind("variable")), &Callback);
     Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
         callExpr().bind("call")), &Callback);
