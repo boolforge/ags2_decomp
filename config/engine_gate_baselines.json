@@ -5,32 +5,44 @@
     "2.00": {
       "min_engine_functions": 1,
       "min_bitmatch_exact": 1,
-      "require_exact_functions": ["vga256"]
+      "require_exact_functions": [
+        "vga256"
+      ]
     },
     "2.01": {
       "min_engine_functions": 1,
       "min_bitmatch_exact": 1,
-      "require_exact_functions": ["vga256"]
+      "require_exact_functions": [
+        "vga256"
+      ]
     },
     "2.02": {
       "min_engine_functions": 1,
       "min_bitmatch_exact": 1,
-      "require_exact_functions": ["vga256"]
+      "require_exact_functions": [
+        "vga256"
+      ]
     },
     "2.03": {
       "min_engine_functions": 1,
       "min_bitmatch_exact": 1,
-      "require_exact_functions": ["vga256"]
+      "require_exact_functions": [
+        "vga256"
+      ]
     },
     "2.04": {
       "min_engine_functions": 1,
       "min_bitmatch_exact": 1,
-      "require_exact_functions": ["vga256"]
+      "require_exact_functions": [
+        "vga256"
+      ]
     },
     "2.05": {
       "min_engine_functions": 1,
       "min_bitmatch_exact": 1,
-      "require_exact_functions": ["vga256"]
+      "require_exact_functions": [
+        "vga256"
+      ]
     },
     "2.06": {
       "expected_total": 616,
@@ -38,9 +50,32 @@
       "expected_matches": 299,
       "require_zero_mismatches": true,
       "min_bitmatch_exact": 1,
-      "require_exact_functions": ["vga256"]
+      "require_exact_functions": [
+        "vga256"
+      ]
     },
     "2.07": {
+      "min_engine_functions": 1
+    },
+    "2.10": {
+      "min_engine_functions": 1
+    },
+    "2.11": {
+      "min_engine_functions": 1
+    },
+    "2.12": {
+      "min_engine_functions": 1
+    },
+    "2.20": {
+      "min_engine_functions": 1
+    },
+    "2.21": {
+      "min_engine_functions": 1
+    },
+    "2.22": {
+      "min_engine_functions": 1
+    },
+    "2.50": {
       "min_engine_functions": 1
     }
   }
