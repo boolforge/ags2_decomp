@@ -709,7 +709,7 @@ jobs:
             --budget 4200 --max-attempts 2
 
       - name: Run bounded AST permuter against remaining mismatches
-        if: inputs.agent_drafts && steps.agent_queue.outputs.count != '0'
+        if: always() && inputs.agent_drafts && steps.agent_queue.outputs.count != '0' && hashFiles('work/sweep_gate_*.json') != ''
         run: |
           set -euo pipefail
           VERSION_TAG="${AGS_VERSION//./}"
@@ -781,6 +781,7 @@ jobs:
             work/padding_manifest_*.json
             work/coff-diagnostics/
             work/agent_run_*/
+            work/permuter_run_*.json
             work/agent-task-ledger/
             work/openai_preflight.json
             /tmp/doswork/JBUILD.LOG
