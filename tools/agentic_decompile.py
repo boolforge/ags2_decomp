@@ -361,8 +361,10 @@ def angr(binary,out,timeout):
   if loader_options_path is not None:
    command.append(str(loader_options_path))
   r=run(command,attempt_timeout)
-  attempts.append({"status":r["status"],"elapsed_seconds":r.get("elapsed_seconds",0),
-                   "timeout_seconds":attempt_timeout})
+  attempt={"status":r["status"],"elapsed_seconds":r.get("elapsed_seconds",0),
+           "timeout_seconds":attempt_timeout}
+  if "telemetry" in r: attempt["telemetry"]=r["telemetry"]
+  attempts.append(attempt)
   if r["status"]=="timeout" and time.monotonic()<deadline:
    continue
   break
