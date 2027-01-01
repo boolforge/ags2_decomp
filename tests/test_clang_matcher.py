@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Smoke tests for the compiled LibTooling/ASTMatchers inventory."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE = ROOT / "tests" / "fixtures" / "clang_matcher.cpp"
+
+
+class TestClangMatcherTool(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.binary = os.environ.get(
+            "AGS_CLANG_MATCHER",
+            str(ROOT / "tools" / "clang_matcher" / "build" / "ags-clang-match"),
+        )
+        if not Path(cls.binary).is_file():
+            raise unittest.SkipTest("compiled LibTooling matcher is not available")
+
+    def test_emits_byte_variables_record_layout_and_function_identity(self):
+        result = subprocess.run(
+            [self.binary, str(FIXTURE), "--", "-std=c++17"],
+            check=True, text=True, capture_output=True, timeout=30,
+        )
+        rows = json.loads(result.stdout)
+        byte_vars = [row for row in rows if row["kind"] == "byte_variable"]
+        self.assertGreaterEqual(len(byte_vars), 2)
+        self.assertTrue(all(row["size_bytes"] == 1 for row in byte_vars))
+
+        record = next(row for row in rows
+                      if row["kind"] == "record" and row["name"] == "LayoutProbe")
+        self.assertGreaterEqual(record["size_bytes"], 5)
+        self.assertEqual(len(record["fields"]), 2)
+        self.assertIn("offset_bits", record["fields"][1])
+        self.assertIn("source_offset", record)
+
+        function = next(row for row in rows
+                        if row["kind"] == "function" and row["name"] == "byte_probe")
+        self.assertTrue(function["ast_profile_hash"])
+        self.assertIn("body_offset", function)
+
+
+if __name__ == "__main__":
+    unittest.main()
