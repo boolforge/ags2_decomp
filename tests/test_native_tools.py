@@ -75,6 +75,42 @@ class TestNativeTools(unittest.TestCase):
         self.assertGreaterEqual(metrics["peak_process_count"], 2)
         self.assertGreater(metrics["peak_rss_bytes"], 0)
         self.assertGreater(metrics["cpu_user_seconds"], 0)
+    def test_agentic_runner_profiled_and_unprofiled_outputs_match(self):
+        from unittest.mock import patch
+        from tools.agentic_decompile import run
+
+        command = [sys.executable, "-c", "import time; time.sleep(0.15); print('same-output')"]
+        with patch.dict(os.environ, {"AGS2_PROFILE": "0"}):
+            plain = run(command, 5)
+        with patch.dict(os.environ, {"AGS2_PROFILE": "1"}):
+            profiled = run(command, 5)
+        self.assertEqual(profiled["returncode"], plain["returncode"])
+        self.assertEqual(profiled["stdout"], plain["stdout"])
+        self.assertEqual(profiled["stderr"], plain["stderr"])
+        self.assertEqual(profiled["status"], plain["status"])
+        self.assertTrue(profiled["telemetry"]["available"])
+
+    def test_process_group_timeout_preserves_descendant_telemetry(self):
+        from unittest.mock import patch
+        from tools.run_decompiler_shard import run_process_group
+
+        child = "import time; time.sleep(5)"
+        parent = (
+            "import subprocess,sys,time; "
+            "subprocess.Popen([sys.executable,'-c',sys.argv[1]]); "
+            "time.sleep(5)"
+        )
+        with patch.dict(os.environ, {"AGS2_PROFILE": "1"}):
+            with self.assertRaises(subprocess.TimeoutExpired) as caught:
+                run_process_group(
+                    [sys.executable, "-c", parent, child],
+                    cwd=ROOT, timeout=0.25, terminate_grace=0.1,
+                    env=os.environ.copy(),
+                )
+        metrics = caught.exception.telemetry
+        self.assertTrue(metrics["available"])
+        self.assertGreaterEqual(metrics["peak_process_count"], 2)
+
     def test_native_banded_alignment_returns_complete_ordered_path(self):
         target = ["mov eax, 1"] * 502
         obj = ["mov eax, 2"] * 502

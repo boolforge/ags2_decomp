@@ -1093,3 +1093,15 @@ This protocol applies to the entire PERF programme and remains in force until PE
 **Validation status:** not yet validated. Repo CI runs were queued/in progress for earlier intermediate commits when checked; the latest implementation head must be checked for its own workflow run. No local build, unit-test result or performance measurement is claimed in this batch.
 
 **Next actions:** (1) check latest-head repo-ci build/test results and fix native compile/parser/test failures; (2) add timeout/termination telemetry tests and explicit profiler-off/on result parity; (3) implement a bounded versioned native event writer and stable run/task identity; (4) only then run pinned repeated 2.06/2.07 baseline.
+
+
+### PERF-02 telemetry hardening — 2027-01-01
+
+Follow-up to the first implementation:
+- Profiling import/initialization/sampling failures now fall back to the original unprofiled subprocess path or omit metrics; they cannot fail the analysis job.
+- Unavailable process-tree metrics are explicit nulls with `available=false`, not fabricated zero CPU/RSS/process counts.
+- Timed-out shard process groups now preserve sampled telemetry on the timeout exception and include it in the attempt report after descendant cleanup.
+- Added profiler-on/off output/status parity coverage and a timeout case that checks descendant telemetry.
+- C++ `/proc/<pid>/stat` parsing skips signed fields as text and reads the correct CPU/RSS field offsets.
+
+**Validation remains pending** on CI for the latest atomic commit. Do not treat this implementation as validated until native compilation and all focused tests pass.

@@ -123,12 +123,13 @@ def run_process_group(argv, *, cwd, timeout, env, terminate_grace=5.0):
         stdout, stderr = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired as exc:
         stdout, stderr = _terminate_process_group(process, terminate_grace)
+        timeout_error = subprocess.TimeoutExpired(argv, timeout, output=stdout, stderr=stderr)
         if monitor is not None:
             try:
-                monitor.stop()
+                timeout_error.telemetry = monitor.stop()
             except Exception:
                 pass
-        raise subprocess.TimeoutExpired(argv, timeout, output=stdout, stderr=stderr) from exc
+        raise timeout_error from exc
     completed = subprocess.CompletedProcess(argv, process.returncode, stdout, stderr)
     if monitor is not None:
         try:
@@ -433,7 +434,11 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
                 break
             except subprocess.TimeoutExpired as exc:
                 last_error = str(exc.stderr or exc.stdout or "outer analysis timeout")[-3000:]
-                attempt_reports.append({"attempt": attempt, "status": "timeout"})
+                timeout_report = {"attempt": attempt, "status": "timeout"}
+                process_telemetry = getattr(exc, "telemetry", None)
+                if process_telemetry is not None:
+                    timeout_report["process_telemetry"] = process_telemetry
+                attempt_reports.append(timeout_report)
                 completed = None
                 manifest = None
                 valid = False
