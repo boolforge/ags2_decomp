@@ -182,6 +182,9 @@ _PRIMITIVE_DECL_RE = re.compile(
     r"(?:char|short|int|long|float|double)(?:\s+(?:short|long|int))*\s+"
     r"\*?\s*(?P<name>[A-Za-z_]\w*)\b"
 )
+_ALL_DECL_NAME_RE = re.compile(
+    r"\b[A-Za-z_]\w*\s+[*&]?\s*(?P<name>[A-Za-z_]\w*)\s*(?=[=;,\)])"
+)
 _NON_DECL_KW = frozenset({"return", "goto", "break", "continue", "case", "default", "else", "delete"})
 
 
@@ -216,7 +219,15 @@ def gen_local_decl_permutations(body: str) -> List[Tuple[str, str]]:
         if len(lines[i]) - len(lines[i].lstrip()) != len(lines[i + 1]) - len(lines[i + 1].lstrip()):
             continue
         names = (left.group("name"), right.group("name"))
-        if any(re.search(r"(?<!&)&\s*" + re.escape(name) + r"\b", masked_body) for name in names):
+        if any(
+            re.search(r"(?<!&)&\s*" + re.escape(name) + r"\b", masked_body)
+            or re.search(
+                r"\b(?!if\b|while\b|for\b|switch\b|sizeof\b)[A-Za-z_]\w*\s*\([^;{}]*\b"
+                + re.escape(name) + r"\b[^;{}]*\)",
+                masked_body,
+            )
+            for name in names
+        ):
             continue
         new_lines = list(lines)
         new_lines[i], new_lines[i + 1] = new_lines[i + 1], new_lines[i]
@@ -267,7 +278,12 @@ def gen_signed_unsigned_toggles(body: str) -> List[Tuple[str, str]]:
 _IF_RE = re.compile(r"\bif\s*\(")
 def _primitive_identifiers(body: str):
     masked = _mask_c_noncode(body)
-    return {match.group("name") for match in _PRIMITIVE_DECL_RE.finditer(masked)}
+    all_names = [match.group("name") for match in _ALL_DECL_NAME_RE.finditer(masked)]
+    primitive_names = [match.group("name") for match in _PRIMITIVE_DECL_RE.finditer(masked)]
+    return {
+        name for name in primitive_names
+        if all_names.count(name) == 1 and primitive_names.count(name) == 1
+    }
 
 
 def _invert_condition(cond: str) -> str:

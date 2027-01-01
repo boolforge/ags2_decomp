@@ -511,6 +511,8 @@ int target_fn(int a, int b) {
         decls = PM.gen_local_decl_permutations(body)
         self.assertTrue(any("short y;" in candidate and candidate.index("short y;") < candidate.index("int x;") for _, candidate in decls))
         self.assertEqual(PM.gen_local_decl_permutations(body.replace("int x;", "int x = a;")), [])
+        self.assertEqual(PM.gen_local_decl_permutations(body.replace("x = a;", "consume(&x);")), [])
+        self.assertEqual(PM.gen_local_decl_permutations(body.replace("x = a;", "consume(x);")), [])
 
         inversions = PM.gen_if_else_inversions(body)
         self.assertTrue(any("if (!(x == 0 && y > 1))" in candidate for _, candidate in inversions))
@@ -542,6 +544,8 @@ int target_fn(int x) {
     def test_if_inversion_skips_unknown_or_overloaded_expression_shapes(self):
         body = "int f(int x) { if (object.ready()) { return 1; } else { return 0; } }"
         self.assertEqual(PM.gen_if_else_inversions(body), [])
+        shadowed = "int f(int x) { if (x) { return 1; } else { return 0; } { Foo x; if (x) { return 2; } else { return 3; } } }"
+        self.assertEqual(PM.gen_if_else_inversions(shadowed), [])
 
 
     def test_hill_climb_accepts_safe_improvement_and_rolls_back_regressions(self):
