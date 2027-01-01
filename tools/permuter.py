@@ -183,18 +183,29 @@ _PRIMITIVE_DECL_RE = re.compile(
 _ALL_DECL_NAME_RE = re.compile(
     r"\b[A-Za-z_]\w*\s+[*&]?\s*(?P<name>[A-Za-z_]\w*)\s*(?=[=;,\)])"
 )
-def _parse_function_ast(body: str):
-    """Parse C and C++ with Clang's semantic AST; fail closed if unavailable."""
+def _parse_function_ast(body: str, ast_context=None):
+    """Parse with the complete translation unit when the queue supplies one."""
     try:
         from clang_ast import parse_function
     except ImportError:
         return None, None
+    if ast_context is not None:
+        prefix = ast_context["prefix"]
+        suffix = ast_context["suffix"]
+        translation_unit = prefix + body + suffix
+        span = (len(prefix), len(prefix) + len(body))
+        return parse_function(
+            body, translation_unit_source=translation_unit,
+            function_span=span, clang_args=ast_context.get("clang_args", ()),
+        )
     return parse_function(body)
 
 
-def gen_local_decl_permutations(body: str) -> List[Tuple[str, str]]:
-    """Use C AST sibling scopes to swap adjacent uninitialized primitive locals."""
-    c_ast, function = _parse_function_ast(body)
+def gen_local_decl_permutations(
+    body: str, ast_context=None,
+) -> List[Tuple[str, str]]:
+    """Use full-TU Clang AST sibling scopes to swap adjacent primitive locals."""
+    c_ast, function = _parse_function_ast(body, ast_context)
     if function is None:
         return []
     lines = body.splitlines(keepends=True)
@@ -313,9 +324,11 @@ def _invert_condition(cond: str) -> str:
 _IF_RE = re.compile(r"\bif\s*\(")
 
 
-def gen_if_else_inversions(body: str) -> List[Tuple[str, str]]:
+def gen_if_else_inversions(
+    body: str, ast_context=None,
+) -> List[Tuple[str, str]]:
     """Invert AST-parseable built-in primitive conditions with braced branches."""
-    c_ast, function = _parse_function_ast(body)
+    c_ast, function = _parse_function_ast(body, ast_context)
     if function is None:
         return []
     out: List[Tuple[str, str]] = []
@@ -419,14 +432,14 @@ def gen_bitwise_logical_toggles(body: str) -> List[Tuple[str, str]]:
 # ---------------------------------------------------------------------------
 # Mutation Operator 5: i++ <-> ++i and i-- <-> --i toggles
 # ---------------------------------------------------------------------------
-def gen_inc_dec_toggles(body: str) -> List[Tuple[str, str]]:
+def gen_inc_dec_toggles(body: str, ast_context=None) -> List[Tuple[str, str]]:
     """Toggle built-in scalar ++/-- only when the expression value is discarded.
 
     Clang supplies source ranges and proves that the operand is a direct scalar
     variable in a complete expression statement. This avoids changing overloaded
     C++ operators or prefix/postfix expressions whose result is observed.
     """
-    _ast, function = _parse_function_ast(body)
+    _ast, function = _parse_function_ast(body, ast_context)
     if function is None:
         return []
     out: List[Tuple[str, str]] = []
@@ -446,14 +459,14 @@ def gen_inc_dec_toggles(body: str) -> List[Tuple[str, str]]:
     return out
 
 
-def generate_mutations(body: str) -> List[Tuple[str, str]]:
-    """Generate conservative candidates and deduplicate them by Clang AST identity."""
+def generate_mutations(body: str, ast_context=None) -> List[Tuple[str, str]]:
+    """Generate candidates and validate identities in the complete TU when available."""
     raw = (
-        gen_local_decl_permutations(body)
-        + gen_if_else_inversions(body)
-        + gen_inc_dec_toggles(body)
+        gen_local_decl_permutations(body, ast_context)
+        + gen_if_else_inversions(body, ast_context)
+        + gen_inc_dec_toggles(body, ast_context)
     )
-    _ast, baseline = _parse_function_ast(body)
+    _ast, baseline = _parse_function_ast(body, ast_context)
     seen_text = {body}
     seen_ast = {baseline.fingerprint} if baseline is not None else set()
     unique: List[Tuple[str, str]] = []
@@ -461,7 +474,7 @@ def generate_mutations(body: str) -> List[Tuple[str, str]]:
         if mutated in seen_text:
             continue
         seen_text.add(mutated)
-        _candidate_ast, candidate = _parse_function_ast(mutated)
+        _candidate_ast, candidate = _parse_function_ast(mutated, ast_context)
         if candidate is None:
             continue
         if candidate.fingerprint in seen_ast:
@@ -538,6 +551,8 @@ def hill_climb(
     max_iters: int = 50,
     seed: int = 0,
     function_span: Optional[Tuple[int, int]] = None,
+    clang_args: Optional[Tuple[str, ...]] = None,
+    use_full_tu_ast: bool = False,
 ) -> Dict:
     """Run deterministic mutation hill-climbing on ``func_name`` in ``src_path``.
 
@@ -588,8 +603,12 @@ def hill_climb(
             }
 
         while iters_run < max_iters and not best_exact and best_score > 0:
+            ast_context = (
+                {"prefix": prefix, "suffix": suffix, "clang_args": clang_args or ()}
+                if use_full_tu_ast else None
+            )
             candidates = [
-                (lbl, body) for lbl, body in generate_mutations(best_body)
+                (lbl, body) for lbl, body in generate_mutations(best_body, ast_context)
                 if body not in tried_bodies
             ]
             if not candidates:
