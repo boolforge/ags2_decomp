@@ -250,7 +250,8 @@ def main(argv=None):
     result = build_catalog(args.repo_root, args.index, args.output, args.version or None)
     print(json.dumps({key: result[key] for key in (
         "binary_results_seen", "binary_results_validated", "binary_results_rejected",
-        "functions_seen", "functions_with_pseudocode", "functions_complete",
+        "binary_results_without_ghidra_export", "functions_seen",
+        "functions_with_pseudocode", "functions_complete",
         "functions_partial", "functions_without_pseudocode", "address_maps_verified",
         "address_maps_rejected", "functions_address_mapped",
         "functions_address_unmapped", "queue_bytes",

@@ -666,3 +666,11 @@ the output record, and deduplicates aliases by canonical linear address.
 It also distinguishes a validated Zword-only result from a missing export
 after Ghidra reported success. Tests cover segment conversion, malformed
 addresses, alias deduplication, and missing-export classification.
+
+
+The first catalogue correction was followed by a small contract cleanup:
+the address parser now uses a normal `re` import, the CLI summary exposes
+`binary_results_without_ghidra_export`, and the tests use byte-identical
+synthetic inputs when asserting verified segmented-address mappings. A
+Ghidra-success/missing-export case remains an integrity rejection after the
+source manifest has been validated.

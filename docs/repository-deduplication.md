@@ -296,3 +296,9 @@ and records Zword-only results as lacking a Ghidra export rather than as
 integrity failures. A missing export remains a rejection when the index says
 Ghidra completed or partially ran. This preserves the distinction between
 "engine not run" and "engine failed to export".
+
+
+The catalog CLI now reports `binary_results_without_ghidra_export`
+explicitly, rather than hiding that count among function totals. Verified
+segment:offset mappings are tested using byte-identical synthetic inputs;
+a missing export after a Ghidra success remains a hard integrity error.

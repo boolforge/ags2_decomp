@@ -65,11 +65,24 @@ class DecompilationCatalogTests(unittest.TestCase):
             self.assertEqual(rows[1]["decompilation_status"], "partial")
             self.assertNotEqual(rows[0]["input_sha256"], rows[0]["source_sha256"])
 
+    def use_byte_identical_input(self, root, index):
+        result_dir = next((root / "ags206" / "decomp" / "2.06").glob("sample/*"))
+        manifest_path = result_dir / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        source_sha = manifest["source_sha256"]
+        manifest["input_sha256"] = source_sha
+        manifest["input_sha256_after"] = source_sha
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        index_data = json.loads(index.read_text(encoding="utf-8"))
+        index_data["results"][0]["input_sha256"] = source_sha
+        index.write_text(json.dumps(index_data), encoding="utf-8")
+
     def test_segmented_function_entries_are_preserved_and_address_mapped(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             index = self.fixture(root)
             result_dir = next((root / "ags206" / "decomp" / "2.06").glob("sample/*"))
+            self.use_byte_identical_input(root, index)
             rows_path = result_dir / "ghidra" / "functions.jsonl"
             rows_path.write_text(
                 json.dumps({"name": "segmented", "entry": "1000:0010",
@@ -88,6 +101,7 @@ class DecompilationCatalogTests(unittest.TestCase):
             root = Path(temp)
             index = self.fixture(root)
             result_dir = next((root / "ags206" / "decomp" / "2.06").glob("sample/*"))
+            self.use_byte_identical_input(root, index)
             rows_path = result_dir / "ghidra" / "functions.jsonl"
             rows_path.write_text("".join(json.dumps(row) + "\n" for row in [
                 {"name": "first", "entry": "1000:0010", "decompile_completed": True,
@@ -123,7 +137,7 @@ class DecompilationCatalogTests(unittest.TestCase):
             result_dir = next((root / "ags206" / "decomp" / "2.06").glob("sample/*"))
             (result_dir / "ghidra" / "functions.jsonl").unlink()
             summary = build_catalog(root, index, root / "catalog")
-            self.assertEqual(summary["binary_results_validated"], 0)
+            self.assertEqual(summary["binary_results_validated"], 1)
             self.assertEqual(summary["binary_results_rejected"], 1)
 
     def test_rejects_source_binary_hash_mismatch(self):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import shutil
 import struct
 import tempfile
@@ -27,7 +28,7 @@ def parse_function_address(value: str) -> int:
     if not isinstance(value, str) or not value.strip():
         raise ValueError("function entry address is empty or not text")
     value = value.strip()
-    segmented = __import__("re").fullmatch(r"([0-9a-fA-F]{1,4}):([0-9a-fA-F]{1,4})", value)
+    segmented = re.fullmatch(r"([0-9a-fA-F]{1,4}):([0-9a-fA-F]{1,4})", value)
     if segmented:
         segment = int(segmented.group(1), 16)
         offset = int(segmented.group(2), 16)
