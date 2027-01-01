@@ -78,6 +78,54 @@ class ProviderSchedulerTests(unittest.TestCase):
             self.assertFalse(restarted.reserve("task-b", "hosted", run_id="run-42"))
             self.assertTrue(restarted.reserve("task-b", "hosted", run_id="run-43"))
 
+    def test_task_provider_cap_survives_restart_before_checkpoint(self):
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / "provider-budget.sqlite"
+            first = AttemptLedger(max_per_task=3, max_per_provider_task=1,
+                                  max_per_provider_run=0, database_path=database)
+            self.assertTrue(first.reserve("function-x", "hosted", run_id="run-crash"))
+            # Simulate a process restart in the crash window before the
+            # caller persists its provider_started checkpoint.
+            restarted = AttemptLedger(max_per_task=3, max_per_provider_task=1,
+                                      max_per_provider_run=0, database_path=database)
+            self.assertFalse(restarted.reserve("function-x", "hosted", run_id="run-crash"))
+            self.assertTrue(restarted.reserve("function-x", "local", run_id="run-crash"))
+            self.assertTrue(restarted.reserve("function-x", "hosted", run_id="different-run"))
+
+    def test_durable_task_total_cap_survives_restart(self):
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / "provider-budget.sqlite"
+            first = AttemptLedger(max_per_task=2, max_per_provider_task=2,
+                                  max_per_provider_run=0, database_path=database)
+            self.assertTrue(first.reserve("function-x", "provider-a", run_id="run-total"))
+            self.assertTrue(first.reserve("function-x", "provider-b", run_id="run-total"))
+            restarted = AttemptLedger(max_per_task=2, max_per_provider_task=2,
+                                      max_per_provider_run=0, database_path=database)
+            self.assertFalse(restarted.reserve("function-x", "provider-c", run_id="run-total"))
+
+    def test_durable_task_total_cap_is_atomic_across_ledger_instances(self):
+        import threading
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / "provider-budget.sqlite"
+            ledgers = [AttemptLedger(max_per_task=1, max_per_provider_task=1,
+                                     max_per_provider_run=0, database_path=database)
+                       for _ in range(8)]
+            barrier = threading.Barrier(len(ledgers))
+            outcomes = []
+            def reserve(index):
+                barrier.wait()
+                outcomes.append(ledgers[index].reserve(
+                    "same-function", "provider-" + str(index), run_id="run-task-atomic"
+                ))
+            threads = [threading.Thread(target=reserve, args=(i,)) for i in range(len(ledgers))]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            self.assertTrue(all(not thread.is_alive() for thread in threads))
+            self.assertEqual(outcomes.count(True), 1)
+            self.assertEqual(outcomes.count(False), len(ledgers) - 1)
+
     def test_run_wide_provider_cap_is_atomic_across_ledger_instances(self):
         import threading
         with tempfile.TemporaryDirectory() as temp:

@@ -5,9 +5,9 @@ The primary local model is tried before unclassified hosted providers; the
 local fallback is deliberately last so a small attempt budget still explores
 an independent provider instead of spending every attempt on local variants.
 
-When database_path is supplied, the run-wide provider cap is stored in SQLite
-and reserved transactionally. This prevents a process restart or concurrent
-worker from resetting/spending the same run budget twice.
+When database_path is supplied, per-task/provider and run-wide reservations
+are stored in SQLite and reserved in one transaction. This prevents a process
+restart or concurrent worker from resetting/spending either budget twice.
 """
 from __future__ import annotations
 
@@ -45,6 +45,13 @@ class AttemptLedger:
                         provider_id TEXT NOT NULL,
                         reservations INTEGER NOT NULL CHECK(reservations >= 0),
                         PRIMARY KEY (run_id, provider_id)
+                    );
+                    CREATE TABLE IF NOT EXISTS provider_task_budget (
+                        run_id TEXT NOT NULL,
+                        task_id TEXT NOT NULL,
+                        provider_id TEXT NOT NULL,
+                        reservations INTEGER NOT NULL CHECK(reservations >= 0),
+                        PRIMARY KEY (run_id, task_id, provider_id)
                     )
                 """)
 
@@ -71,34 +78,65 @@ class AttemptLedger:
             if pair_count >= self.max_per_provider_task:
                 return False
 
-            if self.database_path is not None and self.max_per_provider_run:
-                # BEGIN IMMEDIATE serializes reservations across processes. The
-                # budget check and increment therefore form one atomic operation.
+            if self.database_path is not None:
+                # One transaction protects all durable limits. In particular,
+                # a crash after reserve() but before the agent checkpoint must
+                # not permit the same task/provider to be called again.
                 with self._connect() as db:
                     db.execute("BEGIN IMMEDIATE")
-                    row = db.execute(
+                    task_row = db.execute(
+                        "SELECT COALESCE(SUM(reservations), 0) FROM provider_task_budget "
+                        "WHERE run_id=? AND task_id=?",
+                        (run_id, task_id),
+                    ).fetchone()
+                    task_total = task_row[0]
+                    pair_row = db.execute(
+                        "SELECT reservations FROM provider_task_budget "
+                        "WHERE run_id=? AND task_id=? AND provider_id=?",
+                        (run_id, task_id, provider_id),
+                    ).fetchone()
+                    pair_total = pair_row[0] if pair_row else 0
+                    run_row = db.execute(
                         "SELECT reservations FROM provider_run_budget "
                         "WHERE run_id=? AND provider_id=?",
                         (run_id, provider_id),
                     ).fetchone()
-                    run_count = row[0] if row else 0
-                    if run_count >= self.max_per_provider_run:
+                    run_total = run_row[0] if run_row else 0
+                    if (task_total >= self.max_per_task
+                            or pair_total >= self.max_per_provider_task
+                            or (self.max_per_provider_run
+                                and run_total >= self.max_per_provider_run)):
                         db.rollback()
                         return False
-                    if row:
+                    if pair_row:
                         db.execute(
-                            "UPDATE provider_run_budget SET reservations=? "
-                            "WHERE run_id=? AND provider_id=?",
-                            (run_count + 1, run_id, provider_id),
+                            "UPDATE provider_task_budget SET reservations=? "
+                            "WHERE run_id=? AND task_id=? AND provider_id=?",
+                            (pair_total + 1, run_id, task_id, provider_id),
                         )
                     else:
                         db.execute(
-                            "INSERT INTO provider_run_budget "
-                            "(run_id,provider_id,reservations) VALUES(?,?,1)",
-                            (run_id, provider_id),
+                            "INSERT INTO provider_task_budget "
+                            "(run_id,task_id,provider_id,reservations) VALUES(?,?,?,1)",
+                            (run_id, task_id, provider_id),
                         )
+                    if self.max_per_provider_run:
+                        if run_row:
+                            db.execute(
+                                "UPDATE provider_run_budget SET reservations=? "
+                                "WHERE run_id=? AND provider_id=?",
+                                (run_total + 1, run_id, provider_id),
+                            )
+                        else:
+                            db.execute(
+                                "INSERT INTO provider_run_budget "
+                                "(run_id,provider_id,reservations) VALUES(?,?,1)",
+                                (run_id, provider_id),
+                            )
                     db.commit()
             else:
+                if task_count >= self.max_per_task or pair_count >= self.max_per_provider_task:
+                    return False
                 run_count = self._provider_run.get(provider_id, 0)
                 if self.max_per_provider_run and run_count >= self.max_per_provider_run:
                     return False

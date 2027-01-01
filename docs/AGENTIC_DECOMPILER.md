@@ -146,3 +146,16 @@ Only deterministic tasks may enter reconstruction: exact version, input hash, sy
 
 Use these tools to align complete compilation units: code, initialized/uninitialized data, constants, symbols, auxiliary records, relocations, section layout and cross-unit references. Function-only decompilation is supporting evidence, not the primary completion metric.
 
+## Durable provider reservation boundary
+
+The agent loop persists task checkpoints and run-wide provider reservations in
+SQLite. Provider reservations are committed before the external call, so a
+restart cannot repeat a provider already represented in a checkpoint. The
+reservation database also enforces the per-task provider cap and total
+per-task attempt cap transactionally. This closes the crash window between
+reserving a provider and writing the `provider_started` checkpoint: a worker
+restart cannot reset the in-memory counters and call the same provider again.
+Reservations are intentionally not refunded after an interrupted request,
+because the remote provider may already have processed or billed it. The
+compiler and exact binary oracle remain independent acceptance authorities;
+provider reservation state is only a resource-safety mechanism.
