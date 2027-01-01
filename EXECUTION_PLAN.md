@@ -757,3 +757,9 @@ preserved. The 2.06 policy remains 620 total symbols, 303 engine functions,
 303 normalized matches required, zero mismatches, and the `vga256` strict
 positive control. This migration still requires focused tests and current-head
 CI before it is considered complete.
+
+
+The strict-gate Markdown parser now rejects duplicate/missing columns,
+malformed table separators and duplicate version rows before interpreting
+thresholds. Tests cover these fail-closed cases in addition to invalid schema
+and numeric/boolean types.

@@ -383,3 +383,9 @@ arguments and contract tests point to the same authority. The old JSON
 manifest is removed. Optional thresholds remain unset rather than being
 coerced to zero, and positive-control symbols, denominators and boolean
 acceptance controls are preserved. CI proof remains pending.
+
+
+The Markdown gate-policy parser validates unique complete columns, table
+separator syntax and unique version rows before loading values. Its tests
+cover malformed/duplicate policy structure as well as schema and scalar-type
+errors.

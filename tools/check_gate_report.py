@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 
@@ -227,8 +228,11 @@ def _parse_policy_table(text: str) -> tuple[str, dict[str, dict]]:
         "require_zero_mismatches", "expected_bitmatch_exact",
         "require_all_strict_exact", "required_exact_functions",
     }
-    if set(headers) != required_headers:
+    if len(headers) != len(required_headers) or len(headers) != len(set(headers)) or set(headers) != required_headers:
         raise ValueError("engine gate policy Markdown columns do not match schema")
+    separators = [cell.strip() for cell in table[1].strip("|").split("|")]
+    if len(separators) != len(headers) or any(not re.fullmatch(r":?-{3,}:?", cell) for cell in separators):
+        raise ValueError("invalid engine gate policy Markdown table separator")
     policies = {}
     for line in table[2:]:
         cells = [cell.strip() for cell in line.strip("|").split("|")]
