@@ -84,7 +84,8 @@ def _language(source: str) -> tuple[str, str, str]:
     return ("c++", "gnu++17", "clang++") if cpp else ("c", "gnu89", "clang")
 
 
-def _adapt_function(raw: dict, source: str, source_byte_base: int = 0,\n                    source_encoding: str = "utf-8"):
+def _adapt_function(raw: dict, source: str, source_byte_base: int = 0,
+                    source_encoding: str = "utf-8"):
     body_raw = next(
         (item for item in raw.get("inner", []) if item.get("kind") == "CompoundStmt"),
         None,
