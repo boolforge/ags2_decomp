@@ -1,0 +1,14 @@
+program=input-9830afcdbba057c8.exe
+language=x86:LE:16:Real Mode
+compiler_spec=default
+functions=179
+functions_total=179
+function_manager_total=179
+pseudocode_nonempty=179
+checkpoint_reused=0
+instructions=7856
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=0
+cancelled=false

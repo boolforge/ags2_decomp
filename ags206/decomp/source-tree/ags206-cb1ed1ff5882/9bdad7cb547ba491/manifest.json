@@ -50,7 +50,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.311,
+      "elapsed_seconds": 0.321,
       "exported": 1614,
       "input_immutable": true,
       "returncode": 0,
@@ -100,7 +100,7 @@
           "unsupported": 0,
           "user_definitions": "825def580750570f299d2267daa2c3cce32bf52657bf6c1f3cd4c21d36ac73af"
         },
-        "prepare_ms": 9,
+        "prepare_ms": 6,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -201,11 +201,21 @@
           "virtual_size": 202752
         }
       ],
-      "verified_section_manifest": "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json"
+      "verified_section_manifest": "ags206/decomp/source-tree/ags206-cb1ed1ff5882/2d25cea8dab904bf/manifest.json"
     },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/normalized/ags206/ac-cb1ed1ff5882-zword-pe32.exe",
+      "--from",
+      "work/zword-artifacts/ags206-cb1ed1ff5882/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4"
+    ],
     "function_count": 1602,
     "ghidra_function_count": 1578,
     "input_sha256": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
+    "returncode": 0,
     "rizin_function_count": 1305,
     "rizin_only_function_count": 24,
     "rizin_sections": [
@@ -230,13 +240,14 @@
     ],
     "schema": 2,
     "seed_sha256": "d8383e032764f00ab42f70025169a33cb8914b6f53da0f353cc3472318ba44da",
-    "source_manifest": "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
+    "source_manifest": "ags206/decomp/source-tree/ags206-cb1ed1ff5882/2d25cea8dab904bf/manifest.json",
     "source_manifests": [
-      "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
-      "decompilations/ags206/ags206-cb1ed1ff5882/8c3cb5dd205d1ef2/manifest.json",
-      "decompilations/ags206/ags206-cb1ed1ff5882/e4c3ddf0232ae0bf/manifest.json"
+      "ags206/decomp/source-tree/ags206-cb1ed1ff5882/2d25cea8dab904bf/manifest.json",
+      "ags206/decomp/source-tree/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
+      "ags206/decomp/source-tree/ags206-cb1ed1ff5882/8c3cb5dd205d1ef2/manifest.json",
+      "ags206/decomp/source-tree/ags206-cb1ed1ff5882/e4c3ddf0232ae0bf/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "ghidra_function_seeds": {
     "address_map": {
@@ -281,11 +292,21 @@
           "virtual_size": 202752
         }
       ],
-      "verified_section_manifest": "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json"
+      "verified_section_manifest": "ags206/decomp/source-tree/ags206-cb1ed1ff5882/2d25cea8dab904bf/manifest.json"
     },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/normalized/ags206/ac-cb1ed1ff5882-zword-pe32.exe",
+      "--from",
+      "work/zword-artifacts/ags206-cb1ed1ff5882/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4"
+    ],
     "function_count": 1602,
     "ghidra_function_count": 1578,
     "input_sha256": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
+    "returncode": 0,
     "rizin_function_count": 1305,
     "rizin_only_function_count": 24,
     "rizin_sections": [
@@ -310,13 +331,14 @@
     ],
     "schema": 2,
     "seed_sha256": "d8383e032764f00ab42f70025169a33cb8914b6f53da0f353cc3472318ba44da",
-    "source_manifest": "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
+    "source_manifest": "ags206/decomp/source-tree/ags206-cb1ed1ff5882/2d25cea8dab904bf/manifest.json",
     "source_manifests": [
-      "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
-      "decompilations/ags206/ags206-cb1ed1ff5882/8c3cb5dd205d1ef2/manifest.json",
-      "decompilations/ags206/ags206-cb1ed1ff5882/e4c3ddf0232ae0bf/manifest.json"
+      "ags206/decomp/source-tree/ags206-cb1ed1ff5882/2d25cea8dab904bf/manifest.json",
+      "ags206/decomp/source-tree/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
+      "ags206/decomp/source-tree/ags206-cb1ed1ff5882/8c3cb5dd205d1ef2/manifest.json",
+      "ags206/decomp/source-tree/ags206-cb1ed1ff5882/e4c3ddf0232ae0bf/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "input_immutable": true,
   "input_key": "ags206-cb1ed1ff5882",
@@ -370,11 +392,21 @@
           "virtual_size": 202752
         }
       ],
-      "verified_section_manifest": "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json"
+      "verified_section_manifest": "ags206/decomp/source-tree/ags206-cb1ed1ff5882/2d25cea8dab904bf/manifest.json"
     },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/normalized/ags206/ac-cb1ed1ff5882-zword-pe32.exe",
+      "--from",
+      "work/zword-artifacts/ags206-cb1ed1ff5882/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4"
+    ],
     "function_count": 1602,
     "ghidra_function_count": 1578,
     "input_sha256": "72032158bb8cb23bdb68fafd4dddbc45b10747d771e52dec0393b3986ecf14b4",
+    "returncode": 0,
     "rizin_function_count": 1305,
     "rizin_only_function_count": 24,
     "rizin_sections": [
@@ -399,13 +431,14 @@
     ],
     "schema": 2,
     "seed_sha256": "d8383e032764f00ab42f70025169a33cb8914b6f53da0f353cc3472318ba44da",
-    "source_manifest": "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
+    "source_manifest": "ags206/decomp/source-tree/ags206-cb1ed1ff5882/2d25cea8dab904bf/manifest.json",
     "source_manifests": [
-      "decompilations/ags206/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
-      "decompilations/ags206/ags206-cb1ed1ff5882/8c3cb5dd205d1ef2/manifest.json",
-      "decompilations/ags206/ags206-cb1ed1ff5882/e4c3ddf0232ae0bf/manifest.json"
+      "ags206/decomp/source-tree/ags206-cb1ed1ff5882/2d25cea8dab904bf/manifest.json",
+      "ags206/decomp/source-tree/ags206-cb1ed1ff5882/5ab8cabb5949a52c/manifest.json",
+      "ags206/decomp/source-tree/ags206-cb1ed1ff5882/8c3cb5dd205d1ef2/manifest.json",
+      "ags206/decomp/source-tree/ags206-cb1ed1ff5882/e4c3ddf0232ae0bf/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "version": "ags206"
 }
