@@ -31,6 +31,20 @@
 | `--bitmatch-cache <dir>` | SHA-256 keyed cache for previously verified exact functions |
 | `--build` / `--rebuild` | Compile engine objects before sweeping |
 
+## AST backend decision
+
+The replacement for the token mutator is **Clang LibTooling + LibASTMatchers**, not a new parser, pycparser, or Tree-sitter. Clang explicitly supports standalone source-query and source-transformation tools through this API ([LibTooling](https://clang.llvm.org/docs/LibTooling.html), [LibASTMatchers](https://clang.llvm.org/docs/LibASTMatchers.html)).
+
+Implementation contract:
+
+- Consume the actual per-version compile arguments. Prefer a transient compilation database generated from the version's Makefile/build rules; never guess macros or include paths and then treat the resulting AST as authoritative.
+- Use AST node identity, canonical types, lexical scope, DeclRefExpr references, and SourceManager expansion/spelling locations. Reject macro-expansion edit ranges and unsupported compiler extensions.
+- Start with semantics-preserving transformations whose preconditions can be proved: swapping adjacent uninitialized scalar declarations in the same compound scope, and inverting a built-in scalar if/else while swapping its braced branches. Reject volatile/atomic objects, initializers, VLAs, labels/gotos, overloaded operators and ambiguous source ranges.
+- Apply edits to scratch copies only. Reparse after each edit, compile with the historical DJGPP toolchain, and accept only strict relocation-applied byte improvements. Golf score only ranks candidates.
+- Test AST matching and source edits against fixtures with macros, comments, literals, nested scopes, overloaded operators, side effects, labels and non-ASCII source bytes.
+
+Until that backend and its tests exist, tools/permuter.py remains explicitly experimental and regex/token-based. This design decision is not a claim that the AST implementation is complete.
+
 ## Incremental engine-object build contract
 
 `tools/judge.py` now keeps a content-addressed build receipt in the ignored DOS work tree at `<doswork>/<version>/.judge-build-state`:
