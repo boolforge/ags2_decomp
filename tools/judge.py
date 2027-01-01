@@ -298,7 +298,7 @@ def _build_global_fingerprint():
     bin_dir = os.path.join(TOOLCHAIN, 'bin')
     paths.append(os.path.join(TOOLCHAIN, 'djgpp.env'))
     for name in ('gxx.exe', 'gcc.exe', 'as.exe', 'cc1plus.exe', 'cc1.exe',
-                 'cpp.exe', 'djgpp.env'):
+                 'cpp.exe', 'make.exe', 'redir.exe', 'djgpp.env'):
         paths.append(os.path.join(bin_dir, name))
     digest = hashlib.sha256()
     digest.update(_BUILD_STATE_SCHEMA.encode('ascii'))
