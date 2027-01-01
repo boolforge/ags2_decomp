@@ -50,7 +50,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.54,
+      "elapsed_seconds": 0.291,
       "exported": 1836,
       "input_immutable": true,
       "returncode": 0,
@@ -58,7 +58,7 @@
       "summary": {
         "binary_id": "00a2e31775cef10758ae7ac134c4a3cca8353b59a4b7a8525e0cf476ec51d599",
         "candidate_count": 1836,
-        "export_ms": 290,
+        "export_ms": 188,
         "exported": 1836,
         "prepare": {
           "binary_id": "00a2e31775cef10758ae7ac134c4a3cca8353b59a4b7a8525e0cf476ec51d599",
@@ -100,7 +100,7 @@
           "unsupported": 0,
           "user_definitions": "a6e435db6f3a8d740f9bbbda3dabd1b9d3bf3eb5b2dc2c637027542aa9ec96d3"
         },
-        "prepare_ms": 8,
+        "prepare_ms": 5,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -201,7 +201,7 @@
           "virtual_size": 202752
         }
       ],
-      "verified_section_manifest": "decompilations/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json"
+      "verified_section_manifest": "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json"
     },
     "command": [
       "zword",
@@ -240,13 +240,13 @@
     ],
     "schema": 2,
     "seed_sha256": "0fd8b28a3a9d2ae8d85fa35bd8c26eff9e69dcb7e93ce23bdfa6cc08f2ae9d11",
-    "source_manifest": "decompilations/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json",
+    "source_manifest": "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json",
     "source_manifests": [
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json",
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/73cc12ca67bd2e99/manifest.json",
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/b009029f6db93bd1/manifest.json",
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/bf9a1121b74702e4/manifest.json",
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/ce0e56ef87702a7a/manifest.json"
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json",
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/73cc12ca67bd2e99/manifest.json",
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/b009029f6db93bd1/manifest.json",
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/bf9a1121b74702e4/manifest.json",
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/ce0e56ef87702a7a/manifest.json"
     ],
     "status": "applied"
   },
@@ -293,7 +293,7 @@
           "virtual_size": 202752
         }
       ],
-      "verified_section_manifest": "decompilations/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json"
+      "verified_section_manifest": "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json"
     },
     "command": [
       "zword",
@@ -332,13 +332,13 @@
     ],
     "schema": 2,
     "seed_sha256": "0fd8b28a3a9d2ae8d85fa35bd8c26eff9e69dcb7e93ce23bdfa6cc08f2ae9d11",
-    "source_manifest": "decompilations/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json",
+    "source_manifest": "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json",
     "source_manifests": [
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json",
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/73cc12ca67bd2e99/manifest.json",
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/b009029f6db93bd1/manifest.json",
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/bf9a1121b74702e4/manifest.json",
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/ce0e56ef87702a7a/manifest.json"
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json",
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/73cc12ca67bd2e99/manifest.json",
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/b009029f6db93bd1/manifest.json",
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/bf9a1121b74702e4/manifest.json",
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/ce0e56ef87702a7a/manifest.json"
     ],
     "status": "applied"
   },
@@ -349,7 +349,7 @@
   "input_size": 1139712,
   "schema": 1,
   "source_analysis_sha256": "b21b6ac95ff1ae3fc8fa40dde5effa8504416b490fefaec5f4216174c3808d24",
-  "source_path": "recovered/2.14.118/ac-dos.exe",
+  "source_path": "ags214/orig/builds/2.14.118/ac-dos.exe",
   "source_sha256": "7d87bac8d64c710f94fc940ce0e6b0dbd72d194aa874515f348e49fa73bd34e7",
   "verified_function_seeds": {
     "address_map": {
@@ -394,7 +394,7 @@
           "virtual_size": 202752
         }
       ],
-      "verified_section_manifest": "decompilations/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json"
+      "verified_section_manifest": "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json"
     },
     "command": [
       "zword",
@@ -433,13 +433,13 @@
     ],
     "schema": 2,
     "seed_sha256": "0fd8b28a3a9d2ae8d85fa35bd8c26eff9e69dcb7e93ce23bdfa6cc08f2ae9d11",
-    "source_manifest": "decompilations/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json",
+    "source_manifest": "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json",
     "source_manifests": [
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json",
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/73cc12ca67bd2e99/manifest.json",
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/b009029f6db93bd1/manifest.json",
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/bf9a1121b74702e4/manifest.json",
-      "decompilations/2.14.118/2.14.118-b21b6ac95ff1/ce0e56ef87702a7a/manifest.json"
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/363e30359fad573f/manifest.json",
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/73cc12ca67bd2e99/manifest.json",
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/b009029f6db93bd1/manifest.json",
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/bf9a1121b74702e4/manifest.json",
+      "ags214/decomp/2.14.118/2.14.118-b21b6ac95ff1/ce0e56ef87702a7a/manifest.json"
     ],
     "status": "applied"
   },

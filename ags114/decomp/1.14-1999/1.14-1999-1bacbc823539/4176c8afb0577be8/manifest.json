@@ -1,0 +1,174 @@
+{
+  "analysis_identity": "4176c8afb0577be866f84f8b231f619d139cd40f1af9acc625e1e9e97b89b226",
+  "analysis_input_path": "normalized/1.14-1999/ADVEN-1bacbc823539-zword-pe32.exe",
+  "analysis_wrapper": {
+    "analysis_only": true,
+    "architecture": "i386",
+    "entry_va": 4344,
+    "executable": false,
+    "format": "pe",
+    "image_base": 0,
+    "kind": "analysis-only-pe32-wrapper",
+    "machine": 332,
+    "note": "Preserves already-linked section bytes and addresses; not a runnable Windows executable.",
+    "path": "normalized/1.14-1999/ADVEN-1bacbc823539-zword-pe32.exe",
+    "relocations_applied": 0,
+    "schema": 1,
+    "sections": [
+      {
+        "name": ".text",
+        "raw_size": 537352,
+        "virtual_address": 4344,
+        "virtual_size": 537352
+      },
+      {
+        "name": ".data",
+        "raw_size": 210432,
+        "virtual_address": 541696,
+        "virtual_size": 210432
+      },
+      {
+        "name": ".bss",
+        "raw_size": 0,
+        "virtual_address": 752128,
+        "virtual_size": 139264
+      }
+    ],
+    "sha256": "fb8e63699e058db77c8579ab37002633e182f35a883f267e0a9de28d08baa4a8",
+    "status": "converted"
+  },
+  "engines": {
+    "zword": {
+      "command": [
+        "zword",
+        "sweep-export",
+        "work/decompiler-inputs/normalized/1.14-1999/ADVEN-1bacbc823539-zword-pe32.exe",
+        "--output",
+        "work/zword-artifacts/1.14-1999-1bacbc823539/zword/sweep.tsv",
+        "--store",
+        "work/zword-store/fb8e63699e058db77c8579ab37002633e182f35a883f267e0a9de28d08baa4a8",
+        "--workers",
+        "2"
+      ],
+      "elapsed_seconds": 1.055,
+      "exported": 1143,
+      "input_immutable": true,
+      "returncode": 0,
+      "status": "partial",
+      "summary": {
+        "binary_id": "fb8e63699e058db77c8579ab37002633e182f35a883f267e0a9de28d08baa4a8",
+        "candidate_count": 1143,
+        "export_ms": 110,
+        "exported": 1143,
+        "prepare": {
+          "binary_id": "fb8e63699e058db77c8579ab37002633e182f35a883f267e0a9de28d08baa4a8",
+          "candidate_count": 1143,
+          "complete": 0,
+          "complete_under_assumptions": 0,
+          "complete_zero_assumptions": 0,
+          "decoded_bytes": 289868,
+          "decoded_instructions": 88053,
+          "discovery_limits": {
+            "max_candidates": 1048576,
+            "max_instructions": 134217728,
+            "max_scan_bytes": 536870912
+          },
+          "discovery_status": "partial",
+          "discovery_warnings": [
+            "control flow enters a previously decoded instruction",
+            "control flow has unresolved successors",
+            "indirect calls have unresolved targets"
+          ],
+          "failed": 0,
+          "function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 8192
+          },
+          "large_pe_x64_function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 16384
+          },
+          "partial": 0,
+          "pending": 1143,
+          "scanned_bytes": 537295,
+          "status": "pending",
+          "sweep_id": "d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6",
+          "unexplored_bytes": 247484,
+          "unexplored_range_count": 2893,
+          "unsupported": 0
+        },
+        "prepare_ms": 19,
+        "prepared_pending": 1143,
+        "status": "partial",
+        "sweep": {
+          "abandoned_workers": 0,
+          "deadline_expired": 0,
+          "elapsed_ms": 884,
+          "panicked": 0,
+          "progress": {
+            "binary_id": "fb8e63699e058db77c8579ab37002633e182f35a883f267e0a9de28d08baa4a8",
+            "candidate_count": 1143,
+            "complete": 444,
+            "decoded_bytes": 289868,
+            "decoded_instructions": 88053,
+            "discovery_limits": {
+              "max_candidates": 1048576,
+              "max_instructions": 134217728,
+              "max_scan_bytes": 536870912
+            },
+            "discovery_status": "partial",
+            "discovery_warnings": [
+              "control flow enters a previously decoded instruction",
+              "control flow has unresolved successors",
+              "indirect calls have unresolved targets"
+            ],
+            "failed": 0,
+            "function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 8192
+            },
+            "large_pe_x64_function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 16384
+            },
+            "partial": 699,
+            "pending": 0,
+            "processed_this_call": 1143,
+            "scanned_bytes": 537295,
+            "status": "partial",
+            "sweep_id": "d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6",
+            "unexplored_bytes": 247484,
+            "unexplored_range_count": 2893,
+            "unsupported": 0
+          },
+          "published": 1143,
+          "retries_exhausted": 0,
+          "stop_reason": "finished",
+          "transient_retries": 0,
+          "workers": 2
+        },
+        "sweep_id": "d11bfcfc0a694830b4920da9348da104a7e0d25472ac4a4ea8be07df4c7b46e6",
+        "sweep_ms": 884
+      }
+    }
+  },
+  "function_seeds": {
+    "status": "no_exact_binary_match"
+  },
+  "ghidra_function_seeds": {
+    "status": "no_exact_binary_match"
+  },
+  "input_immutable": true,
+  "input_key": "1.14-1999-1bacbc823539",
+  "input_sha256": "fb8e63699e058db77c8579ab37002633e182f35a883f267e0a9de28d08baa4a8",
+  "input_sha256_after": "fb8e63699e058db77c8579ab37002633e182f35a883f267e0a9de28d08baa4a8",
+  "input_size": 748544,
+  "schema": 1,
+  "source_analysis_sha256": "1bacbc823539c9d09eb9ad9f0708db8519674156b8cd86966ac4e3b2917532cc",
+  "source_path": "ags114/orig/builds/1.14-1999/ADVEN.EXE",
+  "source_sha256": "61859bcb039d6f719081f2db34dadcb5dd3728dc69a1cbbf4013d8303716eee2",
+  "verified_function_seeds": {
+    "status": "no_exact_binary_match"
+  },
+  "version": "1.14-1999"
+}

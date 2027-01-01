@@ -1,0 +1,14 @@
+program=input-22ef8350cc729258.exe
+language=x86:LE:16:Protected Mode
+compiler_spec=default
+functions=496
+functions_total=496
+function_manager_total=531
+pseudocode_nonempty=496
+checkpoint_reused=0
+instructions=30681
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=0
+cancelled=false
