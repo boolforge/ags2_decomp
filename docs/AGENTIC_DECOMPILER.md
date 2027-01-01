@@ -68,6 +68,10 @@ select the exact definition instead of rediscovering it with a source regex;
 partial indexes and ambiguous/missing definitions are rejected. The mutation
 operators still run on the selected function text, so this is not yet a claim
 that every rewrite has full-TU semantic context.
+The queue also excludes rows whose strict relocation-applied byte verdict is
+already `exact`, even if pre-relocation instruction normalization still labels
+them `mismatch`. Those rows are diagnostic normalization false positives, not
+source-reconstruction work; only non-exact candidates enter the mutation queue.
 
 A separate compiled C++ tool lives in `tools/clang_matcher/`. It uses
 LibTooling and LibASTMatchers (with `IgnoreUnlessSpelledInSource`) to inventory
