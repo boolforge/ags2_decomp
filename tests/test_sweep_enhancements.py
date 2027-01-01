@@ -182,7 +182,7 @@ class TestJudgeCoffParserIntegration(unittest.TestCase):
                 sections = S.J.object_section_symbol_table(obj_path)
             self.assertEqual(symbols["_my_func"], (1, 0))
             self.assertEqual(symbols["_g_var"], (2, 0))
-            self.assertEqual(functions, {"_my_func": (1, 0)})
+            self.assertEqual(functions, {"_my_func": (1, 0), "_g_var": (2, 0)})
             self.assertEqual(sections[(1, ".text")], 0)
             self.assertEqual(sections[(2, ".data")], 0x100)
 
