@@ -555,6 +555,27 @@ int target_fn(int a) {
         self.assertIsInstance(function, c_ast.FuncDef)
         self.assertEqual(len(PM.gen_local_decl_permutations(body)), 1)
 
+    def test_clang_ast_fingerprint_matches_formatting_only_changes(self):
+        first = "int target_fn(int a) { int x; x = a; return x; }"
+        second = """
+int target_fn( int a )
+{
+    int x;
+    x = a;
+    return x;
+}
+"""
+        _first_ast, first_fn = PM._parse_function_ast(first)
+        _second_ast, second_fn = PM._parse_function_ast(second)
+        self.assertEqual(first_fn.fingerprint, second_fn.fingerprint)
+
+    def test_clang_ast_fingerprint_distinguishes_expression_changes(self):
+        first = "int target_fn(int a) { return a + 1; }"
+        second = "int target_fn(int a) { return a + 2; }"
+        _first_ast, first_fn = PM._parse_function_ast(first)
+        _second_ast, second_fn = PM._parse_function_ast(second)
+        self.assertNotEqual(first_fn.fingerprint, second_fn.fingerprint)
+
     def test_clang_ast_handles_cpp_class_method(self):
         body = """
 class Matcher {
