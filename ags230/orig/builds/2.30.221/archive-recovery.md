@@ -6,4 +6,4 @@ Every executable and archive digest was revalidated before promotion. Archive ID
 
 | Role | Repository path | Format | Bytes | SHA-256 | Archive ID | Archive path | Archive SHA-256 | Archive bytes | Archive member | Transformation |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| original executable | ags230/orig/builds/2.30.221/WARP.exe | pe | 881957 | 8ca2d09315f101605aa036e58f0a32d00b21d4657537790cf9de71bf857d7ea5 | 1oVMFTQtwopT_At_8Dg5bEBg97IJM2IC8 | arj0n/02-Missing regular AGS games/150/0150.The Warp.zip | 52a44b41f9de8e4a125e7a3798edbe4a256be09425f4e496df57cba97c06e18f | 330026 | WARP.exe | — |
+| original executable | ags230/orig/builds/2.30.221/TW3.exe | pe | 643072 | 46005b9d745aeb4ad17a3484d1cfc6a1f60ae0b9ecf7a1961b7d06269b83c1af | 1_YAOUO654kSIGX0YKwvltT97qbaC9Vva | arj0n/02-Missing regular AGS games/39/0039.Tulle's World 3 - The Glorious Realm of Thendor.zip | 92e034ecafac6dc0b8cae1163db762ffda0fd7ac77768e9aad9d7bd187a55b50 | 3040447 | TW3.exe | — |
