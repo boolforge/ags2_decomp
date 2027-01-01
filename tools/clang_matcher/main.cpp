@@ -219,7 +219,7 @@ class Inventory final : public MatchFinder::MatchCallback {
       } else if (QT->isPointerType() || QT->isReferenceType()) {
         const QualType PointeeType = QT->getPointeeType();
         Row["is_byte_pointer"] = !PointeeType->isIncompleteType() &&
-            !PointeeType->isDependentType() &&
+            !PointeeType->isDependentType() && !PointeeType->isFunctionType() &&
             Context.getTypeSize(PointeeType) == Context.getCharWidth();
         Row["pointee_type"] = PointeeType.getCanonicalType().getAsString();
       }
