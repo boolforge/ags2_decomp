@@ -299,6 +299,7 @@ def _build_global_fingerprint():
         os.path.join(REPO, VER, 'Makefile.dj'),
         os.path.join(REPO, VER, 'Makefile'),
         DOS_CONF,
+        DOSBOX,
         os.path.join(DOSWORK, 'run2.exe'),
     ])
     bin_dir = os.path.join(TOOLCHAIN, 'bin')
