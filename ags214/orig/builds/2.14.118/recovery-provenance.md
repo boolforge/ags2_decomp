@@ -34,7 +34,7 @@
 | ./files/0/committed_output/size | integer | 955614 |
 | ./files/0/committed_output/sha256 | string | 063920c6bd10715b242710b506d093fef5add7c10a2265769ca680a76049722f |
 | ./files/0/embedded_version | string | 2.14.118 |
-| ./files/0/verifier_revision | string | f1942b564e048166fdd6acfee1359d1d56394792 |
+| ./files/0/verifier_revision | string | 7a039c7028d440be29e3f43c107c090b679ef1b3 |
 | ./files/0/verification | array | 6 |
 | ./files/0/verification/0 | string | archive size and SHA-256 |
 | ./files/0/verification/1 | string | unique exact ZIP member path |
@@ -63,7 +63,7 @@
 | ./files/1/committed_output/size | integer | 1501892 |
 | ./files/1/committed_output/sha256 | string | 6c145eb036617b84c1c0db1114efea695374fbad876b065ab638d27774df41b4 |
 | ./files/1/embedded_version | string | 2.14.118 |
-| ./files/1/verifier_revision | string | f1942b564e048166fdd6acfee1359d1d56394792 |
+| ./files/1/verifier_revision | string | 7a039c7028d440be29e3f43c107c090b679ef1b3 |
 | ./files/1/verification | array | 6 |
 | ./files/1/verification/0 | string | archive size and SHA-256 |
 | ./files/1/verification/1 | string | unique exact ZIP member path |
@@ -99,7 +99,7 @@
 | ./files/2/committed_output/size | integer | 1139200 |
 | ./files/2/committed_output/sha256 | string | 7d87bac8d64c710f94fc940ce0e6b0dbd72d194aa874515f348e49fa73bd34e7 |
 | ./files/2/embedded_version | string | 2.14.118 |
-| ./files/2/verifier_revision | string | f1942b564e048166fdd6acfee1359d1d56394792 |
+| ./files/2/verifier_revision | string | 7a039c7028d440be29e3f43c107c090b679ef1b3 |
 | ./files/2/verification | array | 6 |
 | ./files/2/verification/0 | string | archive size and SHA-256 |
 | ./files/2/verification/1 | string | unique exact ZIP member path |
