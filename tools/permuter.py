@@ -1,14 +1,13 @@
 """Conservative source-level C/C++ mutation hill-climber.
 
-The default candidate set is deliberately narrow: Clang's semantic AST identifies
-same-scope uninitialized primitive declarations and validates built-in if/else
-shapes before source-preserving mutations are emitted. C and C++ are parsed by
-Clang; unsupported syntax and unavailable frontends are skipped rather than guessed.
+The default candidate set uses Clang AST facts for local declaration ordering,
+built-in branch forms and discarded-value scalar ++/-- expressions. Unsupported
+syntax and unavailable frontends are skipped rather than guessed. Experimental
+signedness and bitwise/logical helpers are not enabled in the default search.
 
-Signedness changes, bitwise/logical substitutions, and prefix/postfix changes
-remain available as experimental helpers but are never used by hill_climb.
-Candidates are scored with sweep.py --only <func>; a better score is not a
-proof of semantic equivalence, so only the conservative default operators run.
+Candidates are scored with sweep.py --only <func>; a better score is not proof
+of semantic equivalence. Only exact per-function and full-sweep checks can
+promote a candidate.
 """
 
 import argparse
