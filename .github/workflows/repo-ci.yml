@@ -167,8 +167,12 @@ jobs:
             /.data/sha256/b6149e1e0d71dc1ac1b553c79f06b7f4536ea14ef08c310d0bb3615a0b17aae5-document.md
             /.data/sha256/ce67015883cf537c4b26482e46db3f75cd5a301fe10cfae0a3fc5a379f4fd4be-document.md
           sparse-checkout-cone-mode: false
+      - name: Install Clang AST frontend
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y clang
       - name: Install test dependencies
-        run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5' 'capstone==5.0.6' 'pycparser==2.22'
+        run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5' 'capstone==5.0.6'
       - name: Run pipeline guard tests
         run: python3 -m unittest discover -s tests -v
 
