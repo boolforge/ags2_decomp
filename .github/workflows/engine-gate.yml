@@ -65,6 +65,16 @@ jobs:
             /toolchain/run2.exe
           sparse-checkout-cone-mode: false
 
+      - name: Build native C++ sweep accelerator
+        shell: bash
+        run: |
+          set -euo pipefail
+          library="$RUNNER_TEMP/libags_native_accel.so"
+          c++ -std=c++17 -O3 -DNDEBUG -fPIC -shared \
+            tools/clang_matcher/native_accel.cpp -o "$library"
+          test -s "$library"
+          echo "AGS_NATIVE_ACCEL_LIBRARY=$library" >> "$GITHUB_ENV"
+
       - name: Add only the requested engine and decompiler evidence
         shell: bash
         run: |
