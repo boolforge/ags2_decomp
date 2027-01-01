@@ -1,13 +1,13 @@
 {
   "analysis_identity": "b9233e8660984d78c5d1fb2dd831405b83df465a72bba7411ef0a5f58ce02d7b",
-  "analysis_input_path": "raw/recovered/2.30.226/7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5.exe",
+  "analysis_input_path": "raw/ags230/orig/builds/2.30.226/7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5.exe",
   "analysis_wrapper": null,
   "engines": {
     "zword": {
       "command": [
         "zword",
         "sweep-export",
-        "work/decompiler-inputs/raw/recovered/2.30.226/7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5.exe",
+        "work/decompiler-inputs/raw/ags230/orig/builds/2.30.226/7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5.exe",
         "--output",
         "work/zword-artifacts/2.30.226-7919935788a0/zword/sweep.tsv",
         "--store",
@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.304,
+      "elapsed_seconds": 0.33,
       "exported": 1719,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5",
         "candidate_count": 1719,
-        "export_ms": 184,
+        "export_ms": 215,
         "exported": 1719,
         "prepare": {
           "binary_id": "7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "fec9f5d2e4569d1fa9e359cf110fef9440e29471744bd194a2eb0452f114fc7c"
         },
-        "prepare_ms": 29,
+        "prepare_ms": 28,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -155,9 +155,10 @@
     ],
     "schema": 2,
     "seed_sha256": "9a35f361039abc8d78e6eae016d24683633a547ef66f72af7b67df440ae26a99",
-    "source_manifest": "decompilations/2.30.226/2.30.226-7919935788a0/03fb57ca481b9db0/manifest.json",
+    "source_manifest": "ags230/decomp/2.30.226/2.30.226-7919935788a0/03fb57ca481b9db0/manifest.json",
     "source_manifests": [
-      "decompilations/2.30.226/2.30.226-7919935788a0/03fb57ca481b9db0/manifest.json"
+      "ags230/decomp/2.30.226/2.30.226-7919935788a0/03fb57ca481b9db0/manifest.json",
+      "ags230/decomp/2.30.226/2.30.226-7919935788a0/8004b40491f19f8c/manifest.json"
     ],
     "status": "cached"
   },
@@ -199,9 +200,10 @@
     ],
     "schema": 2,
     "seed_sha256": "9a35f361039abc8d78e6eae016d24683633a547ef66f72af7b67df440ae26a99",
-    "source_manifest": "decompilations/2.30.226/2.30.226-7919935788a0/03fb57ca481b9db0/manifest.json",
+    "source_manifest": "ags230/decomp/2.30.226/2.30.226-7919935788a0/03fb57ca481b9db0/manifest.json",
     "source_manifests": [
-      "decompilations/2.30.226/2.30.226-7919935788a0/03fb57ca481b9db0/manifest.json"
+      "ags230/decomp/2.30.226/2.30.226-7919935788a0/03fb57ca481b9db0/manifest.json",
+      "ags230/decomp/2.30.226/2.30.226-7919935788a0/8004b40491f19f8c/manifest.json"
     ],
     "status": "cached"
   },
@@ -212,7 +214,7 @@
   "input_size": 11995954,
   "schema": 1,
   "source_analysis_sha256": "7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5",
-  "source_path": "recovered/2.30.226/7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5.exe",
+  "source_path": "ags230/orig/builds/2.30.226/7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5.exe",
   "source_sha256": "7919935788a0935c63346318a3360dfbd783be2c839a34eefd9ab7a3a438f8b5",
   "verified_function_seeds": {
     "address_map": {
@@ -252,9 +254,10 @@
     ],
     "schema": 2,
     "seed_sha256": "9a35f361039abc8d78e6eae016d24683633a547ef66f72af7b67df440ae26a99",
-    "source_manifest": "decompilations/2.30.226/2.30.226-7919935788a0/03fb57ca481b9db0/manifest.json",
+    "source_manifest": "ags230/decomp/2.30.226/2.30.226-7919935788a0/03fb57ca481b9db0/manifest.json",
     "source_manifests": [
-      "decompilations/2.30.226/2.30.226-7919935788a0/03fb57ca481b9db0/manifest.json"
+      "ags230/decomp/2.30.226/2.30.226-7919935788a0/03fb57ca481b9db0/manifest.json",
+      "ags230/decomp/2.30.226/2.30.226-7919935788a0/8004b40491f19f8c/manifest.json"
     ],
     "status": "cached"
   },

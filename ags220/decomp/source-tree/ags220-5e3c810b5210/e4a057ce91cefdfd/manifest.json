@@ -50,7 +50,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.353,
+      "elapsed_seconds": 0.348,
       "exported": 1734,
       "input_immutable": true,
       "returncode": 0,
@@ -58,7 +58,7 @@
       "summary": {
         "binary_id": "f2daf7a0ed5a27cb33268793fc94dcf6f9cf2b7b630f69471e9ebab802095f73",
         "candidate_count": 1734,
-        "export_ms": 242,
+        "export_ms": 235,
         "exported": 1734,
         "prepare": {
           "binary_id": "f2daf7a0ed5a27cb33268793fc94dcf6f9cf2b7b630f69471e9ebab802095f73",
@@ -98,7 +98,7 @@
           "unsupported": 0,
           "user_definitions": "c4192d088edf3fae5de10b02c7d34ae41639fc1c6c7ef5fbfe0feb47ab7dd634"
         },
-        "prepare_ms": 7,
+        "prepare_ms": 8,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -197,7 +197,7 @@
           "virtual_size": 183808
         }
       ],
-      "verified_section_manifest": "ags220/decomp/source-tree/ags220-5e3c810b5210/3f7dae07b9ed53f8/manifest.json"
+      "verified_section_manifest": "ags220/decomp/source-tree/ags220-5e3c810b5210/203469e150171815/manifest.json"
     },
     "command": [
       "zword",
@@ -236,8 +236,9 @@
     ],
     "schema": 2,
     "seed_sha256": "f79c991465067755a298499c3eb97871e3fbcd03fb9e092a1691f75eb9e3bcff",
-    "source_manifest": "ags220/decomp/source-tree/ags220-5e3c810b5210/3f7dae07b9ed53f8/manifest.json",
+    "source_manifest": "ags220/decomp/source-tree/ags220-5e3c810b5210/203469e150171815/manifest.json",
     "source_manifests": [
+      "ags220/decomp/source-tree/ags220-5e3c810b5210/203469e150171815/manifest.json",
       "ags220/decomp/source-tree/ags220-5e3c810b5210/3f7dae07b9ed53f8/manifest.json",
       "ags220/decomp/source-tree/ags220-5e3c810b5210/53039f4d31e79242/manifest.json",
       "ags220/decomp/source-tree/ags220-5e3c810b5210/5974abe57e344b2c/manifest.json",
@@ -288,7 +289,7 @@
           "virtual_size": 183808
         }
       ],
-      "verified_section_manifest": "ags220/decomp/source-tree/ags220-5e3c810b5210/3f7dae07b9ed53f8/manifest.json"
+      "verified_section_manifest": "ags220/decomp/source-tree/ags220-5e3c810b5210/203469e150171815/manifest.json"
     },
     "command": [
       "zword",
@@ -327,8 +328,9 @@
     ],
     "schema": 2,
     "seed_sha256": "f79c991465067755a298499c3eb97871e3fbcd03fb9e092a1691f75eb9e3bcff",
-    "source_manifest": "ags220/decomp/source-tree/ags220-5e3c810b5210/3f7dae07b9ed53f8/manifest.json",
+    "source_manifest": "ags220/decomp/source-tree/ags220-5e3c810b5210/203469e150171815/manifest.json",
     "source_manifests": [
+      "ags220/decomp/source-tree/ags220-5e3c810b5210/203469e150171815/manifest.json",
       "ags220/decomp/source-tree/ags220-5e3c810b5210/3f7dae07b9ed53f8/manifest.json",
       "ags220/decomp/source-tree/ags220-5e3c810b5210/53039f4d31e79242/manifest.json",
       "ags220/decomp/source-tree/ags220-5e3c810b5210/5974abe57e344b2c/manifest.json",
@@ -388,7 +390,7 @@
           "virtual_size": 183808
         }
       ],
-      "verified_section_manifest": "ags220/decomp/source-tree/ags220-5e3c810b5210/3f7dae07b9ed53f8/manifest.json"
+      "verified_section_manifest": "ags220/decomp/source-tree/ags220-5e3c810b5210/203469e150171815/manifest.json"
     },
     "command": [
       "zword",
@@ -427,8 +429,9 @@
     ],
     "schema": 2,
     "seed_sha256": "f79c991465067755a298499c3eb97871e3fbcd03fb9e092a1691f75eb9e3bcff",
-    "source_manifest": "ags220/decomp/source-tree/ags220-5e3c810b5210/3f7dae07b9ed53f8/manifest.json",
+    "source_manifest": "ags220/decomp/source-tree/ags220-5e3c810b5210/203469e150171815/manifest.json",
     "source_manifests": [
+      "ags220/decomp/source-tree/ags220-5e3c810b5210/203469e150171815/manifest.json",
       "ags220/decomp/source-tree/ags220-5e3c810b5210/3f7dae07b9ed53f8/manifest.json",
       "ags220/decomp/source-tree/ags220-5e3c810b5210/53039f4d31e79242/manifest.json",
       "ags220/decomp/source-tree/ags220-5e3c810b5210/5974abe57e344b2c/manifest.json",
