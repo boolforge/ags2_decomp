@@ -23,6 +23,22 @@ class TestClangAstIncrementPermutations(unittest.TestCase):
         self.assertGreaterEqual(stats.hits, 2)
         self.assertEqual(stats.misses, 1)
 
+    def test_cache_isolated_by_language_mode(self):
+        clang_ast._parse_function_cached.cache_clear()
+        source = "int f(int value) { return value; }"
+        with patch.dict(os.environ, {
+            "AGS_CLANG_LANGUAGE": "c",
+            "AGS_CLANG_STANDARD": "gnu89",
+        }):
+            self.assertIsNotNone(clang_ast.parse_function(source)[1])
+        with patch.dict(os.environ, {
+            "AGS_CLANG_LANGUAGE": "c++",
+            "AGS_CLANG_STANDARD": "gnu++98",
+        }):
+            self.assertIsNotNone(clang_ast.parse_function(source)[1])
+        stats = clang_ast._parse_function_cached.cache_info()
+        self.assertEqual(stats.misses, 2)
+
     def test_only_discarded_builtin_scalar_results_are_permuted(self):
         source = "int f(int value) { /* café */ value++; ++value; return value++; }"
         with patch.dict(os.environ, {
