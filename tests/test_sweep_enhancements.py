@@ -525,6 +525,20 @@ int target_fn(int a, int b) {
         self.assertTrue(labels)
         self.assertTrue(all(label.startswith(("permute_local_decls:", "invert_if_else@")) for label in labels))
 
+    def test_permuter_uses_c_ast_and_rejects_unparseable_extensions(self):
+        span = PM.find_function_span(self.SAMPLE_C, "_target_fn")
+        body = self.SAMPLE_C[span[0]:span[1]]
+        c_ast, function = PM._parse_function_ast(body)
+        self.assertIsNotNone(c_ast)
+        self.assertIsInstance(function, c_ast.FuncDef)
+        self.assertEqual(len(PM.gen_local_decl_permutations(body)), 1)
+        self.assertEqual(
+            PM.gen_local_decl_permutations(
+                "int target_fn(void) { __asm__ volatile(\"nop\"); int x; int y; return 0; }"
+            ),
+            [],
+        )
+
     def test_comments_and_literals_do_not_create_mutation_sites(self):
         source = '''
 /* int target_fn(void) { if (x) { fake(); } else { fake(); } } */
