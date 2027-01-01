@@ -3,6 +3,7 @@
 #include <capstone/capstone.h>
 #include <cctype>
 #include <cstdint>
+#include <cstdlib>
 #include <chrono>
 #include <cstring>
 #include <fstream>
@@ -1031,7 +1032,7 @@ py::list process_tree_sample_native(std::int64_t root_pid) {
     std::uint64_t ignored = 0, user = 0, system = 0;
     if (!(fields >> state >> ppid >> pgrp)) continue;
     // Fields after state are stat fields 4..; utime/stime are fields 14/15.
-    for (int field = 4; field <= 13; ++field) {
+    for (int field = 6; field <= 13; ++field) {
       if (!(fields >> ignored)) { ignored = 0; break; }
     }
     if (!(fields >> user >> system)) continue;
