@@ -180,8 +180,8 @@ jobs:
             /ags200/decomp/source-tree/ags200-74a7f0ffecbe/2567657b1e00a75d/rizin/
             /ags203/decomp/source-tree/ags203-fe9086511549/4fce3c063e8f338a/rizin/
           sparse-checkout-cone-mode: false
-      - name: Install Markdown parser
-        run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5'
+      - name: Install test dependencies
+        run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5' 'capstone==5.0.6'
       - name: Run pipeline guard tests
         run: python3 -m unittest discover -s tests -v
 

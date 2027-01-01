@@ -357,6 +357,9 @@ jobs:
           python3 tools/audit_external_provenance.py work/externals_report_207.json
           cp work/externals_report_207.json ags207/orig/externals_report.json
 
+      - name: Install in-process x86 disassembler
+        run: python3 -m pip install --disable-pip-version-check 'capstone==5.0.6'
+
       - name: Build and sweep the selected version
         run: |
           set -euo pipefail
