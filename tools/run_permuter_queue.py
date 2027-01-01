@@ -56,6 +56,21 @@ def ast_function_span(index: dict, repo_root: Path, source: Path,
     return matches[0]
 
 
+def mismatch_candidates(report: dict) -> list[dict]:
+    """Return only real byte mismatches, not normalized-only false positives."""
+    rows = [
+        row for row in report.get("results", [])
+        if isinstance(row, dict) and row.get("status") == "mismatch"
+        and row.get("bitmatch_status") != "exact" and row.get("name")
+    ]
+    rows.sort(key=lambda row: (
+        int(row.get("golf_score", 10**9)),
+        int(row.get("first_diff_index", 10**9)),
+        str(row["name"]),
+    ))
+    return rows
+
+
 def run_full_sweep(repo_root: Path, version: str) -> dict:
     with tempfile.TemporaryDirectory(prefix="ags-permuter-full-sweep-") as temp:
         report_path = Path(temp) / "sweep.json"
@@ -78,16 +93,7 @@ def run_queue(repo_root: Path, version: str, baseline_path: Path,
         json.loads(ast_index_path.read_text(encoding="utf-8"))
         if ast_index_path is not None else None
     )
-    rows = [
-        row for row in baseline.get("results", [])
-        if isinstance(row, dict) and row.get("status") == "mismatch"
-        and row.get("name")
-    ]
-    rows.sort(key=lambda row: (
-        int(row.get("golf_score", 10**9)),
-        int(row.get("first_diff_index", 10**9)),
-        str(row["name"]),
-    ))
+    rows = mismatch_candidates(baseline)
     version_root = repo_root / ("ags" + "".join(ch for ch in version if ch.isdigit()))
     reports = []
     accepted = 0
