@@ -72,7 +72,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work
-                    MATRIX="$(python3 tools/reconstruction_matrix.py --matrix-json --report work/reconstruction-readiness.json)"
+          MATRIX="$(python3 tools/reconstruction_matrix.py --matrix-json --report work/reconstruction-readiness.json)"
           printf 'matrix=%s\n' "$MATRIX" >> "$GITHUB_OUTPUT"
           cat work/reconstruction-readiness.json
       - name: Preserve complete PRE200/PRE250 readiness inventory
