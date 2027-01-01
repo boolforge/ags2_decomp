@@ -65,6 +65,17 @@ class ExternalProvenanceAuditTests(unittest.TestCase):
             self.assertTrue(any('object member fingerprint mismatch' in item for item in issues))
             self.assertTrue(any('member hash is not verified' in item for item in issues))
 
+    def test_heuristic_candidates_are_never_accepted_as_exact_targets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = self.make_report(Path(directory))
+            report['candidate_count'] = 1
+            report['candidate_targets'] = [{
+                'resolved_name': '_guess', 'status': 'resolved', 'confidence': 1.0,
+                'evidence': {'mode': 'exact', 'match_kind': 'high_sim_98'},
+            }]
+            issues, _ = audit_report(report)
+            self.assertTrue(any('incorrectly labelled' in item for item in issues))
+
     def test_missing_source_version_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:
             report = self.make_report(Path(directory))

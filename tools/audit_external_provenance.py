@@ -113,6 +113,20 @@ def audit_report(report: dict) -> tuple[list[str], dict]:
         else:
             issues.append(f'unknown source kind for {label}: {kind!r}')
 
+    candidate_targets = report.get('candidate_targets', [])
+    if not isinstance(candidate_targets, list):
+        issues.append('candidate_targets must be an array')
+        candidate_targets = []
+    if report.get('candidate_count', 0) != len(candidate_targets):
+        issues.append('candidate_count does not equal candidate target count')
+    exact_names = {row.get('resolved_name') for row in targets}
+    for index, candidate in enumerate(candidate_targets):
+        evidence = candidate.get('evidence') or {}
+        if candidate.get('status') != 'candidate' or evidence.get('mode') != 'heuristic':
+            issues.append(f'candidate row {index} is incorrectly labelled as exact/resolved')
+        if candidate.get('resolved_name') in exact_names:
+            issues.append(f'candidate row {index} duplicates an exact symbol name')
+
     seen_targets = set()
     for index, target in enumerate(targets):
         name = target.get('resolved_name')
