@@ -39,8 +39,9 @@ The trailing space in `AC_VERSION_TEXT` is intentional. The complete ACI identif
 - `Makefile.vc`: experimental Win32 build recipe only. There is no matching
   original Win32 image or symbol map in `orig/`, so a Win32 binary comparison
   cannot be claimed for this directory.
-- `parasite_manifest.json`: recorded parasite-function ranges; these are not
-  counted as verified engine-source matches by themselves.
+- `parasite_manifest.md`: canonical ordered parasite-function ranges, read
+  directly by the bulk drafter; these ranges are candidate targets, not verified
+  engine-source matches by themselves.
 - `binary_matching.md`: current authoritative summary of normalized and raw-byte
   DOS matching evidence.
 - `binary_matching.2026-12-19.md`: preserved historical report.
