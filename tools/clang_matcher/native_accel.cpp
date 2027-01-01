@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string>
 #include <utility>
+#include <unordered_map>
 #include <vector>
 
 namespace {
@@ -16,7 +17,7 @@ struct Anchor {
   bool cstring;
 };
 
-using Positions = std::map<std::string, std::vector<std::size_t>>;
+using Positions = std::unordered_map<std::string, std::vector<std::size_t>>;
 using Candidates = std::map<std::size_t, std::set<std::size_t>>;
 
 void add_position(Positions &index, std::string key, std::size_t offset) {
