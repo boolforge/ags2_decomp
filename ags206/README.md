@@ -156,7 +156,7 @@ references before being marked resolved.
 Machine-readable evidence:
 - [`research/ags206_uncompiled_symbol_audit.json`](../research/ags206_uncompiled_symbol_audit.json)
 - [`ags206/orig/externals_report.json`](orig/externals_report.json)
-- [`research/targets_gate_206.json`](../research/targets_gate_206.json)
+- [`research/targets_gate_206.md`](../research/targets_gate_206.md) — historical 299-function normalized snapshot, superseded by the current measurements in [`binary_matching.md`](binary_matching.md).
 
 **Current disposition: 300/317 have candidate provenance; 17/317 remain
 unresolved.** This does not change the normalized instruction gate, exact-byte
@@ -165,7 +165,7 @@ blockers, or whole-image status.
 ### Evidence and provenance
 
 - The historical style-only before/after JSON snapshots were removed with the scratch workbench. Current strict and normalized results are in this file and the hash-bound report referenced below.
-- `research/targets_gate_206.json` — version-scoped gate and current uncompiled-symbol inventory.
+- `research/targets_gate_206.md` — historical 299-function normalized snapshot and 317-entry no-object symbol inventory; it is not the current gate result.
 - `binary_matching.md` — raw-byte audit and exactness blockers.
 - `orig/BUILD.md` — original binary identity and hash.
 
