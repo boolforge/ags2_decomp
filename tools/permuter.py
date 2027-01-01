@@ -185,24 +185,6 @@ _PRIMITIVE_DECL_RE = re.compile(
 _ALL_DECL_NAME_RE = re.compile(
     r"\b[A-Za-z_]\w*\s+[*&]?\s*(?P<name>[A-Za-z_]\w*)\s*(?=[=;,\)])"
 )
-_NON_DECL_KW = frozenset({"return", "goto", "break", "continue", "case", "default", "else", "delete"})
-
-
-def _local_decl_match(line: str):
-    masked = _mask_c_noncode(line)
-    stripped = masked.strip()
-    if not stripped or stripped.startswith(("#", "{", "}")):
-        return None
-    first_word = re.match(r"^([A-Za-z_]\w*)", stripped)
-    if not first_word or first_word.group(1) in _NON_DECL_KW:
-        return None
-    return _DECL_LINE_RE.match(masked)
-
-
-def _is_local_decl_line(line: str) -> bool:
-    return _local_decl_match(line) is not None
-
-
 def gen_local_decl_permutations(body: str) -> List[Tuple[str, str]]:
     """Swap adjacent uninitialized primitive declarations with stable scope."""
     lines = body.splitlines(keepends=True)
@@ -275,7 +257,6 @@ def gen_signed_unsigned_toggles(body: str) -> List[Tuple[str, str]]:
 # ---------------------------------------------------------------------------
 # Mutation Operator 3: if / else condition & branch inversion
 # ---------------------------------------------------------------------------
-_IF_RE = re.compile(r"\bif\s*\(")
 def _primitive_identifiers(body: str):
     masked = _mask_c_noncode(body)
     all_names = [match.group("name") for match in _ALL_DECL_NAME_RE.finditer(masked)]
