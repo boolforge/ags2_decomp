@@ -31,7 +31,7 @@ class MarkdownOnlyCatalogueTests(unittest.TestCase):
 
     def test_markdown_parser_handles_escaped_pipes(self):
         from tools.markdown_tables import table_after_heading
-        rows = table_after_heading("# Example\n\n## Data\n\n| Name | Value |\n|---|---|\n| A\\\\|B | **bold** |\n", "## Data")
+        rows = table_after_heading("# Example\n\n## Data\n\n| Name | Value |\n|---|---|\n| A\\|B | **bold** |\n", "## Data")
         self.assertEqual(rows, [{"Name": "A|B", "Value": "**bold**"}])
 
     def test_all_three_catalogues_parse_and_keep_full_records(self):
@@ -59,21 +59,21 @@ def test_markdown_data_preserves_nested_types_and_escapes_cells():
         "pipe|key": ["a|b", None, True, 7, 1.25, {"line": "one\ntwo"}],
         "empty": [],
     }, title="Fixture")
-    assert "pipe\\\\|key" in rendered
-    assert "a\\\\|b" in rendered
-    assert "| ./pipe\\\\|key/1 | null |  |" in rendered
-    assert "| ./pipe\\\\|key/2 | boolean | true |" in rendered
-    assert "| ./pipe\\\\|key/3 | integer | 7 |" in rendered
-    assert "| ./pipe\\\\|key/4 | number | 1.25 |" in rendered
+    assert "pipe\\|key" in rendered
+    assert "a\\|b" in rendered
+    assert "| ./pipe\\|key/1 | null |  |" in rendered
+    assert "| ./pipe\\|key/2 | boolean | true |" in rendered
+    assert "| ./pipe\\|key/3 | integer | 7 |" in rendered
+    assert "| ./pipe\\|key/4 | number | 1.25 |" in rendered
     assert "| ./empty | array | 0 |" in rendered
-    assert "one\\\\ntwo" in rendered
+    assert "one\\ntwo" in rendered
 
     
 def test_markdown_data_round_trip_preserves_nested_values():
     from tools.markdown_data import dump_markdown_data, load_markdown_data
 
     value = {
-        "pipe|key": ["a|b", None, True, 7, 1.25, {"line": "one\ntwo", "slash": "a\\\\b"}],
+        "pipe|key": ["a|b", None, True, 7, 1.25, {"line": "one\ntwo", "slash": "a\\b"}],
         "empty-list": [],
         "empty-object": {},
         "tilde~/key": "plain *markdown* text",
@@ -89,7 +89,7 @@ def test_markdown_data_round_trips_nested_values_without_loss():
     from markdown_data import dump_markdown_data, load_markdown_data
 
     original = {
-        "pipe|key": ["a|b", None, True, 7, 1.25, {"line": "one\\\\ntwo", "literal": r"\\\\n"}],
+        "pipe|key": ["a|b", None, True, 7, 1.25, {"line": "one\\ntwo", "literal": r"\\n"}],
         "slash/key~part": {"empty_list": [], "empty_object": {}},
         "unicode": "Málaga — café",
     }
