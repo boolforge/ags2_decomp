@@ -8,6 +8,12 @@ from tools import run_permuter_queue as queue
 
 
 class PermuterQueueTests(unittest.TestCase):
+    def test_permutation_seed_is_stable_and_target_specific(self):
+        first = queue.deterministic_seed("2.06", "_read_byte")
+        self.assertEqual(first, queue.deterministic_seed("2.06", "_read_byte"))
+        self.assertNotEqual(first, queue.deterministic_seed("2.07", "_read_byte"))
+        self.assertNotEqual(first, queue.deterministic_seed("2.06", "_write_byte"))
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
