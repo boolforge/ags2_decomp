@@ -302,8 +302,13 @@ def _build_global_fingerprint():
         paths.append(os.path.join(bin_dir, name))
     digest = hashlib.sha256()
     digest.update(_BUILD_STATE_SCHEMA.encode('ascii'))
-    for value in (VER, TOOLCHAIN, DOSBOX, os.environ.get('AGS2_TOOLCHAIN_ID', ''),
-                  os.environ.get('DJGPP', '')):
+    for value in (
+        VER, TOOLCHAIN, DOSBOX,
+        *(os.environ.get(name, '') for name in (
+            'AGS2_TOOLCHAIN_ID', 'DJGPP', 'CFLAGS', 'CXXFLAGS',
+            'CPPFLAGS', 'MAKEFLAGS', 'AGS_CFLAGS', 'AGS_CXXFLAGS',
+        )),
+    ):
         digest.update(value.encode('utf-8', errors='surrogateescape') + b'\\0')
     for path in sorted(set(paths)):
         if not os.path.isfile(path):
