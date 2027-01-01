@@ -215,7 +215,7 @@ jobs:
       - name: Run pipeline guard tests
         run: python3 -m unittest discover -s tests -v
       - name: Benchmark native section-map kernel against Python reference
-        run: python3 tools/benchmark_native_accel.py --size 262144 --repeat 3
+        run: python3 -m tools.benchmark_native_accel --size 262144 --repeat 3
 
   measured-data:
     name: measured report consistency
