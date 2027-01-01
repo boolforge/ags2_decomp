@@ -193,7 +193,7 @@ jobs:
             echo "Clang_DIR=$CLANG_CMAKE_DIR"
             echo "AGS_CLANGXX=$CLANGXX"
           } >> "$GITHUB_ENV"
-          echo "Using LLVM $(" "$LLVM_CONFIG" --version) from $LLVM_CMAKE_DIR"
+          echo "Using LLVM $("$LLVM_CONFIG" --version) from $LLVM_CMAKE_DIR"
           echo "Using Clang C++ compiler $CLANGXX"
       - name: Build LibTooling AST matcher
         run: |
