@@ -428,10 +428,10 @@ def _run_dosbox(lines, log_name='judge_build.log', timeout=600.0,
     os.makedirs(DOSWORK, exist_ok=True)
     os.makedirs(os.path.join(DOSWORK, 'tmp'), exist_ok=True)
     bat = crlf.join(['@echo off',
-                     'set PATH=d:\;c:\djgpp\bin;%PATH%',
-                     'set DJGPP=c:\djgpp\djgpp.env',
-                     'set TMPDIR=d:\tmp',
-                     'd:'] + lines + ['echo done > d:\jdone.txt', 'exit', ''])
+                     'set PATH=d:\\;c:\\djgpp\\bin;%PATH%',
+                     'set DJGPP=c:\\djgpp\\djgpp.env',
+                     'set TMPDIR=d:\\tmp',
+                     'd:'] + lines + ['echo done > d:\\jdone.txt', 'exit', ''])
     open(DOSWORK + '/judge.bat', 'w', newline='').write(bat)
     c_root, e_root = _dos_drives()
     base = open(DOS_CONF).read() if os.path.exists(DOS_CONF) else ''
