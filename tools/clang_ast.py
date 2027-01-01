@@ -160,49 +160,72 @@ def _adapt_function(raw: dict, source: str):
 
 
 def parse_function(source: str, function_name: Optional[str] = None):
-    """Return (compatibility namespace, adapted function) using Clang AST JSON."""
-    language, standard, compiler = _language(source)
-    executable = os.environ.get("AGS_CLANGXX" if language == "c++" else "AGS_CLANG", compiler)
-    path = shutil.which(executable) or (executable if os.path.isfile(executable) else None)
-    if not path:
-        return None, None
-    command = [
-        path, "-x", language, "-std=" + standard, "-fsyntax-only",
-        "-Wno-everything", "-ferror-limit=20", "-Xclang", "-ast-dump=json", "-",
-    ]
-    try:
-        proc = subprocess.run(
-            command, input=source, text=True, capture_output=True,
-            timeout=20, check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return None, None
-    if proc.returncode != 0 or not proc.stdout.strip():
-        return None, None
-    try:
-        tree = json.loads(proc.stdout)
-    except json.JSONDecodeError:
-        return None, None
+    """Return a Clang semantic AST, retrying C++ when C parsing is insufficient."""
+    preferred = _language(source)
+    modes = [preferred]
+    alternate = ("c", "gnu89", "clang") if preferred[0] == "c++" else ("c++", "gnu++17", "clang++")
+    modes.append(alternate)
 
-    function_kinds = {"FunctionDecl", "CXXMethodDecl", "CXXConstructorDecl", "CXXDestructorDecl", "FunctionTemplateDecl"}
-    stack = list(tree.get("inner", []))
-    selected = None
-    while stack:
-        node = stack.pop(0)
-        kind = node.get("kind")
-        candidate = node
-        if kind == "FunctionTemplateDecl":
-            candidate = next((x for x in node.get("inner", []) if x.get("kind") in function_kinds), node)
-        if candidate.get("kind") in function_kinds and candidate.get("name") and (function_name is None or candidate.get("name") == function_name):
-            if any(x.get("kind") == "CompoundStmt" for x in candidate.get("inner", [])):
+    for language, standard, compiler in modes:
+        executable = os.environ.get(
+            "AGS_CLANGXX" if language == "c++" else "AGS_CLANG", compiler
+        )
+        path = shutil.which(executable) or (executable if os.path.isfile(executable) else None)
+        if not path:
+            continue
+        command = [
+            path, "-x", language, "-std=" + standard, "-fsyntax-only",
+            "-Wno-everything", "-ferror-limit=20", "-Xclang", "-ast-dump=json", "-",
+        ]
+        try:
+            proc = subprocess.run(
+                command, input=source, text=True, capture_output=True,
+                timeout=20, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if proc.returncode != 0 or not proc.stdout.strip():
+            continue
+        try:
+            tree = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            continue
+
+        function_kinds = {
+            "FunctionDecl", "CXXMethodDecl", "CXXConstructorDecl",
+            "CXXDestructorDecl", "FunctionTemplateDecl",
+        }
+        stack = list(tree.get("inner", []))
+        selected = None
+        while stack:
+            node = stack.pop(0)
+            kind = node.get("kind")
+            candidate = node
+            if kind == "FunctionTemplateDecl":
+                candidate = next(
+                    (item for item in node.get("inner", [])
+                     if item.get("kind") in function_kinds),
+                    node,
+                )
+            if (
+                candidate.get("kind") in function_kinds
+                and candidate.get("name")
+                and (function_name is None or candidate.get("name") == function_name)
+                and any(
+                    item.get("kind") == "CompoundStmt"
+                    for item in candidate.get("inner", [])
+                )
+            ):
                 selected = candidate
                 break
-        stack[0:0] = node.get("inner", [])
-    if selected is None:
-        return None, None
-    function = _adapt_function(selected, source)
-    namespace = SimpleNamespace(
-        FuncDef=FuncDef, Decl=Decl, TypeDecl=TypeDecl,
-        IdentifierType=IdentifierType, frontend="clang",
-    )
-    return namespace, function
+            stack[0:0] = node.get("inner", [])
+        if selected is None:
+            continue
+        function = _adapt_function(selected, source)
+        namespace = SimpleNamespace(
+            FuncDef=FuncDef, Decl=Decl, TypeDecl=TypeDecl,
+            IdentifierType=IdentifierType, frontend="clang",
+            language=language, standard=standard,
+        )
+        return namespace, function
+    return None, None
