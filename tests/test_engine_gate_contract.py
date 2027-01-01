@@ -29,9 +29,9 @@ class EngineGatePositiveControlScopeTests(unittest.TestCase):
     def test_normalized_206_gate_is_manifest_owned_not_hardcoded(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "engine-gate.yml").read_text(encoding="utf-8")
         self.assertEqual(workflow.count("--baseline-manifest config/strict_gate_baselines.json"), 1)
-        self.assertNotIn("--expected-total 620", workflow)
-        self.assertNotIn("--expected-engine-functions 303", workflow)
-        self.assertNotIn("--expected-matches 303", workflow)
+        self.assertNotIn("--expected-total", workflow)
+        self.assertNotIn("--expected-engine-functions", workflow)
+        self.assertNotIn("--expected-matches", workflow)
 
 
 if __name__ == "__main__":

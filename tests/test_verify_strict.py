@@ -59,38 +59,38 @@ class StrictVerifierContractTests(unittest.TestCase):
             with self.subTest(version=version):
                 self.assertEqual(validate_strict_report(self.report(count), version), [])
 
-    def test_accepts_206_only_with_all_303_engine_functions_checked(self):
-        self.assertEqual(validate_strict_report(self.report(303), "ags206"), [])
+    def test_accepts_206_only_with_all_299_engine_functions_checked(self):
+        self.assertEqual(validate_strict_report(self.report(299), "ags206"), [])
 
     def test_accepts_a_valid_partial_score_when_all_engine_functions_were_checked(self):
         self.assertEqual(
             validate_strict_report(
-                self.report(303, checked=303, exact=299), "ags206"
+                self.report(299, checked=299, exact=169), "ags206"
             ),
             [],
         )
 
     def test_rejects_exact_count_above_checked_count(self):
         issues = validate_strict_report(
-            self.report(303, checked=303, exact=304), "ags206"
+            self.report(299, checked=299, exact=300), "ags206"
         )
         self.assertTrue(any("outside the checked range" in issue for issue in issues))
 
     def test_rejects_apparent_100_percent_when_some_engine_functions_were_not_checked(self):
         issues = validate_strict_report(
-            self.report(303, checked=299, exact=299), "ags206"
+            self.report(299, checked=298, exact=298), "ags206"
         )
-        self.assertTrue(any("bitmatch_checked is 299" in issue for issue in issues))
-        self.assertTrue(any("match+mismatch is 303" in issue for issue in issues))
+        self.assertTrue(any("bitmatch_checked is 298" in issue for issue in issues))
+        self.assertTrue(any("match+mismatch is 299" in issue for issue in issues))
 
     def test_rejects_a_perfect_subset_that_hides_missing_engine_functions(self):
         issues = validate_strict_report(
-            self.report(299, checked=299, exact=299, engine=299), "ags206"
+            self.report(298, checked=298, exact=298, engine=298), "ags206"
         )
-        self.assertTrue(any("expected all 303" in issue for issue in issues))
+        self.assertTrue(any("expected all 299" in issue for issue in issues))
 
     def test_accepts_207_only_with_all_322_engine_functions_checked(self):
-        self.assertEqual(validate_strict_report(self.report(322), "ags207"), [])
+        self.assertEqual(validate_strict_report(self.report(332), "ags207"), [])
 
     def test_rejects_unknown_versions_without_a_verified_denominator(self):
         self.assertTrue(validate_strict_report(self.report(100), "ags208"))

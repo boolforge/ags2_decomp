@@ -1,54 +1,58 @@
-# Reproducible 100.00% Strict Bit-Match Verification
+# Reproducible Strict Bit-Match Measurements
 
-This document specifies the exact toolchain, build flags, external-symbol provenance, and single-command clean-slate verification procedure used to reproduce **100.00% real, unmasked, relocation-applied strict function-byte equality** (zero masking, zero padding repair) across AGS 2.00–2.06.
+This document records the controlled function-byte measurements for AGS 2.00–2.07. It supersedes the earlier, incorrect claim that the engine functions were already 100% strict-exact. No version in the matrix below has a 100% strict function-byte result.
 
-## Verified Clean-Slate Results (`tools/verify_strict.py --require-100`)
+## Measurement contract
 
-Every row below is verified from a wiped staging directory (`work/repro-check/<version>/`), compiling all 10 engine `.cpp` translation units from scratch in headless DOSBox-X and sweeping with `tools/sweep.py` (`exit 0` iff strict relocation-applied exact equals 100.00% of engine functions with zero padding repair).
+A strict exact match means the complete extracted function byte stream is identical after applying the COFF relocations that the verifier can resolve exactly. No padding stripping, instruction normalization, address masking, or padding repair contributes to the strict count.
 
-| Version | Original COFF | Engine Functions | Strict Unmasked Exact | Padding Repairs | Exact Externals (`confidence=1.0`) | Verified Commit |
-|---|---:|---:|---:|---:|---:|---|
-| `ags200` | `ags200/orig/ac.coff` | 315 | **315 / 315 (100.00%)** | 0 | 1,389 | `9cd55bf5` |
-| `ags201` | `ags201/orig/ac.coff` | 316 | **316 / 316 (100.00%)** | 0 | 1,389 | `743e889c` |
-| `ags202` | `ags202/orig/ac.coff` | 320 | **320 / 320 (100.00%)** | 0 | 1,389 | `23f8c50f` |
-| `ags203` | `ags203/orig/ac.coff` | 323 | **323 / 323 (100.00%)** | 0 | 1,551 | `a88d28d5` |
-| `ags204` | `ags204/orig/ac.coff` | 327 | **327 / 327 (100.00%)** | 0 | 1,558 | `65d9b2cd` |
-| `ags205` | `ags205/orig/ac.coff` | 331 | **331 / 331 (100.00%)** | 0 | 1,558 | `444351a0` |
-| `ags206` | `ags206/orig/ac.coff` | 303 | **303 / 303 (100.00%)** | 0 | 1,558 | `e836c449` |
-| **Total (2.00–2.06)** | 7 releases | **2,235** | **2,235 / 2,235 (100.00%)** | **0** | 1,389–1,558 | `e836c449` |
+Keep these measures separate:
 
-## Exact Historical Toolchain
+- **Strict exact:** relocation-applied function bytes compare byte-for-byte.
+- **Padding-canonicalized:** diagnostic comparison after permitted alignment-padding canonicalization; never counted as strict exact.
+- **Normalized instructions:** instruction-level equivalence; not byte identity.
+- **Raw object exact:** object-section bytes match without relocation application; not equivalent to a linked function match.
+- **Whole executable identity:** requires a separate complete-image comparison and is not established by this matrix.
 
-- **Target:** DJGPP 2.01 (i386 GO32 COFF), **GCC 2.8.1** (`gxx`), **GNU Binutils 2.8.1** (`as`/`ld`).
-- **Compiler Flags (per engine `.cpp`):** `-g -O0 -c -I. -I../deps/allegro/include -I../deps/jgmod -I../deps/seer -I../deps/libamp -DSEER_NO_CPP` (invoked via `@FLAGS.RSP` inside DOSBox-X to stay within the 127-char DOS command-line limit).
-- **Engine Translation Units (10 `.O` files):** `AC.O`, `ACDIALOG.O`, `ACLANG.O`, `ACSETUP.O`, `CDROM32.O`, `CLIB32.O`, `LZW.O`, `MOUSE32.O`, `ROUTEFND.O`, `SCRIPTRT.O`.
-- **Proven 1999 Static Libraries (matched verbatim in `orig/ac.coff`):**
-  - **DJGPP 2.01** `libc.a`, `libm.a`, `libgpp.a`, `libstdcx.a`, `libgcc.a`
-  - **Allegro 3.1** (`-m486 -O3 -ffast-math -fomit-frame-pointer` + Binutils 2.8.1)
-  - **SeeR 0.92a** (2.00–2.02, with Chris Jones RHIDE `-O0` `vcpudeco.c` `abort_executor`/`aborted_ip` patch) and **SeeR 0.94a/0.95a** (2.03–2.06, 12/17 members matched verbatim)
-  - **JGMOD 0.95/0.96** (11/12 members matched verbatim)
-  - **libamp** (`-O0` RHIDE build: `AUDIOALG.O` + `AUDIOLIB.O` matched verbatim)
+## Controlled results
 
-## One-Command Clean-Slate Reproduction
+The principal controlled matrix is [Actions run 51898726568](https://github.com/boolforge/ags2_decomp/actions/runs/51898726568), with 23/23 jobs successful. The same original input and official GCC/G++ 2.8.1 were used for each version's Binutils comparison. The 2.07 Binutils 2.8.1 result was separately verified by [run 51898726595](https://github.com/boolforge/ags2_decomp/actions/runs/51898726595) and its read-only retry [51899807142](https://github.com/boolforge/ags2_decomp/actions/runs/51899807142).
 
-```bash
-# Reproduce and strictly verify any version from a clean slate (exits 0 iff 100.00% strict):
-python3 tools/verify_strict.py --version ags200 --require-100
-python3 tools/verify_strict.py --version ags201 --require-100
-python3 tools/verify_strict.py --version ags202 --require-100
-python3 tools/verify_strict.py --version ags203 --require-100
-python3 tools/verify_strict.py --version ags204 --require-100
-python3 tools/verify_strict.py --version ags205 --require-100
-python3 tools/verify_strict.py --version ags206 --require-100
-```
+| AGS version | Engine functions checked | Binutils 2.7 strict exact | Binutils 2.8.1 strict exact |
+|---|---:|---:|---:|
+| 2.00 | 315 | 126/315 (40.00%) | 169/315 (53.65%) |
+| 2.01 | 316 | 125/316 (39.56%) | 168/316 (53.16%) |
+| 2.02 | 320 | 125/320 (39.06%) | 173/320 (54.06%) |
+| 2.03 | 323 | 122/323 (37.77%) | 171/323 (52.94%) |
+| 2.04 | 327 | 126/327 (38.53%) | 177/327 (54.13%) |
+| 2.05 | 331 | 124/331 (37.46%) | 176/331 (53.17%) |
+| 2.06 | 299 | 125/299 (41.81%) | 169/299 (56.52%) |
+| 2.07 | 332 | 127/332 (38.25%) | 165/332 (49.70%) |
+| **Weighted total** | **2,563** | **1,000/2,563 (39.02%)** | **1,368/2,563 (53.37%)** |
 
-To regenerate `<version>/orig/externals_report.json` from the pinned DJGPP 2.01 + library archives:
+The weighted total is the sum of per-version function rows. It is not a count of unique functions across releases and does not imply whole-executable identity.
 
-```bash
-python3 tools/match_archive_externals.py   --coff <version>/orig/ac.coff   --archive work/bnu281-root/djgpp/lib/libc.a   --archive work/bnu281-root/djgpp/lib/libm.a   --archive work/bnu281-root/djgpp/lib/libgpp.a   --archive work/bnu281-root/djgpp/lib/libstdcx.a   --archive work/bnu281-root/djgpp/lib/gcc-lib/djgpp/2.81/libgcc.a   --archive work/libs-cache/ags200-bnu281/liballeg.a   --archive work/libs-cache/ags200-bnu281/libjgmod.a   --archive work/libs-cache/ags200-bnu281/libseer.a   --archive work/libs-cache/ags200-bnu281/libamp.a   --obj-dir work/libs-cache/ags200-alleg31   --obj-dir work/libs-cache/ags200-alleg-bnu281   --obj-dir work/libs-cache/ags200-exact-probe   --obj-dir work/libs-cache/ags200-amp-O0   --obj-dir work/libs-cache/ags200-seer-O2   --out <version>/orig/externals_report.json
-```
+## 2.06 denominator correction
 
-## Honest Scope Boundary (Engine Objects vs Whole Linked `AC.EXE`)
+For the recovered 2.06.054 (SR-1) DOS COFF image, the controlled report contains **616 total symbol records**, **299 engine functions**, and **317 symbols without compiled-object counterparts**. All 299 engine functions received strict verdicts. The measured strict counts are 125/299 with Binutils 2.7 and 169/299 with Binutils 2.8.1.
 
-- **Engine object files (`10/10` `.O` TUs, `2,235/2,235` functions across 2.00–2.06):** **100.00% strict relocation-applied exact**, clean-slate reproducible, zero masking, zero padding repair.
-- **Whole linked `AC.EXE` image identity:** still in progress — minor upstream library diffs remain in SeeR 0.92a vs 0.95a, JGMOD 0.95 vs 0.96 `MOD.O`, and Allegro 3.1 `flooder` (+20 B).
+The earlier 620-total / 303-engine-function policy denominator was inconsistent with the current controlled report and is retired. The 303/303 figure must not be described as a strict result. The separate 2.06.053 Win32 demo is not the 2.06.054 DOS reference image.
+
+## Toolchain interpretation
+
+The upstream historical build instructions specify DJGPP 2.01, GCC/G++ 2.8.1 and **Binutils 2.7**. Therefore Binutils 2.7 remains the historical baseline. Binutils 2.8.1 is an experimental comparison variant, not proof that the original release was built with it.
+
+Component-isolation experiments show that using only the Binutils 2.8.1 assembler (`as`) with the Binutils 2.7 linker reproduces the full Binutils 2.8.1 strict result for all eight versions. Using only the 2.8.1 linker reproduces the Binutils 2.7 baseline. This points to assembler-side GO32 COFF alignment, section layout and relocation emission as the major measured difference. See [the controlled variant matrix](../research/binutils-variant-matrix-20261226.md) and [the DJGPP alignment patch analysis](../research/djgpp-binutils-281-alignment-patch.md).
+
+## Current verifier behavior
+
+`tools/verify_strict.py` validates that every independently established engine-function denominator was actually checked. Its `--require-100` option is a target gate: it exits non-zero unless every checked engine function is strict-exact. It is not evidence that the historical 100% claims were achieved.
+
+Current denominators are 315, 316, 320, 323, 327, 331, 299 and 332 for `ags200` through `ags207`, respectively. The 2.06 and 2.07 values are intentionally 299 and 332; do not replace them with stale 303 and 322 values.
+
+## Remaining scope
+
+- The measured strict function-byte result is partial for all eight versions.
+- External member/symbol ownership is still incomplete: 2.00–2.05 lack complete external reports; 2.06 has only a subset of candidate pairs independently checked; 2.07 has engine-export names that collide with names in `libc.a` and need ownership resolution.
+- Whole linked executable identity remains unproven.
+- Any future percentage must identify the exact original hash, source/toolchain fingerprints, report artifact, strict numerator and denominator. Padding-tolerant and normalized results must remain separate.

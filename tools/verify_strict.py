@@ -23,8 +23,8 @@ EXPECTED_ENGINE_FUNCTIONS = {
     "ags203": 323,
     "ags204": 327,
     "ags205": 331,
-    "ags206": 303,
-    "ags207": 322,
+    "ags206": 299,
+    "ags207": 332,
 }
 
 
