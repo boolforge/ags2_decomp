@@ -132,6 +132,30 @@ is retained as a CI artifact. The exact build/sweep oracle, repeatability checks
 and rollback remain authoritative; an AST mutation or improved heuristic score
 is never accepted as a reconstruction by itself.
 
+## Native C++ acceleration of the exact sweep
+
+The highest-value measured-code candidate is the byte-window search used to
+map object .text and .data offsets into the linked image. Its Python
+reference performs repeated per-window hashing, uniqueness indexing,
+relocation-overlap exclusion and byte-offset candidate expansion. The
+hot loop now has a dependency-free C++17 implementation in
+tools/clang_matcher/native_accel.cpp, exposed through the small
+tools/native_accel.py ctypes bridge.
+
+The Python implementation remains the reference and automatic fallback.
+The native result preserves unique-window and unique-C-string anchors,
+relocation-field exclusion, conflict accounting, minimum-anchor thresholds
+and deterministic diagnostics. It does not infer a relocation target or
+accept a bitmatch: the existing relocation formula must still reproduce the
+original four-byte field exactly. CI compiles the library for engine sweeps,
+and focused parity tests compare native results with the Python reference on
+deterministic, ambiguous, relocation-overlap and randomized inputs.
+
+This is a targeted migration of a CPU-heavy kernel, not a blanket conversion
+of orchestration, filesystem, JSON or subprocess code. Runtime speedup is
+reported only after benchmark measurements; no performance multiplier is
+assumed from the language change alone.
+
 ## Acceptance boundary
 
 An analysis run is complete only when required outputs are non-empty, schema-valid and bound to the exact input hash. `unsupported`, `partial`, `skipped`, `failed` and missing outputs remain distinct states; none is a pass.
