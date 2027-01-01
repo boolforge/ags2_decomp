@@ -1,0 +1,13 @@
+#include <cstddef>
+#include <cstdint>
+
+struct LayoutProbe {
+  char tag;
+  std::uint32_t payload;
+};
+
+int byte_probe(int input) {
+  std::uint8_t raw = static_cast<std::uint8_t>(input);
+  std::byte marker{0};
+  return static_cast<int>(raw) + static_cast<int>(marker);
+}
