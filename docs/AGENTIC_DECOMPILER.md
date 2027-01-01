@@ -65,9 +65,16 @@ function, while keeping C and C++ (and different target dialects) isolated.
 The LibTooling index also records each function's full source range from its
 own translation unit. `run_permuter_queue.py --ast-index` uses that range to
 select the exact definition instead of rediscovering it with a source regex;
-partial indexes and ambiguous/missing definitions are rejected. The mutation
-operators still run on the selected function text, so this is not yet a claim
-that every rewrite has full-TU semantic context.
+partial indexes and ambiguous/missing definitions are rejected. The queue
+passes the same target-specific Clang arguments recorded by the index into
+`clang_ast.parse_function`. AST-dependent mutation operators now parse the
+complete translation unit and select the target declaration by its indexed
+source range. Candidate AST identity is also checked in the complete candidate
+translation unit, so surrounding typedefs, declarations, macros and headers
+remain visible. Source-preserving edits are still restricted to the selected
+function slice; the surrounding file is not rewritten by the mutation
+operators. If a full-TU parse fails, AST-dependent mutations are skipped rather
+than silently falling back to an isolated snippet.
 The relocation resolver may now retain a unique external address marked
 `candidate` by `externals_report.json`, but that address is not trusted as
 standalone evidence. The normal i386 relocation formula must independently
