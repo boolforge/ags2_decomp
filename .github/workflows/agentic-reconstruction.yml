@@ -5,7 +5,10 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/agentic-reconstruction.yml"
+      - ".github/workflows/engine-gate.yml"
       - "tools/reconstruction_matrix.py"
+      - "tools/run_permuter_queue.py"
+      - "tests/test_run_permuter_queue.py"
       - "config/reconstruction_toolchains.md"
       - "tests/test_reconstruction_matrix.py"
       - "tools/task_ledger.py"
