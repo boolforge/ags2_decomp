@@ -2,7 +2,7 @@
 
 ## Scope and input identity
 
-The campaign targets AGS 2.00 through 2.50 inclusive. AGS 2.51+ and AGS 3.x are outside this campaign and must not silently enter its denominator. A release slot, archive filename or directory name is not proof of binary identity: the embedded ACI build and compile metadata, native format, architecture and SHA-256 are measured from each actual file.
+The campaign targets AGS 2.00 through releases strictly below 2.50. AGS 2.50, 2.51+ and AGS 3.x are outside this campaign and must not silently enter its denominator. A release slot, archive filename or directory name is not proof of binary identity: the embedded ACI build and compile metadata, native format, architecture and SHA-256 are measured from each actual file.
 
 Every distinct binary/port is a separate input. DOS/DJGPP, Win32/PE and legacy Windows formats must not be collapsed because they share a release label. Original inputs and provenance are preserved before normalization. Normalization may create an analysis image but must never replace or relabel the original.
 
