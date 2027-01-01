@@ -180,8 +180,8 @@ jobs:
       - name: Smoke-test LibTooling byte and layout matchers
         run: |
           set -euo pipefail
-          "$AGS_CLANG_MATCHER" tests/fixtures/clang_matcher.cpp -- -std=c++17 > work-clang-matcher.json
-          python3 -c 'import json; d=json.load(open("work-clang-matcher.json")); assert any(x.get("kind") == "record" and x.get("name") == "LayoutProbe" for x in d); assert any(x.get("kind") == "byte_variable" for x in d)'
+          "$AGS_CLANG_MATCHER" tests/fixtures/clang_matcher.cpp -- -std=c++17 > "$RUNNER_TEMP/clang-matcher.json"
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert any(x.get("kind") == "record" and x.get("name") == "LayoutProbe" for x in d); assert any(x.get("kind") == "byte_variable" for x in d)' "$RUNNER_TEMP/clang-matcher.json"
 
       - name: Install test dependencies
         run: python3 -m pip install --disable-pip-version-check 'markdown-it-py>=4,<5' 'capstone==5.0.6'
