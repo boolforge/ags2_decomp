@@ -474,7 +474,7 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
         if completed is None:
             results.append({
                 "key": key, "status": "timeout" if attempt_reports and attempt_reports[-1].get("status") == "timeout" else "failed",
-                "cached": False, "attempts": attempt_reports,
+                "cached": False, "profiled": profile_enabled, "attempts": attempt_reports,
                 "elapsed_seconds": round(time.monotonic() - started, 3),
                 "reason": last_error,
             })
@@ -482,7 +482,7 @@ def run_shard(rows, repo_root, input_root, output_root, ghidra, timeout, runner=
             results.append({
                 "key": key,
                 "status": "ok" if cache_complete else "partial" if valid else "failed",
-                "cached": False, "cache_complete": cache_complete,
+                "cached": False, "cache_complete": cache_complete, "profiled": profile_enabled,
                 "attempts": attempt_reports,
                 "returncode": completed.returncode,
                 "elapsed_seconds": round(time.monotonic() - started, 3),

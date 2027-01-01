@@ -462,6 +462,20 @@ class ShardPartitionTests(unittest.TestCase):
             self.assertFalse((root / "outputs/one/cache-receipt.json").exists())
             manifest = json.loads((root / "outputs/one/manifest.json").read_text())
             self.assertNotIn("cache_identity", manifest)
+            summary = json.loads((root / "outputs/shard-summary.json").read_text())
+            self.assertTrue(summary["results"][0]["profiled"])
+
+    def test_profiled_runs_are_excluded_from_scheduler_timing_history(self):
+        from tools.update_decompiler_timings import merge_history
+
+        history = {"schema": 1, "inputs": {}}
+        reports = [
+            {"identity": "a" * 64, "status": "ok", "elapsed_seconds": 12.0},
+            {"identity": "b" * 64, "status": "ok", "elapsed_seconds": 90.0, "profiled": True},
+        ]
+        merged = merge_history(history, reports)
+        self.assertIn("a" * 64, merged["inputs"])
+        self.assertNotIn("b" * 64, merged["inputs"])
 
     def test_cache_identity_changes_when_exporter_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
