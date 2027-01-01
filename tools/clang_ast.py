@@ -185,7 +185,7 @@ def _adapt_function(raw: dict, source: str):
                     children = statement.get("inner") or []
                     operand = children[0] if len(children) == 1 else None
                     qtype = ((operand or {}).get("type") or {}).get("qualType", "")
-                    scalar_type = re.sub(r"\\b(const|volatile|restrict)\\b", "", qtype).strip()
+                    scalar_type = re.sub(r"\b(const|volatile|restrict)\b", "", qtype).strip()
                     if (
                         statement.get("opcode") in ("++", "--")
                         and operand
