@@ -844,3 +844,5 @@ calling-convention, dependency and exact 2.07 rebuild verification.
 - The 2.05 run exposed two unit-test fixture defects: the duplicate-policy tests wrote literal `\\n` text instead of line breaks, so the parser correctly reported a missing Markdown table before reaching the intended duplicate-column/duplicate-row assertions. Fixed both fixtures to write actual newlines in `tests/test_check_gate_report.py`.
 - The 2.05 test run also reported a strict gate mismatch; keep this separate from the fixture repair and inspect its report before changing acceptance policy. No gate threshold has been weakened.
 - Re-run `repo-ci` and the focused strict-gate tests on the latest `main` before further manifest deletion or declaring this checkpoint green.
+
+- Follow-up inspection found the first fixture edit had corrected only the schema prefix; six row/header separator literals still contained escaped backslash-n text. Corrected all six remaining separators in `tests/test_check_gate_report.py` in commit `e93501f`. The `repo-ci` run on `409f527` predates this complete fixture correction and cannot validate it; wait for the run on the latest `main`.
