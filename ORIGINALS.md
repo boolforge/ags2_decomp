@@ -39,6 +39,21 @@ This matrix is deliberately build-centric. A release line, a service-release lab
 | 2.07 SR-3 | DOS / DJGPP | 2.07.070 · SR-3 | `ags207/orig/builds/2.07.070/ac.exe` | `df4e5697dfef99abc87ed9322ea9b7a8d9661ef97c29621d5b9c269740763c5a` | Preserved DOS engine sample; compile timestamp 2000-05-13 23:01:05 |
 | 2.07 SR-4 | DOS / DJGPP | 2.07.073 · SR-4 | `ags207/orig/ac.coff` | `166e84ed5307bac63430cfe8b8f806cd39825c9e75ccffe8f9b50eecf76e6d66` | Strict-match reference image; compile timestamp 2000-05-19 21:56:55 |
 
+### DOS distribution wrappers versus extracted COFF
+
+The following `bin/` measurements are DJP/LZO1X distribution containers. They are not byte-identical to the plain COFF analysis images in the main matrix, and the `/workspace/bin` acquisition paths are not version-owned Git paths. Keep their hashes as separate container evidence:
+
+| Release/build | Distribution file | Bytes | SHA-256 | Extracted COFF SHA-256 |
+|---|---|---:|---|---|
+| 2.00.028 | `/workspace/bin/ags-200x/ac.exe` | 359508 | `7349e4b0855fbbbe18789c6ef2df605369e77aae575b6d4965735a51dc58acbf` | `dee02ef12a7e0ad9bc866f55daee98b1b5e566eee2742dc15b790eae22fb6f60` |
+| 2.01.031 | `/workspace/bin/ags-201/ac.exe` | 360128 | `0583e021475882f87bb687799faf2785322ba15c90b78d6bdeede77bfbf46a57` | `c2cd7e7060b514bf3789e3fa86a545090f85267e61875524020ed09cb1dc322f` |
+| 2.02.035 | `/workspace/bin/ags-202/ac.exe` | 362512 | `8147c8a6d9136416710a771adc3429b913fb03efc99da6e35780a6e09774cd19` | `728d440248a7202ecbaca92a84c1108d8652cdd267f2984cd63d3cd8f5f04ee5` |
+| 2.03.039 | `/workspace/bin/ags-203/ac.exe` | 389128 | `2727891fc5961e8334fe29ccf362bca090dabed8e5be55c5ef8e3314b7e263ab` | `75c4c7a4f15721d68c964a5f57d3179a306f4534e0a28224638cbce1f504823c` |
+| 2.04.042 | `/workspace/bin/ags-204/ac.exe` | 390432 | `724177fccfcee247b6457a5db54b3643ef888e6fc0f0dfbabf1b224a91d36aa3` | `01c5844c03386c33e60bef55900bc8c3def5bb0496f3c1dd4301a9765d7ea0e9` |
+| 2.05.046 (SR-2) | `/workspace/bin/ags-205/ac.exe` | 391328 | `f8ef30a2ef9fd1575d04b87761139df8db9210a8c403b638be1573f8abbd8d1d` | `16739f9191757a3cd1a5275cacc381eb6b98eaea3adb083d0421d8a7389faead` |
+| 2.06.054 (SR-1) | `/workspace/bin/ags-206/ac.exe` | 393032 | `55ef320bd402e593393b8a57147a2441f50ccf13b89d08c049097e8fa7dab1cc` | `dc3bfde4efcb05cae3c46e229037de306b21688e1276f1153a851cdac3e0bb07` |
+| 2.07.073 (SR-4) | `/workspace/bin/ags-207/ac.exe` | 397124 | `73d23009a2a584873652d2b0236c85f85883d7cfbfdf30c181dbc21edf731af3` | `166e84ed5307bac63430cfe8b8f806cd39825c9e75ccffe8f9b50eecf76e6d66` |
+
 **Not currently represented as original Win32 images:** 2.00, 2.01, 2.02, 2.05 as a distinct Win32 build, 2.07. The 2.05 row explicitly reuses 2.04.042; the 2.06.053 row is a Win32 demo and must not be used as the DOS 2.06 SR-1 reference. The 2.07 SR-2 `larryvtd.exe` is a real embedded engine sample, but package provenance and standalone-release completeness are separate questions.
 
 The catalogue deliberately retains separate acquisition/path records for identical bytes. Deduplicate physical copies only after proving identical content and preserving every archive/member provenance alias; never collapse DOS/Win32 variants or service-release identities based only on a shared version prefix.
