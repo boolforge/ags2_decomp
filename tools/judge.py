@@ -302,6 +302,7 @@ def _build_global_fingerprint():
         os.path.join(DOSWORK, 'run2.exe'),
     ])
     bin_dir = os.path.join(TOOLCHAIN, 'bin')
+    paths.append(os.path.join(TOOLCHAIN, 'djgpp.env'))
     for name in ('gxx.exe', 'gcc.exe', 'as.exe', 'cc1plus.exe', 'cc1.exe',
                  'cpp.exe', 'djgpp.env'):
         paths.append(os.path.join(bin_dir, name))
