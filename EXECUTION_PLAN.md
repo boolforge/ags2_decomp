@@ -136,13 +136,74 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 - PR #79 has diverged substantially from `main` and is not mergeable. Its separate engine_gate_baselines.json says 620/303, contradicting the current 616/299 artifact. Main already has the newer v2 strict manifest and validator. Do not merge the stale branch as-is; no replacement PR is to be opened.
 - The push has security-review run 53080794619 pending. No fresh repo-ci or focused test result is available for this head; B01 remains pending.
 
-### Immediate implementation work
+### Immediate implementation work — single authoritative checklist
 
-1. **Replace the toy source mutator with Clang's C++ AST.** Reuse Clang LibTooling/ASTMatchers (C++98/GNU extensions, source ranges, type and scope information); do not build another regex parser. Gate each transform on AST/type/scope/side-effect conditions, preserve original source bytes outside the exact edit range, and keep macro expansions/literals/comments out of mutation sites. The current regex permuter is experimental and must not be described as AST-based.
-2. **Make the candidate loop genuinely incremental.** Maintain a content-addressed object cache per translation unit. Its fingerprint must include the source file, transitive headers, compile flags/macros, compiler and assembler hashes, dependency archives, version, original COFF hash and linker context. Rebuild only invalidated TUs; batch candidate builds in one DOSBox session instead of restarting DOSBox for every candidate. Candidate scratch state must be isolated and rolled back on failed validation.
-3. **Keep the acceptance oracle strict.** Golf score may rank scratch candidates, but no source mutation is promoted as a reconstruction improvement unless the exact relocation-applied function/object bytes improve under the strict oracle. Padding canonicalization, instruction normalization, guessed relocations and fuzzy external matches never satisfy acceptance.
-4. **Finish sweep's data model.** Implement and fixture-test .bss/COMMON allocation and alignment, jump-table/data-boundary recognition, and relocation-backed cross-version propagation. A masked hash is a candidate index only; every propagated source candidate must compile and pass the same strict comparison independently.
-5. **Complete version-local external builds and reports.** Establish exact archive/member ownership, hashes, compiler/assembler provenance and symbol evidence separately for 2.00–2.07. Never assume a shared library version solely because the libc.a hash matches.
+#### P01 — Replace the permuter with a real Clang AST backend
+
+**Goal:** keep the existing Python orchestration and strict comparison pipeline, but replace the regex/token mutation engine with the mature external parser and rewrite APIs in Clang. Do not write a second parser and do not keep two competing mutation implementations.
+
+1. **Reuse, pin and prove the external implementation.**
+   - Use Clang LibTooling, LibASTMatchers, ASTContext, RecursiveASTVisitor only where matchers are insufficient, SourceManager, Lexer and Rewriter. Pin one supported LLVM/Clang release and its development packages in the helper build and CI; record version, package/source hashes and licence.
+   - Keep Python as the coordinator: candidate queue/ranking, scratch isolation, calls into `judge.py` / `sweep.py`, cache keys, strict acceptance and reports. The C++ helper owns parsing, semantic eligibility and source-range edits. Do not duplicate build, COFF, relocation or bit-match logic already implemented in the repository.
+   - Before implementing transformations, compile a minimal helper and run it against representative 2.00–2.07 translation units. Prove it sees the intended C++98/GNU AST, macros, typedefs and target headers. If Clang cannot reproduce the actual preprocessing environment for a unit, mark that unit unsupported and emit no candidates; never silently parse with guessed flags.
+2. **Capture real per-version compile inputs.**
+   - Obtain compiler executable, working directory, ordered arguments, defines, include paths, forced includes and source path from the actual version build invocation. Prefer a compilation database emitted from the real invocation; if the DOS build cannot emit one directly, instrument the existing judge/build wrapper to capture the exact command and convert it losslessly.
+   - Keep DOS/Win32 recipes, version roots and case-sensitive source paths distinct. Do not assume the 2.06 and 2.07 makefiles or all historical versions share identical units or flags.
+   - Separate flags Clang understands from DJGPP-only driver/linker flags without dropping preprocessor-affecting options. Record every translation/normalization and test the resulting preprocessed tokens against the historical compiler's preprocessor where possible.
+3. **Implement only provable AST mutations first.**
+   - Initial transform A: reorder two adjacent, uninitialized scalar declarations in the same compound statement and lexical scope. Reject initializers, multiple declarators, volatile/atomic or variably-modified types, macro ranges, attributes/extension cases not understood, comments/directives whose attachment would change, and any non-contiguous or ambiguous source range.
+   - Initial transform B: invert an `if/else` with two braced branches only when the condition has a built-in scalar type and the rewrite is semantics-preserving. Reject overloaded conversions/operators, macros, labels/gotos crossing the region, dangling-else ambiguity, unsupported statement forms and unsafe ranges.
+   - Use canonical types, AST parent/child identity, DeclRefExpr/reference analysis, lexical scopes and SourceManager spelling/expansion locations. Never decide eligibility by regex, identifier spelling or text heuristics. Apply edits only to the main source file and preserve all bytes outside the exact edit ranges, including line endings and encoding.
+   - Add later mutation families only when each has an explicit proof obligation, negative cases and a measured strict-match benefit. No broad “generate lots of variants” fallback.
+4. **Build a real test/evaluation harness.**
+   - Add C++ helper unit tests and Python integration tests for exact edits, candidate determinism, source-byte preservation, malformed/unsupported input and failure propagation.
+   - Fixtures must cover macros/expansions, comments, strings and raw literals, nested scopes, typedefs/enums/pointers, overloaded operators/conversions, side effects, volatile/atomic, VLAs, labels/gotos, multiple declarations, CRLF, UTF-8/non-ASCII and compiler extensions.
+   - For every positive fixture: assert expected edit, reparse the result with Clang, compile it, and verify no unrelated bytes changed. For every negative fixture: assert zero candidates and a clear reason. Add idempotence and deterministic-output tests.
+   - Run differential checks on representative real TUs from 2.00–2.07. Compare preprocessing/diagnostics and historical DJGPP compilation. A parser success alone is not proof of compiler equivalence.
+5. **Integrate and retire the old mutator.**
+   - Make AST the only active source of mutation candidates. Remove the regex/token transformation path and its dead helpers after AST parity tests pass; do not silently fall back to regex when Clang is missing or parsing fails.
+   - Missing helper, unsupported Clang version, compile-database mismatch, parse error or edit-validation failure must fail closed with a diagnostic and zero candidates. Keep the existing Python CLI stable where practical and document any intentional CLI change.
+6. **Accept candidates only through the existing strict oracle.**
+   - Apply each candidate in isolated scratch state; rebuild only invalidated translation units through the content-addressed `judge.py` cache; run relocation-applied strict comparison through `sweep.py`.
+   - Golf score ranks candidates only. A candidate is accepted only when strict exact bytes improve and all required object/function checks pass. Padding repair, normalized instructions, fuzzy symbol ownership and guessed relocations are diagnostic evidence, never acceptance.
+   - Preserve input/source/object hashes, Clang version, compile-command hash, transform ID, edit ranges, diagnostics, before/after strict counts and rejection reason for each evaluated candidate.
+7. **Measure and stop safely.**
+   - Compare the AST backend against the old implementation on a fixed corpus before deleting old code: candidates generated, rejected unsafe cases, compile success, strict improvements, wall time and cache hit rate.
+   - Keep the old implementation only in Git history after cutover. If the AST backend produces no safe candidates or no strict gains, report that result; do not loosen semantics or the strict oracle to manufacture progress.
+
+**P01 is open.** Existing token/regex code is not an AST backend. No implementation, build, test, historical compile or bit-match improvement is claimed until the above evidence exists.
+
+#### P02 — Make documentation updates and validation an enforced repository contract
+
+1. Create one small, version-controlled change-coverage manifest mapping maintained code/config/workflow/data-schema areas to their canonical documentation. Keep the mapping authoritative in one place; do not duplicate it in workflow YAML, tests and prose.
+2. Add one checker that consumes the actual base/head Git diff (including renames, additions and deletions), rejects unclassified maintained paths, and requires every mapped documentation target when its behavior, interface, data schema, build process, CI contract or operational procedure changes. The checker must explain the missing document and the source paths that require it.
+3. Treat `EXECUTION_PLAN.md` as the sole resumable task checklist: update it after each verified batch with commit, run, evidence, remaining work and next step. Do not create parallel task ledgers or duplicate status documents. Update `docs/sweep.md` for permuter/sweep/build behavior; update other canonical guides only when their owned contract changes.
+4. Run the documentation checker on every PR and push, including documentation-only changes. Do not add `paths-ignore` or path filters that suppress the main repository workflow for docs-only changes. Documentation-only commits must still run the complete repository-wide Python tests, syntax checks, workflow lint, generated-catalogue/index `--check` validations and required-report consistency checks. Expensive version-specific engine/decompiler gates remain conditional on their actual source/binary inputs, but may not be skipped when those inputs changed.
+5. Add regression tests for the checker itself: docs-only change, code-only change with missing docs, correct paired change, new unclassified source path, rename, deletion, generated documentation drift and a deliberately broken link/reference. Test the workflow contract so future path filters cannot bypass it.
+6. Validate generated documentation from canonical inputs using existing `--check` modes; validate Markdown tables, internal links/references, manifests and version/build identifiers. Never rewrite generated reports during validation. A check must be read-only and fail on stale output.
+7. Produce a concise per-run coverage report: changed paths, applicable documentation obligations, updated documents, generated checks, tests/gates executed and outcomes. Missing evidence is `incomplete`, not success.
+8. Make the final required job fail if any applicable check is skipped, cancelled, missing or non-zero. Verify the actual current-head workflow run and its jobs; a queued run, successful security review or green stale-head run is not validation.
+
+**P02 is open.** Current `repo-ci.yml` has no top-level `paths-ignore`; preserve that behavior. Audit any historical/specialized workflow path filters separately and do not let them weaken the main workflow contract.
+
+#### P03 — Continue measured deduplication and simplification
+
+1. Inventory exact Git blob IDs and LFS object IDs across the complete tree. Group duplicate paths by byte identity, then classify each as immutable original, provenance alias, generated evidence, cache, source, test fixture or documentation.
+2. Trace producers, consumers, workflow artifacts, manifest references and version ownership before deleting anything. Preserve canonical originals, hashes, build identity, provenance and historically distinct measurements even when filenames or bytes resemble another item.
+3. Consolidate duplicated code only when call graphs, CLI behavior and same-input output parity prove one implementation is strictly stronger. Prefer the maintained external implementation when it is demonstrably more robust and compatible; wrap/reuse it rather than retaining a weaker internal clone. Pin dependencies and test licensing, offline reproducibility and failure behavior.
+4. Consolidate overlapping workflow jobs only when triggers, permissions, concurrency, artifacts, platform coverage and required checks remain equivalent. Keep intentionally distinct historical compiler/toolchain experiments separate.
+5. Remove dead helpers, duplicate constants, stale docs and unreferenced generated files only after repository-wide reference checks. Do not optimize line count, delete by filename similarity, or remove evidence merely to reduce size.
+6. For every dedup batch, record exact paths, blob/LFS hashes, bytes/files removed, canonical survivor, preserved references, tests and CI run. Require zero broken references and unchanged required coverage before and after.
+7. Keep this as a continuous review criterion for every task: prefer existing tested code and external maintained libraries over bespoke code when they are genuinely better; reject unnecessary abstraction, duplicated state, stale facts and unrelated distractions.
+
+**P03 is open.** The earlier duplicate-path inventory is not a full recursive Git/LFS audit and no repository-wide physical deduplication is claimed.
+
+#### P04 — Continue the binary-reconstruction pipeline
+
+1. Make the candidate loop genuinely incremental. Maintain a content-addressed object cache per translation unit. Its fingerprint must include the source file, transitive headers, compile flags/macros, compiler and assembler hashes, dependency archives, version, original COFF hash and linker context. Rebuild only invalidated TUs; batch candidate builds in one DOSBox session instead of restarting DOSBox for every candidate. Candidate scratch state must be isolated and rolled back on failed validation.
+2. Finish sweep's data model: .bss/COMMON allocation and alignment, jump-table/data-boundary recognition, and relocation-backed cross-version propagation. A masked hash is a candidate index only; every propagated source candidate must compile and pass the same strict comparison independently.
+3. Complete version-local external builds and reports. Establish exact archive/member ownership, hashes, compiler/assembler provenance and symbol evidence separately for 2.00–2.07. Never assume a shared library version solely because the libc.a hash matches.
+4. Keep strict acceptance unchanged: exact relocation-applied bytes only. Padding canonicalization, instruction normalization, guessed relocations and fuzzy external matches never count as strict improvements.
 
 
 
@@ -199,11 +260,20 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 
 - Centralized the 2.00–2.07 engine-function denominators in `config/strict_gate_baselines.json`; `tools/verify_strict.py` now loads the same manifest as the gate checker instead of carrying a second hardcoded map. Added a regression test for the shared values.
 - Removed a duplicated version-to-tree catalogue from `tools/gen_build_numbers.py`. Canonical `agsNNN` labels are derived from the root name; `TREE_IMAGE` remains the explicit list of roots with a measured original anchor. The generator now writes/checks `orig/BUILD.md` only for those anchored roots instead of iterating a larger label map and indexing missing image entries. Both check and write loops use the anchor map; a follow-up caught and fixed the second stale loop reference. Added `tests/test_gen_build_numbers.py` for canonical labels and anchor coverage.
-- Removed dead local-declaration helpers and the duplicate `_IF_RE` definition from `tools/permuter.py`. Added an AST-based source-integrity regression test for duplicate definitions and dead helpers. No mutation semantics were broadened. The permuter remains token-aware, not AST-backed; Clang AST is still an open implementation task.
+- Removed dead local-declaration helpers and the duplicate `_IF_RE` definition from `tools/permuter.py`; added a source-integrity regression test. This is cleanup only, not an AST implementation. All remaining AST work and its acceptance evidence are tracked exclusively under P01 above.
 - Audited and documented the 2.00–2.07 DOS/Win32/SR matrix in `ORIGINALS.md`, with separate build IDs, artifact paths and hashes. Key distinctions: 2.05 Win32 reuses the 2.04.042 PE; 2.06.053 is a Win32 demo while 2.06.054 is DOS SR-1; 2.07.064/.069/.070/.073 are separate DOS base/SR samples. Missing platform originals remain unknown, not assumed nonexistent.
 - Linked the matrix from `VERSIONS.md`. Original hashes and provenance aliases remain separate; no original or port was deleted or merged.
 - Repository-wide physical duplicate removal is **not yet measured**. The GitHub file connector does not expose a recursive Git tree inventory in this session, and no local checkout is attached. Do not delete files by matching names or guessed paths. Next dedup pass must inventory Git blob IDs and LFS pointers, distinguish immutable originals/provenance aliases from generated duplicate outputs, then remove only proven redundant non-original paths while retaining their provenance references.
 - CI: latest commit `3a5b0cb` has independent security review #53082053193 pending; no fresh repo-ci run or focused test result is available. The new tests and generator changes are therefore committed but not claimed as executed.
+
+## Plan consolidation and mandatory gates — 2027-01-01
+
+- Consolidated the active permuter AST, documentation-integrity and repository deduplication work into P01–P03 under **Immediate implementation work**. Those sections are the single authoritative checklists; older narrative checkpoints remain historical evidence and must not be copied into new task lists.
+- P01 explicitly reuses Clang's maintained LibTooling/ASTMatchers and the repository's existing Python build/strict-comparison pipeline. It forbids a home-grown parser, guessed compile flags, silent regex fallback and any claim of AST completion without real-TU tests and strict-oracle evidence.
+- P02 makes documentation coverage machine-enforced: one path-to-document manifest, one diff-based checker, read-only generated-doc checks, a complete core validation run for docs-only commits, and a required job that rejects skipped/missing checks. The main repo workflow must not ignore documentation-only changes.
+- P03 makes deduplication continuous but evidence-led: exact Git/LFS identity, producer/consumer tracing, preservation of originals/provenance, parity before replacing internal code with a better maintained external implementation, and measured deletion/validation records.
+- Current limitation: the connected local build environment is not available in this session. These are recorded implementation tasks, not claims that the AST helper, documentation checker or repository-wide deduplication has already been implemented or tested.
+- This plan update itself is documentation-only. The main repository workflow must still run its full core validation suite on the resulting commit; no CI result is presumed.
 
 ## Content-addressed incremental judge build — 2027-01-01
 
