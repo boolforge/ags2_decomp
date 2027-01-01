@@ -13,7 +13,10 @@ cmake --build tools/clang_matcher/build --parallel
 ```
 
 The build requires the LLVM and Clang development packages matching the
-installed Clang toolchain.
+installed Clang toolchain. On Debian/Ubuntu, install the versioned static
+development package selected by `llvm-config --version` (for example,
+`libclang-22-dev` for LLVM 22); the CMake Clang targets reference static
+libraries such as `libclangBasic.a` that the generic runtime package may omit.
 
 ## Inspect one translation unit
 
@@ -36,7 +39,10 @@ The matcher emits JSON rows for:
   Clang's target ABI provides them.
 - Explicit casts, `sizeof`, address-taken local variables, and calls commonly
   used for byte memory or DOS/Allegro byte I/O.
-- Source file names and byte offsets for matched source locations.
+- Source file names and byte offsets for matched source locations, including
+  full function start/end and body start/end ranges. The permuter queue uses
+  these translation-unit-derived ranges and rejects incomplete or ambiguous
+  indexes instead of guessing function boundaries.
 
 The one-byte matcher measures one target `char` unit, not an assumed eight-bit
 integer. The output also records the target triple and target char width.
