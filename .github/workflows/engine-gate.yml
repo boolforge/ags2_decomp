@@ -732,7 +732,7 @@ jobs:
             --json "work/clang_ast/ags${VERSION_TAG}.json" \
             --markdown "work/clang_ast/ags${VERSION_TAG}.md"
       - name: Run bounded AST permuter against remaining mismatches
-        if: always() && inputs.agent_drafts && steps.agent_queue.outputs.count != '0' && hashFiles('work/sweep_gate_*.json') != ''
+        if: always() && inputs.agent_drafts && steps.agent_queue.outputs.count != '0' && hashFiles('work/sweep_gate_*.json') != '' && hashFiles('work/clang_ast/*.json') != ''
         run: |
           set -euo pipefail
           VERSION_TAG="${AGS_VERSION//./}"
@@ -740,6 +740,7 @@ jobs:
             --repo-root "$GITHUB_WORKSPACE" \
             --version "$AGS_VERSION" \
             --baseline-report "work/sweep_gate_${VERSION_TAG}.json" \
+            --ast-index "work/clang_ast/ags${VERSION_TAG}.json" \
             --limit 1 --max-iters 4 \
             --json "work/permuter_run_${VERSION_TAG}.json"
 
