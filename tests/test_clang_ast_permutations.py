@@ -6,10 +6,23 @@ import unittest
 from unittest.mock import patch
 
 from tools.permuter import generate_mutations, gen_inc_dec_toggles
+import clang_ast
 
 
 @unittest.skipUnless(shutil.which("clang++"), "clang++ is required")
 class TestClangAstIncrementPermutations(unittest.TestCase):
+    def test_ast_parse_is_reused_across_mutation_operators(self):
+        clang_ast._parse_function_cached.cache_clear()
+        source = "int f(int value) { int local; value++; return value; }"
+        with patch.dict(os.environ, {
+            "AGS_CLANG_LANGUAGE": "c",
+            "AGS_CLANG_STANDARD": "gnu89",
+        }):
+            generate_mutations(source)
+        stats = clang_ast._parse_function_cached.cache_info()
+        self.assertGreaterEqual(stats.hits, 2)
+        self.assertEqual(stats.misses, 1)
+
     def test_only_discarded_builtin_scalar_results_are_permuted(self):
         source = "int f(int value) { /* café */ value++; ++value; return value++; }"
         with patch.dict(os.environ, {
