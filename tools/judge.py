@@ -48,6 +48,11 @@ import subprocess
 import sys
 import time
 
+try:
+    from . import coff_parser as CP
+except ImportError:
+    import coff_parser as CP
+
 # --------------------------------------------------------------------------
 # paths: defaults are today's local paths.  Every one can be overridden by
 # an environment variable or by a CLI flag (--repo-root, --version,
@@ -105,8 +110,9 @@ OBJ_FOR_SRC = {'.cpp': '.O'}
 
 def clear_caches():
     """Drop every cached disassembly/symbol table (call after a rebuild)."""
-    global _sections, _obj_sym_cache, _obj_func_sym_cache, _obj_section_sym_cache, _archives, _archive_syms
+    global _sections, _obj_sym_cache, _obj_func_sym_cache, _obj_section_sym_cache, _archives, _archive_syms, _obj_coff_cache
     _sections = None
+    _obj_coff_cache = {}
     _obj_sym_cache = {}
     _obj_func_sym_cache = {}
     _obj_section_sym_cache = {}
@@ -335,21 +341,44 @@ def build_engine(force=False, verbose=False):
 _sections = None
 
 
+def _parsed_object_coff(path, allow_opt_header=False):
+    real = os.path.realpath(path)
+    stat = os.stat(real)
+    key = (
+        real, stat.st_size,
+        getattr(stat, 'st_mtime_ns', int(stat.st_mtime * 1_000_000_000)),
+        getattr(stat, 'st_ctime_ns', int(stat.st_ctime * 1_000_000_000)),
+        bool(allow_opt_header),
+    )
+    parsed = _obj_coff_cache.get(key)
+    if parsed is None:
+        parsed = CP.parse_coff_file(real, allow_opt_header=allow_opt_header)
+        _obj_coff_cache[key] = parsed
+    return parsed
+
+
 def image_sections():
     global _sections
     if _sections is not None:
         return _sections
-    out = run(['objdump', '-h', ORIG]).stdout
-    secs = []
-    for line in out.splitlines():
-        m = re.match(r'\s*(\d+)\s+(\.\S+)\s+([0-9a-f]+)\s+([0-9a-f]+)', line)
-        if m:
-            name = m.group(2)
-            size = int(m.group(3), 16)
-            vma = int(m.group(4), 16)
-            secs.append({'idx': int(m.group(1)), 'name': name, 'size': size, 'vma': vma})
-    _sections = secs
-    return secs
+    try:
+        coff = _parsed_object_coff(ORIG, allow_opt_header=True)
+        _sections = [
+            {'idx': int(section.index) - 1, 'name': section.name,
+             'size': int(section.raw_size), 'vma': int(section.vaddr)}
+            for section in coff.sections
+        ]
+        return _sections
+    except (OSError, CP.CoffParseError, ValueError, struct.error):
+        out = run(['objdump', '-h', ORIG]).stdout
+        secs = []
+        for line in out.splitlines():
+            m = re.match(r'\s*(\d+)\s+(\.\S+)\s+([0-9a-f]+)\s+([0-9a-f]+)', line)
+            if m:
+                secs.append({'idx': int(m.group(1)), 'name': m.group(2),
+                             'size': int(m.group(3), 16), 'vma': int(m.group(4), 16)})
+        _sections = secs
+        return secs
 
 
 def classify_orig_addr(v):
@@ -432,69 +461,71 @@ _obj_sym_cache = {}
 _obj_func_sym_cache = {}
 _obj_section_sym_cache = {}
 
+_obj_coff_cache = {}
+
 
 def object_symbol_table(path):
-    """dict symbol -> (section_index, offset) for defined symbols of one object."""
+    """Return defined symbols using the bounds-checked COFF parser."""
     if path in _obj_sym_cache:
         return _obj_sym_cache[path]
-    out = run(['objdump', '-t', path]).stdout
-    syms = {}
-    function_syms = {}
-    rx = re.compile(r'^\[\s*\d+\]\(sec\s+(-?\d+)\)\(fl\s+0x[0-9a-f]+\)\(ty\s+\d+\)\(scl\s+(\d+)\)\s*\(nx\s+\d+\)\s+0x([0-9a-fA-F]+)\s+(\S+)\s*$')
-    for line in out.splitlines():
-        m = rx.match(line)
-        if not m:
-            continue
-        sec = int(m.group(1))
-        scl = int(m.group(2))
-        off = int(m.group(3), 16)
-        name = m.group(4)
-        if scl == 3:      # section/static symbol handling remains unchanged
-            continue
-        if sec <= 0:
-            continue
-        value = (sec, off)
-        syms.setdefault(name, value)
-        if scl == 2:      # C_EXT: public function/data symbol, not C_LABEL
-            function_syms.setdefault(name, value)
-    _obj_sym_cache[path] = syms
-    _obj_func_sym_cache[path] = function_syms
-    return syms
+    try:
+        coff = _parsed_object_coff(path, allow_opt_header=False)
+        syms = {}
+        function_syms = {}
+        for symbol in coff.symbols:
+            sec = int(symbol.section_num)
+            scl = int(symbol.storage_class)
+            if scl == CP.C_STAT or sec <= 0 or not symbol.name:
+                continue
+            value = (sec, int(symbol.value))
+            syms.setdefault(symbol.name, value)
+            if scl == CP.C_EXT:
+                function_syms.setdefault(symbol.name, value)
+        _obj_sym_cache[path] = syms
+        _obj_func_sym_cache[path] = function_syms
+        return syms
+    except (OSError, CP.CoffParseError, ValueError, struct.error):
+        out = run(['objdump', '-t', path]).stdout
+        syms = {}
+        function_syms = {}
+        rx = re.compile(r'^\[\s*\d+\]\(sec\s+(-?\d+)\)\(fl\s+0x[0-9a-f]+\)\(ty\s+\d+\)\(scl\s+(\d+)\)\s*\(nx\s+\d+\)\s+0x([0-9a-fA-F]+)\s+(\S+)\s*$')
+        for line in out.splitlines():
+            m = rx.match(line)
+            if not m:
+                continue
+            sec, scl, off, name = int(m.group(1)), int(m.group(2)), int(m.group(3), 16), m.group(4)
+            if scl == 3 or sec <= 0:
+                continue
+            syms.setdefault(name, (sec, off))
+            if scl == 2:
+                function_syms.setdefault(name, (sec, off))
+        _obj_sym_cache[path] = syms
+        _obj_func_sym_cache[path] = function_syms
+        return syms
 
 
 def object_function_symbol_table(path):
-    """Return external COFF symbols only, excluding assembler-local C_LABEL entries.
-
-    Binutils 2.8.1 emits LFB/LCFI/LFE labels inside .text. They remain in
-    object_symbol_table for relocation classification, but cannot delimit
-    engine function bodies.
-    """
+    """Return external COFF symbols only, excluding assembler-local C_LABEL entries."""
     if path not in _obj_func_sym_cache:
         object_symbol_table(path)
     return _obj_func_sym_cache[path]
 
 
 def object_section_symbol_table(path):
-    """Return COFF section-symbol values from authoritative section headers.
-
-    GNU objdump renders relocations against a synthesized section symbol as
-    '.data-0x1a7b8'. The synthesized symbol is not necessarily present as a
-    storage-class-3 row in the COFF symbol table; its Value is the section VMA
-    from the COFF section header. Use objdump -h and preserve section indices.
-    """
+    """Return 1-based COFF section indices and VMAs from section headers."""
     if path in _obj_section_sym_cache:
         return _obj_section_sym_cache[path]
-    out = run(['objdump', '-h', path]).stdout
-    symbols = {}
-    rx = re.compile(r'^\s*(\d+)\s+(\.\S+)\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)\s+')
-    for line in out.splitlines():
-        match = rx.match(line)
-        if not match:
-            continue
-        index = int(match.group(1))
-        name = match.group(2)
-        value = int(match.group(4), 16)
-        symbols[(index + 1, name)] = value
+    try:
+        coff = _parsed_object_coff(path, allow_opt_header=False)
+        symbols = {(int(sec.index), sec.name): int(sec.vaddr) for sec in coff.sections}
+    except (OSError, CP.CoffParseError, ValueError, struct.error):
+        out = run(['objdump', '-h', path]).stdout
+        symbols = {}
+        rx = re.compile(r'^\s*(\d+)\s+(\.\S+)\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)\s+')
+        for line in out.splitlines():
+            match = rx.match(line)
+            if match:
+                symbols[(int(match.group(1)) + 1, match.group(2))] = int(match.group(4), 16)
     _obj_section_sym_cache[path] = symbols
     return symbols
 
