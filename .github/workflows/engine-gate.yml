@@ -387,7 +387,7 @@ jobs:
           retention-days: 14
 
       - name: Install in-process x86 disassembler
-        run: python3 -m pip install --disable-pip-version-check 'capstone==5.0.6' 'pycparser==2.22'
+        run: python3 -m pip install --disable-pip-version-check 'capstone==5.0.6'
 
       - name: Build and sweep the selected version
         run: |
@@ -708,6 +708,10 @@ jobs:
             --object-cache "$AGS_DOSWORK/ags${VERSION_TAG}/src" \
             --budget 4200 --max-attempts 2
 
+      - name: Install Clang AST frontend
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y clang
       - name: Run bounded AST permuter against remaining mismatches
         if: always() && inputs.agent_drafts && steps.agent_queue.outputs.count != '0' && hashFiles('work/sweep_gate_*.json') != ''
         run: |
