@@ -107,7 +107,7 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
     def test_manifest_rejects_duplicate_policy_columns(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "policy.md"
-            schema = "**Schema:** " + chr(96) + "ags-engine-gate-policy/v2" + chr(96) + "\\n\\n"
+            schema = "**Schema:** " + chr(96) + "ags-engine-gate-policy/v2" + chr(96) + "\n\n"
             path.write_text(
                 schema
                 + "| version | min_engine_functions | min_engine_functions | min_bitmatch_exact | expected_total | expected_engine_functions | expected_matches | require_zero_mismatches | expected_bitmatch_exact | require_all_strict_exact | required_exact_functions |\\n"
@@ -121,7 +121,7 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
     def test_manifest_rejects_duplicate_version_rows(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "policy.md"
-            schema = "**Schema:** " + chr(96) + "ags-engine-gate-policy/v2" + chr(96) + "\\n\\n"
+            schema = "**Schema:** " + chr(96) + "ags-engine-gate-policy/v2" + chr(96) + "\n\n"
             header = "| version | min_engine_functions | min_bitmatch_exact | expected_total | expected_engine_functions | expected_matches | require_zero_mismatches | expected_bitmatch_exact | require_all_strict_exact | required_exact_functions |\\n"
             separator = "|---|---:|---:|---:|---:|---:|---|---:|---|---|\\n"
             row = "| ags200 | 1 | 1 | - | 315 | - | false | - | false | vga256 |\\n"
