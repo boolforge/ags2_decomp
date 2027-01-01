@@ -127,6 +127,21 @@ def _build_synthetic_coff(
     return bytes(file_hdr + opt_header + sec_headers + sec_payloads + symtab + strtab)
 
 
+class TestBoundedLlmBrief(unittest.TestCase):
+    def test_brief_limits_candidates_and_orders_by_golf_score(self):
+        rows = [
+            {"name": "_hard", "start": 10, "end": 20, "status": "mismatch", "bitmatch_status": "mismatch", "golf_score": 500},
+            {"name": "_easy", "start": 30, "end": 40, "status": "mismatch", "bitmatch_status": "mismatch", "golf_score": 25},
+            {"name": "_exact", "start": 50, "end": 60, "status": "match", "bitmatch_status": "exact", "golf_score": 0},
+        ]
+        with patch.object(S, "generate_agent_packet", side_effect=lambda name, *_a, **_k: f"PACKET {name}") as build:
+            brief = S.generate_llm_brief(rows, limit=1, max_tokens=500)
+        self.assertIn("_easy", brief)
+        self.assertNotIn("_hard", brief)
+        self.assertNotIn("_exact", brief)
+        build.assert_called_once_with("_easy", 30, 40, max_tokens=500)
+
+
 class TestSweepCandidateRanking(unittest.TestCase):
     def test_weighted_golf_score_precedes_first_difference_position(self):
         later_but_better = {
