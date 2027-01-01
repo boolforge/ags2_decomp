@@ -97,6 +97,18 @@ class TestClangAstIncrementPermutations(unittest.TestCase):
         self.assertEqual(len(mutations), 1)
         self.assertIn("++value;", mutations[0][1])
 
+        clang_ast._parse_translation_unit_function_cached.cache_clear()
+        with patch.dict(os.environ, {
+            "AGS_CLANG_LANGUAGE": "c",
+            "AGS_CLANG_STANDARD": "gnu89",
+        }):
+            generated = generate_mutations(snippet, context)
+        self.assertEqual(len(generated), 1)
+        self.assertEqual(
+            clang_ast._parse_translation_unit_function_cached.cache_info().misses,
+            1,
+        )
+
     def test_does_not_rewrite_overloaded_cpp_increment(self):
         source = """
 struct Counter {
