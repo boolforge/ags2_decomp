@@ -100,6 +100,17 @@ verified outputs.
   the 210-minute safety threshold; the migration job itself has a
   180-minute timeout.
 
+### Workflow consolidation
+
+The dedicated `.github/workflows/markdown-migration-tests.yml` duplicated
+coverage already required by `repo-ci.yml`: every pull request runs the full
+`tests/` suite, including Markdown parser, migration and decompiler-consumer
+tests. The dedicated workflow also omitted `test_complete_markdown_migration.py`
+and repeated syntax compilation. It was removed; `repo-ci.yml` is the single
+required validation path for these tests. The manual-only
+`markdown-migration-batches.yml` remains separate because it has write
+permissions and mutates the working tree; it is not a test workflow.
+
 ## Full-tree text and exact-duplicate inventory (2027-01-01)
 
 A fresh recursive Git tree read at `main` commit
