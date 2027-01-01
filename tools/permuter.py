@@ -1,10 +1,9 @@
 """Conservative source-level C/C++ mutation hill-climber.
 
-The default candidate set is deliberately narrow: uninitialized primitive
-local declarations may be reordered when their addresses are not taken, and
-simple built-in if/else conditions may be negated while their compound
-branches are swapped. The implementation is token-aware, not an AST parser;
-unsupported syntax is skipped rather than guessed.
+The default candidate set is deliberately narrow: pycparser AST nodes identify
+same-scope uninitialized primitive declarations and validate built-in if/else
+shapes before source-preserving mutations are emitted. Unsupported C extensions
+and C++ syntax are skipped rather than guessed.
 
 Signedness changes, bitwise/logical substitutions, and prefix/postfix changes
 remain available as experimental helpers but are never used by hill_climb.
@@ -650,7 +649,7 @@ def hill_climb(
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(
-        description="Conservative token-aware GCC 2.8.1 x86 C/C++ source permuter"
+        description="Conservative AST-backed GCC 2.8.1 x86 C source permuter"
     )
     ap.add_argument("--version", required=False, default=None, help="AGS version (e.g. ags207 or 2.07)")
     ap.add_argument("--func", required=True, help="Target function symbol name")
