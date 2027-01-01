@@ -36,13 +36,27 @@ class ProcessTreeMonitor:
         self._peak_rss_bytes = 0
         self._peak_process_count = 0
         self._sample_count = 0
-        self._started_ns = int(native.monotonic_clock()["monotonic_ns"])
+        self._started_ns = self._monotonic_ns()
         self._finished = False
         self._ticks_per_second = int(os.sysconf("SC_CLK_TCK"))
 
+    @staticmethod
+    def _monotonic_ns() -> int:
+        try:
+            return int(native.monotonic_clock()["monotonic_ns"])
+        except Exception:
+            return time.monotonic_ns()
+
     def start(self) -> "ProcessTreeMonitor":
-        self._thread.start()
-        self._sample_once()
+        try:
+            self._thread.start()
+        except RuntimeError:
+            pass
+        try:
+            self._sample_once()
+        except Exception:
+            # Telemetry failures must never fail or interrupt the analysed process.
+            pass
         return self
 
     def _sample_once(self) -> None:
@@ -92,11 +106,11 @@ class ProcessTreeMonitor:
                 "sampling": True,
                 "sample_interval_ms": round(self.interval_seconds * 1000, 3),
                 "sample_count": self._sample_count,
-                "peak_process_count": self._peak_process_count,
-                "peak_rss_bytes": self._peak_rss_bytes,
-                "cpu_user_seconds": user_ticks / self._ticks_per_second,
-                "cpu_system_seconds": system_ticks / self._ticks_per_second,
-                "elapsed_monotonic_ns": int(native.monotonic_clock()["monotonic_ns"]) - self._started_ns,
+                "peak_process_count": self._peak_process_count if self._sample_count else None,
+                "peak_rss_bytes": self._peak_rss_bytes if self._sample_count else None,
+                "cpu_user_seconds": user_ticks / self._ticks_per_second if self._sample_count else None,
+                "cpu_system_seconds": system_ticks / self._ticks_per_second if self._sample_count else None,
+                "elapsed_monotonic_ns": self._monotonic_ns() - self._started_ns,
                 "cpu_accounting": "maximum observed ticks per PID; short-lived unsampled processes may be absent",
                 "rss_accounting": "maximum sampled sum across observed process tree",
             }
