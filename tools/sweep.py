@@ -2368,6 +2368,19 @@ def load_linker_context(path):
         return False
 
 
+def load_or_infer_linker_context(path, symbols):
+    """Reuse a current linker context or rebuild it from the complete symbol set."""
+    if load_linker_context(path):
+        return 'loaded'
+    global _object_section_bases_by_path, _object_section_base_evidence
+    _object_section_bases_by_path, _object_section_base_evidence = infer_object_section_bases(symbols)
+    try:
+        save_linker_context(path)
+    except OSError:
+        pass
+    return 'recomputed'
+
+
 def section_bases_for_object(object_path, fallback_bases=None):
     """Overlay only consensus-verified object-local bases on image-level bases."""
     merged = dict(fallback_bases or {})
@@ -2900,10 +2913,12 @@ def main(argv=None):
         J.clear_caches()
         _obj_cache.clear()
 
-    syms = load_symbols()
+    all_syms = load_symbols()
     only_target = args.only or args.agent_packet
-    if only_target:
-        syms = [s for s in syms if s[0] == only_target]
+    syms = [s for s in all_syms if s[0] == only_target] if only_target else all_syms
+    if only_target and not syms:
+        print(f'[sweep] symbol not found: {only_target}', file=sys.stderr)
+        raise SystemExit(1)
     global _object_section_bases_by_path, _object_section_base_evidence
     global _object_section_offset_maps, _object_section_offset_evidence
     global _object_section_offset_diagnostics
@@ -2917,13 +2932,15 @@ def main(argv=None):
     _global_symbol_address_maps = {}
     linker_ctx_path = args.linker_context or default_linker_context_path()
     if not only_target:
-        _object_section_bases_by_path, _object_section_base_evidence = infer_object_section_bases(syms)
+        _object_section_bases_by_path, _object_section_base_evidence = infer_object_section_bases(all_syms)
         try:
             save_linker_context(linker_ctx_path)
         except OSError:
             pass
     else:
-        load_linker_context(linker_ctx_path)
+        context_status = load_or_infer_linker_context(linker_ctx_path, all_syms)
+        if not args.quiet:
+            print(f'[linker-context] {context_status}: {linker_ctx_path}')
     if args.agent_packet:
         if not syms:
             print(f'[agent-packet] symbol not found: {args.agent_packet}', file=sys.stderr)
