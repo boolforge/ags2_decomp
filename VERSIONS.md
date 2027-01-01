@@ -75,7 +75,7 @@ This is the single navigation index for published releases and version workspace
 | [2.50 (2.5)](ags250/README.md) | 2002-09-18 | 2.50.390 | yes | yes | 0 | — |
 
 ¹ Decompiler counts belong to the version family; repeated service-release values are not additive.
-² Strict results are function-byte comparisons after relocation handling. The tested build is named before the count.
+² Strict results are function-byte comparisons after relocation handling. The table records the measured Binutils 2.8.1 experimental result for each tested build; the historical Binutils 2.7 baseline and toolchain caveats are in the [controlled matrix](research/binutils-variant-matrix-20261226.md). These are not whole-object or whole-executable identity.
 
 ## Other measured 2.x families
 

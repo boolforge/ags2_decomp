@@ -1,7 +1,7 @@
 # Execution plan
 
 **Schema:** ags2-execution-plan/v3  
-**Checkpoint:** 2026-12-26  
+**Checkpoint:** 2027-01-01  
 **Branch:** main  
 **Resume rule:** this is the only task checklist. Update it after each verified batch; do not create session logs or duplicate status boards.
 
@@ -49,10 +49,10 @@ No committed work/ tree. It is runtime scratch and ignored. Durable findings mus
 | Build catalogue | research/build_numbers.md regenerated with canonical agsNNN paths; 160 records / 139 unique hashes |
 | Status generator | tools/status_report.py reduced from the oversized duplicate auditor to a compact version-root renderer; STATUS_MEASURED.md has no retired scratch paths |
 | Shared root cleanup | Moved the only `scripts/` file into `tools/`; moved the 2.51.450 source archive under `ags251/orig/archives/`; added a layout regression test; removed both legacy top-level roots |
-| Branch hygiene | **Completed:** only `main` remains. The three reconciled refs were first moved to verified main content at `f66c440114d16fa5b6d67fe237afff0c37871416`; dry-run #426 verified exactly those three candidates; deletion run #427 succeeded; the live GitHub branch listing then showed only `main`. No open PRs. |
+| Branch hygiene | **Completed:** only `main` remains as a branch. PR #79 is still open; it is 16 commits ahead and 62 behind `main`, is not mergeable, and its separate manifest carries the stale 620/303 denominator. Do not merge that branch wholesale. |
 | Experimental ledgers | Removed unused Phoenix and transition-journal prototypes; task_ledger.py remains the single task-state primitive. Provider-attempt checkpoints are now integrated into agent_loop.py with bounded schema validation, six focused tests, numeric-only usage retention and a pre-call checkpoint that prevents repeating a provider after an interrupted request; CI validation is pending |
 | Path consumers | Audited active workflows and recovery/decompiler tools; no active producer or consumer writes to retired corpus roots |
-| PRs | #63, #64 and #65 closed as superseded; no open PRs. #65's code is on main pending CI |
+| PRs | #63, #64 and #65 closed as superseded. PR #79 remains open but its manifest-driven gate is superseded by `strict_gate_baselines.json` on `main`; no new PRs are to be opened for this work. |
 
 | Inventory correctness | Letter-suffixed `ags240b` family now included in the corpus inventory with a regression test | Fix committed; CI pending |
 | CI queue | repo-ci concurrency no longer keys by commit SHA; measured-data job no longer pushes generated files, avoiding stale-head push races | repo-ci #51988542890 ran against stale `5274b4a` and ended with failed/cancelled tests plus a rejected status-bot push; security review #51988542773 passed. Fixes are now committed on `main`; fresh current-head CI and workflow reruns are pending. Queue/failure state is not a pass |
@@ -116,7 +116,7 @@ The main tree currently contains 14,546 entries (not truncated), 153 files under
 
 | Build | Binutils 2.7 strict | Patched 2.8.1 strict | Normalized instructions | Qualification |
 |---|---:|---:|---:|---|
-| 2.06.054 SR-1 | 125/299 | 169/299 | 299/299 | 403 unresolved relocation notes across 130 functions in the paired 2.8.1 result |
+| 2.06.054 SR-1 | 125/299 | 169/299 | 299/299 | 403 unresolved relocation notes across 90 functions in the paired 2.8.1 result (130 functions are not strict-exact) |
 | 2.07.073 SR-4 | 127/332 | 165/332 | 313/332 | 309 unresolved relocation notes; 149 affected functions in the recorded baseline |
 
 Strict means exact relocation-applied function bytes with no padding repair. Padding-canonicalized matches, normalized instruction matches and semantic similarity are separate metrics. Neither row proves complete object or executable identity.
@@ -126,6 +126,25 @@ Strict means exact relocation-applied function bytes with no padding repair. Pad
 2.06 has 317 symbols without compiled-object counterparts: 299 attributed to reference libc archive members, one to AC.O and 17 unresolved. They are not 317 proven missing engine functions. 2.07 has 328 such symbols; its external ownership report remains incomplete.
 
 The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional source files such as compress.cpp, libamp.cpp and mousew32.cpp are not independent DOS units in those makefiles. Do not infer their role or delete them without tracing includes, call sites and platform recipes.
+
+## Current execution checkpoint — 2027-01-01
+
+- Main is 1ca93f6593586db60211fbe2c8dac7a7977dc889. The strict denominator correction is committed directly to main: 2.06 is 616 total records / 299 engine functions; 2.07 is 332 engine functions. verify_strict.py, its contract tests, strict_gate_baselines.json, docs/sweep.md, the strict verification guide and this plan now agree on those measured counts.
+- The earlier root README claim of 2,235/2,235 (100%) strict functions across 2.00–2.06 was false and has been removed. The current Binutils 2.8.1 matrix is partial for all eight versions: 1,368/2,563 (53.37%) weighted strict-exact; Binutils 2.7 baseline is 1,000/2,563 (39.02%). Do not report normalized or padding-canonicalized matches as exact.
+- Verified 2.06.054 SR-1 artifact: 169/299 strict-exact with Binutils 2.8.1; 125/299 with Binutils 2.7; 169/299 after padding canonicalization on 2.8.1; 35/299 raw-object exact. Of the 130 non-exact functions, 90 contain 403 unresolved relocation notes and 40 have resolved relocation fields but still differ in function bytes. There are 317 symbol records without compiled-object counterparts; they are not 317 engine functions.
+- External provenance remains incomplete by version: 2.00–2.05 lack complete external-member reports; 2.06 has 348 candidate pairs checked, not a complete exact provenance proof; 2.07 has 189 export/libc name collisions requiring ownership resolution. Keep fuzzy/context matches as candidates only.
+- PR #79 is 16 commits ahead / 62 behind and not mergeable. Its separate engine_gate_baselines.json says 620/303, contradicting the current 616/299 artifact. Main already has the newer v2 strict manifest and validator. Do not merge the stale branch as-is; no replacement PR is to be opened.
+- The push has security-review run 53080794619 pending. No fresh repo-ci or focused test result is available for this head; B01 remains pending.
+
+### Immediate implementation work
+
+1. **Replace the toy source mutator with Clang's C++ AST.** Reuse Clang LibTooling/ASTMatchers (C++98/GNU extensions, source ranges, type and scope information); do not build another regex parser. Gate each transform on AST/type/scope/side-effect conditions, preserve original source bytes outside the exact edit range, and keep macro expansions/literals/comments out of mutation sites. The current regex permuter is experimental and must not be described as AST-based.
+2. **Make the candidate loop genuinely incremental.** Maintain a content-addressed object cache per translation unit. Its fingerprint must include the source file, transitive headers, compile flags/macros, compiler and assembler hashes, dependency archives, version, original COFF hash and linker context. Rebuild only invalidated TUs; batch candidate builds in one DOSBox session instead of restarting DOSBox for every candidate. Candidate scratch state must be isolated and rolled back on failed validation.
+3. **Keep the acceptance oracle strict.** Golf score may rank scratch candidates, but no source mutation is promoted as a reconstruction improvement unless the exact relocation-applied function/object bytes improve under the strict oracle. Padding canonicalization, instruction normalization, guessed relocations and fuzzy external matches never satisfy acceptance.
+4. **Finish sweep's data model.** Implement and fixture-test .bss/COMMON allocation and alignment, jump-table/data-boundary recognition, and relocation-backed cross-version propagation. A masked hash is a candidate index only; every propagated source candidate must compile and pass the same strict comparison independently.
+5. **Complete version-local external builds and reports.** Establish exact archive/member ownership, hashes, compiler/assembler provenance and symbol evidence separately for 2.00–2.07. Never assume a shared library version solely because the libc.a hash matches.
+
+
 
 ## Ordered work
 
@@ -178,7 +197,7 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 
 ## Checkpoint
 
-Current main checkpoint before this plan update: `6cb5a42421db526c27675d1cac1973e462245262`. The current-head batch is committed; fresh repo-ci, security review and corrected DOSBox-X/GAS/Archive.org runs are pending. Previous repo-ci #51988542890 and toolchain runs #51984429138/#51984756345/#51985854321 are historical failures on older heads and are not current validation. PRs #63–#65 are closed; no open PRs. GitHub branch search returns only `main`. Next: validate the current batch, fix the exact LZO residual, then execute B02–B05, P05.5/P05.6 and R04–R07.
+Current main checkpoint: `1ca93f6593586db60211fbe2c8dac7a7977dc889` (2027-01-01). The latest strict-denominator and documentation correction is committed; security review #53080794619 is pending and no fresh repo-ci/focused-test result is available. PR #79 remains open but is 16 commits ahead / 62 behind and not mergeable. Only `main` exists as a branch. Continue with the Clang AST permuter, dependency-fingerprinted incremental build loop, data-layout/relocation work, and version-local external provenance; do not mark validation complete without a green current-head run.
 
 
 ## Branch reconciliation and cleanup — 2026-12-26
