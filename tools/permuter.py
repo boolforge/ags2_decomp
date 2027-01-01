@@ -192,7 +192,7 @@ def _parse_function_ast(body: str):
     except ImportError:
         return None, None
     try:
-        tree = c_parser.CParser().parse("void __ags_permuter(void) " + body)
+        tree = c_parser.CParser().parse(body)
     except Exception:
         return None, None
     function = next(
