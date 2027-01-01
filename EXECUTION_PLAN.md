@@ -912,3 +912,52 @@ Verified from current `main` source:
 - The current profiler must preserve all existing progress/checkpoint semantics and distinguish a cached complete analysis from a newly executed analysis. A timeout, partial engine result or unresolved relocation is never a successful reusable result.
 
 **PERF-01 status:** call-graph entry points and several concrete high-cost candidates are now identified. The complete call graph through build, relocation and comparison subroutines, plus exact line-level timing coverage, remains open. No bottleneck is yet declared dominant because no end-to-end resource trace has been collected.
+
+
+### Continuous execution and remote progress protocol (added 2027-01-01)
+
+This protocol applies to the entire PERF programme and remains in force until PERF-08 is complete.
+
+**Remote source of truth**
+- GitHub `main` and this `EXECUTION_PLAN.md` are authoritative. Do not maintain a local-only plan, duplicate roadmap, session log or competing progress document.
+- At the start of every work batch, fetch the current remote `main`, read this plan and inspect the relevant current source/tests/workflows. Never assume a previous turn's checkout, line numbers, commit head or CI state is still current.
+- Make implementation and plan updates directly on `main`, in small coherent commits. Do not create a branch or PR for this programme unless a repository protection rule or an explicit user instruction makes it necessary.
+- Before updating a file, fetch its latest blob SHA. After each commit, verify the returned commit SHA and re-fetch the remote file/head to confirm the update landed. If remote content changed concurrently, reconcile; never overwrite newer work.
+- Keep this plan's work-package table, audit findings, evidence and next action synchronized in the same commit as each completed implementation batch. For a discovery-only batch, commit the verified finding and its implications here before moving on.
+- After every meaningful batch, record: date, commit, files changed, exact tests/commands and outcomes, measured before/after values, CI run IDs/links and failures, unresolved risks, and the next concrete task. Clearly distinguish **not started**, **in progress**, **blocked**, **validated**, and **complete**. A task is not complete because code was written or a job was merely queued.
+- On every continuation, resume from the latest remote status and first resolve any red CI that blocks or invalidates the current batch. Do not repeat already completed work or silently drop outstanding failures.
+- Do not claim background work continues between messages. Progress is made and recorded during actual execution; each response must report only remotely verified state.
+
+**Expanded execution checklist**
+
+| Sequence | Concrete task | Exit evidence | State |
+|---|---|---|---|
+| PERF-01a | Trace shard discovery, LPT assignment, input staging/hash checks, cache validation, checkpoint restore, subprocess launch, retries, progress JSONL and artifact collection. | End-to-end sequence and subprocess tree with source references; identify existing timing fields. | in progress |
+| PERF-01b | Trace Ghidra scripts/export, Rizin metadata/function batching/fallback, angr runner/checkpoint loop, Zword adapter/cache, including tool version probes and per-engine status rules. | Per-engine call graph, process counts and all output/status contracts. | open |
+| PERF-01c | Trace build/judge path: compiler selection, dependency archive extraction, DOSBox/external builds, object discovery, link context, incremental-build fingerprints and generated artifacts. | Build graph, cache keys, subprocess boundaries, repeat-build causes and failure/timeout paths. | open |
+| PERF-01d | Trace relocation and symbol resolution: COFF/BFD parsing, section mapping, relocation type handling, symbol candidate generation, address/section inference and unresolved-symbol reporting. | Resolver call graph and cost attribution points; exact-vs-heuristic decision boundaries documented. | open |
+| PERF-01e | Trace sweep/matcher: input loading, object/function candidate filtering, disassembly, alignment, relocation application, byte comparisons, reports and all cache layers. | Full comparison call graph; cache contracts and correctness invariants documented. | open |
+| PERF-02a | Define a versioned telemetry event schema and stable task/run IDs; add optional C++17 RAII spans and a minimal native event writer/aggregator. | Schema docs, bounded memory, deterministic serialization, no sensitive command arguments or environment secrets. | open |
+| PERF-02b | Instrument subprocesses with monotonic wall time, child CPU user/system time, peak RSS and exit/signal/timeout; capture descendants where supported and mark unavailable where not. | Linux CI tests including child process, timeout, signal, nested process and unavailable-resource cases. | open |
+| PERF-02c | Instrument queue wait, worker occupancy, retries, cache hit/miss/bypass/validation/write, bytes hashed/read/written and checkpoint resume. | Synthetic end-to-end fixture reconciles task totals and cache/resource counters without double counting. | open |
+| PERF-02d | Add profiler-off/on differential tests for output hashes, manifests, status decisions, cache receipts and strict match verdicts. | Identical semantic outputs and verdicts; overhead quantified on a small fixture. | open |
+| PERF-03a | Select immutable representative binaries and record provenance, SHA-256, format, architecture, toolchain, tool versions, host and concurrency budget. | Versioned baseline corpus manifest; prioritize verified 2.06 and 2.07 originals. | open |
+| PERF-03b | Run cold-cache trials and repeat warm-cache trials under fixed concurrency; preserve raw traces as CI artifacts. | At least three comparable repetitions where practical; median, range/spread, failures and missing metrics documented. | open |
+| PERF-03c | Produce per-version, per-binary, per-engine, per-stage and per-subtask baseline tables; reconcile wall time against shard and child-process totals. | Reconciled baseline report with no unexplained double counting or silent missing data. | open |
+| PERF-04a | Rank CPU, I/O, memory, queue, process-startup, cache and serial bottlenecks by aggregate wall-time contribution and resource cost. | Ranked evidence table with trace/run IDs and correctness risk. | open |
+| PERF-04b | Identify duplicated work across engines, repeated metadata scans, hash passes, rebuilds, relocation candidate rescans and cache invalidation churn. | Each candidate quantified; no speculative deletion of checks or evidence. | open |
+| PERF-05a | Improve cache keys and reuse only complete, immutable, content-addressed artifacts with toolchain/configuration/code identity. | Mutation tests prove invalidation; partial/timeout/unsupported outputs cannot produce success receipts. | open |
+| PERF-05b | Batch or index symbol/relocation candidate lookups and share immutable parse/disassembly data where contracts permit. | Differential exactness tests against current resolver and matcher, including malformed COFF and relocation edge cases. | open |
+| PERF-05c | Reduce process startup and repeated metadata work only where outputs are demonstrably equivalent; tune Rizin batch size using measured fallback rates. | Before/after launch counts and full-pipeline timings; malformed-batch fallback still preserves all evidence. | open |
+| PERF-05d | Optimize build reuse and dependency setup with verified content/toolchain fingerprints; retain diagnostics and version-specific toolchains. | Reproducible clean vs incremental builds with byte-identical artifacts and correct invalidation. | open |
+| PERF-06a | Collect historical duration/RSS by task class and estimate shard cost from observations, with safe cold-start defaults. | Deterministic scheduler tests for skewed runtimes, unknown tasks, retries and memory limits. | open |
+| PERF-06b | Add memory-aware worker admission and bounded per-engine concurrency; preserve resumability and avoid oversubscription. | Stress tests show bounded RSS, no starvation, no lost checkpoints or output collisions. | open |
+| PERF-06c | Evaluate runner-level dependency/tool caches and reuse across shards only where immutable keys and trust boundaries are sound. | Cache hit benefit measured; tool version and installation integrity verified; no cross-version contamination. | open |
+| PERF-07a | Publish machine-readable and Markdown benchmark summaries as artifacts; keep benchmark reporting independent from exactness acceptance. | CI schema/consistency tests and durable report generation. | open |
+| PERF-07b | Add non-flaky regression alerts/thresholds after enough baseline samples; avoid hard gates on noisy hosts. | Calibration evidence, documented tolerances and explicit override/review policy. | open |
+| PERF-08a | Re-run identical pinned corpus before/after each optimization at the same concurrency and host class. | Reproducible full-pipeline speedup plus CPU/RSS and exactness parity. | open |
+| PERF-08b | Review unresolved bottlenecks and update ranked backlog and this plan after each release-quality batch. | Final end-to-end report, remaining limitations and next programme checkpoint. | open |
+
+**Mandatory invariants:** no weakening of strict byte matching; no acceptance of relocation guesses as exact; no substitution of historical originals; no mixing per-version toolchains; no dropping failed/partial artifacts; no silent change to compiler flags; no cache reuse without complete identity; no performance claim based solely on a microbenchmark. All new analysis/performance hot-path code remains C++17; Python may remain as a thin compatibility/orchestration layer where replacing it would add risk without measurable benefit.
+
+**Immediate next action:** finish PERF-01a through PERF-01e by inspecting the exact current remote call sites and documenting the full build → analysis → relocation → matching graph. Then implement PERF-02a/02b as the first narrow instrumentation slice and validate it on a tiny synthetic process tree before running the expensive 2.06/2.07 baseline matrix.
