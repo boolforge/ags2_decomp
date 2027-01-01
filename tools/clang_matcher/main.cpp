@@ -192,6 +192,13 @@ class Inventory final : public MatchFinder::MatchCallback {
       Row["name"] = VD->getQualifiedNameAsString();
       Row["type"] = QT.getAsString();
       Row["canonical_type"] = QT.getCanonicalType().getAsString();
+      Row["is_initialized"] = VD->hasInit();
+      Row["is_const"] = QT.isConstQualified();
+      Row["is_volatile"] = QT.isVolatileQualified();
+      if (const DeclContext *Parent = VD->getParentFunctionOrMethod()) {
+        if (const auto *NamedParent = dyn_cast<NamedDecl>(Parent))
+          Row["parent_function"] = NamedParent->getQualifiedNameAsString();
+      }
       if (!QT->isIncompleteType() && !QT->isDependentType() &&
           !QT->isVariablyModifiedType()) {
         Row["size_bytes"] = static_cast<int64_t>(
@@ -225,6 +232,21 @@ class Inventory final : public MatchFinder::MatchCallback {
         Row["operation_class"] = "dos-byte-io";
       Row["source_file"] = sourceFile(Call->getBeginLoc(), SM);
       Row["source_offset"] = sourceOffset(Call->getBeginLoc(), SM);
+      Rows.push_back(std::move(Row));
+      return;
+    }
+    if (const auto *Addressed = Result.Nodes.getNodeAs<VarDecl>("addressed")) {
+      llvm::json::Object Row;
+      Row["kind"] = "address_taken";
+      Row["name"] = Addressed->getQualifiedNameAsString();
+      if (const DeclContext *Parent = Addressed->getParentFunctionOrMethod()) {
+        if (const auto *NamedParent = dyn_cast<NamedDecl>(Parent))
+          Row["parent_function"] = NamedParent->getQualifiedNameAsString();
+      }
+      Row["source_file"] = sourceFile(
+          Result.Nodes.getNodeAs<UnaryOperator>("address_of")->getBeginLoc(), SM);
+      Row["source_offset"] = sourceOffset(
+          Result.Nodes.getNodeAs<UnaryOperator>("address_of")->getBeginLoc(), SM);
       Rows.push_back(std::move(Row));
       return;
     }
@@ -272,6 +294,11 @@ class Action final : public ASTFrontendAction {
                 unless(hasType(hasByteSize(1)))).bind("variable")), &Callback);
     Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
         callExpr().bind("call")), &Callback);
+    Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
+        unaryOperator(hasOperatorName("&"),
+          hasUnaryOperand(ignoringParenImpCasts(
+            declRefExpr(to(varDecl().bind("addressed"))))))
+          .bind("address_of")), &Callback);
     Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
         explicitCastExpr().bind("cast")), &Callback);
     Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
