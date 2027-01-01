@@ -29,10 +29,17 @@ class ExternalArchiveBuildPlanTests(unittest.TestCase):
             self.assertTrue(diagnostics["allegro"]["log_present"])
             self.assertEqual(diagnostics["allegro"]["log_tail"], ["compile failed"])
             self.assertFalse(diagnostics["seer"]["log_present"])
+            (root / "external-dosbox.log").write_text(
+                "DOSBox failed to initialize SDL\\n[host] DOSBox exit code: 1; timed_out=false\\n",
+                encoding="utf-8",
+            )
             report = root / "reports" / "external-build.md"
             write_dependency_diagnostics(report, "ags207", False, diagnostics)
-            self.assertIn("# ags207 external dependency build diagnostics", report.read_text())
-            self.assertIn("compile failed", report.read_text())
+            rendered = report.read_text()
+            self.assertIn("# ags207 external dependency build diagnostics", rendered)
+            self.assertIn("compile failed", rendered)
+            self.assertIn("DOSBox host log tail", rendered)
+            self.assertIn("failed to initialize SDL", rendered)
 
     def test_archive_layout_covers_all_four_version_local_dependencies(self):
         self.assertEqual(set(ARCHIVE_PATHS), {'allegro', 'libamp', 'jgmod', 'seer'})
