@@ -8,6 +8,7 @@ conservative permuter.
 from __future__ import annotations
 
 import hashlib
+from functools import lru_cache
 import json
 import os
 import re
@@ -249,77 +250,93 @@ def _adapt_function(raw: dict, source: str):
 
 
 def parse_function(source: str, function_name: Optional[str] = None):
-    """Parse in one explicit language mode; never reinterpret failed C++ as C."""
+    """Parse once per source and explicit Clang configuration."""
     configured = os.environ.get("AGS_CLANG_LANGUAGE", "").lower()
     if configured == "c++":
-        preferred = ("c++", os.environ.get("AGS_CLANG_STANDARD", "gnu++17"), "clang++")
+        language = "c++"
+        standard = os.environ.get("AGS_CLANG_STANDARD", "gnu++17")
+        compiler = "clang++"
     elif configured == "c":
-        preferred = ("c", os.environ.get("AGS_CLANG_STANDARD", "gnu89"), "clang")
+        language = "c"
+        standard = os.environ.get("AGS_CLANG_STANDARD", "gnu89")
+        compiler = "clang"
     else:
-        preferred = _language(source)
-    language, standard, compiler = preferred
-    modes = [preferred]
+        language, standard, compiler = _language(source)
+    executable = os.environ.get(
+        "AGS_CLANGXX" if language == "c++" else "AGS_CLANG", compiler
+    )
+    return _parse_function_cached(
+        source, function_name, language, standard, compiler, executable
+    )
 
-    for language, standard, compiler in modes:
-        executable = os.environ.get(
-            "AGS_CLANGXX" if language == "c++" else "AGS_CLANG", compiler
+
+@lru_cache(maxsize=64)
+def _parse_function_cached(
+    source: str,
+    function_name: Optional[str],
+    language: str,
+    standard: str,
+    compiler: str,
+    executable: str,
+):
+    """Bounded cache avoids spawning Clang repeatedly for the same AST."""
+    path = shutil.which(executable) or (
+        executable if os.path.isfile(executable) else None
+    )
+    if not path:
+        return None, None
+    command = [
+        path, "-x", language, "-std=" + standard, "-fsyntax-only",
+        "-Wno-everything", "-ferror-limit=20", "-Xclang", "-ast-dump=json", "-",
+    ]
+    try:
+        proc = subprocess.run(
+            command, input=source, text=True, capture_output=True,
+            timeout=20, check=False,
         )
-        path = shutil.which(executable) or (executable if os.path.isfile(executable) else None)
-        if not path:
-            continue
-        command = [
-            path, "-x", language, "-std=" + standard, "-fsyntax-only",
-            "-Wno-everything", "-ferror-limit=20", "-Xclang", "-ast-dump=json", "-",
-        ]
-        try:
-            proc = subprocess.run(
-                command, input=source, text=True, capture_output=True,
-                timeout=20, check=False,
+    except (OSError, subprocess.TimeoutExpired):
+        return None, None
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return None, None
+    try:
+        tree = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return None, None
+
+    function_kinds = {
+        "FunctionDecl", "CXXMethodDecl", "CXXConstructorDecl",
+        "CXXDestructorDecl", "FunctionTemplateDecl",
+    }
+    stack = list(tree.get("inner", []))
+    selected = None
+    while stack:
+        node = stack.pop(0)
+        kind = node.get("kind")
+        candidate = node
+        if kind == "FunctionTemplateDecl":
+            candidate = next(
+                (item for item in node.get("inner", [])
+                 if item.get("kind") in function_kinds),
+                node,
             )
-        except (OSError, subprocess.TimeoutExpired):
-            continue
-        if proc.returncode != 0 or not proc.stdout.strip():
-            continue
-        try:
-            tree = json.loads(proc.stdout)
-        except json.JSONDecodeError:
-            continue
-
-        function_kinds = {
-            "FunctionDecl", "CXXMethodDecl", "CXXConstructorDecl",
-            "CXXDestructorDecl", "FunctionTemplateDecl",
-        }
-        stack = list(tree.get("inner", []))
-        selected = None
-        while stack:
-            node = stack.pop(0)
-            kind = node.get("kind")
-            candidate = node
-            if kind == "FunctionTemplateDecl":
-                candidate = next(
-                    (item for item in node.get("inner", [])
-                     if item.get("kind") in function_kinds),
-                    node,
-                )
-            if (
-                candidate.get("kind") in function_kinds
-                and candidate.get("name")
-                and (function_name is None or candidate.get("name") == function_name)
-                and any(
-                    item.get("kind") == "CompoundStmt"
-                    for item in candidate.get("inner", [])
-                )
-            ):
-                selected = candidate
-                break
-            stack[0:0] = node.get("inner", [])
-        if selected is None:
-            continue
-        function = _adapt_function(selected, source)
-        namespace = SimpleNamespace(
-            FuncDef=FuncDef, Decl=Decl, TypeDecl=TypeDecl,
-            IdentifierType=IdentifierType, frontend="clang",
-            language=language, standard=standard,
-        )
-        return namespace, function
-    return None, None
+        if (
+            candidate.get("kind") in function_kinds
+            and candidate.get("name")
+            and (function_name is None or candidate.get("name") == function_name)
+            and any(
+                item.get("kind") == "CompoundStmt"
+                for item in candidate.get("inner", [])
+            )
+        ):
+            selected = candidate
+            break
+        stack[0:0] = node.get("inner", [])
+    if selected is None:
+        return None, None
+    function = _adapt_function(selected, source)
+    namespace = SimpleNamespace(
+        FuncDef=FuncDef, Decl=Decl, TypeDecl=TypeDecl,
+        IdentifierType=IdentifierType, frontend="clang",
+        language=language, standard=standard,
+    )
+    return namespace, function
