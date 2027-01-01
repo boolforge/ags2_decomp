@@ -1,0 +1,14 @@
+program=input-2445d7d1c668fd2b.coff
+language=x86:LE:32:default
+compiler_spec=gcc
+functions=1125
+functions_total=1125
+function_manager_total=1125
+pseudocode_nonempty=1125
+checkpoint_reused=0
+instructions=105933
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=0
+cancelled=false

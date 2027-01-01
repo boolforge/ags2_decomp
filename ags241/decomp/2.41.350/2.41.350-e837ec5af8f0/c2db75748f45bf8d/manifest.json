@@ -1,13 +1,13 @@
 {
   "analysis_identity": "c2db75748f45bf8da33dd612e4feba5d7fb40818055c80950bd30b48c4bed350",
-  "analysis_input_path": "raw/recovered/2.41.350/exile.exe",
+  "analysis_input_path": "raw/ags241/orig/builds/2.41.350/exile.exe",
   "analysis_wrapper": null,
   "engines": {
     "zword": {
       "command": [
         "zword",
         "sweep-export",
-        "work/decompiler-inputs/raw/recovered/2.41.350/exile.exe",
+        "work/decompiler-inputs/raw/ags241/orig/builds/2.41.350/exile.exe",
         "--output",
         "work/zword-artifacts/2.41.350-e837ec5af8f0/zword/sweep.tsv",
         "--store",
@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.487,
+      "elapsed_seconds": 0.592,
       "exported": 2408,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
         "candidate_count": 2408,
-        "export_ms": 308,
+        "export_ms": 354,
         "exported": 2408,
         "prepare": {
           "binary_id": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
@@ -62,13 +62,13 @@
           "unsupported": 0,
           "user_definitions": "f4ee4077f10a0648d4f8d26d92b95ec9fb37a8235ac5e341c4282c29a1c7ea54"
         },
-        "prepare_ms": 12,
+        "prepare_ms": 39,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
           "abandoned_workers": 0,
           "deadline_expired": 0,
-          "elapsed_ms": 0,
+          "elapsed_ms": 19,
           "panicked": 0,
           "progress": {
             "binary_id": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
@@ -113,7 +113,7 @@
           "workers": 2
         },
         "sweep_id": "306a8f8ecc49e4692196a17e46fefba88bd62f89d58f943db23cae4c3b943559",
-        "sweep_ms": 0
+        "sweep_ms": 19
       }
     }
   },
@@ -125,7 +125,7 @@
     "command": [
       "zword",
       "define-function",
-      "work/decompiler-inputs/raw/recovered/2.41.350/exile.exe",
+      "work/decompiler-inputs/raw/ags241/orig/builds/2.41.350/exile.exe",
       "--from",
       "work/zword-artifacts/2.41.350-e837ec5af8f0/zword/ghidra-function-seeds.json",
       "--store",
@@ -165,12 +165,12 @@
     ],
     "schema": 2,
     "seed_sha256": "567b84dd6a7560d7cc35f866896693c6c745bd0c621810be8f8326dd58fba8f1",
-    "source_manifest": "decompilations/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
+    "source_manifest": "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
     "source_manifests": [
-      "decompilations/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
-      "decompilations/2.41.350/2.41.350-e837ec5af8f0/69ffabacb4385ab0/manifest.json",
-      "decompilations/2.41.350/2.41.350-e837ec5af8f0/7d3b70b1381f9a50/manifest.json",
-      "decompilations/2.41.350/2.41.350-e837ec5af8f0/b6e87792335ec26f/manifest.json"
+      "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
+      "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/69ffabacb4385ab0/manifest.json",
+      "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/7d3b70b1381f9a50/manifest.json",
+      "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/b6e87792335ec26f/manifest.json"
     ],
     "status": "applied"
   },
@@ -182,7 +182,7 @@
     "command": [
       "zword",
       "define-function",
-      "work/decompiler-inputs/raw/recovered/2.41.350/exile.exe",
+      "work/decompiler-inputs/raw/ags241/orig/builds/2.41.350/exile.exe",
       "--from",
       "work/zword-artifacts/2.41.350-e837ec5af8f0/zword/ghidra-function-seeds.json",
       "--store",
@@ -222,12 +222,12 @@
     ],
     "schema": 2,
     "seed_sha256": "567b84dd6a7560d7cc35f866896693c6c745bd0c621810be8f8326dd58fba8f1",
-    "source_manifest": "decompilations/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
+    "source_manifest": "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
     "source_manifests": [
-      "decompilations/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
-      "decompilations/2.41.350/2.41.350-e837ec5af8f0/69ffabacb4385ab0/manifest.json",
-      "decompilations/2.41.350/2.41.350-e837ec5af8f0/7d3b70b1381f9a50/manifest.json",
-      "decompilations/2.41.350/2.41.350-e837ec5af8f0/b6e87792335ec26f/manifest.json"
+      "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
+      "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/69ffabacb4385ab0/manifest.json",
+      "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/7d3b70b1381f9a50/manifest.json",
+      "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/b6e87792335ec26f/manifest.json"
     ],
     "status": "applied"
   },
@@ -238,7 +238,7 @@
   "input_size": 13421451,
   "schema": 1,
   "source_analysis_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
-  "source_path": "recovered/2.41.350/exile.exe",
+  "source_path": "ags241/orig/builds/2.41.350/exile.exe",
   "source_sha256": "e837ec5af8f0535158268bebc6d883b7f25cff2849d07d08c4d9710a04ad5b08",
   "verified_function_seeds": {
     "address_map": {
@@ -248,7 +248,7 @@
     "command": [
       "zword",
       "define-function",
-      "work/decompiler-inputs/raw/recovered/2.41.350/exile.exe",
+      "work/decompiler-inputs/raw/ags241/orig/builds/2.41.350/exile.exe",
       "--from",
       "work/zword-artifacts/2.41.350-e837ec5af8f0/zword/ghidra-function-seeds.json",
       "--store",
@@ -288,12 +288,12 @@
     ],
     "schema": 2,
     "seed_sha256": "567b84dd6a7560d7cc35f866896693c6c745bd0c621810be8f8326dd58fba8f1",
-    "source_manifest": "decompilations/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
+    "source_manifest": "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
     "source_manifests": [
-      "decompilations/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
-      "decompilations/2.41.350/2.41.350-e837ec5af8f0/69ffabacb4385ab0/manifest.json",
-      "decompilations/2.41.350/2.41.350-e837ec5af8f0/7d3b70b1381f9a50/manifest.json",
-      "decompilations/2.41.350/2.41.350-e837ec5af8f0/b6e87792335ec26f/manifest.json"
+      "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/18cc6f50e2d3a6b9/manifest.json",
+      "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/69ffabacb4385ab0/manifest.json",
+      "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/7d3b70b1381f9a50/manifest.json",
+      "ags241/decomp/2.41.350/2.41.350-e837ec5af8f0/b6e87792335ec26f/manifest.json"
     ],
     "status": "applied"
   },
