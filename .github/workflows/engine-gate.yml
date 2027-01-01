@@ -313,6 +313,49 @@ jobs:
           restore-keys: |
             ags-bitmatch-${{ inputs.version }}-${{ inputs.binutils_variant }}-${{ inputs.compiler_variant }}-${{ runner.os }}-
 
+      - name: Build version-exact dependency archives and resolve 2.07 externals
+        if: inputs.version == '2.07'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/build_external_archives.py \
+            --version "$AGS_VERSION" --repo-root "$GITHUB_WORKSPACE" \
+            --doswork "$AGS_DOSWORK" --toolchain "$AGS_TOOLCHAIN" \
+            --dosbox "$AGS_DOSBOX"
+          mkdir -p work
+          python3 - <<'PY' > work/system-archives.txt
+          import os
+          from pathlib import Path
+          from tools.audit_djgpp_libc import find_libc_archive
+          root = Path(os.environ["AGS_TOOLCHAIN"])
+          print(find_libc_archive(str(root)))
+          for name in ("libm.a", "libgpp.a", "libstdcxx.a", "libgcc.a"):
+              found = next((p for p in root.rglob(name) if p.is_file()), None)
+              if found:
+                  print(found)
+          PY
+          args=(
+            --coff ags207/orig/ac.coff
+            --out work/externals_report_207.json
+            --source-version "$AGS_VERSION"
+            --source-commit "$GITHUB_SHA"
+            --toolchain-id "djgpp201-gcc281-${{ inputs.compiler_variant }}-binutils-${{ inputs.binutils_variant }}"
+            --source-root ags207/deps/allegro
+            --source-root ags207/deps/libamp
+            --source-root ags207/deps/jgmod
+            --source-root ags207/deps/seer
+            --archive "$AGS_DOSWORK/ags207/deps/allegro/lib/liballeg.a"
+            --archive "$AGS_DOSWORK/ags207/deps/libamp/lib/libamp.a"
+            --archive "$AGS_DOSWORK/ags207/deps/jgmod/lib/libjgmod.a"
+            --archive "$AGS_DOSWORK/ags207/deps/seer/lib/libseer.a"
+          )
+          while IFS= read -r archive; do
+            [[ -n "$archive" ]] && args+=(--archive "$archive")
+          done < work/system-archives.txt
+          python3 tools/match_archive_externals.py "${args[@]}"
+          python3 tools/audit_external_provenance.py work/externals_report_207.json
+          cp work/externals_report_207.json ags207/orig/externals_report.json
+
       - name: Build and sweep the selected version
         run: |
           set -euo pipefail
