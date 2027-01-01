@@ -100,6 +100,16 @@ verified outputs.
   the 210-minute safety threshold; the migration job itself has a
   180-minute timeout.
 
+### Markdown-native parasite target list
+
+The 2.06 parasite drafter now reads `ags206/parasite_manifest.md` through
+the shared typed Markdown record reader. Its range validation preserves list
+order and rejects malformed rows. The JSON source is not yet removed: current
+CI and a complete path-reference audit must pass before the migration can be
+marked complete. This is the intended migration order: update the consumer
+first, verify the round trip and tests, then remove the obsolete source with a
+completion record.
+
 ### Workflow consolidation
 
 The dedicated `.github/workflows/markdown-migration-tests.yml` duplicated
