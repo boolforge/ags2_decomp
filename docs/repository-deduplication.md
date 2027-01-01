@@ -302,3 +302,19 @@ The catalog CLI now reports `binary_results_without_ghidra_export`
 explicitly, rather than hiding that count among function totals. Verified
 segment:offset mappings are tested using byte-identical synthetic inputs;
 a missing export after a Ghidra success remains a hard integrity error.
+
+
+## CI sparse-checkout footprint (2027-01-01)
+
+The recursive Git tree contains 29,207,570,981 bytes of tracked blob
+payload. Under `ags*/`, 18,302,701,633 bytes are present, of which
+17,735,408,839 bytes are generated `decomp/` outputs. The unit-test
+checkout also included 10,883,884,705 bytes under `.data/sha256/`, which
+the tests do not need from the real repository because migration fixtures
+use temporary directories.
+
+The CI sparse checkout now omits that unused hash-record payload for unit
+tests and limits measured-data checkout to version-owned `orig/` and
+nested `src/` directories. The inventory still scans all original files
+and source ports; only unrelated generated decompiler outputs are excluded
+from that job's checkout.

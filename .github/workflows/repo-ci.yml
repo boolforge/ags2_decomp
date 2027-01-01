@@ -150,7 +150,6 @@ jobs:
             /research/
             /DECOMPILATIONS.md
             /docs/
-            /.data/sha256/
             /ags*/
             !/ags*/decomp/
             !/ags*/decomp/**
@@ -180,7 +179,8 @@ jobs:
           sparse-checkout: |
             /tools/
             /research/
-            /ags*/
+            /ags*/orig/
+            /ags*/**/src/
             /STATUS_MEASURED.md
             /DECOMPILATIONS.md
           sparse-checkout-cone-mode: false

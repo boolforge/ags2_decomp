@@ -674,3 +674,21 @@ the address parser now uses a normal `re` import, the CLI summary exposes
 synthetic inputs when asserting verified segmented-address mappings. A
 Ghidra-success/missing-export case remains an integrity rejection after the
 source manifest has been validated.
+
+
+## CI checkout size reduction (2027-01-01)
+
+The repository tree is 29.2 GB of tracked blob payload. The current
+`repo-ci` unit-test sparse checkout was also including 10.88 GB under
+`.data/sha256/`, although the migration tests create their own temporary
+hash-record trees. The measured-data job was checking out all 18.3 GB under
+`ags*/`, including 17.7 GB of generated decompiler outputs, even though
+`corpus_inventory.py` reads version-owned `orig/` files and nested
+`src/` directories only.
+
+Reduced the unit-test checkout by removing the unused `.data/sha256/`
+payload. Reduced the measured-data checkout to `ags*/orig/` and
+`ags*/**/src/`, retaining every original and source port needed by the
+inventory while excluding decompiler artifacts. This is a CI transport/
+checkout optimization only; no corpus files were removed or excluded from
+the inventory's logical scan.
