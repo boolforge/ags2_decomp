@@ -693,3 +693,23 @@ excluding generated `ags*/decomp/` artifacts. The inventory itself reads
 version-owned `orig/` files and nested `src/` directories. This is a CI transport/
 checkout optimization only; no corpus files were removed or excluded from
 the inventory's logical scan.
+
+
+## Markdown function-report consolidation (2027-01-01)
+
+Converted the version-owned `binary_matching.txt` reports for 2.00–2.07,
+2.20 and 2.50 to Markdown (`binary_matching.md`). The 2.06 historical
+2026-12-19 report was also converted to Markdown without changing its
+historical measurements. All references in the 2.06 README now point to the
+Markdown paths, and the root README links to the central
+`docs/function-matching-index.md`.
+
+The 2.06 report and README were refreshed from Actions run 53118463301,
+artifact `ags-bitmatch-2.06-53118463301` (ZIP SHA-256
+`a9072f2c4a45378c6d8e65ca457117e00ce50a768b1141a7c675cbac903b058a`):
+303 engine functions, 620 symbol rows, 317 rows without object counterparts,
+85/303 normalized matches, 218/303 normalized mismatches, 263/303 strict
+relocation-applied exact function bytes, and 38/303 raw object-byte exact
+functions. The four-function catalogue extension is documented. Older
+299-function measurements remain explicitly historical; no denominator is
+silently carried forward.

@@ -1,8 +1,3 @@
-# AGS 2.20 — binary-matching status
-
-- **Current matched functions:** none.
-- **Baseline:** AGS 2.06, with measured AGS 2.07 and 2.20 deltas.
-- **Outstanding reconstruction:** the 2.20 SCOM3/AGSScript rewrite.
-
-See the version README for the baseline and delta provenance.
-
+# No function is instruction-matched yet for this version.
+# Baseline source is ags206 (commit 6cab7c6) plus the measured 2.07 and 2.20
+# deltas; see README.md. The 2.20 SCOM3/AGSScript rewrite is not reconstructed.

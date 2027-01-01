@@ -1,9 +1,8 @@
-# binary_matching.2026-12-19
+# AGS 2.06 — historical function-matching report (2026-12-19)
 
-Source: `ags206/binary_matching.2026-12-19.txt`
+This report is preserved for historical comparison only. It is not the current
+2.06 status. The current report is [binary_matching.md](binary_matching.md).
 
-```text
-# 2.06 instruction-matched status — measured 2026-12-19 by tools/sweep206.py
 # (full report: /workspace/work/SWEEP_2.06.md, raw data: /workspace/work/sweep_baseline.json)
 #
 # Engine functions in the built objects: 297
@@ -34,4 +33,3 @@ Source: `ags206/binary_matching.2026-12-19.txt`
 #   GetLanguageString    je 0x21468            vs jne 1245c
 #   clibfilesize         mov ecx,[eax+edx+0x328] vs [...]+0x148
 #   cliboffset           mov eax,[eax+edx*1+0x328] vs [...]+0x148
-```

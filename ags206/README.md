@@ -41,9 +41,9 @@ The trailing space in `AC_VERSION_TEXT` is intentional. The complete ACI identif
   cannot be claimed for this directory.
 - `parasite_manifest.json`: recorded parasite-function ranges; these are not
   counted as verified engine-source matches by themselves.
-- `binary_matching.txt`: current authoritative summary of normalized and raw-byte
+- `binary_matching.md`: current authoritative summary of normalized and raw-byte
   DOS matching evidence.
-- `binary_matching.2026-12-19.txt`: preserved historical report.
+- `binary_matching.2026-12-19.md`: preserved historical report.
 
 ## Build
 
@@ -65,14 +65,18 @@ used to imply that this DOS-only reference has a corresponding original Win32
 binary. In particular, `make diff TOOLCHAIN=msvc` is expected to stop with a
 clear missing-reference error.
 
-## Current measured result (2026-12-26)
+## Current measured result (2027-01-01)
 
-- Strict function-byte equality: **169/299 (56.52%)** for the 2.06 SR-1 reference build, using the controlled Binutils 2.8.1 assembler variant.
+- Strict relocation-applied function-byte equality: **263/303 (86.80%)**.
+- Normalized instruction-sequence matches: **85/303**; normalized mismatches: **218/303**.
+- Raw object-byte equality before relocations: **38/303**.
+- The current catalogue has 303 engine functions; four were added after the historical 299-function snapshot: `lzwcompress`, `save_graphical_scripts`, `load_graphical_scripts` and `init_pathfinder`.
+- Evidence: [Actions run 53118463301](https://github.com/boolforge/ags2_decomp/actions/runs/53118463301), artifact [ags-bitmatch-2.06](https://github.com/boolforge/ags2_decomp/actions/runs/53118463301/artifacts/18392633273).
 - Symbols without a compiled-object counterpart: **317**.
 - Exact complete-object and whole-executable identity: **not established**.
 - Canonical cross-version measurement: [Binutils variant matrix](../research/binutils-variant-matrix-20261226.md).
 
-The dated measurements below are historical diagnostics, not the current strict-byte result.
+The dated measurements below are historical diagnostics. Their 299-function denominator predates the four-symbol catalogue extension and must not be used as the current denominator.
 
 ## Historical reconstruction and matching notes
 
@@ -96,7 +100,7 @@ source reconstruction, or whole-executable identity.
 
 ### Raw-byte audit (2026-12-24)
 
-The raw-byte audit recorded in [`binary_matching.txt`](binary_matching.txt)
+The raw-byte audit recorded in [`binary_matching.md`](binary_matching.md)
 and Actions run `51648322449` identifies concrete blockers:
 
 - **104/299 functions** have different padding encodings inside the extracted
@@ -112,9 +116,9 @@ and Actions run `51648322449` identifies concrete blockers:
   unresolved relocation notes (451 notes total); see the fresh report below.
   The old 16-function list is historical and is not the current denominator.
 
-**Exact function-byte matching is partial, not complete.** The latest 2026-12-25
-strict run measured 119/299 exact functions (39.80%); see the dedicated result
-below. Whole-executable bit identity is not demonstrated. The original COFF is
+**Exact function-byte matching is partial, not complete.** The previous 2026-12-25
+strict run measured 119/299 exact functions (39.80%); it is superseded by the
+2027-01-01 263/303 result at the top of this document. Whole-executable bit identity is not demonstrated. The original COFF is
 941,568 bytes; the earlier extracted aggregate comparison reported 100,860
 original bytes vs 100,872 rebuilt bytes. Do not promote normalized 100% into
 an exact-byte percentage.
@@ -161,7 +165,7 @@ blockers, or whole-image status.
 
 - The historical style-only before/after JSON snapshots were removed with the scratch workbench. Current strict and normalized results are in this file and the hash-bound report referenced below.
 - `research/targets_gate_206.json` — version-scoped gate and current uncompiled-symbol inventory.
-- `binary_matching.txt` — raw-byte audit and exactness blockers.
+- `binary_matching.md` — raw-byte audit and exactness blockers.
 - `orig/BUILD.md` — original binary identity and hash.
 
 ### Cross-version comparison with 2.05
@@ -260,7 +264,7 @@ is established independently.
 ## Historical measurement
 
 The 2026-12-19 report recorded 281/297 functions and 16 mismatches. It is kept
-unchanged in `binary_matching.2026-12-19.txt` for auditability. Historical
+unchanged in `binary_matching.2026-12-19.md` for auditability. Historical
 reports are not current status.
 
 ## Reproduction and change policy

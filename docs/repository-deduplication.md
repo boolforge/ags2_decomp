@@ -317,3 +317,15 @@ The CI sparse checkout now omits that unused hash-record payload for unit
 tests and retains non-decompiler `ags*/` content for measured-data. The
 inventory still scans all original files and source ports; only generated
 `ags*/decomp/` outputs are excluded from that job's checkout.
+
+
+## Markdown function-report centralization (2027-01-01)
+
+The version-owned function-matching reports for 2.00–2.07, 2.20 and 2.50
+are now Markdown files. The 2.06 dated historical report was converted too.
+A central `docs/function-matching-index.md` provides navigation without
+collapsing version-specific inventories or binary provenance. The 2.06
+current report and README now use the 303-function catalogue and latest
+2027-01-01 artifact figures; earlier 299-function measurements are labelled
+historical. No original binaries, source snapshots or vendor payloads were
+changed.

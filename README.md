@@ -22,7 +22,7 @@ Recover authentic pre-2.50 and pre-2.00 engine releases, reconstruct their origi
 | Continue the next verified task | [Execution plan](EXECUTION_PLAN.md) |
 | Reproduce historical builds | [Toolchain evidence](AGS_TOOLCHAIN.md) |
 | Parse and apply GO32 COFF relocations | [COFF relocation model](COFF_RELOCATION_MODEL.md) |
-| Understand or run the strict bit-match verifier | [`tools/sweep.py` guide](docs/sweep.md) · [Strict bit-match measurements](docs/reproducible-strict-bitmatch.md) |
+| Understand or run the strict bit-match verifier | [`tools/sweep.py` guide](docs/sweep.md) · [Strict bit-match measurements](docs/reproducible-strict-bitmatch.md) · [Per-version matching reports](docs/function-matching-index.md) |
 | Decide whether a match is genuinely exact | [Quality contract](QUALITY.md) |
 | Inspect decompiler runs by input hash | [Decompilation index](DECOMPILATIONS.md) |
 | Read cross-version experiments | [Research index](research/README.md) |
@@ -33,7 +33,7 @@ Recover authentic pre-2.50 and pre-2.00 engine releases, reconstruct their origi
 
 Normalized instruction agreement, strict function-byte equality, complete object equality and whole-image equality are different results. A successful build or a 100% normalized comparison does not prove binary identity. Every reported result must name its input build, denominator and comparison level.
 
-**Current measured strict function-byte results (2.00–2.07):** the controlled Binutils 2.8.1 experiment measured 169/315, 168/316, 173/320, 171/323, 177/327, 176/331, 169/299 and 165/332 strict-exact functions, respectively. The historical Binutils 2.7 baseline is lower; both sets are recorded in the [controlled variant matrix](research/binutils-variant-matrix-20261226.md). These are partial function-level byte comparisons after relocation handling, not 100% matches, complete object identity or whole-executable identity. The previous 100% claim for 2.00–2.06 was incorrect and has been withdrawn. The [strict verification guide](docs/reproducible-strict-bitmatch.md) records the denominators, toolchain variants and limitations.
+**Current measured strict function-byte results (2.00–2.07):** the controlled Binutils 2.8.1 experiment measured 169/315, 168/316, 173/320, 171/323, 177/327, 176/331, 263/303 and 165/332 strict-exact functions, respectively. The historical Binutils 2.7 baseline is lower; both sets are recorded in the [controlled variant matrix](research/binutils-variant-matrix-20261226.md). These are partial function-level byte comparisons after relocation handling, not 100% matches, complete object identity or whole-executable identity. The previous 100% claim for 2.00–2.06 was incorrect and has been withdrawn. The [strict verification guide](docs/reproducible-strict-bitmatch.md) records the denominators, toolchain variants and limitations.
 
 ## Repository layout
 
@@ -43,3 +43,9 @@ Normalized instruction agreement, strict function-byte equality, complete object
 - `work/` — disposable runtime scratch; never a source of committed truth.
 
 Original binaries are immutable. Never fabricate a missing release, merge DOS and Windows variants, or promote a candidate to a confirmed original without provenance.
+
+
+Per-version function inventories and measured matching reports are indexed in
+[docs/function-matching-index.md](docs/function-matching-index.md). The 2.06
+entry uses the 303-function catalogue and the 2027-01-01 artifact; older
+299-function reports remain historical.
