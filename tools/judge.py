@@ -422,15 +422,16 @@ def _dos_drives():
     return c_root, e_root
 
 
-def _run_dosbox(lines, log_name='judge_build.log', timeout=600.0):
-    crlf = '\r\n'
+def _run_dosbox(lines, log_name='judge_build.log', timeout=600.0,
+                output_path=None):
+    crlf = '\\r\\n'
     os.makedirs(DOSWORK, exist_ok=True)
     os.makedirs(os.path.join(DOSWORK, 'tmp'), exist_ok=True)
     bat = crlf.join(['@echo off',
-                     'set PATH=d:\\;c:\\djgpp\\bin;%PATH%',
-                     'set DJGPP=c:\\djgpp\\djgpp.env',
-                     'set TMPDIR=d:\\tmp',
-                     'd:'] + lines + ['echo done > d:\\jdone.txt', 'exit', ''])
+                     'set PATH=d:\\\\;c:\\\\djgpp\\\\bin;%PATH%',
+                     'set DJGPP=c:\\\\djgpp\\\\djgpp.env',
+                     'set TMPDIR=d:\\\\tmp',
+                     'd:'] + lines + ['echo done > d:\\\\jdone.txt', 'exit', ''])
     open(DOSWORK + '/judge.bat', 'w', newline='').write(bat)
     c_root, e_root = _dos_drives()
     base = open(DOS_CONF).read() if os.path.exists(DOS_CONF) else ''
@@ -443,15 +444,31 @@ def _run_dosbox(lines, log_name='judge_build.log', timeout=600.0):
         os.remove(done)
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy')
     t0 = time.time()
-    p = subprocess.Popen([DOSBOX, '-conf', DOSWORK + '/judge.conf'], env=env,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    while time.time() - t0 < timeout:
-        if os.path.exists(done) or p.poll() is not None:
-            break
-        time.sleep(0.3)
-    if p.poll() is None:
-        p.kill()
-    p.wait()
+    output = None
+    if output_path:
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        output = open(output_path, 'w', encoding='utf-8', errors='replace')
+    try:
+        p = subprocess.Popen(
+            [DOSBOX, '-conf', DOSWORK + '/judge.conf'], env=env,
+            stdout=output if output is not None else subprocess.DEVNULL,
+            stderr=subprocess.STDOUT if output is not None else subprocess.DEVNULL,
+        )
+        timed_out = False
+        while time.time() - t0 < timeout:
+            if os.path.exists(done) or p.poll() is not None:
+                break
+            time.sleep(0.3)
+        if p.poll() is None:
+            timed_out = True
+            p.kill()
+        p.wait()
+        if output is not None:
+            output.write(f"\\n[host] DOSBox exit code: {p.returncode}; timed_out={str(timed_out).lower()}\\n")
+            output.flush()
+    finally:
+        if output is not None:
+            output.close()
     return time.time() - t0
 
 
