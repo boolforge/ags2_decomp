@@ -425,30 +425,39 @@ _PRE_INCDEC_RE = re.compile(r"(\+\+|--)\s*([A-Za-z_]\w*)\b")
 
 
 def gen_inc_dec_toggles(body: str) -> List[Tuple[str, str]]:
-    """Toggle ``i++`` <-> ``++i`` and ``i--`` <-> ``--i``."""
-    brace_pos = body.find("{")
-    if brace_pos == -1:
+    """Toggle built-in scalar ++/-- only when the expression value is discarded.
+
+    Clang supplies source ranges and proves that the operand is a direct scalar
+    variable in a complete expression statement. This avoids changing overloaded
+    C++ operators or prefix/postfix expressions whose result is observed.
+    """
+    _ast, function = _parse_function_ast(body)
+    if function is None:
         return []
-    prefix = body[:brace_pos + 1]
-    inner = body[brace_pos + 1:]
     out: List[Tuple[str, str]] = []
-
-    for m in _POST_INCDEC_RE.finditer(inner):
-        var, op = m.group(1), m.group(2)
-        mutated = inner[:m.start()] + f"{op}{var}" + inner[m.end():]
-        out.append((f"toggle_inc_dec:{var}{op}->{op}{var}@{m.start()}", prefix + mutated))
-
-    for m in _PRE_INCDEC_RE.finditer(inner):
-        op, var = m.group(1), m.group(2)
-        mutated = inner[:m.start()] + f"{var}{op}" + inner[m.end():]
-        out.append((f"toggle_inc_dec:{op}{var}->{var}{op}@{m.start()}", prefix + mutated))
-
+    for node in function.inc_dec:
+        operand = body[node["operand_start"]:node["operand_end"]]
+        replacement = (
+            operand + node["operator"]
+            if node["is_postfix"]
+            else node["operator"] + operand
+        )
+        mutated = body[:node["start"]] + replacement + body[node["end"]:]
+        direction = "postfix-to-prefix" if node["is_postfix"] else "prefix-to-postfix"
+        out.append((
+            f"toggle_inc_dec:{direction}:{node['operator']}@{node['start']}",
+            mutated,
+        ))
     return out
 
 
 def generate_mutations(body: str) -> List[Tuple[str, str]]:
     """Generate conservative candidates and deduplicate them by Clang AST identity."""
-    raw = gen_local_decl_permutations(body) + gen_if_else_inversions(body)
+    raw = (
+        gen_local_decl_permutations(body)
+        + gen_if_else_inversions(body)
+        + gen_inc_dec_toggles(body)
+    )
     _ast, baseline = _parse_function_ast(body)
     seen_text = {body}
     seen_ast = {baseline.fingerprint} if baseline is not None else set()
