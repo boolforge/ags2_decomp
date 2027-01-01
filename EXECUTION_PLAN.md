@@ -687,8 +687,9 @@ hash-record trees. The measured-data job was checking out all 18.3 GB under
 `src/` directories only.
 
 Reduced the unit-test checkout by removing the unused `.data/sha256/`
-payload. Reduced the measured-data checkout to `ags*/orig/` and
-`ags*/**/src/`, retaining every original and source port needed by the
-inventory while excluding decompiler artifacts. This is a CI transport/
+payload. Reduced the measured-data checkout to non-decompiler `ags*/` content,
+retaining version roots, originals, source ports and build metadata while
+excluding generated `ags*/decomp/` artifacts. The inventory itself reads
+version-owned `orig/` files and nested `src/` directories. This is a CI transport/
 checkout optimization only; no corpus files were removed or excluded from
 the inventory's logical scan.

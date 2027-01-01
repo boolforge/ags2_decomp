@@ -314,7 +314,6 @@ the tests do not need from the real repository because migration fixtures
 use temporary directories.
 
 The CI sparse checkout now omits that unused hash-record payload for unit
-tests and limits measured-data checkout to version-owned `orig/` and
-nested `src/` directories. The inventory still scans all original files
-and source ports; only unrelated generated decompiler outputs are excluded
-from that job's checkout.
+tests and retains non-decompiler `ags*/` content for measured-data. The
+inventory still scans all original files and source ports; only generated
+`ags*/decomp/` outputs are excluded from that job's checkout.
