@@ -86,20 +86,28 @@ def build_index(
         except ValueError as exc:
             raise ValueError(f"source is outside repository root: {source}") from exc
         command = [str(matcher), str(source), "--", *clang_args]
-        result = subprocess.run(
-            command, cwd=root, capture_output=True, text=True, timeout=180,
-            check=False,
-        )
+        try:
+            result = subprocess.run(
+                command, cwd=root, capture_output=True, text=True, timeout=180,
+                check=False,
+            )
+            returncode = result.returncode
+            stderr = result.stderr[-4000:]
+            stdout = result.stdout
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            returncode = 124
+            stderr = str(exc)[-4000:]
+            stdout = ""
         invocation = {
             "source": str(relative),
-            "returncode": result.returncode,
-            "stderr": result.stderr[-4000:],
+            "returncode": returncode,
+            "stderr": stderr,
         }
         invocations.append(invocation)
-        if result.returncode != 0:
+        if returncode != 0:
             continue
         try:
-            parsed = json.loads(result.stdout)
+            parsed = json.loads(stdout)
         except json.JSONDecodeError as exc:
             invocation["stderr"] += f"\ninvalid matcher JSON: {exc}"
             invocation["returncode"] = 1
