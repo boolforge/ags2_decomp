@@ -334,3 +334,43 @@ changed.
 The 2.03 and 2.04 Windows-specific function inventories were converted to
 Markdown as separate `binary_matching_win.md` reports and linked from the
 central index. Platform-specific records remain separate from DOS reports.
+
+
+## Canonical documentation contract (2027-01-01)
+
+Markdown is the canonical format for maintained human-readable project
+material: architecture, methodology, execution plans, version notes, research
+interpretation, troubleshooting and navigation. The repository root and
+cross-cutting `docs/` pages provide entry points; version-owned reports stay
+under their `agsNNN/` roots so platform, build and original-hash boundaries
+remain explicit. A central index links these reports but does not copy their
+contents.
+
+Markdown is not a universal replacement format. Keep machine-readable
+measurements and manifests in their consumer-validated JSON/JSONL or CSV
+schemas; keep original binaries, archives, compressed payloads and raw
+third-party/tool outputs byte-identical. Add a Markdown explanation or index
+when it improves discoverability, and link to the raw evidence rather than
+reformatting it into an ambiguous substitute. Do not count byte-identical
+extension twins as Markdown migrations.
+
+A documentation migration is complete only when all of the following hold:
+
+1. One canonical maintained document is identified for the topic and its
+   ownership (repository-wide or version/platform-specific) is explicit.
+2. Existing claims, status markers, ordering, units, denominators, hashes and
+   provenance are preserved or explicitly corrected with evidence.
+3. Links, scripts, workflows, tests and external consumers of the old path are
+   audited and updated; no stale path references remain.
+4. Structured source data and raw evidence remain available in their native
+   format, with the Markdown page linking to them.
+5. Markdown links and generated reports validate, and the relevant focused
+   tests plus current-head CI pass.
+6. The same change updates code-adjacent documentation and this inventory;
+   no separate stale status copy is introduced.
+
+The current per-version function inventories are indexed by
+[`docs/function-matching-index.md`](function-matching-index.md). DOS and
+Windows inventories remain separate, and historical 2.06 snapshots remain
+labelled historical. Their conversion does not establish additional function
+matches or binary identity.
