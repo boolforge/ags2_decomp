@@ -16,6 +16,50 @@ import subprocess
 import sys
 from pathlib import Path
 
+EXPECTED_ENGINE_FUNCTIONS = {
+    "ags200": 315,
+    "ags201": 316,
+    "ags202": 320,
+    "ags203": 323,
+    "ags204": 327,
+    "ags205": 331,
+    "ags206": 303,
+}
+
+
+def validate_strict_report(report: dict, version: str) -> list[str]:
+    """Fail closed unless every expected engine function was actually compared."""
+    expected = EXPECTED_ENGINE_FUNCTIONS.get(version.lower())
+    if expected is None:
+        return [f"{version}: no independently established engine-function denominator"]
+    issues = []
+    counts = report.get("counts") or {}
+    total = int(report.get("total", -1))
+    if sum(int(value) for value in counts.values()) != total:
+        issues.append(
+            f"status counts ({sum(int(value) for value in counts.values())}) "
+            f"do not equal total symbols ({total})"
+        )
+    engine_functions = int(report.get("engine_functions", -1))
+    checked = int(report.get("bitmatch_checked", -1))
+    exact = int(report.get("bitmatch_exact", -1))
+    status_engine_functions = int(counts.get("match", 0)) + int(counts.get("mismatch", 0))
+    for label, observed in (
+        ("engine_functions", engine_functions),
+        ("bitmatch_checked", checked),
+        ("match+mismatch", status_engine_functions),
+    ):
+        if observed != expected:
+            issues.append(f"{label} is {observed}, expected all {expected} engine functions")
+    if exact != expected:
+        issues.append(f"bitmatch_exact is {exact}, expected {expected}")
+    if checked != engine_functions:
+        issues.append(
+            f"only {checked} of {engine_functions} engine functions have strict byte verdicts"
+        )
+    return issues
+
+
 ENGINE_SOURCES = [
     ("ac.cpp", "AC.O"),
     ("acdialog.cpp", "ACDIALOG.O"),
@@ -146,6 +190,12 @@ def main() -> int:
     ], env=env, check=True)
 
     d = json.loads(out_json.read_text())
+    issues = validate_strict_report(d, args.version)
+    if issues:
+        print(f"[REPRO {args.version}] INVALID STRICT EVIDENCE:")
+        for issue in issues:
+            print(f"  - {issue}")
+        return 2
     eng = int(d["engine_functions"])
     strict = int(d["bitmatch_exact"])
     pct = 100.0 * strict / eng if eng else 0.0
