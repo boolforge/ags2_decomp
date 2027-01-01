@@ -447,14 +447,23 @@ def gen_inc_dec_toggles(body: str) -> List[Tuple[str, str]]:
 
 
 def generate_mutations(body: str) -> List[Tuple[str, str]]:
-    """Generate deduplicated conservative candidates; experimental semantic toggles are excluded."""
+    """Generate conservative candidates and deduplicate them by Clang AST identity."""
     raw = gen_local_decl_permutations(body) + gen_if_else_inversions(body)
-    seen = {body}
+    _ast, baseline = _parse_function_ast(body)
+    seen_text = {body}
+    seen_ast = {baseline.fingerprint} if baseline is not None else set()
     unique: List[Tuple[str, str]] = []
     for label, mutated in raw:
-        if mutated not in seen:
-            seen.add(mutated)
-            unique.append((label, mutated))
+        if mutated in seen_text:
+            continue
+        seen_text.add(mutated)
+        _candidate_ast, candidate = _parse_function_ast(mutated)
+        if candidate is None:
+            continue
+        if candidate.fingerprint in seen_ast:
+            continue
+        seen_ast.add(candidate.fingerprint)
+        unique.append((label, mutated))
     return unique
 
 
