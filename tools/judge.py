@@ -424,14 +424,14 @@ def _dos_drives():
 
 def _run_dosbox(lines, log_name='judge_build.log', timeout=600.0,
                 output_path=None):
-    crlf = '\\r\\n'
+    crlf = '\r\n'
     os.makedirs(DOSWORK, exist_ok=True)
     os.makedirs(os.path.join(DOSWORK, 'tmp'), exist_ok=True)
     bat = crlf.join(['@echo off',
-                     'set PATH=d:\\\\;c:\\\\djgpp\\\\bin;%PATH%',
-                     'set DJGPP=c:\\\\djgpp\\\\djgpp.env',
-                     'set TMPDIR=d:\\\\tmp',
-                     'd:'] + lines + ['echo done > d:\\\\jdone.txt', 'exit', ''])
+                     'set PATH=d:\;c:\djgpp\bin;%PATH%',
+                     'set DJGPP=c:\djgpp\djgpp.env',
+                     'set TMPDIR=d:\tmp',
+                     'd:'] + lines + ['echo done > d:\jdone.txt', 'exit', ''])
     open(DOSWORK + '/judge.bat', 'w', newline='').write(bat)
     c_root, e_root = _dos_drives()
     base = open(DOS_CONF).read() if os.path.exists(DOS_CONF) else ''
@@ -464,13 +464,12 @@ def _run_dosbox(lines, log_name='judge_build.log', timeout=600.0,
             p.kill()
         p.wait()
         if output is not None:
-            output.write(f"\\n[host] DOSBox exit code: {p.returncode}; timed_out={str(timed_out).lower()}\\n")
+            output.write(f"\n[host] DOSBox exit code: {p.returncode}; timed_out={str(timed_out).lower()}\n")
             output.flush()
     finally:
         if output is not None:
             output.close()
     return time.time() - t0
-
 
 def repo_dirty_note():
     """Warn when ags206/src has uncommitted edits (the repo is shared)."""
