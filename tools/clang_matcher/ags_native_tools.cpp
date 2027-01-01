@@ -1029,14 +1029,13 @@ py::list process_tree_sample_native(std::int64_t root_pid) {
     std::istringstream fields(line.substr(close + 2));
     std::string state;
     std::int64_t ppid = 0, pgrp = 0;
-    std::uint64_t ignored = 0, user = 0, system = 0;
-    if (!(fields >> state >> ppid >> pgrp)) continue;
-    // Fields after state are stat fields 4..; utime/stime are fields 14/15.
-    for (int field = 6; field <= 13; ++field) {
-      if (!(fields >> ignored)) { ignored = 0; break; }
-    }
-    if (!(fields >> user >> system)) continue;
+    std::uint64_t user = 0, system = 0;
     std::string token;
+    if (!(fields >> state >> ppid >> pgrp)) continue;
+    // Fields 6..13 include signed tty/process-group values; skip as text.
+    for (int field = 6; field <= 13; ++field)
+      if (!(fields >> token)) { token.clear(); break; }
+    if (!(fields >> user >> system)) continue;
     for (int field = 16; field <= 23; ++field)
       if (!(fields >> token)) { token.clear(); break; }
     std::int64_t rss_pages = 0;
