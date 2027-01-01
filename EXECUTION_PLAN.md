@@ -800,3 +800,9 @@ tree now contains **2,906 JSON and 959 JSONL files**. The two removed JSON
 files were `config/strict_gate_baselines.json` and
 `config/external_dependency_versions.json`; all 3,824 decompiler-output
 JSON/JSONL files remain untouched pending schema and consumer migration.
+
+
+The strict-gate Markdown conversion also preserves absent boolean policy
+fields as `-`, rather than rewriting them as explicit `false`. The loader
+maps both to the same effective default while the committed table retains
+the original presence/absence distinction.

@@ -424,3 +424,9 @@ contains 2,906 JSON and 959 JSONL files. The two removed JSON files were the
 strict gate policy and external dependency version manifest. All 3,824
 version-owned decompiler JSON/JSONL records remain preserved pending their
 schema-specific producer/consumer migrations.
+
+
+Strict-gate policy parity preserves booleans absent in the original source
+as `-` in Markdown, rather than materializing them as `false`. The parser
+applies the same effective default without losing the source's
+absent-versus-explicit distinction.
