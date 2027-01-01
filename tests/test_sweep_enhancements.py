@@ -539,6 +539,40 @@ int target_fn(int a, int b) {
             [],
         )
 
+    def test_clang_ast_parses_cpp_and_keeps_scope_aware_declarations(self):
+        body = """
+int target_fn(int a) {
+    int x;
+    short y;
+    x = a;
+    y = 1;
+    return x + y + (nullptr == nullptr);
+}
+"""
+        c_ast, function = PM._parse_function_ast(body)
+        self.assertIsNotNone(c_ast)
+        self.assertEqual(c_ast.frontend, "clang")
+        self.assertIsInstance(function, c_ast.FuncDef)
+        self.assertEqual(len(PM.gen_local_decl_permutations(body)), 1)
+
+    def test_clang_ast_handles_cpp_class_method(self):
+        body = """
+class Matcher {
+public:
+    int target_fn(int a) {
+        int x;
+        short y;
+        x = a;
+        y = 1;
+        return x + y;
+    }
+};
+"""
+        c_ast, function = PM._parse_function_ast(body)
+        self.assertIsNotNone(c_ast)
+        self.assertEqual(function.name, "target_fn")
+        self.assertEqual(len(PM.gen_local_decl_permutations(body[body.index("int target_fn"):body.rindex("    }") + 5])), 1)
+
     def test_comments_and_literals_do_not_create_mutation_sites(self):
         source = '''
 /* int target_fn(void) { if (x) { fake(); } else { fake(); } } */
