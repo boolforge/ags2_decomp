@@ -59,7 +59,7 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
         report = self.report()
         report["bitmatch_checked"] = 1
         problems, _ = validate(report, None, False)
-        self.assertTrue(any("bitmatch_checked=2" in item for item in problems))
+        self.assertTrue(any("bitmatch_checked=1" in item for item in problems))
 
     def test_declared_exact_count_must_match_rows(self):
         report = self.report()

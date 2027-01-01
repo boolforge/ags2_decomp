@@ -244,3 +244,19 @@ third-party document, preserve the original text payload and provenance, and
 replace only redundant Markdown twins with explicit aliases after checking
 all links and build/package consumers. The version-local `.txt` vendor
 payloads remain untouched in this batch.
+
+
+## Current-head CI and decompilation refresh (2027-01-01)
+
+At `f49edd6d48e6ff96214931f2cb39635fedb1d0d9`, the recursive tree has
+20,328 entries (`truncated=false`). The decompilation index grew from 439
+to 449 records, but all ten added records are partial and the exact-original
+hash join remains 170. The index count must not be used as a quality metric.
+
+The current reconstruction workflow failed on 2.05, 2.06 and 2.07. The
+specific failures and evidence are recorded in `EXECUTION_PLAN.md`:
+a reversed test expectation on 2.05, an unresolved 616/299 versus 620/303
+2.06 catalogue/baseline discrepancy, and a missing DOSBox completion marker
+for 2.07. The 2.06 baseline is intentionally unchanged. The measured report
+also lagged the new 449-row index; `STATUS_MEASURED.md` is corrected to 449
+and must be verified by a fresh repo-ci run.
