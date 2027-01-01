@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -66,6 +67,15 @@ def run_queue(repo_root: Path, version: str, baseline_path: Path,
                             "reason": "source span is not safely identifiable"})
             continue
         evaluator = SweepEvaluator(version, symbol, repo_root=str(repo_root), build=True)
+        previous_language = os.environ.get("AGS_CLANG_LANGUAGE")
+        previous_standard = os.environ.get("AGS_CLANG_STANDARD")
+        source_language = "c++" if source.suffix.lower() in {
+            ".cc", ".cpp", ".cxx", ".c++", ".hh", ".hpp", ".hxx"
+        } else "c"
+        os.environ["AGS_CLANG_LANGUAGE"] = source_language
+        os.environ["AGS_CLANG_STANDARD"] = (
+            "gnu++17" if source_language == "c++" else "gnu89"
+        )
         try:
             result = hill_climb(
                 str(source), symbol, evaluator, max_iters=max_iters, seed=0
@@ -90,6 +100,15 @@ def run_queue(repo_root: Path, version: str, baseline_path: Path,
             source.write_bytes(original)
             reports.append({"symbol": symbol, "status": "rejected",
                             "reason": str(exc)[:2000]})
+        finally:
+            if previous_language is None:
+                os.environ.pop("AGS_CLANG_LANGUAGE", None)
+            else:
+                os.environ["AGS_CLANG_LANGUAGE"] = previous_language
+            if previous_standard is None:
+                os.environ.pop("AGS_CLANG_STANDARD", None)
+            else:
+                os.environ["AGS_CLANG_STANDARD"] = previous_standard
     return {
         "schema_version": 1,
         "version": version,
