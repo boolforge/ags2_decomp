@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Run bounded AST permutations and retain only full-sweep exact improvements."""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+try:
+    from .candidate_oracle import compare_full_sweep, full_sweep_command
+    from .permuter import SweepEvaluator, find_function_span, hill_climb
+    from .validate_agent_candidates import locate_source
+except ImportError:
+    from candidate_oracle import compare_full_sweep, full_sweep_command
+    from permuter import SweepEvaluator, find_function_span, hill_climb
+    from validate_agent_candidates import locate_source
+
+
+def run_full_sweep(repo_root: Path, version: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix="ags-permuter-full-sweep-") as temp:
+        report_path = Path(temp) / "sweep.json"
+        common = ["--repo-root", str(repo_root), "--version", version]
+        command = full_sweep_command(common, report_path)
+        result = subprocess.run(
+            command, cwd=repo_root, capture_output=True, text=True, timeout=1800
+        )
+        if result.returncode or not report_path.is_file():
+            raise RuntimeError(
+                "full sweep failed: " + (result.stderr or result.stdout)[-5000:]
+            )
+        return json.loads(report_path.read_text(encoding="utf-8"))
+
+
+def run_queue(repo_root: Path, version: str, baseline_path: Path,
+              limit: int, max_iters: int) -> dict:
+    baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+    rows = [
+        row for row in baseline.get("results", [])
+        if isinstance(row, dict) and row.get("status") == "mismatch"
+        and row.get("name")
+    ]
+    rows.sort(key=lambda row: (
+        int(row.get("golf_score", 10**9)),
+        int(row.get("first_diff_index", 10**9)),
+        str(row["name"]),
+    ))
+    version_root = repo_root / ("ags" + "".join(ch for ch in version if ch.isdigit()))
+    reports = []
+    accepted = 0
+    for row in rows:
+        if len(reports) >= limit:
+            break
+        symbol = str(row["name"])
+        sources = locate_source(version_root, symbol)
+        if len(sources) != 1:
+            reports.append({"symbol": symbol, "status": "skipped",
+                            "reason": f"expected one source definition, found {len(sources)}"})
+            continue
+        source = sources[0]
+        original = source.read_bytes()
+        if find_function_span(original.decode("latin-1"), symbol) is None:
+            reports.append({"symbol": symbol, "status": "skipped",
+                            "reason": "source span is not safely identifiable"})
+            continue
+        evaluator = SweepEvaluator(version, symbol, repo_root=str(repo_root), build=True)
+        try:
+            result = hill_climb(
+                str(source), symbol, evaluator, max_iters=max_iters, seed=0
+            )
+            if not result.get("exact"):
+                source.write_bytes(original)
+                reports.append({"symbol": symbol, "status": "not-exact",
+                                "iterations": result.get("iterations", 0),
+                                "best_score": result.get("best_score")})
+                continue
+            if result.get("iterations", 0) == 0:
+                reports.append({"symbol": symbol, "status": "already-exact"})
+                continue
+            candidate = run_full_sweep(repo_root, version)
+            compare_full_sweep(baseline, candidate, symbol)
+            baseline = candidate
+            accepted += 1
+            reports.append({"symbol": symbol, "status": "accepted-exact",
+                            "iterations": result["iterations"],
+                            "accepted_mutations": result["accepted_mutations"]})
+        except Exception as exc:
+            source.write_bytes(original)
+            reports.append({"symbol": symbol, "status": "rejected",
+                            "reason": str(exc)[:2000]})
+    return {
+        "schema_version": 1,
+        "version": version,
+        "mismatch_candidates": len(rows),
+        "processed": len(reports),
+        "accepted_exact": accepted,
+        "results": reports,
+    }
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--version", required=True)
+    parser.add_argument("--baseline-report", type=Path, required=True)
+    parser.add_argument("--limit", type=int, default=2)
+    parser.add_argument("--max-iters", type=int, default=8)
+    parser.add_argument("--json", type=Path, required=True)
+    args = parser.parse_args(argv)
+    if args.limit < 1 or args.max_iters < 1:
+        parser.error("--limit and --max-iters must be positive")
+    result = run_queue(
+        args.repo_root.resolve(), args.version, args.baseline_report.resolve(),
+        args.limit, args.max_iters,
+    )
+    args.json.parent.mkdir(parents=True, exist_ok=True)
+    args.json.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print("permuter queue: processed=%d accepted_exact=%d" % (
+        result["processed"], result["accepted_exact"]
+    ))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
