@@ -23,7 +23,7 @@ except ImportError:
 
 def deterministic_seed(version: str, symbol: str) -> int:
     """Give each target a stable but distinct permutation order."""
-    payload = (version + "\\0" + symbol).encode("utf-8")
+    payload = (version + "\0" + symbol).encode("utf-8")
     return int.from_bytes(hashlib.sha256(payload).digest()[:4], "big") or 1
 
 
