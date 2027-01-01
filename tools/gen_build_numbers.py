@@ -446,7 +446,7 @@ def main(argv=None):
 
     with open(args.md, "w", encoding="utf-8") as fh:
         fh.write(md_text)
-    for tree in sorted(TREE_LABEL):
+    for tree in sorted(TREE_IMAGE):
         path = os.path.join(ROOT, tree, "orig", "BUILD.md")
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(build_md(tree, data))
