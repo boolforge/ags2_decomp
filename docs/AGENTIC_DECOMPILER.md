@@ -43,7 +43,12 @@ are recovered.
 The source permuter now uses pycparser AST scopes to identify adjacent,
 uninitialized primitive declarations and to validate candidate if/else
 structures before source-preserving mutations. Unsupported C extensions and
-C++ constructs are skipped. The exact build/sweep oracle, repeatability checks
+C++ constructs are skipped. The engine gate invokes `tools/run_permuter_queue.py` on a bounded mismatch
+subset after the agent loop (and even when no model provider is configured).
+The queue uses the per-function sweep to explore candidates, then runs the
+complete sweep and `compare_full_sweep` regression oracle before retaining an
+exact result. Non-exact mutations are rolled back; accepted mutation evidence
+is retained as a CI artifact. The exact build/sweep oracle, repeatability checks
 and rollback remain authoritative; an AST mutation or improved heuristic score
 is never accepted as a reconstruction by itself.
 
