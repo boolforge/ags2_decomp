@@ -31,6 +31,18 @@
 | `--bitmatch-cache <dir>` | SHA-256 keyed cache for previously verified exact functions |
 | `--build` / `--rebuild` | Compile engine objects before sweeping |
 
+## Incremental engine-object build contract
+
+`tools/judge.py` now keeps a content-addressed build receipt in the ignored DOS work tree at `<doswork>/<version>/.judge-build-state`:
+
+- Source files are synchronized by comparing their bytes, so same-size edits with preserved mtimes are not missed.
+- Each engine translation unit is fingerprinted independently. A changed `.cpp` invalidates only its corresponding object.
+- Headers, version dependencies, `build.mk`, `Makefile.dj`, the DJGPP compiler/assembler binaries and environment, DOSBox configuration, and the `run2.exe` wrapper contribute to the global fingerprint. A change to any of these invalidates all engine objects conservatively.
+- The receipt also stores each resulting object hash. Missing or externally modified objects are rebuilt rather than trusted.
+- The receipt is plain text runtime state, not a committed report or source of historical evidence. A missing/invalid receipt causes a clean object rebuild.
+
+This removes the old mtime-only early-exit hazard and makes the per-TU cache safe against changed headers and toolchains. It does **not** yet keep DOSBox running between candidate evaluations: each build invocation still starts the configured emulator. Persistent DOSBox batching remains a separate optimization and must not weaken these invalidation rules.
+
 ## Companion Pipeline Tools
 
 ### 1. Weighted Golf-Score Differ & Agent Packets (`tools/golf_diff.py`)
