@@ -8,4 +8,12 @@ add_executable(ags-clang-match main.cpp)
 target_compile_features(ags-clang-match PRIVATE cxx_std_17)
 target_include_directories(ags-clang-match SYSTEM PRIVATE ${LLVM_INCLUDE_DIRS} ${CLANG_INCLUDE_DIRS})
 target_compile_options(ags-clang-match PRIVATE ${LLVM_DEFINITIONS})
-target_link_libraries(ags-clang-match PRIVATE clang-cpp LLVM)
+if(TARGET clang-cpp)
+  target_link_libraries(ags-clang-match PRIVATE clang-cpp)
+else()
+  target_link_libraries(ags-clang-match PRIVATE
+    clangTooling clangASTMatchers clangFrontend clangAST clangBasic
+    clangLex clangSerialization clangDriver clangParse clangSema
+    clangEdit clangAnalysis clangToolingCore)
+endif()
+target_link_libraries(ags-clang-match PRIVATE LLVM)
