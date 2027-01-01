@@ -349,3 +349,26 @@ save_graphical_scripts
 load_graphical_scripts
 
 TODO:
+
+
+## Strict byte-match measurement (2026-12-26)
+
+The historical `DONE` inventory above is a reconstruction checklist, not a
+strict byte-match percentage. The controlled matrix in
+[`research/binutils-variant-matrix-20261226.md`](../research/binutils-variant-matrix-20261226.md),
+Actions run [51898726568](https://github.com/boolforge/ags2_decomp/actions/runs/51898726568)
+(23/23 jobs successful), measured these complete linked function bodies after
+relocation application:
+
+| Engine functions | Binutils 2.7 (historical baseline) | Binutils 2.8.1 (experimental) |
+|---:|---:|---:|
+| 315 | 126/315 (40.00%) | 169/315 (53.65%) |
+
+These are function-level strict byte comparisons: no padding stripping,
+normalized instruction acceptance, or whole-image equivalence is implied.
+The 2.8.1 result is an experimental reconstruction improvement, not evidence
+that the original release was built with Binutils 2.8.1. The assembler-only
+extension [51900569943](https://github.com/boolforge/ags2_decomp/actions/runs/51900569943)
+passed 5/5 for 2.00–2.04 and reproduced each full-2.8.1 result; the same
+assembler-only equivalence was separately measured for 2.05–2.07. The
+complete executable has **not** been proven byte-identical.
