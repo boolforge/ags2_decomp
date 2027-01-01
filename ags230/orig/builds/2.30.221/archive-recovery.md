@@ -6,4 +6,4 @@ Every executable and archive digest was revalidated before promotion. Archive ID
 
 | Role | Repository path | Format | Bytes | SHA-256 | Archive ID | Archive path | Archive SHA-256 | Archive bytes | Archive member | Transformation |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| original executable | ags230/orig/builds/2.30.221/TW3.exe | pe | 643072 | 46005b9d745aeb4ad17a3484d1cfc6a1f60ae0b9ecf7a1961b7d06269b83c1af | 1_YAOUO654kSIGX0YKwvltT97qbaC9Vva | arj0n/02-Missing regular AGS games/39/0039.Tulle's World 3 - The Glorious Realm of Thendor.zip | 92e034ecafac6dc0b8cae1163db762ffda0fd7ac77768e9aad9d7bd187a55b50 | 3040447 | TW3.exe | — |
+| original executable | ags230/orig/builds/2.30.221/Moonsdt.exe | pe | 1276725 | 7baaa3f6efce808263ba99305d98f204109a80252c28149ad96c631bb0d5b6f6 | 1OL1pmcexL5Mr3issH14ya8zg3e4qePg6 | arj0n/02-Missing regular AGS games/431/Second Moon Adventure Part 1 - Night.zip | 1bbd09372c580267912f4ab5ef75af9eff2b1009094def57bef690162c21b7ca | 404059 | Moonsdt.exe | — |
