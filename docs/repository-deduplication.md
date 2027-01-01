@@ -336,48 +336,40 @@ Markdown as separate `binary_matching_win.md` reports and linked from the
 central index. Platform-specific records remain separate from DOS reports.
 
 
-## Canonical documentation and Markdown-only data contract (2027-01-01)
+## Repository-wide Markdown contract (C06/C07)
 
-Markdown is the canonical and only permitted persistent non-code data and
-interchange format. Maintained documentation, architecture, methodology,
-execution plans, version notes, research interpretation, manifests,
-measurements, provenance, indexes and durable analysis records must be native
-Markdown. Software must parse the same committed Markdown facts directly;
-generated JSON/JSONL compatibility copies and opaque metadata sidecars are
-not alternate authorities.
+The authoritative policy is defined in [`AGENTS.md`](../AGENTS.md) and
+[the execution plan](../EXECUTION_PLAN.md), especially C06 (Markdown-only
+persistent data) and C07 (primary evidence/report-first migration).
 
-The root README and cross-cutting `docs/` pages provide navigation.
-Version-owned reports stay under their `agsNNN/` roots so platform, build and
-original-hash boundaries remain explicit. A central index links these reports
-but does not copy their contents. Code remains code. Authentic original
-binary inputs remain immutable binary evidence and must retain their exact
-bytes and provenance; do not convert them to Markdown.
+- Markdown is the only permitted persistent non-code data format. This
+  includes manifests, tool outputs, hashes, measurements, provenance, indexes,
+  caches and CI results—not only prose documentation.
+- Software reads and writes the committed Markdown authority directly. Do not
+  add JSON/JSONL, YAML, TOML, CSV, XML, embedded JSON blocks, compatibility
+  caches or opaque sidecars as alternate authorities or runtime prerequisites.
+  The only narrow exception is genuinely executable, code-owned configuration,
+  explicitly documented and enforced by the repository gate.
+- Lossless nested data uses typed `Path | Type | Value` Markdown tables,
+  JSON-Pointer escaping and explicit scalar/container types. Preserve nulls,
+  unknowns, empty containers, array ordering, numeric distinctions, exact
+  strings, hashes, status and provenance.
+- Large records are split into linked, bounded Markdown files/tables with
+  stable IDs and streaming parsers. Do not flatten away relationships or
+  replace data with prose summaries.
+- The report is the editable primary record, not a generated view. Every fact
+  has one editable authority; consumers parse the same committed Markdown.
+  Generated indexes may navigate to facts but cannot become a second source.
+- Original binary inputs remain immutable binary evidence. Code remains code.
+  Neither exception permits storing derived non-code metadata in another
+  persistent format.
+- A migration requires producer and consumer updates, exact field parity,
+  deterministic parse/model/render round trips, malformed-input tests,
+  reference audits and CI proof. Only then may the old source be removed;
+  Git history preserves its prior revision.
 
-A migration is complete only when all of the following hold:
+This inventory is not itself a replacement for C06/C07. Current completion
+state and the remaining corpus are tracked in the execution plan, the sole
+task checklist. Historical version evidence stays in its owning version tree;
+central indexes link to it without merging distinct releases or platforms.
 
-1. One canonical Markdown document is identified for the topic and its
-   ownership (repository-wide or version/platform-specific) is explicit.
-2. Every field, nested value, scalar type, status marker, ordering, unit,
-   denominator, hash and provenance detail is preserved. Unknown and null
-   values remain distinguishable.
-3. Runtime readers, writers, generators, scripts, workflows, tests and external
-   consumers are updated to use the Markdown authority; stale paths are gone.
-4. Parse-model-render round trips are deterministic and lossless, malformed or
-   duplicate records fail closed, and no compatibility serialization remains.
-5. Links, generated reports and focused tests validate; current-head CI passes
-   before the migration is called complete.
-6. The same change updates affected code-adjacent documentation and this
-   inventory; no duplicate status board or stale session log is introduced.
-
-The current per-version function inventories are indexed by
-[`docs/function-matching-index.md`](function-matching-index.md). DOS and
-Windows inventories remain separate, and historical 2.06 snapshots remain
-labelled historical. Their conversion does not establish additional function
-matches or binary identity.
-
-
-
-The 2.07 dependency builder now emits one Markdown diagnostic report on
-failure. Per-dependency DOSBox status markers and raw logs are transient
-inputs to that report; CI uploads the Markdown report rather than treating
-raw logs as a second durable status source.
