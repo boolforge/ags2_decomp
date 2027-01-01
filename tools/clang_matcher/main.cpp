@@ -1,5 +1,6 @@
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/DeclCXX.h"
+#include "clang/AST/ExprCXX.h"
 #include "clang/AST/RecordLayout.h"
 #include "clang/AST/Stmt.h"
 #include "clang/ASTMatchers/ASTMatchFinder.h"
@@ -101,17 +102,30 @@ class Inventory final : public MatchFinder::MatchCallback {
       const ASTRecordLayout &Layout = Context.getASTRecordLayout(RD);
       llvm::json::Array Fields;
       llvm::json::Array Bases;
-      if (const auto *CXX = dyn_cast<CXXRecordDecl>(RD)) {
+      const auto *CXX = dyn_cast<CXXRecordDecl>(RD);
+      if (CXX) {
         for (const CXXBaseSpecifier &Base : CXX->bases()) {
+          if (Base.isVirtual()) continue;
           llvm::json::Object B;
           B["type"] = Base.getType().getCanonicalType().getAsString();
-          B["is_virtual"] = Base.isVirtual();
+          B["is_virtual"] = false;
           const CXXRecordDecl *BaseDecl = Base.getType()->getAsCXXRecordDecl();
           if (BaseDecl && !Base.getType()->isDependentType() &&
               BaseDecl->getDefinition()) {
-            const CharUnits Offset = Base.isVirtual()
-                ? Layout.getVBaseClassOffset(BaseDecl)
-                : Layout.getBaseClassOffset(BaseDecl);
+            const CharUnits Offset = Layout.getBaseClassOffset(BaseDecl);
+            B["offset_bits"] = static_cast<int64_t>(
+                Offset.getQuantity() * Context.getCharWidth());
+          }
+          Bases.push_back(std::move(B));
+        }
+        for (const CXXBaseSpecifier &Base : CXX->vbases()) {
+          llvm::json::Object B;
+          B["type"] = Base.getType().getCanonicalType().getAsString();
+          B["is_virtual"] = true;
+          const CXXRecordDecl *BaseDecl = Base.getType()->getAsCXXRecordDecl();
+          if (BaseDecl && !Base.getType()->isDependentType() &&
+              BaseDecl->getDefinition()) {
+            const CharUnits Offset = Layout.getVBaseClassOffset(BaseDecl);
             B["offset_bits"] = static_cast<int64_t>(
                 Offset.getQuantity() * Context.getCharWidth());
           }
@@ -148,6 +162,19 @@ class Inventory final : public MatchFinder::MatchCallback {
           Context.getTypeAlignInChars(Context.getRecordType(RD)).getQuantity());
       Row["data_size_bytes"] = static_cast<int64_t>(Layout.getDataSize().getQuantity());
       Row["bases"] = std::move(Bases);
+      if (CXX) {
+        Row["has_vfptr"] = Layout.hasVFPtr();
+        Row["has_own_vfptr"] = Layout.hasOwnVFPtr();
+        Row["has_vbptr"] = Layout.hasVBPtr();
+        Row["has_own_vbptr"] = Layout.hasOwnVBPtr();
+        Row["non_virtual_size_bytes"] = static_cast<int64_t>(
+            Layout.getNonVirtualSize().getQuantity());
+        Row["non_virtual_align_bytes"] = static_cast<int64_t>(
+            Layout.getNonVirtualAlignment().getQuantity());
+        if (Layout.hasVBPtr())
+          Row["vbptr_offset_bytes"] = static_cast<int64_t>(
+              Layout.getVBPtrOffset().getQuantity());
+      }
       Row["fields"] = std::move(Fields);
       Row["target_triple"] = Context.getTargetInfo().getTriple().str();
       Row["char_width_bits"] = static_cast<int64_t>(Context.getCharWidth());
@@ -182,9 +209,41 @@ class Inventory final : public MatchFinder::MatchCallback {
     if (const auto *Call = Result.Nodes.getNodeAs<CallExpr>("call")) {
       llvm::json::Object Row;
       Row["kind"] = "call";
-      Row["callee"] = Call->getDirectCallee()
+      const std::string Callee = Call->getDirectCallee()
           ? Call->getDirectCallee()->getQualifiedNameAsString() : "<indirect>";
+      Row["callee"] = Callee;
+      if (Callee == "memcpy" || Callee == "memmove" ||
+          Callee == "memset" || Callee == "memcmp")
+        Row["operation_class"] = "byte-memory";
+      else if (Callee == "pack_getc" || Callee == "pack_putc" ||
+               Callee == "pack_fread" || Callee == "pack_fwrite" ||
+               Callee == "pack_igetw" || Callee == "pack_igetl" ||
+               Callee == "pack_mgetw" || Callee == "pack_mgetl" ||
+               Callee == "inp" || Callee == "outp" ||
+               Callee == "inportb" || Callee == "outportb" ||
+               Callee == "pokeb" || Callee == "peekb")
+        Row["operation_class"] = "dos-byte-io";
+      Row["source_file"] = sourceFile(Call->getBeginLoc(), SM);
       Row["source_offset"] = sourceOffset(Call->getBeginLoc(), SM);
+      Rows.push_back(std::move(Row));
+      return;
+    }
+    if (const auto *Cast = Result.Nodes.getNodeAs<ExplicitCastExpr>("cast")) {
+      llvm::json::Object Row;
+      Row["kind"] = "explicit-cast";
+      Row["destination_type"] = Cast->getType().getCanonicalType().getAsString();
+      Row["source_expression_kind"] = Cast->getSubExpr()->getStmtClassName();
+      Row["source_file"] = sourceFile(Cast->getBeginLoc(), SM);
+      Row["source_offset"] = sourceOffset(Cast->getBeginLoc(), SM);
+      Rows.push_back(std::move(Row));
+      return;
+    }
+    if (const auto *Sizeof = Result.Nodes.getNodeAs<UnaryExprOrTypeTraitExpr>("sizeof")) {
+      llvm::json::Object Row;
+      Row["kind"] = "sizeof";
+      Row["argument_type"] = Sizeof->getArgumentType().getCanonicalType().getAsString();
+      Row["source_file"] = sourceFile(Sizeof->getBeginLoc(), SM);
+      Row["source_offset"] = sourceOffset(Sizeof->getBeginLoc(), SM);
       Rows.push_back(std::move(Row));
     }
   }
@@ -211,6 +270,10 @@ class Action final : public ASTFrontendAction {
                 unless(hasType(hasByteSize(1)))).bind("variable")), &Callback);
     Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
         callExpr().bind("call")), &Callback);
+    Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
+        explicitCastExpr().bind("cast")), &Callback);
+    Finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
+        unaryExprOrTypeTraitExpr(ofKind(UETT_SizeOf)).bind("sizeof")), &Callback);
     return Finder.newASTConsumer();
   }
 
