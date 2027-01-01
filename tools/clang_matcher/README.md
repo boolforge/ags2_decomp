@@ -29,6 +29,8 @@ The matcher emits JSON rows for:
   AST body.
 - Variables (parameters, locals and globals), including one-byte types such as
   `std::byte`, `uint8_t`, `unsigned char`, and aliases that resolve to one byte.
+  Byte arrays and pointers to one-byte elements are classified separately; the
+  original typedef spelling and macro name (when available) are retained.
 - Record size, alignment, data size, field byte/bit offsets, bitfields,
   non-virtual bases, virtual bases, and C++ vptr/vbptr layout facts where
   Clang's target ABI provides them.
