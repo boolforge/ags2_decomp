@@ -537,6 +537,7 @@ def hill_climb(
     *,
     max_iters: int = 50,
     seed: int = 0,
+    function_span: Optional[Tuple[int, int]] = None,
 ) -> Dict:
     """Run deterministic mutation hill-climbing on ``func_name`` in ``src_path``.
 
@@ -547,9 +548,12 @@ def hill_climb(
     with open(src_path, "r", encoding="latin-1") as fh:
         orig_source = fh.read()
 
-    span = find_function_span(orig_source, func_name)
-    if span is None:
-        raise ValueError(f"Function {func_name!r} not found in {src_path}")
+    span = function_span or find_function_span(orig_source, func_name)
+    if (
+        span is None or len(span) != 2
+        or not (0 <= span[0] < span[1] <= len(orig_source))
+    ):
+        raise ValueError(f"Function {func_name!r} has no valid source span in {src_path}")
 
     prefix = orig_source[:span[0]]
     best_body = orig_source[span[0]:span[1]]
