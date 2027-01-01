@@ -89,6 +89,10 @@ def write_dependency_diagnostics(path: Path, tag: str, completed: bool,
         if result['log_tail']:
             lines.extend(['', f'### {name} log tail', ''])
             lines.extend('    ' + line for line in result['log_tail'])
+    host_log = doswork / 'external-dosbox.log'
+    if host_log.is_file():
+        lines.extend(['', '### DOSBox host log tail', ''])
+        lines.extend('    ' + line for line in host_log.read_text(errors='replace').splitlines()[-tail_lines:])
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
@@ -108,7 +112,10 @@ def build_external_archives(repo_root: Path, version: str, doswork: Path,
                 stale.unlink()
     J.configure(repo_root=str(repo_root), version=version, doswork=str(doswork),
                 toolchain=str(toolchain), dosbox=dosbox, dos_conf=dos_conf)
-    J._run_dosbox(build_commands(tag), timeout=timeout)
+    host_log = doswork / 'external-dosbox.log'
+    if host_log.exists():
+        host_log.unlink()
+    J._run_dosbox(build_commands(tag), timeout=timeout, output_path=str(host_log))
     completion = doswork / 'jdone.txt'
     completed = completion.is_file() and completion.read_text(errors='replace').strip().lower() == 'done'
     diagnostics = dependency_build_diagnostics(doswork)
