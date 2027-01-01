@@ -1,9 +1,9 @@
 """Conservative source-level C/C++ mutation hill-climber.
 
-The default candidate set is deliberately narrow: pycparser AST nodes identify
-same-scope uninitialized primitive declarations and validate built-in if/else
-shapes before source-preserving mutations are emitted. Unsupported C extensions
-and C++ syntax are skipped rather than guessed.
+The default candidate set is deliberately narrow: Clang's semantic AST identifies
+same-scope uninitialized primitive declarations and validates built-in if/else
+shapes before source-preserving mutations are emitted. C and C++ are parsed by
+Clang; unsupported syntax and unavailable frontends are skipped rather than guessed.
 
 Signedness changes, bitwise/logical substitutions, and prefix/postfix changes
 remain available as experimental helpers but are never used by hill_climb.
@@ -185,19 +185,12 @@ _ALL_DECL_NAME_RE = re.compile(
     r"\b[A-Za-z_]\w*\s+[*&]?\s*(?P<name>[A-Za-z_]\w*)\s*(?=[=;,\)])"
 )
 def _parse_function_ast(body: str):
-    """Parse a function with pycparser; unsupported GNU/C++ syntax is skipped."""
+    """Parse C and C++ with Clang's semantic AST; fail closed if unavailable."""
     try:
-        from pycparser import c_ast, c_parser
+        from clang_ast import parse_function
     except ImportError:
         return None, None
-    try:
-        tree = c_parser.CParser().parse(body)
-    except Exception:
-        return None, None
-    function = next(
-        (node for node in tree.ext if isinstance(node, c_ast.FuncDef)), None
-    )
-    return c_ast, function
+    return parse_function(body)
 
 
 def gen_local_decl_permutations(body: str) -> List[Tuple[str, str]]:
@@ -649,7 +642,7 @@ def hill_climb(
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(
-        description="Conservative AST-backed GCC 2.8.1 x86 C source permuter"
+        description="Conservative Clang-AST-backed x86 C/C++ source permuter"
     )
     ap.add_argument("--version", required=False, default=None, help="AGS version (e.g. ags207 or 2.07)")
     ap.add_argument("--func", required=True, help="Target function symbol name")
