@@ -162,6 +162,7 @@ def _matcher_fingerprint():
     for path in (__file__, getattr(J, "__file__", None),
                  os.path.join(_HERE, "bitmatch_cache.py"),
                  os.path.join(_HERE, "coff_parser.py"),
+                 os.path.join(_HERE, "x86_disasm.py"),
                  os.path.join(_HERE, "golf_diff.py")):
         if path and os.path.isfile(path):
             digest.update(os.path.basename(path).encode("utf-8"))
