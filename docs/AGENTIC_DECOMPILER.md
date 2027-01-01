@@ -69,12 +69,13 @@ partial indexes and ambiguous/missing definitions are rejected. The queue
 passes the same target-specific Clang arguments recorded by the index into
 `clang_ast.parse_function`. AST-dependent mutation operators now parse the
 complete translation unit and select the target declaration by its indexed
-source range. Candidate AST identity is also checked in the complete candidate
-translation unit, so surrounding typedefs, declarations, macros and headers
-remain visible. Source-preserving edits are still restricted to the selected
-function slice; the surrounding file is not rewritten by the mutation
-operators. If a full-TU parse fails, AST-dependent mutations are skipped rather
-than silently falling back to an isolated snippet.
+source range, so surrounding typedefs, declarations, macros and headers remain
+visible. The full translation unit is parsed once per mutation batch rather
+than once per candidate; candidate source is then compiled by the historical
+toolchain and scored by the sweep oracle. Source-preserving edits remain
+restricted to the selected function slice. If a full-TU parse fails,
+AST-dependent mutations are skipped rather than silently falling back to an
+isolated snippet.
 The relocation resolver may now retain a unique external address marked
 `candidate` by `externals_report.json`, but that address is not trusted as
 standalone evidence. The normal i386 relocation formula must independently
