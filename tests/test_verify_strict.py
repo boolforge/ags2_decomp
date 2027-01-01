@@ -1,9 +1,44 @@
 import unittest
 
-from tools.verify_strict import validate_strict_report
+from pathlib import Path
+import tempfile
+
+from tools.verify_strict import ENGINE_SOURCES, resolve_engine_sources, validate_strict_report
 
 
 class StrictVerifierContractTests(unittest.TestCase):
+    def test_clean_build_requires_every_engine_translation_unit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for source, _obj in ENGINE_SOURCES:
+                (root / source).write_text("// fixture", encoding="ascii")
+            resolved = resolve_engine_sources(root)
+            self.assertEqual(len(resolved), 10)
+            self.assertEqual([item[0] for item in resolved], list(range(1, 11)) )
+
+    def test_clean_build_rejects_missing_translation_unit_instead_of_skipping_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for source, _obj in ENGINE_SOURCES[:-1]:
+                (root / source).write_text("// fixture", encoding="ascii")
+            with self.assertRaisesRegex(RuntimeError, "required engine translation unit is missing"):
+                resolve_engine_sources(root)
+
+    def test_incremental_build_selects_requested_translation_units(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for source, _obj in ENGINE_SOURCES:
+                (root / source).write_text("// fixture", encoding="ascii")
+            self.assertEqual(resolve_engine_sources(root, {"ac.cpp"}), [(1, "ac.cpp", "AC.O")])
+
+    def test_incremental_build_rejects_unknown_translation_units(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for source, _obj in ENGINE_SOURCES:
+                (root / source).write_text("// fixture", encoding="ascii")
+            with self.assertRaisesRegex(RuntimeError, "unknown engine translation"):
+                resolve_engine_sources(root, {"missing.cpp"})
+
     def report(self, version_count, *, checked=None, exact=None, engine=None):
         checked = version_count if checked is None else checked
         engine = version_count if engine is None else engine

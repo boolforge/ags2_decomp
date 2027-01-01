@@ -108,6 +108,26 @@ def stage_clean_build(repo_root: Path, version: str, work_dir: Path) -> Path:
     return src_dst
 
 
+def resolve_engine_sources(src_dst: Path, only_tus: set[str] | None = None) -> list[tuple[int, str, str]]:
+    """Resolve all required engine TUs case-insensitively and reject incomplete builds."""
+    available = {path.name.lower(): path.name for path in src_dst.iterdir() if path.is_file()}
+    resolved = []
+    expected_names = set()
+    for index, (source_name, object_name) in enumerate(ENGINE_SOURCES, 1):
+        key = source_name.lower()
+        expected_names.add(key)
+        actual = available.get(key)
+        if actual is None:
+            raise RuntimeError(f"required engine translation unit is missing: {source_name}")
+        if only_tus is None or key in only_tus:
+            resolved.append((index, actual, object_name))
+    unknown = sorted(set(only_tus or ()) - expected_names)
+    if unknown:
+        raise RuntimeError("unknown engine translation unit(s): " + ", ".join(unknown))
+    if not resolved:
+        raise RuntimeError("no engine translation units selected for compilation")
+    return resolved
+
 def build_objects(toolchain_root: Path, version: str, work_dir: Path, src_dst: Path, only_tus: set[str] | None = None) -> None:
     lines = [
         "@echo off",
@@ -117,13 +137,7 @@ def build_objects(toolchain_root: Path, version: str, work_dir: Path, src_dst: P
         f"cd \\{version.upper()}\\SRC",
     ]
     built_targets = []
-    for idx, (src_name, obj_name) in enumerate(ENGINE_SOURCES, 1):
-        # Case-insensitive match on host
-        actual = next((p.name for p in src_dst.iterdir() if p.name.lower() == src_name.lower()), None)
-        if not actual:
-            continue
-        if only_tus and actual.lower() not in only_tus:
-            continue
+    for idx, actual, obj_name in resolve_engine_sources(src_dst, only_tus):
         err_file = f"E{idx}.TXT"
         lines.append(f"redir -eo gxx -c -O0 -I. -I../inc {actual} -o {obj_name} > D:\\{err_file}")
         built_targets.append((actual, obj_name, err_file))
