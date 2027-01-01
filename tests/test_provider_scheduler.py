@@ -78,6 +78,31 @@ class ProviderSchedulerTests(unittest.TestCase):
             self.assertFalse(restarted.reserve("task-b", "hosted", run_id="run-42"))
             self.assertTrue(restarted.reserve("task-b", "hosted", run_id="run-43"))
 
+    def test_task_provider_cap_survives_restart_before_checkpoint(self):
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / "provider-budget.sqlite"
+            first = AttemptLedger(max_per_task=3, max_per_provider_task=1,
+                                  max_per_provider_run=0, database_path=database)
+            self.assertTrue(first.reserve("function-x", "hosted", run_id="run-crash"))
+            # Simulate a process restart in the crash window before the
+            # caller persists its provider_started checkpoint.
+            restarted = AttemptLedger(max_per_task=3, max_per_provider_task=1,
+                                      max_per_provider_run=0, database_path=database)
+            self.assertFalse(restarted.reserve("function-x", "hosted", run_id="run-crash"))
+            self.assertTrue(restarted.reserve("function-x", "local", run_id="run-crash"))
+            self.assertTrue(restarted.reserve("function-x", "hosted", run_id="different-run"))
+
+    def test_durable_task_total_cap_survives_restart(self):
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / "provider-budget.sqlite"
+            first = AttemptLedger(max_per_task=2, max_per_provider_task=2,
+                                  max_per_provider_run=0, database_path=database)
+            self.assertTrue(first.reserve("function-x", "provider-a", run_id="run-total"))
+            self.assertTrue(first.reserve("function-x", "provider-b", run_id="run-total"))
+            restarted = AttemptLedger(max_per_task=2, max_per_provider_task=2,
+                                      max_per_provider_run=0, database_path=database)
+            self.assertFalse(restarted.reserve("function-x", "provider-c", run_id="run-total"))
+
     def test_run_wide_provider_cap_is_atomic_across_ledger_instances(self):
         import threading
         with tempfile.TemporaryDirectory() as temp:
