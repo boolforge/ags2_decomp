@@ -1,13 +1,13 @@
 {
   "analysis_identity": "cc3ccddbd420a40b6f4d027d350f51d3743955ec843dd1b47a8d6896a32db8a0",
-  "analysis_input_path": "raw/recovered/2.30.225/ACWIN.EXE",
+  "analysis_input_path": "raw/ags230/orig/builds/2.30.225/ACWIN.EXE",
   "analysis_wrapper": null,
   "engines": {
     "zword": {
       "command": [
         "zword",
         "sweep-export",
-        "work/decompiler-inputs/raw/recovered/2.30.225/ACWIN.EXE",
+        "work/decompiler-inputs/raw/ags230/orig/builds/2.30.225/ACWIN.EXE",
         "--output",
         "work/zword-artifacts/2.30.225-e5c8c5234769/zword/sweep.tsv",
         "--store",
@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.233,
+      "elapsed_seconds": 0.302,
       "exported": 1786,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
         "candidate_count": 1786,
-        "export_ms": 155,
+        "export_ms": 217,
         "exported": 1786,
         "prepare": {
           "binary_id": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "bff4cac765b7a7e493b755eb16387bd3fb8933d3fff186e1abf3f9723141e4de"
         },
-        "prepare_ms": 6,
+        "prepare_ms": 9,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -155,11 +155,12 @@
     ],
     "schema": 2,
     "seed_sha256": "4c0d1806c8cda00e444a2d470f7961465ee72d524dfb0d87085cf7ccdf8ccee2",
-    "source_manifest": "decompilations/2.30.225/2.30.225-e5c8c5234769/378d0ad8809f1a05/manifest.json",
+    "source_manifest": "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/378d0ad8809f1a05/manifest.json",
     "source_manifests": [
-      "decompilations/2.30.225/2.30.225-e5c8c5234769/378d0ad8809f1a05/manifest.json",
-      "decompilations/2.30.225/2.30.225-e5c8c5234769/550c58f6ed9545a2/manifest.json",
-      "decompilations/2.30.225/2.30.225-e5c8c5234769/a2e544b3cc848649/manifest.json"
+      "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/378d0ad8809f1a05/manifest.json",
+      "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/550c58f6ed9545a2/manifest.json",
+      "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/a2e544b3cc848649/manifest.json",
+      "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/ae7ce3bf832b2662/manifest.json"
     ],
     "status": "cached"
   },
@@ -201,11 +202,12 @@
     ],
     "schema": 2,
     "seed_sha256": "4c0d1806c8cda00e444a2d470f7961465ee72d524dfb0d87085cf7ccdf8ccee2",
-    "source_manifest": "decompilations/2.30.225/2.30.225-e5c8c5234769/378d0ad8809f1a05/manifest.json",
+    "source_manifest": "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/378d0ad8809f1a05/manifest.json",
     "source_manifests": [
-      "decompilations/2.30.225/2.30.225-e5c8c5234769/378d0ad8809f1a05/manifest.json",
-      "decompilations/2.30.225/2.30.225-e5c8c5234769/550c58f6ed9545a2/manifest.json",
-      "decompilations/2.30.225/2.30.225-e5c8c5234769/a2e544b3cc848649/manifest.json"
+      "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/378d0ad8809f1a05/manifest.json",
+      "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/550c58f6ed9545a2/manifest.json",
+      "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/a2e544b3cc848649/manifest.json",
+      "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/ae7ce3bf832b2662/manifest.json"
     ],
     "status": "cached"
   },
@@ -216,7 +218,7 @@
   "input_size": 647168,
   "schema": 1,
   "source_analysis_sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
-  "source_path": "recovered/2.30.225/ACWIN.EXE",
+  "source_path": "ags230/orig/builds/2.30.225/ACWIN.EXE",
   "source_sha256": "e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7",
   "verified_function_seeds": {
     "address_map": {
@@ -256,11 +258,12 @@
     ],
     "schema": 2,
     "seed_sha256": "4c0d1806c8cda00e444a2d470f7961465ee72d524dfb0d87085cf7ccdf8ccee2",
-    "source_manifest": "decompilations/2.30.225/2.30.225-e5c8c5234769/378d0ad8809f1a05/manifest.json",
+    "source_manifest": "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/378d0ad8809f1a05/manifest.json",
     "source_manifests": [
-      "decompilations/2.30.225/2.30.225-e5c8c5234769/378d0ad8809f1a05/manifest.json",
-      "decompilations/2.30.225/2.30.225-e5c8c5234769/550c58f6ed9545a2/manifest.json",
-      "decompilations/2.30.225/2.30.225-e5c8c5234769/a2e544b3cc848649/manifest.json"
+      "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/378d0ad8809f1a05/manifest.json",
+      "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/550c58f6ed9545a2/manifest.json",
+      "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/a2e544b3cc848649/manifest.json",
+      "ags230/decomp/2.30.225/2.30.225-e5c8c5234769/ae7ce3bf832b2662/manifest.json"
     ],
     "status": "cached"
   },
