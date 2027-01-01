@@ -708,10 +708,29 @@ jobs:
             --object-cache "$AGS_DOSWORK/ags${VERSION_TAG}/src" \
             --budget 4200 --max-attempts 2
 
-      - name: Install Clang AST frontend
+      - name: Install Clang LibTooling dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y clang
+          sudo apt-get install --no-install-recommends -y clang libclang-dev llvm-dev cmake ninja-build
+      - name: Build Clang LibTooling AST matcher
+        run: |
+          set -euo pipefail
+          cmake -S tools/clang_matcher -B tools/clang_matcher/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build tools/clang_matcher/build --parallel 2
+          echo "AGS_CLANG_MATCHER=$GITHUB_WORKSPACE/tools/clang_matcher/build/ags-clang-match" >> "$GITHUB_ENV"
+      - name: Inventory historical translation units with target-specific Clang AST matchers
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          VERSION_TAG="${AGS_VERSION//./}"
+          mkdir -p work/clang_ast
+          python3 tools/clang_match_index.py \
+            --version "$AGS_VERSION" \
+            --makefile "ags${VERSION_TAG}/Makefile.dj" \
+            --target-config config/clang_ast_targets.json \
+            --toolchain "$AGS_TOOLCHAIN" \
+            --json "work/clang_ast/ags${VERSION_TAG}.json" \
+            --markdown "work/clang_ast/ags${VERSION_TAG}.md"
       - name: Run bounded AST permuter against remaining mismatches
         if: always() && inputs.agent_drafts && steps.agent_queue.outputs.count != '0' && hashFiles('work/sweep_gate_*.json') != ''
         run: |
@@ -786,6 +805,7 @@ jobs:
             work/coff-diagnostics/
             work/agent_run_*/
             work/permuter_run_*.json
+            work/clang_ast/
             work/agent-task-ledger/
             work/openai_preflight.json
             /tmp/doswork/JBUILD.LOG
