@@ -849,3 +849,50 @@ calling-convention, dependency and exact 2.07 rebuild verification.
 - The 2.06 artifact confirms 263/303 relocation-applied object bodies are byte-identical; only 38/303 are raw-byte-identical before relocation. The other 40 object-backed functions remain byte mismatches, while 317 catalogue symbols have no compiled-object counterpart. Keep these separate from the normalized instruction report (85 matches / 218 mismatches); no comparator threshold was relaxed.
 - The 2.07 DOSBox host-log capture and dependency-diagnostics test are committed directly to `main`. Their first complete validation is pending in the next `repo-ci` run.
 - Corrected the 2.06 documentation index: `research/targets_gate_206.md` is explicitly labeled as the historical 299-function normalized snapshot, and `ags206/README.md` now points to that Markdown record instead of presenting the old JSON path as the current gate. Current 303-function metrics remain centralized in `ags206/binary_matching.md`.
+
+
+## End-to-end pipeline performance programme (2027-01-01)
+
+**Objective:** reduce elapsed time and resource cost for complete, reproducible reconstruction runs, not merely isolated C++ kernels. Strict byte identity, relocation correctness, immutable originals, independent per-version measurements and all existing acceptance thresholds are non-negotiable. A faster incomplete or less accurate run is a regression.
+
+**Single source of truth:** this section of `EXECUTION_PLAN.md` is the plan and progress ledger. Do not create a parallel performance plan, session journal or competing status board. Update this section in the same commit as each verified implementation batch. Durable measured summaries belong in Markdown; raw event traces and profiler scratch stay under ignored `work/` and are reproducible.
+
+### Measurement contract
+
+Every timed task must be attributable to:
+- version, build ID, original input SHA-256, format/architecture and task/function/object identity where applicable;
+- pipeline stage and substage, tool/engine name and exact version/build, command identity (redacted), configuration/toolchain fingerprint and matcher/resolver revision;
+- wall time, CPU user/system time, peak RSS, exit/signal/timeout, bytes read/written where measurable;
+- queue wait, worker count, concurrency slot, cache hit/miss/bypass and cache-key identity;
+- output path/hash and semantic result status (complete/partial/unsupported/failed), keeping execution success separate from match correctness.
+
+Measure both parent orchestration and child processes; aggregate by stage, tool, version, binary, function/object, cache state and concurrency. Use monotonic clocks, bounded-memory event streaming and explicit units. Missing metrics must be marked unavailable, never silently reported as zero. Profiling must not alter command arguments, compiler flags, environment, input bytes or acceptance decisions.
+
+### Work packages
+
+| ID | Work | Acceptance / evidence | State |
+|---|---|---|---|
+| PERF-01 | Audit the actual pipeline call graph: shard driver, agentic engine runner, Ghidra/Rizin/angr/Zword adapters, sweep/judge/build, relocation resolver, matcher and cache. Identify subprocess boundaries, repeated work, cache keys and existing timers before adding instrumentation. | Reviewed call graph with file/function references; no duplicate profiler or second orchestration layer. | in progress — entry points inspected: `run_decompiler_shard.py` (500 lines), `agentic_decompile.py` (450), `sweep.py` (3,379), `bitmatch_cache.py` (96), `judge.py` (1,583), `run_zword_sweep.py` (369). Detailed call graph and timing coverage still to be completed. |
+| PERF-02 | Add low-overhead, C++-first timing/resource instrumentation at process and native-kernel boundaries. Python remains compatibility/orchestration only; do not introduce new Python analysis kernels. Capture child-process resource usage and queue/cache events. | Unit tests for nested spans, exception/timeout paths, missing metrics, stable task IDs and disabled-mode overhead; profiler-on/off output and verdicts identical. | open |
+| PERF-03 | Establish a fixed baseline on immutable, hash-pinned representative inputs: 2.06 and 2.07 first, then 2.05 and broader 2.00–2.07 coverage. Run cold-cache and warm-cache trials and repeat enough times to report median and spread. | Markdown baseline with exact input/toolchain fingerprints, stage totals, per-tool wall/CPU/RSS, cache rates, concurrency and failures; no extrapolated or invented values. | open |
+| PERF-04 | Diagnose dominant costs and redundant work from measured traces: repeated tool startup/install, repeated disassembly/decompilation, relocation/symbol lookups, rebuilds, cache misses/over-invalidation, serial bottlenecks, memory pressure and shard imbalance. Rank by total wall-time impact and correctness risk. | Each proposed optimization cites trace IDs and a reproducible before measurement; distinguish CPU-bound, I/O-bound, memory-bound and queue-bound work. | open |
+| PERF-05 | Implement the highest-impact safe optimizations in small batches: content-addressed reuse, precise invalidation, shared immutable analysis results, batched symbol/relocation resolution, reduced process startup, adaptive memory-aware scheduling and parallel function/object work only where deterministic and safe. | Same inputs and fingerprints; exact per-function/object verdict parity; no lost artifacts; before/after wall time, CPU and peak RSS. Never accept heuristic relocation guesses as exact. | open |
+| PERF-06 | Optimize shard scheduling using observed historical runtimes and resource footprints rather than binary size alone. Bound memory-heavy engines separately; avoid reinstalling identical dependencies per shard when a verified runner-level cache is safe. | Deterministic task assignment, no starvation, resumability, bounded peak memory, balanced shard completion times; cache invalidation includes toolchain identity. | open |
+| PERF-07 | Add regression/performance gates only after stable baselines exist. Use broad regression bands and dedicated benchmark inputs; keep performance checks separate from exactness gates and avoid noisy CI hard failures. | CI publishes comparable Markdown metrics; no performance gate can weaken or bypass strict bit-match gates. | open |
+| PERF-08 | Validate end-to-end improvements on the same corpus and concurrency budget; document remaining bottlenecks and next ranked batch. | Reproducible before/after report with medians/spread, exactness parity and resource use; update this plan after each batch. | open |
+
+### Execution order and safeguards
+
+1. Finish PERF-01 before changing scheduling or caches. Trace the existing producers/consumers and reuse current cache and task-state primitives.
+2. Implement instrumentation in C++17 where work is performed; expose only thin compatibility bindings to existing Python orchestration. Prefer RAII spans and OS resource accounting; keep telemetry bounded and optional.
+3. Run a small pilot first, then the pinned representative matrix. Separate cold and warm cache runs; do not compare different binaries, toolchains, flags, hosts or concurrency budgets as if they were equivalent.
+4. Rank optimizations by measured end-to-end time saved per correctness risk and engineering cost. Avoid speculative parallelism where shared state, output ordering, tool licensing or memory limits make it unsafe.
+5. For every optimization, run differential tests against the previous implementation and strict matching on the same immutable originals. Preserve normalized, relocation-applied strict-byte, object/data/layout and whole-image verdicts as separate metrics.
+6. Never turn timeout, unsupported format, missing tool, partial decompilation, unresolved relocation or missing output into a cacheable success. Cache only results whose complete identity is represented in the key.
+7. Do not claim a speedup from microbenchmarks alone. Report full-pipeline wall time and per-stage attribution, plus CPU and peak memory; state when a result is inconclusive.
+
+### Initial status (2027-01-01)
+
+- The preceding C++ migration accelerated isolated COFF parsing, x86 decoding and instruction alignment, but those microbenchmarks do not quantify complete decompilation/reconstruction time.
+- The six primary entry points listed under PERF-01 have been located and their current file sizes recorded. No end-to-end baseline or profiler implementation has yet been measured; performance improvement is therefore **not yet demonstrated**.
+- The latest known `repo-ci` run `53183385939` on `788ef06a8a505c6db71498e6a243e7a539566d6c`: workflow lint, Python/shell syntax, gate detection and native C++/LibTooling build steps passed; focused pipeline tests were still running at last inspection; measured-report consistency failed because generated `STATUS_MEASURED.md` did not match its source evidence. This unrelated report failure must be diagnosed separately, not hidden by the performance work.
