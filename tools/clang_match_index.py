@@ -41,8 +41,8 @@ def source_files_from_makefile(path: Path) -> list[Path]:
             return [Path(name) for name in " ".join(chunks).split() if name.endswith((".c", ".cc", ".cpp", ".cxx"))]
         for continuation in lines[index + 1:]:
             value = continuation.strip()
-            chunks.append(value.rstrip("\\\\").strip())
-            if not value.endswith("\\\\"):
+            chunks.append(value.rstrip("\\").strip())
+            if not value.endswith("\\"):
                 break
         return [Path(name) for name in " ".join(chunks).split() if name.endswith((".c", ".cc", ".cpp", ".cxx"))]
     raise ValueError(f"no SRCS assignment found in {path}")
