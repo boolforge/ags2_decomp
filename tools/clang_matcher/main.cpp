@@ -8,7 +8,6 @@
 #include "clang/Frontend/FrontendActions.h"
 #include "clang/Tooling/CommonOptionsParser.h"
 #include "clang/Tooling/Tooling.h"
-#include "llvm/ADT/FoldingSet.h"
 #include "llvm/Support/CommandLine.h"
 #include "llvm/Support/JSON.h"
 #include "llvm/Support/SHA256.h"
@@ -187,6 +186,7 @@ class Inventory final : public MatchFinder::MatchCallback {
       QualType QT = VD->getType();
       llvm::json::Object Row;
       Row["kind"] = (!QT->isIncompleteType() && !QT->isDependentType() &&
+          !QT->isVariablyModifiedType() &&
           Context.getTypeSize(QT) == Context.getCharWidth())
           ? "byte_variable" : "variable";
       Row["name"] = VD->getQualifiedNameAsString();
@@ -241,7 +241,8 @@ class Inventory final : public MatchFinder::MatchCallback {
       Row["kind"] = "address_taken";
       Row["name"] = Addressed->getQualifiedNameAsString();
       if (const DeclContext *Parent = Addressed->getParentFunctionOrMethod()) {
-        if (const auto *NamedParent = dyn_cast<NamedDecl>(Parent))
+        if (const auto *NamedParent = dyn_cast<NamedDecl>(
+                Decl::castFromDeclContext(Parent)))
           Row["parent_function"] = NamedParent->getQualifiedNameAsString();
       }
       Row["source_file"] = sourceFile(
