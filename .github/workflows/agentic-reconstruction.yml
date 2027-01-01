@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - ".github/workflows/agentic-reconstruction.yml"
       - "tools/reconstruction_matrix.py"
       - "config/reconstruction_toolchains.md"
       - "tests/test_reconstruction_matrix.py"
