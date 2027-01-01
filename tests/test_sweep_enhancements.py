@@ -317,6 +317,18 @@ class TestLinkerContextAndFixedPoint(unittest.TestCase):
             ctx_path.write_text(json.dumps(payload), encoding="utf-8")
             self.assertFalse(S.load_linker_context(str(ctx_path)))
 
+    def test_single_function_sweep_recomputes_missing_context_from_all_symbols(self):
+        symbols = [("_first", 0x1000, 0x1010), ("_target", 0x2000, 0x2010)]
+        inferred = ({"/tmp/object.o": {".data": 0x5000}}, {"evidence": True})
+        with patch.object(S, "load_linker_context", return_value=False), \
+             patch.object(S, "infer_object_section_bases", return_value=inferred) as infer, \
+             patch.object(S, "save_linker_context") as save:
+            status = S.load_or_infer_linker_context("/tmp/context.json", symbols)
+        self.assertEqual(status, "recomputed")
+        infer.assert_called_once_with(symbols)
+        save.assert_called_once_with("/tmp/context.json")
+        self.assertEqual(S._object_section_bases_by_path, inferred[0])
+
     def test_fixed_point_inference_stops_early_and_respects_max_passes(self):
         S._object_section_base_diagnostics = {}
         with patch.object(S, "orig_from", return_value=([], None)), \
