@@ -155,7 +155,7 @@ def _adapt_function(raw: dict, source: str):
         keys = (
             "kind", "name", "type", "opcode", "value", "castKind",
             "storageClass", "tagUsed", "isArrow", "valueCategory",
-            "isImplicit", "referencedDecl", "decl", "inner",
+            "isImplicit", "isPostfix", "referencedDecl", "decl", "inner",
         )
         return {key: canonical(node[key]) for key in keys if key in node}
 
