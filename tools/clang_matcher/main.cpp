@@ -196,7 +196,8 @@ class Inventory final : public MatchFinder::MatchCallback {
       Row["is_const"] = QT.isConstQualified();
       Row["is_volatile"] = QT.isVolatileQualified();
       if (const DeclContext *Parent = VD->getParentFunctionOrMethod()) {
-        if (const auto *NamedParent = dyn_cast<NamedDecl>(Parent))
+        if (const auto *NamedParent = dyn_cast<NamedDecl>(
+                Decl::castFromDeclContext(Parent)))
           Row["parent_function"] = NamedParent->getQualifiedNameAsString();
       }
       if (!QT->isIncompleteType() && !QT->isDependentType() &&
