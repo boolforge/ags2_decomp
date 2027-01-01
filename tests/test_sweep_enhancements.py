@@ -555,6 +555,22 @@ int target_fn(int a) {
         self.assertIsInstance(function, c_ast.FuncDef)
         self.assertEqual(len(PM.gen_local_decl_permutations(body)), 1)
 
+    def test_clang_ast_does_not_skip_over_unsupported_local_declarations(self):
+        body = """
+class Thing {};
+int target_fn(int a) {
+    int x;
+    Thing object;
+    short y;
+    x = a;
+    y = 1;
+    return x + y;
+}
+"""
+        _ast, function = PM._parse_function_ast(body)
+        self.assertIsNotNone(function)
+        self.assertEqual(PM.gen_local_decl_permutations(body), [])
+
     def test_clang_ast_fingerprint_matches_formatting_only_changes(self):
         first = "int target_fn(int a) { int x; x = a; return x; }"
         second = """
