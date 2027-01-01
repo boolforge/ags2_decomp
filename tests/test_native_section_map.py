@@ -30,10 +30,12 @@ class NativeSectionMapParityTests(unittest.TestCase):
         object_data = bytearray(rng.randrange(1, 256) for _ in range(512))
         unique_string = b"AGS-NATIVE-UNIQUE-STRING-2027\0"
         object_data[300:300 + len(unique_string)] = unique_string
+        second_string = b"AGS-NATIVE-SECOND-STRING\0"
+        object_data[340:340 + len(second_string)] = second_string
         duplicate = bytes(object_data[80:112])
         object_data[400:432] = duplicate
         object_data[440:472] = duplicate
-        target_data = b"\xfe" * 37 + bytes(object_data) + b"\xfd" * 29
+        target_data = b"\xfe" * 36 + bytes(object_data) + b"\xfd" * 29
         self.assert_native_matches_reference(
             bytes(object_data), target_data,
             relocations=(20, 53, 301), windows=(12, 16, 24, 64),
