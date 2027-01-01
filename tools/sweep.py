@@ -2242,7 +2242,39 @@ def infer_object_section_bases(symbols, max_passes=3):
     return section_bases_by_path, section_base_evidence
 
 
-LINKER_CONTEXT_SCHEMA_VERSION = 1
+LINKER_CONTEXT_SCHEMA_VERSION = 2
+
+
+def _linker_context_fingerprint():
+    """Bind persisted linker maps to the exact target, symbol table and object set."""
+    identities = []
+    candidates = [getattr(J, 'ORIG', None), RESOLVED]
+    try:
+        candidates.extend(J.list_objects())
+    except Exception:
+        # A context cannot be trusted if its object inventory cannot be enumerated.
+        return None
+    for candidate in candidates:
+        if not candidate:
+            continue
+        path = os.path.realpath(candidate)
+        try:
+            stat = os.stat(path)
+        except OSError:
+            continue
+        identities.append((
+            path, int(stat.st_size),
+            int(getattr(stat, 'st_mtime_ns', int(stat.st_mtime * 1_000_000_000))),
+            int(getattr(stat, 'st_ctime_ns', int(stat.st_ctime * 1_000_000_000))),
+        ))
+    identities.sort()
+    payload = {
+        'version': str(getattr(J, 'VER', '')),
+        'matcher': _matcher_fingerprint(),
+        'inputs': identities,
+    }
+    encoded = json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def default_linker_context_path(repo_root=None, version=None):
@@ -2256,6 +2288,7 @@ def export_linker_context():
     return {
         'schema_version': LINKER_CONTEXT_SCHEMA_VERSION,
         'version': getattr(J, 'VER', None),
+        'input_fingerprint': _linker_context_fingerprint(),
         'generated': time.strftime('%Y-%m-%d %H:%M:%S'),
         'object_section_bases_by_path': {
             str(path): {str(sec): int(addr) for sec, addr in smap.items()}
@@ -2305,6 +2338,11 @@ def load_linker_context(path):
         if not isinstance(payload, dict):
             return False
         if payload.get('schema_version') != LINKER_CONTEXT_SCHEMA_VERSION:
+            return False
+        current_fingerprint = _linker_context_fingerprint()
+        if not current_fingerprint or payload.get('input_fingerprint') != current_fingerprint:
+            return False
+        if payload.get('version') != getattr(J, 'VER', None):
             return False
         _object_section_bases_by_path = {
             os.path.realpath(p): {str(sec): int(addr) for sec, addr in smap.items()}
