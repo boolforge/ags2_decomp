@@ -8,6 +8,9 @@ This is the single navigation index for published releases and version workspace
 
 ## How to read the tables
 
+The 2.00–2.07 DOS/Win32 and service-release artifact matrix, including separate hashes and the reused 2.04 Windows port in the 2.05 package, is maintained in [ORIGINALS.md](ORIGINALS.md#200207-original-build-and-platform-matrix). Do not treat a release-family row as proof that every platform or service release is present.
+
+
 - `Build ID` is the recorded build for that release slot; it is not inferred from a directory name.
 - `Release build recorded` means an original build attributed to that exact release slot is recorded. A demo, neighboring service release or another port does not fill a missing slot.
 - `Source tree` means a source directory exists. It does not mean the reconstruction is complete.
