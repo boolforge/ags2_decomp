@@ -74,7 +74,7 @@ def run_queue(repo_root: Path, version: str, baseline_path: Path,
         } else "c"
         os.environ["AGS_CLANG_LANGUAGE"] = source_language
         os.environ["AGS_CLANG_STANDARD"] = (
-            "gnu++17" if source_language == "c++" else "gnu89"
+            "gnu++98" if source_language == "c++" else "gnu89"
         )
         try:
             result = hill_climb(
