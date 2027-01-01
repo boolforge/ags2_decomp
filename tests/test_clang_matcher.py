@@ -70,6 +70,8 @@ int fingerprint( int value )
         self.assertTrue(any(row["kind"] == "sizeof" for row in rows))
         self.assertTrue(any(row["kind"] == "address_taken" and
                             row.get("name") == "raw" for row in rows))
+        self.assertTrue(any(row.get("operation_class") == "byte-memory" for row in rows))
+        self.assertTrue(any(row.get("operation_class") == "dos-byte-io" for row in rows))
 
 
 if __name__ == "__main__":
