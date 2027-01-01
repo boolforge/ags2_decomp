@@ -91,8 +91,8 @@ class PermuterQueueTests(unittest.TestCase):
             Path(path).write_text(text, encoding="latin-1")
             return {"exact": False, "iterations": 1, "best_score": 50}
 
-        with patch.object(queue, "locate_source", return_value=[self.source]), \\
-             patch.object(queue, "SweepEvaluator"), \\
+        with patch.object(queue, "locate_source", return_value=[self.source]), \
+             patch.object(queue, "SweepEvaluator"), \
              patch.object(queue, "hill_climb", side_effect=fake_hill_climb):
             result = queue.run_queue(
                 self.root, "2.06", self.baseline, 1, 4, ast_index
