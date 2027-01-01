@@ -173,7 +173,7 @@ class Inventory final : public MatchFinder::MatchCallback {
       Row["data_size_bytes"] = static_cast<int64_t>(Layout.getDataSize().getQuantity());
       Row["bases"] = std::move(Bases);
       if (CXX) {
-        Row["has_vfptr"] = Layout.hasVFPtr();
+        Row["has_vfptr"] = CXX->isDynamicClass();
         Row["has_own_vfptr"] = Layout.hasOwnVFPtr();
         Row["has_vbptr"] = Layout.hasVBPtr();
         Row["has_own_vbptr"] = Layout.hasOwnVBPtr();
