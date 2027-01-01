@@ -7,42 +7,48 @@
       "min_bitmatch_exact": 1,
       "required_exact_functions": [
         "vga256"
-      ]
+      ],
+      "expected_engine_functions": 315
     },
     "ags201": {
       "min_engine_functions": 1,
       "min_bitmatch_exact": 1,
       "required_exact_functions": [
         "vga256"
-      ]
+      ],
+      "expected_engine_functions": 316
     },
     "ags202": {
       "min_engine_functions": 1,
       "min_bitmatch_exact": 1,
       "required_exact_functions": [
         "vga256"
-      ]
+      ],
+      "expected_engine_functions": 320
     },
     "ags203": {
       "min_engine_functions": 1,
       "min_bitmatch_exact": 1,
       "required_exact_functions": [
         "vga256"
-      ]
+      ],
+      "expected_engine_functions": 323
     },
     "ags204": {
       "min_engine_functions": 1,
       "min_bitmatch_exact": 1,
       "required_exact_functions": [
         "vga256"
-      ]
+      ],
+      "expected_engine_functions": 327
     },
     "ags205": {
       "min_engine_functions": 1,
       "min_bitmatch_exact": 1,
       "required_exact_functions": [
         "vga256"
-      ]
+      ],
+      "expected_engine_functions": 331
     },
     "ags206": {
       "expected_total": 616,
@@ -55,7 +61,8 @@
       ]
     },
     "ags207": {
-      "min_engine_functions": 1
+      "min_engine_functions": 1,
+      "expected_engine_functions": 332
     },
     "ags210": {
       "min_engine_functions": 1
