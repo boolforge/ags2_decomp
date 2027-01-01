@@ -9,14 +9,17 @@ acceptance rules.
 Set `AGS2_PROFILE=1` for a decompiler run or shard:
 
 ```sh
-AGS2_PROFILE=1 python3 tools/agentic_decompile.py --help
-AGS2_PROFILE=1 python3 tools/run_decompiler_shard.py --inputs-json inputs.json \
-  --input-root staging --output-root results --ghidra /opt/ghidra --timeout 1800
+AGS2_PROFILE=1 python3 tools/agentic_decompile.py \
+  --binary /path/to/original.exe --version 2.06 \
+  --out /path/to/output --ghidra /opt/ghidra --timeout 1800
+
+AGS2_PROFILE=1 python3 tools/run_decompiler_shard.py \
+  --inputs-json inputs.json --input-root staging \
+  --output-root results --ghidra /opt/ghidra --timeout 1800
 ```
 
-The first command above only displays CLI help; set the variable on an actual
-analysis invocation to collect measurements. Profiling is also enabled by the
-values `true`, `yes` and `on` (case-insensitive).
+Profiling is also enabled by the values `true`, `yes` and `on`
+(case-insensitive).
 
 ## Metrics and limitations
 
