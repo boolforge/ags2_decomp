@@ -6,6 +6,7 @@
 #include "clang/ASTMatchers/ASTMatchFinder.h"
 #include "clang/ASTMatchers/ASTMatchersMacros.h"
 #include "clang/Frontend/FrontendActions.h"
+#include "clang/Lex/Lexer.h"
 #include "clang/Tooling/CommonOptionsParser.h"
 #include "clang/Tooling/Tooling.h"
 #include "llvm/Support/CommandLine.h"
@@ -147,6 +148,7 @@ class Inventory final : public MatchFinder::MatchCallback {
         F["offset_bits"] = static_cast<int64_t>(Layout.getFieldOffset(Index));
         F["offset_bytes"] = static_cast<int64_t>(
             Layout.getFieldOffset(Index) / Context.getCharWidth());
+        F["source_file"] = sourceFile(Field->getBeginLoc(), SM);
         F["source_offset"] = sourceOffset(Field->getBeginLoc(), SM);
         Fields.push_back(std::move(F));
         ++Index;
@@ -194,6 +196,11 @@ class Inventory final : public MatchFinder::MatchCallback {
           (VD->isParmVarDecl() ? "parameter" : "global");
       Row["type"] = QT.getAsString();
       Row["canonical_type"] = QT.getCanonicalType().getAsString();
+      if (VD->getBeginLoc().isMacroID()) {
+        const llvm::StringRef MacroName = Lexer::getImmediateMacroName(
+            VD->getBeginLoc(), SM, Context.getLangOpts());
+        if (!MacroName.empty()) Row["source_macro"] = MacroName.str();
+      }
       Row["is_initialized"] = VD->hasInit();
       Row["is_const"] = QT.isConstQualified();
       Row["is_volatile"] = QT.isVolatileQualified();
