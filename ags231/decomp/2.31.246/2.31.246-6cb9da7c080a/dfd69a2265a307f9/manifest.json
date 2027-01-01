@@ -1,0 +1,132 @@
+{
+  "analysis_identity": "dfd69a2265a307f9f525dc106eab0cf6e25cdff09538970d632404030704fc31",
+  "analysis_lane": "native-pe",
+  "binary_format": "pe",
+  "cache_identity": "dfd69a2265a307f9f525dc106eab0cf6e25cdff09538970d632404030704fc31",
+  "engines": {
+    "angr": {
+      "reason": "legacy 16-bit format",
+      "status": "not_applicable"
+    },
+    "ghidra": {
+      "elapsed_seconds": 75.418,
+      "export_validation": {
+        "fallback_function_count": 0,
+        "fallback_functions": [],
+        "function_count": 1697,
+        "incomplete_functions": [],
+        "instruction_count": 155555,
+        "pseudocode_nonempty": 1697,
+        "status": "ok",
+        "xref_count": 64007
+      },
+      "exports_present": [
+        "checkpoint",
+        "functions.jsonl",
+        "listing.jsonl",
+        "pseudocode.c",
+        "runner.json",
+        "summary.txt",
+        "xrefs.jsonl"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "stderr_tail": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)\n"
+    },
+    "rizin": {
+      "batch_invocations": 43,
+      "function_count": 1361,
+      "function_disassemblies": 1361,
+      "function_disassembly_failed_or_empty": 0,
+      "individual_fallback_invocations": 0,
+      "metadata_ok": true,
+      "promotion_validation": {
+        "compressed_size_bytes": 5522519,
+        "format": "jsonl.gz",
+        "function_count": 1361,
+        "invalid_files": [],
+        "record_count": 1361,
+        "schema": 1,
+        "sha256": "70e67810dbac4ddaa8811fb8c2e5feb11c048b962a07fc1b943f992e96ec4bf1",
+        "source_file_count": 1361,
+        "status": "partial",
+        "uncompressed_size_bytes": 78145277
+      },
+      "status": "partial",
+      "steps": [
+        {
+          "name": "info",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "sections",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "symbols",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "strings",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        },
+        {
+          "name": "relocations",
+          "parse_error": null,
+          "returncode": 0,
+          "status": "ok"
+        }
+      ]
+    }
+  },
+  "generated_utc": "2027-01-01T20:49:49Z",
+  "ghidra_input": {
+    "byte_identical": true,
+    "original_name": "6cb9da7c080a0bb6e6ec067fd2e73e14b558d06cbd6d3239503856bd2d0d9b9b.exe",
+    "sha256": "6cb9da7c080a0bb6e6ec067fd2e73e14b558d06cbd6d3239503856bd2d0d9b9b",
+    "source_sha256": "6cb9da7c080a0bb6e6ec067fd2e73e14b558d06cbd6d3239503856bd2d0d9b9b",
+    "staged_name": "input-6cb9da7c080a0bb6.exe",
+    "status": "ok"
+  },
+  "input": "6cb9da7c080a0bb6e6ec067fd2e73e14b558d06cbd6d3239503856bd2d0d9b9b.exe",
+  "input_immutable": true,
+  "input_key": "2.31.246-6cb9da7c080a",
+  "input_sha256": "6cb9da7c080a0bb6e6ec067fd2e73e14b558d06cbd6d3239503856bd2d0d9b9b",
+  "input_sha256_after": "6cb9da7c080a0bb6e6ec067fd2e73e14b558d06cbd6d3239503856bd2d0d9b9b",
+  "input_size": 1012323,
+  "optional_engines": [],
+  "required_engines": [
+    "ghidra",
+    "rizin"
+  ],
+  "schema": 1,
+  "source_path": "ags231/orig/builds/2.31.246/6cb9da7c080a0bb6e6ec067fd2e73e14b558d06cbd6d3239503856bd2d0d9b9b.exe",
+  "source_sha256": "6cb9da7c080a0bb6e6ec067fd2e73e14b558d06cbd6d3239503856bd2d0d9b9b",
+  "tools": {
+    "java": {
+      "path": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64/bin/java",
+      "version_output": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)\n"
+    },
+    "objdump": {
+      "path": "/usr/bin/objdump",
+      "version_output": "GNU objdump (GNU Binutils for Ubuntu) 2.46\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or (at your option) any later version.\nThis program has absolutely no warranty.\n"
+    },
+    "rizin": {
+      "path": "/home/runner/work/_temp/rizin/bin/rizin",
+      "version_output": "rizin 0.9.1 @ linux-x86-64\ncommit: c3a90e9226d977f58f4e9c75f78fa6b07afe13c7\n"
+    },
+    "rz-bin": {
+      "path": "/home/runner/work/_temp/rizin/bin/rz-bin",
+      "version_output": "rz-bin 0.9.1 @ linux-x86-64\ncommit: c3a90e9226d977f58f4e9c75f78fa6b07afe13c7\n"
+    }
+  },
+  "version": "2.31.246"
+}
