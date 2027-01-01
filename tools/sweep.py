@@ -509,20 +509,32 @@ def infer_exact_section_data_offset_map(object_data, target_data,
 
 
 def object_section_relocation_offsets(object_path, section_name):
-    """Return relocation offsets from COFF records, falling back for other formats."""
+    """Return relocation offsets from COFF records, with a legacy-format fallback."""
     try:
         section = _parsed_coff(object_path, allow_opt_header=False).section_by_name(section_name)
         if section is None:
             return []
         return sorted({int(rel.vaddr) for rel in section.relocations})
     except (OSError, CP.CoffParseError, ValueError, struct.error):
-        # Keep support for non-DJGPP object formats; parser failures are explicit
-        # and never converted into an empty relocation list.
+        # Non-DJGPP formats retain the objdump compatibility path.
         output = J.run(['objdump', '-r', object_path]).stdout
         current = None
         offsets = []
+        prefix = 'RELOCATION RECORDS FOR ['
         for line in output.splitlines():
-            header = re.match(r'^RELOCATION RECORDS FOR \\[(.+)\\]:
+            record = line.strip()
+            if record.startswith(prefix) and record.endswith(']:'):
+                current = record[len(prefix):-2]
+                continue
+            if current != section_name:
+                continue
+            fields = record.split()
+            if len(fields) >= 3:
+                try:
+                    offsets.append(int(fields[0], 16))
+                except ValueError:
+                    continue
+        return offsets
 
 def infer_object_section_data_offset_map(object_path):
     """Infer exact object .data -> linked-image .data byte mappings."""
