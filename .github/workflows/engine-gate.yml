@@ -72,7 +72,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y pybind11-dev libcapstone-dev libssl-dev python3-dev
           mkdir -p tools/clang_matcher/build
-          c++ -std=c++17 -O3 -DNDEBUG -fPIC -shared $(python3-config --includes) \
+          read -r -a PYTHON_INCLUDES <<<"$(python3-config --includes)"
+          c++ -std=c++17 -O3 -DNDEBUG -fPIC -shared "${PYTHON_INCLUDES[@]}" \
             -I/usr/include/pybind11 tools/clang_matcher/ags_native_tools.cpp \
             -o "tools/clang_matcher/build/_ags_native_tools$(python3-config --extension-suffix)" \
             -lcapstone -lcrypto
