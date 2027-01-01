@@ -185,24 +185,68 @@ _PRIMITIVE_DECL_RE = re.compile(
 _ALL_DECL_NAME_RE = re.compile(
     r"\b[A-Za-z_]\w*\s+[*&]?\s*(?P<name>[A-Za-z_]\w*)\s*(?=[=;,\)])"
 )
+def _parse_function_ast(body: str):
+    """Parse a function with pycparser; unsupported GNU/C++ syntax is skipped."""
+    try:
+        from pycparser import c_ast, c_parser
+    except ImportError:
+        return None, None
+    try:
+        tree = c_parser.CParser().parse("void __ags_permuter(void) " + body)
+    except Exception:
+        return None, None
+    function = next(
+        (node for node in tree.ext if isinstance(node, c_ast.FuncDef)), None
+    )
+    return c_ast, function
+
+
 def gen_local_decl_permutations(body: str) -> List[Tuple[str, str]]:
-    """Swap adjacent uninitialized primitive declarations with stable scope."""
+    """Use C AST sibling scopes to swap adjacent uninitialized primitive locals."""
+    c_ast, function = _parse_function_ast(body)
+    if function is None:
+        return []
     lines = body.splitlines(keepends=True)
     masked_lines = _mask_c_noncode(body).splitlines(keepends=True)
     masked_body = _mask_c_noncode(body)
     if re.search(r"\b(?:asm|__asm__)\b", masked_body):
         return []
+    block_items = getattr(function.body, "block_items", None) or []
     out: List[Tuple[str, str]] = []
-    for i in range(len(lines) - 1):
-        left = _DECL_LINE_RE.match(masked_lines[i])
-        right = _DECL_LINE_RE.match(masked_lines[i + 1])
-        if not left or not right or lines[i] == lines[i + 1]:
+    primitive = {"char", "short", "int", "long", "float", "double"}
+    for left_node, right_node in zip(block_items, block_items[1:]):
+        if not isinstance(left_node, c_ast.Decl) or not isinstance(right_node, c_ast.Decl):
             continue
-        if len(lines[i]) - len(lines[i].lstrip()) != len(lines[i + 1]) - len(lines[i + 1].lstrip()):
+        if left_node.init is not None or right_node.init is not None:
+            continue
+        if left_node.bitsize is not None or right_node.bitsize is not None:
+            continue
+        if left_node.storage or right_node.storage:
+            continue
+        if not isinstance(left_node.type, c_ast.TypeDecl) or not isinstance(right_node.type, c_ast.TypeDecl):
+            continue
+        left_type, right_type = left_node.type.type, right_node.type.type
+        if not isinstance(left_type, c_ast.IdentifierType) or not isinstance(right_type, c_ast.IdentifierType):
+            continue
+        if not set(left_type.names).issubset(primitive | {"signed", "unsigned"}):
+            continue
+        if not set(right_type.names).issubset(primitive | {"signed", "unsigned"}):
+            continue
+        left_line = int(left_node.coord.line) - 1
+        right_line = int(right_node.coord.line) - 1
+        if right_line != left_line + 1 or right_line >= len(lines):
+            continue
+        left = _DECL_LINE_RE.match(masked_lines[left_line])
+        right = _DECL_LINE_RE.match(masked_lines[right_line])
+        if not left or not right or lines[left_line] == lines[right_line]:
+            continue
+        if len(lines[left_line]) - len(lines[left_line].lstrip()) != len(lines[right_line]) - len(lines[right_line].lstrip()):
             continue
         names = (left.group("name"), right.group("name"))
+        if names != (left_node.name, right_node.name):
+            continue
         if any(
-            re.search(r"(?<!&)&\s*" + re.escape(name) + r"\b", masked_body)
+            re.search(r"(?<!&)\&\s*" + re.escape(name) + r"\b", masked_body)
             or re.search(
                 r"\b(?!if\b|while\b|for\b|switch\b|sizeof\b)[A-Za-z_]\w*\s*\([^;{}]*\b"
                 + re.escape(name) + r"\b[^;{}]*\)",
@@ -212,8 +256,11 @@ def gen_local_decl_permutations(body: str) -> List[Tuple[str, str]]:
         ):
             continue
         new_lines = list(lines)
-        new_lines[i], new_lines[i + 1] = new_lines[i + 1], new_lines[i]
-        out.append((f"permute_local_decls:L{i + 1}<->L{i + 2}", "".join(new_lines)))
+        new_lines[left_line], new_lines[right_line] = new_lines[right_line], new_lines[left_line]
+        out.append((
+            f"permute_local_decls:L{left_line + 1}<->L{right_line + 1}",
+            "".join(new_lines),
+        ))
     return out
 
 
@@ -276,7 +323,10 @@ _IF_RE = re.compile(r"\bif\s*\(")
 
 
 def gen_if_else_inversions(body: str) -> List[Tuple[str, str]]:
-    """Invert only built-in primitive conditions with braced if/else branches."""
+    """Invert AST-parseable built-in primitive conditions with braced branches."""
+    c_ast, function = _parse_function_ast(body)
+    if function is None:
+        return []
     out: List[Tuple[str, str]] = []
     masked = _mask_c_noncode(body)
     primitive_names = _primitive_identifiers(body)
