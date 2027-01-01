@@ -27,6 +27,35 @@ def deterministic_seed(version: str, symbol: str) -> int:
     return int.from_bytes(hashlib.sha256(payload).digest()[:4], "big") or 1
 
 
+def ast_function_span(index: dict, repo_root: Path, source: Path,
+                      symbol: str, source_length: int) -> tuple[int, int]:
+    """Resolve one definition and its exact byte range from a complete TU index."""
+    if index.get("status") != "complete":
+        raise ValueError("Clang translation-unit index is not complete")
+    try:
+        relative = source.resolve().relative_to(repo_root.resolve()).as_posix()
+    except ValueError as exc:
+        raise ValueError("indexed source is outside repository root") from exc
+    wanted = symbol.lstrip("_").split("__", 1)[0]
+    matches = []
+    for row in index.get("functions", []):
+        name = str(row.get("name") or "")
+        if row.get("source_file") != relative:
+            continue
+        if name != wanted and name.rsplit("::", 1)[-1] != wanted:
+            continue
+        start = row.get("source_offset")
+        end = row.get("function_end_offset")
+        if isinstance(start, int) and isinstance(end, int):
+            if 0 <= start < end <= source_length:
+                matches.append((start, end))
+    if len(matches) != 1:
+        raise ValueError(
+            f"expected one indexed AST definition for {symbol}, found {len(matches)}"
+        )
+    return matches[0]
+
+
 def run_full_sweep(repo_root: Path, version: str) -> dict:
     with tempfile.TemporaryDirectory(prefix="ags-permuter-full-sweep-") as temp:
         report_path = Path(temp) / "sweep.json"
@@ -43,8 +72,12 @@ def run_full_sweep(repo_root: Path, version: str) -> dict:
 
 
 def run_queue(repo_root: Path, version: str, baseline_path: Path,
-              limit: int, max_iters: int) -> dict:
+              limit: int, max_iters: int, ast_index_path: Path | None = None) -> dict:
     baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+    ast_index = (
+        json.loads(ast_index_path.read_text(encoding="utf-8"))
+        if ast_index_path is not None else None
+    )
     rows = [
         row for row in baseline.get("results", [])
         if isinstance(row, dict) and row.get("status") == "mismatch"
@@ -70,7 +103,17 @@ def run_queue(repo_root: Path, version: str, baseline_path: Path,
             continue
         source = sources[0]
         original = source.read_bytes()
-        if find_function_span(original.decode("latin-1"), symbol) is None:
+        try:
+            span = (
+                ast_function_span(ast_index, repo_root, source, symbol, len(original))
+                if ast_index is not None
+                else find_function_span(original.decode("latin-1"), symbol)
+            )
+        except ValueError as exc:
+            reports.append({"symbol": symbol, "status": "skipped", "seed": seed,
+                            "reason": str(exc)})
+            continue
+        if span is None:
             reports.append({"symbol": symbol, "status": "skipped", "seed": seed,
                             "reason": "source span is not safely identifiable"})
             continue
@@ -86,7 +129,8 @@ def run_queue(repo_root: Path, version: str, baseline_path: Path,
         )
         try:
             result = hill_climb(
-                str(source), symbol, evaluator, max_iters=max_iters, seed=seed
+                str(source), symbol, evaluator, max_iters=max_iters, seed=seed,
+                function_span=span,
             )
             if not result.get("exact"):
                 source.write_bytes(original)
@@ -135,13 +179,15 @@ def main(argv=None) -> int:
     parser.add_argument("--baseline-report", type=Path, required=True)
     parser.add_argument("--limit", type=int, default=2)
     parser.add_argument("--max-iters", type=int, default=8)
+    parser.add_argument("--ast-index", type=Path,
+                        help="complete full-translation-unit LibTooling index")
     parser.add_argument("--json", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.limit < 1 or args.max_iters < 1:
         parser.error("--limit and --max-iters must be positive")
     result = run_queue(
         args.repo_root.resolve(), args.version, args.baseline_report.resolve(),
-        args.limit, args.max_iters,
+        args.limit, args.max_iters, args.ast_index,
     )
     args.json.parent.mkdir(parents=True, exist_ok=True)
     args.json.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
