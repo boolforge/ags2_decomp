@@ -59,6 +59,11 @@ def discover(repo_root: Path, manifest_path: Path) -> dict:
         ) if original_root.is_dir() else 0
         has_coff = (original_root / "ac.coff").is_file()
         has_symbols = (original_root / "ac_symbols.txt").is_file()
+        has_build_files = any(
+            path.is_file() and path.name.lower() in {"makefile", "makefile.dos", "makefile.dj"}
+            for path in (version_root, source_root)
+            for path in ([path] if path.is_file() else path.iterdir())
+        )
         toolchain = allowlist.get(f"{number // 100}.{number % 100:02d}")
         if source_files == 0:
             status = "missing-source"
@@ -66,6 +71,8 @@ def discover(repo_root: Path, manifest_path: Path) -> dict:
             status = "missing-original-coff"
         elif not has_symbols:
             status = "missing-symbol-map"
+        elif not has_build_files:
+            status = "missing-build-files"
         elif toolchain is None:
             status = "toolchain-unverified"
         elif toolchain["status"] == "baseline-only":
@@ -80,6 +87,7 @@ def discover(repo_root: Path, manifest_path: Path) -> dict:
             "native_inputs": native_inputs,
             "has_original_coff": has_coff,
             "has_anchored_symbol_map": has_symbols,
+            "has_build_files": has_build_files,
             "status": status,
             "binutils_variant": toolchain["binutils_variant"] if toolchain else None,
             "toolchain_evidence": toolchain["evidence"] if toolchain else None,
