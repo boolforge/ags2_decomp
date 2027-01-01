@@ -154,7 +154,7 @@ def _adapt_function(raw: dict, source: str):
         keys = (
             "kind", "name", "type", "opcode", "value", "castKind",
             "storageClass", "tagUsed", "isArrow", "valueCategory",
-            "isImplicit", "inner",
+            "isImplicit", "referencedDecl", "decl", "inner",
         )
         return {key: canonical(node[key]) for key in keys if key in node}
 
@@ -169,11 +169,16 @@ def _adapt_function(raw: dict, source: str):
 
 
 def parse_function(source: str, function_name: Optional[str] = None):
-    """Return a Clang semantic AST, retrying C++ when C parsing is insufficient."""
-    preferred = _language(source)
+    """Parse in one explicit language mode; never reinterpret failed C++ as C."""
+    configured = os.environ.get("AGS_CLANG_LANGUAGE", "").lower()
+    if configured == "c++":
+        preferred = ("c++", os.environ.get("AGS_CLANG_STANDARD", "gnu++17"), "clang++")
+    elif configured == "c":
+        preferred = ("c", os.environ.get("AGS_CLANG_STANDARD", "gnu89"), "clang")
+    else:
+        preferred = _language(source)
+    language, standard, compiler = preferred
     modes = [preferred]
-    alternate = ("c", "gnu89", "clang") if preferred[0] == "c++" else ("c++", "gnu++17", "clang++")
-    modes.append(alternate)
 
     for language, standard, compiler in modes:
         executable = os.environ.get(
