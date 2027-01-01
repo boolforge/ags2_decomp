@@ -1,0 +1,21 @@
+{
+  "attempts": [
+    {
+      "elapsed_seconds": 600.106,
+      "status": "timeout",
+      "timeout_seconds": 600
+    },
+    {
+      "elapsed_seconds": 600.108,
+      "status": "timeout",
+      "timeout_seconds": 600
+    },
+    {
+      "elapsed_seconds": 599.107,
+      "status": "timeout",
+      "timeout_seconds": 599
+    }
+  ],
+  "status": "timeout",
+  "stderr": "angr total analysis budget exhausted"
+}

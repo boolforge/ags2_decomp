@@ -1,0 +1,14 @@
+program=input-ea3f4e8bb7d050d6.exe
+language=x86:LE:16:Real Mode
+compiler_spec=default
+functions=149
+functions_total=149
+function_manager_total=149
+pseudocode_nonempty=149
+checkpoint_reused=0
+instructions=6288
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=0
+cancelled=false
