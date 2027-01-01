@@ -179,8 +179,9 @@ jobs:
           sparse-checkout: |
             /tools/
             /research/
-            /ags*/orig/
-            /ags*/**/src/
+            /ags*/
+            !/ags*/decomp/
+            !/ags*/decomp/**
             /STATUS_MEASURED.md
             /DECOMPILATIONS.md
           sparse-checkout-cone-mode: false
