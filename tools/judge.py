@@ -47,6 +47,7 @@ import re
 import subprocess
 import sys
 import time
+import struct
 
 try:
     from . import coff_parser as CP
