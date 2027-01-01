@@ -709,21 +709,41 @@ jobs:
             --budget 4200 --max-attempts 2
 
       - name: Install Clang LibTooling dependencies
+        id: clang-toolchain
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y clang llvm-dev cmake ninja-build
+          sudo apt-get install --no-install-recommends -y llvm-dev cmake ninja-build
           LLVM_MAJOR="$(llvm-config --version | cut -d. -f1)"
-          sudo apt-get install --no-install-recommends -y "libclang-${LLVM_MAJOR}-dev"
-          LLVM_LIBDIR="$(llvm-config --libdir)"
+          sudo apt-get install --no-install-recommends -y \
+            "clang-${LLVM_MAJOR}" "llvm-${LLVM_MAJOR}-dev" "libclang-${LLVM_MAJOR}-dev"
+          LLVM_CONFIG="$(command -v "llvm-config-${LLVM_MAJOR}")"
+          CLANGXX="$(command -v "clang++-${LLVM_MAJOR}")"
+          LLVM_CMAKE_DIR="$("$LLVM_CONFIG" --cmakedir)"
+          LLVM_LIBDIR="$("$LLVM_CONFIG" --libdir)"
+          LLVM_PREFIX="$(dirname "$(dirname "$(dirname "$LLVM_CMAKE_DIR")")")"
+          CLANG_CMAKE_DIR="$LLVM_PREFIX/lib/cmake/clang"
+          test -x "$CLANGXX"
+          test -f "$LLVM_CMAKE_DIR/LLVMConfig.cmake"
+          test -f "$CLANG_CMAKE_DIR/ClangConfig.cmake"
           test -s "$LLVM_LIBDIR/libclangBasic.a" || {
-            echo "::error::Matching libclang development package did not install $LLVM_LIBDIR/libclangBasic.a"
+            echo "::error::Matching libclang package did not install $LLVM_LIBDIR/libclangBasic.a"
             exit 1
           }
+          {
+            echo "LLVM_DIR=$LLVM_CMAKE_DIR"
+            echo "Clang_DIR=$CLANG_CMAKE_DIR"
+            echo "AGS_CLANGXX=$CLANGXX"
+          } >> "$GITHUB_ENV"
+          echo "Using LLVM $("$LLVM_CONFIG" --version) from $LLVM_CMAKE_DIR"
+          echo "Using Clang C++ compiler $CLANGXX"
       - name: Build Clang LibTooling AST matcher
         run: |
           set -euo pipefail
-          cmake -S tools/clang_matcher -B tools/clang_matcher/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake -S tools/clang_matcher -B tools/clang_matcher/build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLLVM_DIR="$LLVM_DIR" -DClang_DIR="$Clang_DIR" \
+            -DCMAKE_CXX_COMPILER="$AGS_CLANGXX"
           cmake --build tools/clang_matcher/build --parallel 2
           echo "AGS_CLANG_MATCHER=$GITHUB_WORKSPACE/tools/clang_matcher/build/ags-clang-match" >> "$GITHUB_ENV"
       - name: Inventory historical translation units with target-specific Clang AST matchers
