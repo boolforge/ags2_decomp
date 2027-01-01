@@ -108,10 +108,14 @@ def run_process_group(argv, *, cwd, timeout, env, terminate_grace=5.0):
     monitor = None
     if os.environ.get("AGS2_PROFILE", "").strip().lower() in {"1", "true", "yes", "on"}:
         try:
-            from tools.process_telemetry import ProcessTreeMonitor
-        except ModuleNotFoundError:
-            from process_telemetry import ProcessTreeMonitor
-        monitor = ProcessTreeMonitor(process.pid).start()
+            try:
+                from tools.process_telemetry import ProcessTreeMonitor
+            except ModuleNotFoundError:
+                from process_telemetry import ProcessTreeMonitor
+        except ImportError:
+            ProcessTreeMonitor = None
+        if ProcessTreeMonitor is not None:
+            monitor = ProcessTreeMonitor(process.pid).start()
     try:
         stdout, stderr = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired as exc:
