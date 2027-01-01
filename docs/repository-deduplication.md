@@ -375,3 +375,9 @@ Windows inventories remain separate, and historical 2.06 snapshots remain
 labelled historical. Their conversion does not establish additional function
 matches or binary identity.
 
+
+
+The 2.07 dependency builder now emits one Markdown diagnostic report on
+failure. Per-dependency DOSBox status markers and raw logs are transient
+inputs to that report; CI uploads the Markdown report rather than treating
+raw logs as a second durable status source.

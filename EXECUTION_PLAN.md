@@ -732,3 +732,14 @@ historical version. The 20 names are recorded in
 not 2.07 rebuilt matches. The same run failed later during version-local
 dependency archive generation because DOSBox did not produce `jdone.txt`;
 the engine build and fresh 2.07 bit-match stage therefore did not complete.
+
+
+## 2.07 dependency-build diagnostics — Markdown contract (2027-01-01)
+
+The 2.07 external-archive build now records each dependency's `run2 make`
+exit status, clears stale per-run markers/logs, and captures concise compiler
+log tails. On failure it writes a structured Markdown report
+(`work/external-build-diagnostics.md`) and CI uploads that report even when
+the build step fails. This keeps durable diagnostic output in Markdown and
+avoids persisting opaque JSON or raw log sidecars as competing authorities.
+The archive build itself remains unverified until a fresh 2.07 run succeeds.

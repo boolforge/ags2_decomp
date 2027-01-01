@@ -48,22 +48,86 @@ def build_commands(tag: str) -> list[str]:
         commands.append(f'cd {root}\\{dependency}')
         variables = 'CROSS=1 CC=gcc CXX=g++'
         commands.append(f'run2 d:\\external-{dependency}.log make {variables}')
+        commands.append(f'if errorlevel 1 echo failed > d:\\external-{dependency}.failed')
     return commands
+
+
+def dependency_build_diagnostics(doswork: Path, tail_lines: int = 20) -> dict[str, dict]:
+    """Summarize each DOSBox dependency build without losing its compiler log."""
+    diagnostics = {}
+    for dependency in DEPENDENCIES:
+        log_path = doswork / f'external-{dependency}.log'
+        failed_path = doswork / f'external-{dependency}.failed'
+        try:
+            lines = log_path.read_text(errors='replace').splitlines()
+            log_tail = lines[-tail_lines:]
+        except OSError:
+            log_tail = []
+        diagnostics[dependency] = {
+            'failed_marker': failed_path.is_file(),
+            'log_present': log_path.is_file(),
+            'log_tail': log_tail,
+        }
+    return diagnostics
+
+
+def write_dependency_diagnostics(path: Path, tag: str, completed: bool,
+                                 diagnostics: dict[str, dict]) -> None:
+    """Write actionable failure evidence in the repository's Markdown format."""
+    lines = [
+        f'# {tag} external dependency build diagnostics',
+        '',
+        f'- DOSBox completion marker: {"present" if completed else "missing or invalid"}',
+        '',
+        '| Dependency | Make status | Log |',
+        '|---|---|---|',
+    ]
+    for name, result in diagnostics.items():
+        status = 'failed' if result['failed_marker'] else 'not marked failed'
+        log = 'present' if result['log_present'] else 'missing'
+        lines.append(f'| {name} | {status} | {log} |')
+        if result['log_tail']:
+            lines.extend(['', f'### {name} log tail', ''])
+            lines.extend('    ' + line for line in result['log_tail'])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
 
 def build_external_archives(repo_root: Path, version: str, doswork: Path,
                             toolchain: Path, dosbox: str, dos_conf: str | None = None,
-                            timeout: float = 1800.0) -> dict[str, Path]:
+                            timeout: float = 1800.0,
+                            diagnostics_md: Path | None = None) -> dict[str, Path]:
     tag = J.norm_version(version)
     dependency_root = stage_dependency_sources(repo_root, version, doswork)
     if not (doswork / 'run2.exe').is_file():
         raise FileNotFoundError('DOSBox run2.exe helper is missing; run tools/ci_tree.py first')
+    for dependency in DEPENDENCIES:
+        for suffix in ('.log', '.failed'):
+            stale = doswork / f'external-{dependency}{suffix}'
+            if stale.exists():
+                stale.unlink()
     J.configure(repo_root=str(repo_root), version=version, doswork=str(doswork),
                 toolchain=str(toolchain), dosbox=dosbox, dos_conf=dos_conf)
     J._run_dosbox(build_commands(tag), timeout=timeout)
     completion = doswork / 'jdone.txt'
-    if not completion.is_file() or completion.read_text(errors='replace').strip().lower() != 'done':
-        raise RuntimeError('DOSBox dependency build did not reach its completion marker')
+    completed = completion.is_file() and completion.read_text(errors='replace').strip().lower() == 'done'
+    diagnostics = dependency_build_diagnostics(doswork)
+    failed = [name for name, result in diagnostics.items() if result['failed_marker']]
+    if not completed or failed:
+        if diagnostics_md is not None:
+            write_dependency_diagnostics(diagnostics_md, tag, completed, diagnostics)
+        details = []
+        if not completed:
+            details.append('DOSBox completion marker missing or invalid')
+        if failed:
+            details.append('dependency make failed: ' + ', '.join(failed))
+        for name, result in diagnostics.items():
+            tail = ' | '.join(result['log_tail'][-8:])
+            details.append(
+                f'{name}: log={"present" if result["log_present"] else "missing"}'
+                + (f'; tail={tail}' if tail else '')
+            )
+        raise RuntimeError('DOSBox dependency build incomplete: ' + '; '.join(details))
     archives = {}
     for dependency, relative in ARCHIVE_PATHS.items():
         archive = dependency_root.joinpath(*relative)
@@ -92,12 +156,13 @@ def main(argv=None):
     parser.add_argument('--dosbox', default=None)
     parser.add_argument('--dos-conf', default=None)
     parser.add_argument('--timeout', type=float, default=1800.0)
+    parser.add_argument('--diagnostics-md', type=Path, default=None)
     args = parser.parse_args(argv)
     dosbox = args.dosbox or J.DOSBOX
     dos_conf = args.dos_conf or J.DOS_CONF
     archives = build_external_archives(
         args.repo_root.resolve(), args.version, args.doswork.resolve(),
-        args.toolchain.resolve(), dosbox, dos_conf, args.timeout,
+        args.toolchain.resolve(), dosbox, dos_conf, args.timeout, args.diagnostics_md,
     )
     for name, archive in archives.items():
         print(f'{name}={archive}')

@@ -341,6 +341,7 @@ jobs:
             --version "$AGS_VERSION" --repo-root "$GITHUB_WORKSPACE" \
             --doswork "$AGS_DOSWORK" --toolchain "$AGS_TOOLCHAIN" \
             --dosbox "$AGS_DOSBOX"
+            --diagnostics-md work/external-build-diagnostics.md
           mkdir -p work
           python3 - <<'PY' > work/system-archives.txt
           import os
@@ -375,6 +376,15 @@ jobs:
           python3 tools/match_archive_externals.py "${args[@]}"
           python3 tools/audit_external_provenance.py work/externals_report_207.json
           cp work/externals_report_207.json ags207/orig/externals_report.json
+
+      - name: Upload 2.07 dependency-build diagnostics
+        if: always() && inputs.version == '2.07'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ags-2.07-dependency-diagnostics-${{ github.run_id }}
+          path: work/external-build-diagnostics.md
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Install in-process x86 disassembler
         run: python3 -m pip install --disable-pip-version-check 'capstone==5.0.6'
