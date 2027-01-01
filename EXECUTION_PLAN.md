@@ -781,3 +781,5 @@ The next C06 work remains schema-by-schema: map each decompiler output
 producer/consumer, preserve run identity and all nested fields in bounded
 Markdown tables, update readers/writers and round-trip tests, then remove the
 old files only after CI proves no stale consumer remains.
+
+- **Safety correction:** the generic batch converter is not a migration plan. Its former push/schedule triggers could create Markdown replicas for unclassified decompiler JSON/JSONL without migrating their producers or consumers, increasing duplication rather than reducing it. The batch workflow is now manual-only. Do not dispatch it against the whole tree; first classify a bounded schema family, migrate its producer and every consumer, verify round trips and references, and only then complete source removal. Original game/build binaries are immutable evidence and are never Markdown migration candidates.
