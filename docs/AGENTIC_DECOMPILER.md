@@ -40,10 +40,13 @@ through an assumed DJGPP toolchain. PRE200 binaries without recoverable source
 remain in the decompiler evidence campaign until source and build provenance
 are recovered.
 
-The source permuter now uses pycparser AST scopes to identify adjacent,
-uninitialized primitive declarations and to validate candidate if/else
-structures before source-preserving mutations. Unsupported C extensions and
-C++ constructs are skipped. The engine gate invokes `tools/run_permuter_queue.py` on a bounded mismatch
+The source permuter uses Clang's semantic JSON AST for C and C++ (including
+class methods, templates and nested scopes supported by the selected Clang
+language mode). AST nodes, rather than regex-discovered declarations, identify
+same-scope uninitialized primitive declarations and validate candidate if/else
+structures before source-preserving mutations. Unsupported syntax, missing
+Clang frontends and parse failures are skipped closed. Clang AST structural
+identity is candidate evidence only; it never replaces the exact binary sweep. The engine gate invokes `tools/run_permuter_queue.py` on a bounded mismatch
 subset after the agent loop (and even when no model provider is configured).
 The queue uses the per-function sweep to explore candidates, then runs the
 complete sweep and `compare_full_sweep` regression oracle before retaining an
