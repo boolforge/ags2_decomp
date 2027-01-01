@@ -41,7 +41,7 @@ class PermuterQueueTests(unittest.TestCase):
                 "name": "target_fn",
                 "source_file": "ags206/src/unit.c",
                 "source_offset": 0,
-                "function_end_offset": len(text.rstrip("\\n")),
+                "function_end_offset": len(text.rstrip("\n")),
             }],
         }
         self.assertEqual(
@@ -49,6 +49,34 @@ class PermuterQueueTests(unittest.TestCase):
                                     "_target_fn", len(self.source.read_bytes())),
             (0, len(text.rstrip("\\n"))),
         )
+
+    def test_queue_passes_ast_indexed_range_to_hill_climb(self):
+        text = self.source.read_text(encoding="latin-1")
+        ast_index = self.root / "ast-index.json"
+        ast_index.write_text(json.dumps({
+            "status": "complete",
+            "functions": [{
+                "name": "target_fn",
+                "source_file": "ags206/src/unit.c",
+                "source_offset": 0,
+                "function_end_offset": len(text.rstrip("\\n")),
+            }],
+        }), encoding="utf-8")
+        original = self.source.read_bytes()
+
+        def fake_hill_climb(path, _symbol, _evaluator, **kwargs):
+            self.assertEqual(kwargs["function_span"], (0, len(text.rstrip("\\n"))))
+            Path(path).write_text(text, encoding="latin-1")
+            return {"exact": False, "iterations": 1, "best_score": 50}
+
+        with patch.object(queue, "locate_source", return_value=[self.source]), \\
+             patch.object(queue, "SweepEvaluator"), \\
+             patch.object(queue, "hill_climb", side_effect=fake_hill_climb):
+            result = queue.run_queue(
+                self.root, "2.06", self.baseline, 1, 4, ast_index
+            )
+        self.assertEqual(self.source.read_bytes(), original)
+        self.assertEqual(result["results"][0]["status"], "not-exact")
 
     def test_ast_index_fails_closed_when_translation_unit_index_is_partial(self):
         with self.assertRaisesRegex(ValueError, "not complete"):
