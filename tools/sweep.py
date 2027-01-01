@@ -2904,6 +2904,30 @@ def generate_agent_packet(name, start, end, *, src_dir=None, version=None, max_t
     )
 
 
+def generate_llm_brief(results, *, limit=10, max_tokens=500):
+    """Emit bounded packets for the closest actionable mismatches only."""
+    candidates = [
+        row for row in results
+        if row.get('status') == 'mismatch' and row.get('bitmatch_status') != 'exact'
+    ]
+    candidates.sort(key=lambda row: (
+        int(row.get('golf_score', 10 ** 9)),
+        str(row.get('name', '')),
+    ))
+    packets = []
+    for row in candidates[:max(0, int(limit))]:
+        packet = generate_agent_packet(
+            row['name'], int(row['start']), int(row['end']),
+            max_tokens=max(1, int(max_tokens)),
+        )
+        packets.append(
+            f"## {row['name']} — golf={int(row.get('golf_score', 10 ** 9))}\n{packet}"
+        )
+    if not packets:
+        return "No actionable instruction mismatches."
+    return "\n\n".join(packets)
+
+
 def write_targets(path, sw, version_name, all_targets=False, syms=None, note=None):
     """research/targets_<ver>.json in the exact schema of targets_207.json."""
     counts = sw.get('counts', {})
@@ -2975,6 +2999,12 @@ def main(argv=None):
                     help='emit compact <600-token matching prompt packet for a single function')
     ap.add_argument('--quiet', action='store_true')
     ap.add_argument('--brief', action='store_true', help='Print compact root-cause triage for remaining mismatches/non-exact functions')
+    ap.add_argument('--llm-brief', action='store_true',
+                    help='emit bounded, source-aware packets for the closest mismatches')
+    ap.add_argument('--llm-brief-limit', type=int, default=10,
+                    help='maximum functions in --llm-brief (default: 10)')
+    ap.add_argument('--llm-brief-tokens', type=int, default=500,
+                    help='per-function packet token budget (default: 500)')
     ap.add_argument('--repo-root', default=None, help='ags2_decomp checkout (env AGS_REPO_ROOT)')
     ap.add_argument('--version', default=None, help='engine tree, e.g. ags207 or 2.07 (env AGS_VERSION)')
     ap.add_argument('--doswork', default=None, help='DOSBox work dir (env AGS_DOSWORK)')
@@ -3205,6 +3235,14 @@ def main(argv=None):
             for ob, sec, info in rej[:8]:
                 top2 = [(c.get("base"), c.get("function_count")) for c in (info.get("candidate_votes") or [])[:2]]
                 print(f"  {ob:11s} {sec:6s} reasons={info.get('rejection_reasons')} agr={info.get('agreement')} top={top2}")
+
+    if args.llm_brief:
+        print("")
+        print("=== BOUNDED LLM BRIEF ===")
+        print(generate_llm_brief(
+            results, limit=args.llm_brief_limit,
+            max_tokens=args.llm_brief_tokens,
+        ))
 
     if args.json:
         json.dump({'generated': time.strftime('%Y-%m-%d %H:%M:%S'),
