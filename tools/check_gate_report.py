@@ -141,15 +141,6 @@ def validate(
         problems.append(
             f"expected {expected_bitmatch_exact} strict exact functions, found {exact_count}"
         )
-    if require_all_strict_exact:
-        if checked_count != engine_functions:
-            problems.append(
-                f"strict byte verdicts cover {checked_count}/{engine_functions} engine functions"
-            )
-        if exact_count != engine_functions:
-            problems.append(
-                f"strict exact coverage is {exact_count}/{engine_functions} engine functions"
-            )
     if min_bitmatch_exact is not None and exact_count < min_bitmatch_exact:
         problems.append(
             f"expected at least {min_bitmatch_exact} strict bitmatches, "
@@ -159,6 +150,15 @@ def validate(
     if missing_exact:
         problems.append("required strict exact functions missing: " + ", ".join(missing_exact))
     engine_functions = report.get("engine_functions")
+    if require_all_strict_exact and isinstance(engine_functions, int) and not isinstance(engine_functions, bool):
+        if checked_count != engine_functions:
+            problems.append(
+                f"strict byte verdicts cover {checked_count}/{engine_functions} engine functions"
+            )
+        if exact_count != engine_functions:
+            problems.append(
+                f"strict exact coverage is {exact_count}/{engine_functions} engine functions"
+            )
     if not isinstance(engine_functions, int) or isinstance(engine_functions, bool):
         problems.append("engine_functions must be an integer")
     elif engine_functions != matches + mismatches:
@@ -208,10 +208,43 @@ def validate(
     }
 
 
+def load_baseline(manifest_path: str, version: str) -> dict:
+    """Load one version's strict gate contract from the shared manifest."""
+    with open(manifest_path, encoding="utf-8") as stream:
+        manifest = json.load(stream)
+    if manifest.get("schema") != "ags-strict-gate-baselines/v1":
+        raise ValueError("unsupported strict gate baseline schema")
+    versions = manifest.get("versions")
+    if not isinstance(versions, dict) or version not in versions:
+        raise ValueError(f"no strict gate baseline for {version}")
+    baseline = versions[version]
+    if not isinstance(baseline, dict):
+        raise ValueError(f"invalid strict gate baseline for {version}")
+    engine_functions = baseline.get("engine_functions")
+    if not isinstance(engine_functions, int) or isinstance(engine_functions, bool) or engine_functions < 1:
+        raise ValueError(f"invalid engine_functions baseline for {version}")
+    exact = baseline.get("strict_exact")
+    if exact is not None and (
+        not isinstance(exact, int) or isinstance(exact, bool) or exact < 0 or exact > engine_functions
+    ):
+        raise ValueError(f"invalid strict_exact baseline for {version}")
+    required = baseline.get("required_exact_functions", [])
+    if not isinstance(required, list) or any(not isinstance(name, str) or not name for name in required):
+        raise ValueError(f"invalid required_exact_functions baseline for {version}")
+    return {
+        "engine_functions": engine_functions,
+        "strict_exact": exact,
+        "require_all_strict_exact": baseline.get("require_all_strict_exact") is True,
+        "required_exact_functions": set(required),
+    }
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", help="JSON report written by tools/sweep.py")
     parser.add_argument("--expected-total", type=int)
+    parser.add_argument("--baseline-manifest")
+    parser.add_argument("--version", help="version key in the strict gate baseline manifest")
     parser.add_argument("--expected-engine-functions", type=int)
     parser.add_argument("--min-engine-functions", type=int)
     parser.add_argument("--expected-matches", type=int)
@@ -231,17 +264,39 @@ def main(argv=None):
         print(f"ERROR: cannot read sweep report: {exc}", file=sys.stderr)
         return 2
 
+    expected_engine_functions = args.expected_engine_functions
+    expected_bitmatch_exact = args.expected_bitmatch_exact
+    require_all_strict_exact = args.require_all_strict_exact
+    required_exact_functions = {
+        name.strip() for name in (args.require_exact_functions or "").split(",") if name.strip()
+    }
+    if args.baseline_manifest:
+        if not args.version:
+            print("ERROR: --version is required with --baseline-manifest", file=sys.stderr)
+            return 2
+        try:
+            baseline = load_baseline(args.baseline_manifest, args.version)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"ERROR: cannot load strict gate baseline: {exc}", file=sys.stderr)
+            return 2
+        if expected_engine_functions is None:
+            expected_engine_functions = baseline["engine_functions"]
+        if expected_bitmatch_exact is None:
+            expected_bitmatch_exact = baseline["strict_exact"]
+        require_all_strict_exact = require_all_strict_exact or baseline["require_all_strict_exact"]
+        required_exact_functions.update(baseline["required_exact_functions"])
+
     problems, summary = validate(
         report,
         args.expected_matches,
         args.require_zero_mismatches,
         args.expected_total,
-        args.expected_engine_functions,
+        expected_engine_functions,
         args.min_engine_functions,
         args.min_bitmatch_exact,
-        {name.strip() for name in (args.require_exact_functions or "").split(",") if name.strip()},
-        args.expected_bitmatch_exact,
-        args.require_all_strict_exact,
+        required_exact_functions,
+        expected_bitmatch_exact,
+        require_all_strict_exact,
     )
     if problems:
         for problem in problems:
