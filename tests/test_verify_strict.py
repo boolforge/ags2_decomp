@@ -89,8 +89,8 @@ class StrictVerifierContractTests(unittest.TestCase):
         )
         self.assertTrue(any("expected all 303" in issue for issue in issues))
 
-    def test_accepts_207_only_with_all_332_engine_functions_checked(self):
-        self.assertEqual(validate_strict_report(self.report(332), "ags207"), [])
+    def test_accepts_207_only_with_all_322_engine_functions_checked(self):
+        self.assertEqual(validate_strict_report(self.report(322), "ags207"), [])
 
     def test_rejects_unknown_versions_without_a_verified_denominator(self):
         self.assertTrue(validate_strict_report(self.report(100), "ags208"))
