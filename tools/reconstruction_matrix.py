@@ -60,9 +60,11 @@ def discover(repo_root: Path, manifest_path: Path) -> dict:
         has_coff = (original_root / "ac.coff").is_file()
         has_symbols = (original_root / "ac_symbols.txt").is_file()
         has_build_files = any(
-            path.is_file() and path.name.lower() in {"makefile", "makefile.dos", "makefile.dj"}
-            for path in (version_root, source_root)
-            for path in ([path] if path.is_file() else path.iterdir())
+            path.is_file()
+            for path in (
+                version_root / "Makefile", version_root / "makefile",
+                source_root / "Makefile", source_root / "makefile",
+            )
         )
         toolchain = allowlist.get(f"{number // 100}.{number % 100:02d}")
         if source_files == 0:
