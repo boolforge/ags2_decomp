@@ -207,6 +207,22 @@ class Inventory final : public MatchFinder::MatchCallback {
       Row["is_initialized"] = VD->hasInit();
       Row["is_const"] = QT.isConstQualified();
       Row["is_volatile"] = QT.isVolatileQualified();
+      if (const ArrayType *Array = Context.getAsArrayType(QT)) {
+        const QualType ElementType = Array->getElementType();
+        Row["is_byte_array"] = !ElementType->isIncompleteType() &&
+            !ElementType->isDependentType() &&
+            Context.getTypeSize(ElementType) == Context.getCharWidth();
+        Row["array_element_type"] = ElementType.getCanonicalType().getAsString();
+        if (const auto *Constant = dyn_cast<ConstantArrayType>(Array))
+          Row["array_length"] = static_cast<int64_t>(
+              Constant->getSize().getZExtValue());
+      } else if (QT->isPointerType() || QT->isReferenceType()) {
+        const QualType PointeeType = QT->getPointeeType();
+        Row["is_byte_pointer"] = !PointeeType->isIncompleteType() &&
+            !PointeeType->isDependentType() &&
+            Context.getTypeSize(PointeeType) == Context.getCharWidth();
+        Row["pointee_type"] = PointeeType.getCanonicalType().getAsString();
+      }
       if (const DeclContext *Parent = VD->getParentFunctionOrMethod()) {
         if (const auto *NamedParent = dyn_cast<NamedDecl>(
                 Decl::castFromDeclContext(Parent)))
@@ -270,7 +286,9 @@ class Inventory final : public MatchFinder::MatchCallback {
       llvm::json::Object Row;
       Row["kind"] = "explicit-cast";
       Row["destination_type"] = Cast->getType().getCanonicalType().getAsString();
+      Row["source_type"] = Cast->getSubExpr()->getType().getCanonicalType().getAsString();
       Row["source_expression_kind"] = Cast->getSubExpr()->getStmtClassName();
+      Row["cast_node_kind"] = Cast->getStmtClassName();
       Row["source_file"] = sourceFile(Cast->getBeginLoc(), SM);
       Row["source_offset"] = sourceOffset(Cast->getBeginLoc(), SM);
       Rows.push_back(std::move(Row));
