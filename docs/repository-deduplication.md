@@ -99,3 +99,59 @@ verified outputs.
   orphaned migration run after both its workflow update and active job exceed
   the 210-minute safety threshold; the migration job itself has a
   180-minute timeout.
+
+## Full-tree text and exact-duplicate inventory (2027-01-01)
+
+A fresh recursive Git tree read at `main` commit
+`7a039c7028d440be29e3f43c107c090b679ef1b3` returned a complete tree
+(`truncated=false`). The inventory contained 19,939 tree entries and
+17,978 blob paths. A suffix-only scan found 450 `.txt`, `.rst` and
+`.adoc` paths in 69 exact-blob duplicate groups.
+
+The largest text duplicate groups are third-party dependency documentation:
+nine files (Allegro, JGMOD, libamp, SEER and all3927 documentation) are
+repeated across 12–15 version roots with identical Git blob IDs. These copies
+are already one Git object per blob. Removing paths would not reclaim those
+object bytes, and replacing dependency paths with links or aliases could break
+historical build layouts. Preserve them until build consumers and packaging
+contracts prove that a shared canonical location is safe.
+
+The scan also found repeated small Ghidra `summary.txt` outputs within
+hash-bound decompiler run directories. They are generated evidence, not
+maintained prose. Their equality alone does not establish that run-directory
+paths or manifests can be removed; retain them until producer/consumer and
+manifest-reference tracing is complete.
+
+### Human-maintained text migration candidates
+
+The first-pass non-dependency, non-decompiler list contains 22 paths,
+including version-specific `binary_matching*.txt` files, historical
+diff-output text, and a large AGS 2.50 disassembly export. These are not one
+homogeneous migration batch:
+
+- Version-specific binary-matching files contain distinct measurements and
+  symbol/function lists. Convert each to Markdown without merging version
+  evidence or collapsing DOS and Win32 records. Keep every marker and
+  ordering distinction intact.
+- `research/diff_outputs/*.txt` are raw comparison artifacts. Retain the
+  original bytes as evidence; add Markdown presentation only when a consumer
+  and lossless representation are established.
+- `ags250/research/new-exports-disassembly.txt` is a large generated
+  disassembly export, not ordinary documentation. Do not wrap or rewrite it
+  as prose Markdown merely to change its extension.
+- The small archived run marker is generated state, not a document.
+
+No file in this candidate set is deleted or renamed by this inventory. A
+migration batch is complete only after all path consumers/producers are
+updated, a lossless content check passes, and the relevant tests pass. For
+symbol/function lists, preserve source order and literal marker text; do not
+infer a semantic status from undocumented markers.
+
+### Scope limits
+
+This suffix scan is a classification aid, not a complete Markdown migration
+report. It does not inspect every binary format, Git LFS payload, embedded
+archive, or semantic equivalence between differently formatted text files.
+It also does not authorize removal of generated decompiler outputs or
+version-local dependency paths. LFS pointer/object inventory and
+producer/consumer tracing remain separate required work.
