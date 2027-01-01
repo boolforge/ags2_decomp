@@ -167,14 +167,41 @@ jobs:
             /.data/sha256/b6149e1e0d71dc1ac1b553c79f06b7f4536ea14ef08c310d0bb3615a0b17aae5-document.md
             /.data/sha256/ce67015883cf537c4b26482e46db3f75cd5a301fe10cfae0a3fc5a379f4fd4be-document.md
           sparse-checkout-cone-mode: false
-      - name: Install Clang LibTooling build dependencies
+      - name: Install matching Clang LibTooling toolchain
         run: |
+          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y clang libclang-dev llvm-dev cmake ninja-build
+          sudo apt-get install --no-install-recommends -y llvm-dev cmake ninja-build
+          LLVM_MAJOR="$(llvm-config --version | cut -d. -f1)"
+          sudo apt-get install --no-install-recommends -y \
+            "clang-${LLVM_MAJOR}" "llvm-${LLVM_MAJOR}-dev" "libclang-${LLVM_MAJOR}-dev"
+          LLVM_CONFIG="$(command -v "llvm-config-${LLVM_MAJOR}")"
+          CLANGXX="$(command -v "clang++-${LLVM_MAJOR}")"
+          LLVM_CMAKE_DIR="$("$LLVM_CONFIG" --cmakedir)"
+          LLVM_LIBDIR="$("$LLVM_CONFIG" --libdir)"
+          LLVM_PREFIX="$(dirname "$(dirname "$(dirname "$LLVM_CMAKE_DIR")")")"
+          CLANG_CMAKE_DIR="$LLVM_PREFIX/lib/cmake/clang"
+          test -x "$CLANGXX"
+          test -f "$LLVM_CMAKE_DIR/LLVMConfig.cmake"
+          test -f "$CLANG_CMAKE_DIR/ClangConfig.cmake"
+          test -s "$LLVM_LIBDIR/libclangBasic.a" || {
+            echo "::error::Matching libclang package did not install $LLVM_LIBDIR/libclangBasic.a"
+            exit 1
+          }
+          {
+            echo "LLVM_DIR=$LLVM_CMAKE_DIR"
+            echo "Clang_DIR=$CLANG_CMAKE_DIR"
+            echo "AGS_CLANGXX=$CLANGXX"
+          } >> "$GITHUB_ENV"
+          echo "Using LLVM $(" "$LLVM_CONFIG" --version) from $LLVM_CMAKE_DIR"
+          echo "Using Clang C++ compiler $CLANGXX"
       - name: Build LibTooling AST matcher
         run: |
           set -euo pipefail
-          cmake -S tools/clang_matcher -B tools/clang_matcher/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake -S tools/clang_matcher -B tools/clang_matcher/build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLLVM_DIR="$LLVM_DIR" -DClang_DIR="$Clang_DIR" \
+            -DCMAKE_CXX_COMPILER="$AGS_CLANGXX"
           cmake --build tools/clang_matcher/build --parallel 2
           echo "AGS_CLANG_MATCHER=$GITHUB_WORKSPACE/tools/clang_matcher/build/ags-clang-match" >> "$GITHUB_ENV"
       - name: Smoke-test LibTooling byte and layout matchers
