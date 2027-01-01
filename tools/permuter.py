@@ -1,17 +1,15 @@
-#!/usr/bin/env python3
-"""Deterministic 0-token GCC 2.8.1 x86 C AST mutation hill-climber.
+"""Conservative source-level C/C++ mutation hill-climber.
 
-Mutates a single C/C++ function in place using five GCC 2.8.1 codegen-sensitive
-transformations, scores each candidate with ``golf_diff.py`` via
-``sweep.py --only <func>``, keeps strict improvements, and automatically rolls
-back any regression or compile failure.
+The default candidate set is deliberately narrow: uninitialized primitive
+local declarations may be reordered when their addresses are not taken, and
+simple built-in if/else conditions may be negated while their compound
+branches are swapped. The implementation is token-aware, not an AST parser;
+unsupported syntax is skipped rather than guessed.
 
-Supported mutation operators:
-  1. Local variable declaration permutations (stack slot & register order)
-  2. Signed / unsigned type & cast toggles (movsx vs movzx, jg vs ja)
-  3. if / else condition & branch inversion (je vs jne)
-  4. Bitwise & / | <-> short-circuit && / || toggles
-  5. Postfix <-> prefix increment/decrement (i++ <-> ++i, i-- <-> --i)
+Signedness changes, bitwise/logical substitutions, and prefix/postfix changes
+remain available as experimental helpers but are never used by hill_climb.
+Candidates are scored with sweep.py --only <func>; a better score is not a
+proof of semantic equivalence, so only the conservative default operators run.
 """
 
 import argparse
@@ -38,20 +36,80 @@ def _strip_c_symbol_prefix(func_name: str) -> str:
     return name
 
 
+def _mask_c_noncode(source: str) -> str:
+    """Replace comments and literals with spaces while preserving source offsets."""
+    out = list(source)
+    i = 0
+    n = len(source)
+    quote = None
+    line_comment = False
+    block_comment = False
+    while i < n:
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < n else ""
+        if line_comment:
+            if ch == "\n":
+                line_comment = False
+            else:
+                out[i] = " "
+            i += 1
+            continue
+        if block_comment:
+            if ch == "*" and nxt == "/":
+                out[i] = out[i + 1] = " "
+                block_comment = False
+                i += 2
+                continue
+            if ch != "\n":
+                out[i] = " "
+            i += 1
+            continue
+        if quote:
+            if ch == "\\" and i + 1 < n:
+                out[i] = " "
+                if source[i + 1] != "\n":
+                    out[i + 1] = " "
+                i += 2
+                continue
+            if ch == quote:
+                out[i] = " "
+                quote = None
+            elif ch != "\n":
+                out[i] = " "
+            i += 1
+            continue
+        if ch == "/" and nxt == "/":
+            out[i] = out[i + 1] = " "
+            line_comment = True
+            i += 2
+            continue
+        if ch == "/" and nxt == "*":
+            out[i] = out[i + 1] = " "
+            block_comment = True
+            i += 2
+            continue
+        if ch in ('"', "'"):
+            out[i] = " "
+            quote = ch
+        i += 1
+    return "".join(out)
+
+
 def find_function_span(source: str, func_name: str) -> Optional[Tuple[int, int]]:
     """Return ``(start_idx, end_idx)`` for ``func_name`` definition in ``source``."""
     c_name = _strip_c_symbol_prefix(func_name)
     if not c_name:
         return None
+    masked = _mask_c_noncode(source)
     pattern = re.compile(
         r"(?m)^[^\n;{}]*\b" + re.escape(c_name) + r"\s*\([^;{}]*\)\s*\{"
     )
-    match = pattern.search(source)
+    match = pattern.search(masked)
     if not match:
         return None
     start = match.start()
-    brace_pos = source.find("{", match.start())
-    end = _find_matching_delim(source, brace_pos, "{", "}")
+    brace_pos = masked.find("{", match.start())
+    end = _find_matching_delim(masked, brace_pos, "{", "}")
     if end is None:
         return None
     return start, end + 1
@@ -115,36 +173,57 @@ def _find_matching_delim(text: str, open_pos: int, open_ch: str, close_ch: str) 
 # Mutation Operator 1: Local variable declaration permutations
 # ---------------------------------------------------------------------------
 _DECL_LINE_RE = re.compile(
-    r"^[ \t]*(?:register\s+|static\s+|const\s+)?"
-    r"(?:unsigned\s+|signed\s+)?"
-    r"(?:int|short|char|long|float|double|void|[A-Za-z_]\w*)\s+"
-    r"\*?\s*[A-Za-z_]\w*(?:\s*\[[^\]]*\])?(?:\s*=\s*[^;]+)?;\s*$"
+    r"^[ \t]*(?:(?:unsigned|signed)\s+)?"
+    r"(?:char|short|int|long|float|double)(?:\s+(?:short|long|int))*\s+"
+    r"\*?\s*(?P<name>[A-Za-z_]\w*)\s*;\s*$"
+)
+_PRIMITIVE_DECL_RE = re.compile(
+    r"\b(?:(?:unsigned|signed)\s+)?"
+    r"(?:char|short|int|long|float|double)(?:\s+(?:short|long|int))*\s+"
+    r"\*?\s*(?P<name>[A-Za-z_]\w*)\b"
 )
 _NON_DECL_KW = frozenset({"return", "goto", "break", "continue", "case", "default", "else", "delete"})
 
 
-def _is_local_decl_line(line: str) -> bool:
-    stripped = line.strip()
-    if not stripped or stripped.startswith(("//", "/*", "#", "{", "}")):
-        return False
+def _local_decl_match(line: str):
+    masked = _mask_c_noncode(line)
+    stripped = masked.strip()
+    if not stripped or stripped.startswith(("#", "{", "}")):
+        return None
     first_word = re.match(r"^([A-Za-z_]\w*)", stripped)
     if not first_word or first_word.group(1) in _NON_DECL_KW:
-        return False
-    return bool(_DECL_LINE_RE.match(line))
+        return None
+    return _DECL_LINE_RE.match(masked)
+
+
+def _is_local_decl_line(line: str) -> bool:
+    return _local_decl_match(line) is not None
 
 
 def gen_local_decl_permutations(body: str) -> List[Tuple[str, str]]:
-    """Swap adjacent local variable declarations inside the function body."""
+    """Swap adjacent uninitialized primitive declarations with stable scope."""
     lines = body.splitlines(keepends=True)
+    masked_lines = _mask_c_noncode(body).splitlines(keepends=True)
+    masked_body = _mask_c_noncode(body)
+    if re.search(r"\b(?:asm|__asm__)\b", masked_body):
+        return []
     out: List[Tuple[str, str]] = []
     for i in range(len(lines) - 1):
-        if _is_local_decl_line(lines[i]) and _is_local_decl_line(lines[i + 1]):
-            if lines[i] == lines[i + 1]:
-                continue
-            new_lines = list(lines)
-            new_lines[i], new_lines[i + 1] = new_lines[i + 1], new_lines[i]
-            out.append((f"permute_local_decls:L{i + 1}<->L{i + 2}", "".join(new_lines)))
+        left = _DECL_LINE_RE.match(masked_lines[i])
+        right = _DECL_LINE_RE.match(masked_lines[i + 1])
+        if not left or not right or lines[i] == lines[i + 1]:
+            continue
+        if len(lines[i]) - len(lines[i].lstrip()) != len(lines[i + 1]) - len(lines[i + 1].lstrip()):
+            continue
+        names = (left.group("name"), right.group("name"))
+        if any(re.search(r"(?<!&)&\s*" + re.escape(name) + r"\b", masked_body) for name in names):
+            continue
+        new_lines = list(lines)
+        new_lines[i], new_lines[i + 1] = new_lines[i + 1], new_lines[i]
+        out.append((f"permute_local_decls:L{i + 1}<->L{i + 2}", "".join(new_lines)))
     return out
+
+
 
 
 # ---------------------------------------------------------------------------
@@ -186,90 +265,75 @@ def gen_signed_unsigned_toggles(body: str) -> List[Tuple[str, str]]:
 # Mutation Operator 3: if / else condition & branch inversion
 # ---------------------------------------------------------------------------
 _IF_RE = re.compile(r"\bif\s*\(")
-_TOP_RELOP_INV = [
-    ("==", "!="), ("!=", "=="),
-    ("<=", ">"), (">=", "<"),
-    ("<", ">="), (">", "<="),
-]
+def _primitive_identifiers(body: str):
+    masked = _mask_c_noncode(body)
+    return {match.group("name") for match in _PRIMITIVE_DECL_RE.finditer(masked)}
 
 
 def _invert_condition(cond: str) -> str:
-    s = cond.strip()
-    if s.startswith("!(") and s.endswith(")"):
-        end = _find_matching_delim(s, 1, "(", ")")
-        if end == len(s) - 1:
-            return s[2:-1].strip()
-    # Invert simple top-level relational operator if there are no top-level && or ||
-    depth = 0
-    for i, ch in enumerate(s):
-        if ch == "(":
-            depth += 1
-        elif ch == ")":
-            depth -= 1
-        elif depth == 0 and s[i:i + 2] in ("&&", "||"):
-            return f"!({s})"
-    depth = 0
-    for i in range(len(s)):
-        ch = s[i]
-        if ch == "(":
-            depth += 1
-        elif ch == ")":
-            depth -= 1
-        elif depth == 0:
-            for op, inv in _TOP_RELOP_INV:
-                if s[i:i + len(op)] == op:
-                    # Avoid matching '=' inside '==' or '!=' or '<=' or '>='
-                    if op in ("<", ">") and i + 1 < len(s) and s[i + 1] == "=":
-                        continue
-                    if op in ("<", ">") and i > 0 and s[i - 1] in ("<", ">", "-"):
-                        continue
-                    if op in ("<", ">") and i + 1 < len(s) and s[i + 1] == op:
-                        continue
-                    return s[:i] + inv + s[i + len(op):]
-    return f"!({s})"
+    """Use logical negation, not relational rewrites (which fail for NaN)."""
+    return f"!({cond.strip()})"
+
+
+_IF_RE = re.compile(r"\bif\s*\(")
 
 
 def gen_if_else_inversions(body: str) -> List[Tuple[str, str]]:
-    """Invert ``if (cond) { A } else { B }`` -> ``if (!cond) { B } else { A }``."""
+    """Invert only built-in primitive conditions with braced if/else branches."""
     out: List[Tuple[str, str]] = []
-    for m in _IF_RE.finditer(body):
-        lparen = body.find("(", m.start())
-        rparen = _find_matching_delim(body, lparen, "(", ")")
+    masked = _mask_c_noncode(body)
+    primitive_names = _primitive_identifiers(body)
+    for m in _IF_RE.finditer(masked):
+        lparen = masked.find("(", m.start())
+        rparen = _find_matching_delim(masked, lparen, "(", ")")
         if rparen is None:
             continue
         cond = body[lparen + 1:rparen]
-        pos = rparen + 1
-        while pos < len(body) and body[pos].isspace():
-            pos += 1
-        if pos >= len(body) or body[pos] != "{":
+        masked_cond = masked[lparen + 1:rparen]
+        if any(ch in cond for ch in ('"', "'")) or any(token in masked_cond for token in ("->", "::", ".", "[", "]")):
             continue
-        then_end = _find_matching_delim(body, pos, "{", "}")
+        identifiers = set(re.findall(r"\b[A-Za-z_]\w*\b", masked_cond))
+        keywords = {"true", "false", "NULL", "nullptr", "sizeof"}
+        if not identifiers.issubset(primitive_names | keywords):
+            continue
+        if re.search(r"\b[A-Za-z_]\w*\s*\(", masked_cond):
+            continue
+
+        pos = rparen + 1
+        while pos < len(masked) and masked[pos].isspace():
+            pos += 1
+        if pos >= len(masked) or masked[pos] != "{":
+            continue
+        then_end = _find_matching_delim(masked, pos, "{", "}")
         if then_end is None:
             continue
         then_block = body[pos:then_end + 1]
 
         epos = then_end + 1
-        while epos < len(body) and body[epos].isspace():
+        while epos < len(masked) and masked[epos].isspace():
             epos += 1
-        if not body[epos:].startswith("else"):
+        if not masked[epos:].startswith("else"):
             continue
         after_else = epos + 4
-        if after_else < len(body) and (body[after_else].isalnum() or body[after_else] == "_"):
+        if after_else < len(masked) and (masked[after_else].isalnum() or masked[after_else] == "_"):
             continue
-        while after_else < len(body) and body[after_else].isspace():
+        while after_else < len(masked) and masked[after_else].isspace():
             after_else += 1
-        if after_else >= len(body) or body[after_else] != "{":
+        if after_else >= len(masked) or masked[after_else] != "{":
             continue
-        else_end = _find_matching_delim(body, after_else, "{", "}")
+        else_end = _find_matching_delim(masked, after_else, "{", "}")
         if else_end is None:
+            continue
+        if "#" in masked[pos:else_end + 1]:
             continue
         else_block = body[after_else:else_end + 1]
 
-        inv_cond = _invert_condition(cond)
-        replacement = f"if ({inv_cond}) {else_block} else {then_block}"
+        replacement = f"if ({_invert_condition(cond)}) {else_block} else {then_block}"
         mutated = body[:m.start()] + replacement + body[else_end + 1:]
         out.append((f"invert_if_else@{m.start()}", mutated))
     return out
+
+
 
 
 # ---------------------------------------------------------------------------
@@ -344,14 +408,8 @@ def gen_inc_dec_toggles(body: str) -> List[Tuple[str, str]]:
 
 
 def generate_mutations(body: str) -> List[Tuple[str, str]]:
-    """Generate all deduplicated single-step deterministic C mutations for ``body``."""
-    raw = (
-        gen_local_decl_permutations(body)
-        + gen_signed_unsigned_toggles(body)
-        + gen_if_else_inversions(body)
-        + gen_bitwise_logical_toggles(body)
-        + gen_inc_dec_toggles(body)
-    )
+    """Generate deduplicated conservative candidates; experimental semantic toggles are excluded."""
+    raw = gen_local_decl_permutations(body) + gen_if_else_inversions(body)
     seen = {body}
     unique: List[Tuple[str, str]] = []
     for label, mutated in raw:
@@ -545,7 +603,7 @@ def hill_climb(
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(
-        description="Deterministic 0-token GCC 2.8.1 x86 C AST permuter & hill-climber"
+        description="Conservative token-aware GCC 2.8.1 x86 C/C++ source permuter"
     )
     ap.add_argument("--version", required=False, default=None, help="AGS version (e.g. ags207 or 2.07)")
     ap.add_argument("--func", required=True, help="Target function symbol name")
@@ -568,7 +626,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.dry_run:
         body = source[span[0]:span[1]]
         muts = generate_mutations(body)
-        print(f"[permuter] dry-run: {len(muts)} deterministic mutation(s) for {args.func}")
+        print(f"[permuter] dry-run: {len(muts)} safe deterministic mutation(s) for {args.func}")
         for idx, (label, _body) in enumerate(muts[: args.max_iters], 1):
             print(f"  {idx:3d}. {label}")
         return 0

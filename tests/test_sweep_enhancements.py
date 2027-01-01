@@ -489,8 +489,10 @@ class TestPermuter(unittest.TestCase):
 int helper(int x) { return x; }
 
 int target_fn(int a, int b) {
-    int x = a;
-    short y = b;
+    int x;
+    short y;
+    x = a;
+    y = b;
     if (x == 0 && y > 1) {
         x++;
         return x;
@@ -501,44 +503,58 @@ int target_fn(int a, int b) {
 }
 """
 
-    def test_all_five_mutation_operators(self):
+    def test_safe_mutations_exclude_semantics_changing_experiments(self):
         span = PM.find_function_span(self.SAMPLE_C, "_target_fn")
         self.assertIsNotNone(span)
         body = self.SAMPLE_C[span[0]:span[1]]
 
-        m_decls = PM.gen_local_decl_permutations(body)
-        self.assertTrue(any("short y = b;" in b and b.index("short y") < b.index("int x") for _, b in m_decls))
+        decls = PM.gen_local_decl_permutations(body)
+        self.assertTrue(any("short y;" in candidate and candidate.index("short y;") < candidate.index("int x;") for _, candidate in decls))
+        self.assertEqual(PM.gen_local_decl_permutations(body.replace("int x;", "int x = a;")), [])
 
-        m_sign = PM.gen_signed_unsigned_toggles(body)
-        self.assertTrue(any("unsigned short y" in b for _, b in m_sign))
+        inversions = PM.gen_if_else_inversions(body)
+        self.assertTrue(any("if (!(x == 0 && y > 1))" in candidate for _, candidate in inversions))
+        self.assertEqual(PM._invert_condition("x < y"), "!(x < y)")
 
-        m_if = PM.gen_if_else_inversions(body)
-        self.assertTrue(any("!(x == 0 && y > 1)" in b for _, b in m_if))
+        self.assertTrue(PM.gen_signed_unsigned_toggles(body))
+        self.assertTrue(PM.gen_bitwise_logical_toggles(body))
+        self.assertTrue(PM.gen_inc_dec_toggles(body))
+        labels = [label for label, _ in PM.generate_mutations(body)]
+        self.assertTrue(labels)
+        self.assertTrue(all(label.startswith(("permute_local_decls:", "invert_if_else@")) for label in labels))
 
-        m_bit = PM.gen_bitwise_logical_toggles(body)
-        self.assertTrue(any("x == 0 & y > 1" in b for _, b in m_bit))
+    def test_comments_and_literals_do_not_create_mutation_sites(self):
+        source = '''
+/* int target_fn(void) { if (x) { fake(); } else { fake(); } } */
+int target_fn(int x) {
+    const char *text = "if (x) { fake(); } else { fake(); }";
+    // if (x) { fake(); } else { fake(); }
+    if (x) { return 1; } else { return 0; }
+}
+'''
+        span = PM.find_function_span(source, "target_fn")
+        self.assertIsNotNone(span)
+        body = source[span[0]:span[1]]
+        mutations = PM.gen_if_else_inversions(body)
+        self.assertEqual(len(mutations), 1)
+        self.assertIn('const char *text = "if (x) { fake(); } else { fake(); }";', mutations[0][1])
 
-        m_inc = PM.gen_inc_dec_toggles(body)
-        self.assertTrue(any("++x;" in b for _, b in m_inc))
-        self.assertTrue(any("--y;" in b for _, b in m_inc))
+    def test_if_inversion_skips_unknown_or_overloaded_expression_shapes(self):
+        body = "int f(int x) { if (object.ready()) { return 1; } else { return 0; } }"
+        self.assertEqual(PM.gen_if_else_inversions(body), [])
 
-    def test_hill_climb_accepts_improvement_and_rolls_back_regressions(self):
+
+    def test_hill_climb_accepts_safe_improvement_and_rolls_back_regressions(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             src = Path(tmpdir) / "UNIT.CPP"
             src.write_text(self.SAMPLE_C, encoding="latin-1")
 
             def fake_evaluator(path: str):
                 text = Path(path).read_text(encoding="latin-1")
-                # Simulate compile error when bitwise '&' is used
-                if "x == 0 & y > 1" in text:
-                    return None, False, "compile error"
                 score = 100
-                if "unsigned short y" in text:
-                    score -= 40
-                if "++x;" in text:
-                    score -= 60
-                # Simulate regression if x and y declarations are swapped
-                if text.find("short y = b;") < text.find("int x = a;"):
+                if "if (!(x == 0 && y > 1))" in text:
+                    score = 0
+                if text.find("short y;") < text.find("int x;"):
                     score += 50
                 return score, (score == 0), ""
 
@@ -549,11 +565,12 @@ int target_fn(int a, int b) {
             self.assertGreater(rep["rollbacks"], 0)
 
             final_text = src.read_text(encoding="latin-1")
-            self.assertIn("unsigned short y", final_text)
-            self.assertIn("++x;", final_text)
-            # Regressing swap and broken '&' must have been rolled back
-            self.assertLess(final_text.find("int x = a;"), final_text.find("unsigned short y = b;"))
-            self.assertIn("&&", final_text)
+            self.assertIn("if (!(x == 0 && y > 1))", final_text)
+            self.assertLess(final_text.find("int x;"), final_text.find("short y;"))
+            self.assertNotIn("unsigned short y", final_text)
+            self.assertIn("x++", final_text)
+            self.assertIn("y--", final_text)
+
 
 
 if __name__ == "__main__":

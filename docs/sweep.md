@@ -58,7 +58,9 @@ python3 tools/propagate.py --find-clones ags206 save_room
 
 ### 3. GCC 2.8.1 x86 C AST Permuter (`tools/permuter.py`)
 
-The current implementation is a conservative source-level hill-climber, **not an AST parser**. Its regex-based operators are experimental: signedness changes and bitwise/logical substitutions can change program semantics, and prefix/postfix changes are safe only in restricted contexts. Do not treat generated mutations as semantics-preserving or accept them solely because a golf score improves. A production AST-backed, semantics-preserving operator set remains unfinished. The evaluator scores candidates with `sweep.py --only <func>` and rolls back compile failures and non-improvements; it does not prove behavioral equivalence.
+The current implementation is a conservative token-aware source mutator, **not an AST parser**. Its default hill-climb only reorders adjacent, uninitialized primitive local declarations when their addresses are not taken, and inverts braced `if/else` branches only when the condition identifiers are known primitive locals or parameters. It masks comments and ordinary string/character literals before finding functions and mutation sites, uses logical negation (not relational rewrites), and skips unknown expression shapes and preprocessor-controlled branches.
+
+Signedness changes, bitwise/logical substitutions, and prefix/postfix changes remain callable experimental helpers, but are excluded from `generate_mutations()` and therefore from the default hill-climb because they can change program semantics. The evaluator's golf score is an optimization signal, **not** a proof of behavioral equivalence. A real C/C++ AST parser and type-aware transformations remain future work; the current tool must not be described as AST-backed.
 
 ```bash
 # Dry-run to inspect generated mutations without modifying source:
