@@ -304,14 +304,27 @@ class TestLinkerContextAndFixedPoint(unittest.TestCase):
             self.assertEqual(S._object_symbol_address_maps[obj_a]["_foo"], 0x1234)
             self.assertEqual(S._global_symbol_address_maps["_g_bar"], 0x6000)
 
+    def test_linker_context_rejects_stale_input_fingerprint(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ctx_path = Path(tmpdir) / "linker_context.json"
+            S._object_section_bases_by_path = {}
+            S._object_section_offset_maps = {}
+            S._object_symbol_address_maps = {}
+            S._global_symbol_address_maps = {}
+            S.save_linker_context(str(ctx_path))
+            payload = json.loads(ctx_path.read_text(encoding="utf-8"))
+            payload["input_fingerprint"] = "stale-input-fingerprint"
+            ctx_path.write_text(json.dumps(payload), encoding="utf-8")
+            self.assertFalse(S.load_linker_context(str(ctx_path)))
+
     def test_fixed_point_inference_stops_early_and_respects_max_passes(self):
         S._object_section_base_diagnostics = {}
         with patch.object(S, "orig_from", return_value=([], None)), \
              patch.object(S, "extract_target", return_value=[]):
             bases, _ev = S.infer_object_section_bases([("_empty", 0x1000, 0x1010)], max_passes=3)
         self.assertEqual(bases, {})
-        self.assertEqual(S._object_section_base_diagnostics.get("fixed_point_passes"), 1)
-        self.assertTrue(S._object_section_base_diagnostics.get("fixed_point_converged"))
+        self.assertEqual(S._object_section_base_fixed_point_diagnostics.get("passes"), 1)
+        self.assertTrue(S._object_section_base_fixed_point_diagnostics.get("converged"))
 
 
 class TestPropagate(unittest.TestCase):
