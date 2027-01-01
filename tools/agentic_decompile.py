@@ -38,11 +38,35 @@ def stage_ghidra_input(binary, staging_dir):
 
 def run(argv, timeout):
  t=time.monotonic()
+ telemetry = None
  try:
-  p=subprocess.run(argv,capture_output=True,text=True,errors="replace",timeout=timeout,check=False,
-                   env={**os.environ,"NO_COLOR":"1","TERM":"dumb"})
-  return {"argv":argv,"returncode":p.returncode,"stdout":p.stdout,"stderr":p.stderr,
+  env={**os.environ,"NO_COLOR":"1","TERM":"dumb"}
+  if os.environ.get("AGS2_PROFILE", "").strip().lower() in {"1","true","yes","on"}:
+   try:
+    from tools.process_telemetry import ProcessTreeMonitor
+   except ModuleNotFoundError:
+    from process_telemetry import ProcessTreeMonitor
+   process=subprocess.Popen(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,
+                            errors="replace",env=env)
+   monitor=ProcessTreeMonitor(process.pid).start()
+   try:
+    stdout,stderr=process.communicate(timeout=timeout)
+   except subprocess.TimeoutExpired:
+    process.kill()
+    stdout,stderr=process.communicate()
+    telemetry=monitor.stop()
+    result={"argv":argv,"returncode":124,"stdout":stdout,"stderr":stderr,
+            "elapsed_seconds":round(time.monotonic()-t,3),"status":"timeout"}
+    result["telemetry"]=telemetry
+    return result
+   telemetry=monitor.stop()
+   p=subprocess.CompletedProcess(argv,process.returncode,stdout,stderr)
+  else:
+   p=subprocess.run(argv,capture_output=True,text=True,errors="replace",timeout=timeout,check=False,env=env)
+  result={"argv":argv,"returncode":p.returncode,"stdout":p.stdout,"stderr":p.stderr,
           "elapsed_seconds":round(time.monotonic()-t,3),"status":"ok" if p.returncode==0 else "failed"}
+  if telemetry is not None: result["telemetry"]=telemetry
+  return result
  except subprocess.TimeoutExpired as e:
   def s(x): return x.decode(errors="replace") if isinstance(x,bytes) else (x or "")
   return {"argv":argv,"returncode":124,"stdout":s(e.stdout),"stderr":s(e.stderr),
