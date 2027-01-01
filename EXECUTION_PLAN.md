@@ -195,6 +195,15 @@ The DOS makefiles for 2.06 and 2.07 each list ten translation units. Additional 
 - Record commit SHA, workflow run, exact counts, input hashes and next task after every validated batch.
 - Do not declare the plan complete while B02–B05, P05.5, P05.6 or R04–R07 remain open.
 
+## Deduplication and original-variant audit — 2027-01-01
+
+- Removed a duplicated version-to-tree catalogue from `tools/gen_build_numbers.py`. Canonical `agsNNN` labels are derived from the root name; `TREE_IMAGE` remains the explicit list of roots with a measured original anchor. The generator now writes/checks `orig/BUILD.md` only for those anchored roots instead of iterating a larger label map and indexing missing image entries. Added `tests/test_gen_build_numbers.py` for canonical labels and anchor coverage.
+- Removed dead local-declaration helpers and the duplicate `_IF_RE` definition from `tools/permuter.py`. No mutation semantics were broadened. The permuter remains token-aware, not AST-backed; Clang AST is still an open implementation task.
+- Audited and documented the 2.00–2.07 DOS/Win32/SR matrix in `ORIGINALS.md`, with separate build IDs, artifact paths and hashes. Key distinctions: 2.05 Win32 reuses the 2.04.042 PE; 2.06.053 is a Win32 demo while 2.06.054 is DOS SR-1; 2.07.064/.069/.070/.073 are separate DOS base/SR samples. Missing platform originals remain unknown, not assumed nonexistent.
+- Linked the matrix from `VERSIONS.md`. Original hashes and provenance aliases remain separate; no original or port was deleted or merged.
+- Repository-wide physical duplicate removal is **not yet measured**. The GitHub file connector does not expose a recursive Git tree inventory in this session, and no local checkout is attached. Do not delete files by matching names or guessed paths. Next dedup pass must inventory Git blob IDs and LFS pointers, distinguish immutable originals/provenance aliases from generated duplicate outputs, then remove only proven redundant non-original paths while retaining their provenance references.
+- CI: latest commit `3a5b0cb` has independent security review #53082053193 pending; no fresh repo-ci run or focused test result is available. The new tests and generator changes are therefore committed but not claimed as executed.
+
 ## Checkpoint
 
 Current main checkpoint: `00b6fa1263fab0c30f67b3b576085448feac68bf` (2027-01-01). The strict-denominator correction is in `1ca93f6`; the README, version index and execution-plan corrections are in `00b6fa1`; security review #53080794619 is pending and no fresh repo-ci/focused-test result is available. PR #79 remains open but is 16 commits ahead / 62 behind and not mergeable. Only `main` exists as a branch. Continue with the Clang AST permuter, dependency-fingerprinted incremental build loop, data-layout/relocation work, and version-local external provenance; do not mark validation complete without a green current-head run.
