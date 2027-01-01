@@ -437,7 +437,7 @@ class TestPropagate(unittest.TestCase):
 
     def test_relocation_mask_rejects_out_of_range_fields(self):
         with self.assertRaisesRegex(ValueError, "outside function bytes"):
-            PR.mask_x86_relocations(b"\\x90\\xc3", [1])
+            PR.mask_x86_relocations(b"\x90\xc3", [1])
 
     def test_index_find_clones_and_report_across_versions(self):
         fn_a1 = bytes.fromhex("55 89 e5 b8 11 22 33 44 e8 01 02 03 04 c9 c3")

@@ -58,7 +58,7 @@ def mask_x86_relocations(raw: bytes, relocation_offsets: Iterable[int] = ()) -> 
     for offset in sorted(set(int(value) for value in relocation_offsets)):
         if offset < 0 or offset + 4 > len(buf):
             raise ValueError(f"relocation field [{offset}, {offset + 4}) is outside function bytes")
-        buf[offset:offset + 4] = b"\\x00" * 4
+        buf[offset:offset + 4] = b"\x00" * 4
     return bytes(buf)
 
 
