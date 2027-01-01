@@ -20,7 +20,8 @@
 
 namespace clang::ast_matchers {
 AST_MATCHER_P(QualType, hasByteSize, unsigned, ExpectedBytes) {
-  if (Node.isNull() || Node->isIncompleteType() || Node->isDependentType())
+  if (Node.isNull() || Node->isIncompleteType() || Node->isDependentType() ||
+      Node->isVariablyModifiedType())
     return false;
   ASTContext &Context = Finder->getASTContext();
   return Context.getTypeSize(Node) ==
@@ -85,6 +86,8 @@ class Inventory final : public MatchFinder::MatchCallback {
       Row["kind"] = "function";
       Row["name"] = FD->getQualifiedNameAsString();
       Row["type"] = FD->getType().getCanonicalType().getAsString();
+      Row["target_triple"] = Context.getTargetInfo().getTriple().str();
+      Row["char_width_bits"] = static_cast<int64_t>(Context.getCharWidth());
       Row["ast_source_sha256"] = structuralHash(FD, Context);
       Row["source_file"] = sourceFile(FD->getBeginLoc(), SM);
       Row["source_offset"] = sourceOffset(FD->getBeginLoc(), SM);
@@ -93,7 +96,8 @@ class Inventory final : public MatchFinder::MatchCallback {
       return;
     }
     if (const auto *RD = Result.Nodes.getNodeAs<RecordDecl>("record")) {
-      if (!RD->isCompleteDefinition() || RD->isImplicit()) return;
+      if (!RD->isCompleteDefinition() || RD->isImplicit() ||
+          RD->isDependentType()) return;
       const ASTRecordLayout &Layout = Context.getASTRecordLayout(RD);
       llvm::json::Array Fields;
       llvm::json::Array Bases;
@@ -103,7 +107,8 @@ class Inventory final : public MatchFinder::MatchCallback {
           B["type"] = Base.getType().getCanonicalType().getAsString();
           B["is_virtual"] = Base.isVirtual();
           const CXXRecordDecl *BaseDecl = Base.getType()->getAsCXXRecordDecl();
-          if (BaseDecl) {
+          if (BaseDecl && !Base.getType()->isDependentType() &&
+              BaseDecl->getDefinition()) {
             const CharUnits Offset = Base.isVirtual()
                 ? Layout.getVBaseClassOffset(BaseDecl)
                 : Layout.getBaseClassOffset(BaseDecl);
@@ -144,6 +149,8 @@ class Inventory final : public MatchFinder::MatchCallback {
       Row["data_size_bytes"] = static_cast<int64_t>(Layout.getDataSize().getQuantity());
       Row["bases"] = std::move(Bases);
       Row["fields"] = std::move(Fields);
+      Row["target_triple"] = Context.getTargetInfo().getTriple().str();
+      Row["char_width_bits"] = static_cast<int64_t>(Context.getCharWidth());
       Row["source_file"] = sourceFile(RD->getBeginLoc(), SM);
       Row["source_offset"] = sourceOffset(RD->getBeginLoc(), SM);
       Rows.push_back(std::move(Row));
@@ -158,12 +165,15 @@ class Inventory final : public MatchFinder::MatchCallback {
       Row["name"] = VD->getQualifiedNameAsString();
       Row["type"] = QT.getAsString();
       Row["canonical_type"] = QT.getCanonicalType().getAsString();
-      if (!QT->isIncompleteType() && !QT->isDependentType()) {
+      if (!QT->isIncompleteType() && !QT->isDependentType() &&
+          !QT->isVariablyModifiedType()) {
         Row["size_bytes"] = static_cast<int64_t>(
             Context.getTypeSizeInChars(QT).getQuantity());
         Row["is_byte_sized"] =
             Context.getTypeSize(QT) == Context.getCharWidth();
       }
+      Row["target_triple"] = Context.getTargetInfo().getTriple().str();
+      Row["char_width_bits"] = static_cast<int64_t>(Context.getCharWidth());
       Row["source_file"] = sourceFile(VD->getBeginLoc(), SM);
       Row["source_offset"] = sourceOffset(VD->getBeginLoc(), SM);
       Rows.push_back(std::move(Row));
