@@ -50,6 +50,8 @@ Component-isolation experiments show that using only the Binutils 2.8.1 assemble
 
 Current denominators are 315, 316, 320, 323, 327, 331, 299 and 332 for `ags200` through `ags207`, respectively. The 2.06 and 2.07 values are intentionally 299 and 332; do not replace them with stale 303 and 322 values.
 
+These denominators have one source of truth: `config/strict_gate_baselines.json` (`expected_engine_functions`). Both `tools/check_gate_report.py` and `tools/verify_strict.py` read that manifest; do not add another hardcoded per-version count map.
+
 ## Remaining scope
 
 - The measured strict function-byte result is partial for all eight versions.
