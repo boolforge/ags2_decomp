@@ -1,0 +1,14 @@
+program=input-6c81900720ff817b.exe
+language=x86:LE:16:Real Mode
+compiler_spec=default
+functions=240
+functions_total=240
+function_manager_total=240
+pseudocode_nonempty=239
+checkpoint_reused=0
+instructions=12984
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=1
+cancelled=false

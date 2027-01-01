@@ -1,0 +1,14 @@
+program=input-acf18bc219569397.coff
+language=x86:LE:32:default
+compiler_spec=gcc
+functions=2336
+functions_total=2336
+function_manager_total=2336
+pseudocode_nonempty=2336
+checkpoint_reused=0
+instructions=325132
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=0
+cancelled=false

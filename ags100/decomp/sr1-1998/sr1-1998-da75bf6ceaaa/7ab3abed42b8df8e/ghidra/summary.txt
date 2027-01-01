@@ -1,0 +1,14 @@
+program=input-da75bf6ceaaa19b9.exe
+language=x86:LE:16:Real Mode
+compiler_spec=default
+functions=141
+functions_total=141
+function_manager_total=141
+pseudocode_nonempty=141
+checkpoint_reused=0
+instructions=6032
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=0
+cancelled=false
