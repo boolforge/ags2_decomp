@@ -8,6 +8,22 @@ from tools import run_permuter_queue as queue
 
 
 class PermuterQueueTests(unittest.TestCase):
+    def test_queue_excludes_normalized_mismatches_with_exact_relocated_bytes(self):
+        report = {"results": [
+            {"name": "_already_exact", "status": "mismatch",
+             "bitmatch_status": "exact", "golf_score": 30},
+            {"name": "_real_mismatch", "status": "mismatch",
+             "bitmatch_status": "not_exact", "golf_score": 10},
+            {"name": "_no_bitmatch_evidence", "status": "mismatch",
+             "golf_score": 20},
+            {"name": "_match", "status": "match",
+             "bitmatch_status": "exact", "golf_score": 0},
+        ]}
+        self.assertEqual(
+            [row["name"] for row in queue.mismatch_candidates(report)],
+            ["_real_mismatch", "_no_bitmatch_evidence"],
+        )
+
     def test_permutation_seed_is_stable_and_target_specific(self):
         first = queue.deterministic_seed("2.06", "_read_byte")
         self.assertEqual(first, queue.deterministic_seed("2.06", "_read_byte"))
