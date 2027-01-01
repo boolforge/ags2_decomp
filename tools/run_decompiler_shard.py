@@ -115,17 +115,26 @@ def run_process_group(argv, *, cwd, timeout, env, terminate_grace=5.0):
         except ImportError:
             ProcessTreeMonitor = None
         if ProcessTreeMonitor is not None:
-            monitor = ProcessTreeMonitor(process.pid).start()
+            try:
+                monitor = ProcessTreeMonitor(process.pid).start()
+            except Exception:
+                monitor = None
     try:
         stdout, stderr = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired as exc:
         stdout, stderr = _terminate_process_group(process, terminate_grace)
         if monitor is not None:
-            monitor.stop()
+            try:
+                monitor.stop()
+            except Exception:
+                pass
         raise subprocess.TimeoutExpired(argv, timeout, output=stdout, stderr=stderr) from exc
     completed = subprocess.CompletedProcess(argv, process.returncode, stdout, stderr)
     if monitor is not None:
-        completed.telemetry = monitor.stop()
+        try:
+            completed.telemetry = monitor.stop()
+        except Exception:
+            pass
     return completed
 
 
