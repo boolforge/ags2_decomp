@@ -155,3 +155,59 @@ archive, or semantic equivalence between differently formatted text files.
 It also does not authorize removal of generated decompiler outputs or
 version-local dependency paths. LFS pointer/object inventory and
 producer/consumer tracing remain separate required work.
+
+## CI corpus inventory and duplicate-original aliases (2027-01-01)
+
+The `repo-ci` measured-data job for run
+[#53105838172](https://github.com/boolforge/ags2_decomp/actions/runs/53105838172)
+successfully generated and uploaded the strict corpus inventory before the
+subsequent report-consistency check failed. Artifact:
+`ags-corpus-inventory-53105838172` (SHA-256
+`d68538345751be7f84b3321f09e40c826d29b7588b418ed961cf718b9e667121`).
+
+Measured inventory:
+
+| Measure | Result |
+|---|---:|
+| Version directories with binary inputs | 45 |
+| Version-rooted original executable/object paths | 195 |
+| Unique binary SHA-256 values | 187 |
+| Exact duplicate binary aliases | 8 |
+| Platform source roots | 114 |
+| Source-matching-eligible versions | 15 |
+| Unclassified binary paths | 0 |
+
+The 8 duplicate paths are retained as provenance aliases, not deleted:
+
+| Alias path | Canonical identical payload |
+|---|---|
+| `ags214/orig/builds/2.14.115/ORB.exe` | `ags214/orig/builds/2.14.115/MODPLAY.exe` |
+| `ags214/orig/builds/2.14.115/THEDOME.exe` | `ags214/orig/builds/2.14.115/MODPLAY.exe` |
+| `ags215/orig/builds/2.15.132/TC.coff` | `ags215/orig/builds/2.15.132/SECRET.coff` |
+| `ags222/orig/builds/2.22.171/a640fb8775f12807dd57d17859d105e3c7f4e7b5763c5ce2bdd9cdb2230feed0.exe` | `ags222/orig/builds/2.22.171/ACWIN.EXE` |
+| `ags230/orig/builds/2.30.216/acwin.exe` | `ags230/orig/builds/2.30.216/26fe3cf1313d4ce33f8300c4cddb8ead33dee357e493d5fd34e20d1516041bd9.exe` |
+| `ags230/orig/builds/2.30.221/acwin.exe` | `ags230/orig/builds/2.30.221/TW3.exe` |
+| `ags230/orig/builds/2.30.225/e5c8c5234769745f026786cc39e3a50fa9fc97be383f33e645102d6f1e8032d7.exe` | `ags230/orig/builds/2.30.225/ACWIN.EXE` |
+| `ags250/orig/builds/2.50.390/acwin.exe` | `ags250/orig/acwin.exe` |
+
+These paths can represent distinct shipped filenames even when their bytes
+are identical. Keep every path and its archive/build provenance in the
+catalogue; deduplicate payload storage only if a future corpus format can
+preserve those aliases losslessly. Do not remove any original path merely
+because its SHA-256 matches another.
+
+The inventory also distinguishes 45 version directories from the 44 numeric
+`agsNNN` roots used by the aggregate `STATUS_MEASURED.md` generator;
+the letter-suffixed `ags240b` root is included by the corpus inventory but
+is not part of that generator's numeric-root glob.
+
+### Report-consistency correction
+
+The same CI run's `measured report consistency` job failed because
+`STATUS_MEASURED.md` still reported 429 decompiler runs while the
+authoritative `DECOMPILATIONS.md` run table contained 439. Updated the
+aggregate to 439 in commit
+`08241c6dfdba6625d0eca8f1b0bbc788082d5207`. This is a report-only
+correction; it does not create new decompiler evidence or change binary
+matching results. The full report check must pass on a fresh current-head CI
+run before the correction is marked validated.
