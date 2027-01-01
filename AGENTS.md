@@ -10,6 +10,13 @@
 
 Every change to shared code, tests, workflows, schemas, or repository behavior must inspect and update the relevant canonical Markdown documentation in the same logical change. Update command examples, accepted semantics, limitations, and measured status where affected. A generic changelog entry is not a substitute for updating the owning guide. Before completion, verify links and examples and ensure documentation does not claim unmeasured results. A code change is not complete while its required documentation is stale.
 
+## Historical version identifiers
+
+- Preserve historical source literals exactly, including trailing spaces: `AC_VERSION_TEXT` is the release-line display string and `ACI_VERSION_TEXT` is the interpreter/build string.
+- Never normalize version strings as decimals or conflate release lines, service releases, embedded build IDs, directory names, and platform variants.
+- When adding or changing version metadata, update `VERSIONS.md` and the owning `agsNNN/README.md` / `orig/BUILD.md` in the same logical change. Cite the source literal and original-image evidence separately.
+- A prefix such as `2.06.05` is not a complete identifier when the measured image/source says `2.06.054`. Do not silently truncate or infer missing digits.
+
 ## Evidence rules
 - Never fabricate originals, provenance, build identities, object boundaries or match results.
 - Original bytes are immutable. Derived inputs need distinct paths, hashes and transformation records.
