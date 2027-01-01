@@ -1,0 +1,69 @@
+{
+  "schema": "ags-strict-gate-baselines/v1",
+  "versions": {
+    "ags200": {
+      "engine_functions": 315,
+      "strict_exact": 315,
+      "require_all_strict_exact": true,
+      "required_exact_functions": [
+        "vga256"
+      ]
+    },
+    "ags201": {
+      "engine_functions": 316,
+      "strict_exact": 316,
+      "require_all_strict_exact": true,
+      "required_exact_functions": [
+        "vga256"
+      ]
+    },
+    "ags202": {
+      "engine_functions": 320,
+      "strict_exact": 320,
+      "require_all_strict_exact": true,
+      "required_exact_functions": [
+        "vga256"
+      ]
+    },
+    "ags203": {
+      "engine_functions": 323,
+      "strict_exact": 323,
+      "require_all_strict_exact": true,
+      "required_exact_functions": [
+        "vga256"
+      ]
+    },
+    "ags204": {
+      "engine_functions": 327,
+      "strict_exact": 327,
+      "require_all_strict_exact": true,
+      "required_exact_functions": [
+        "vga256"
+      ]
+    },
+    "ags205": {
+      "engine_functions": 331,
+      "strict_exact": 331,
+      "require_all_strict_exact": true,
+      "required_exact_functions": [
+        "vga256"
+      ]
+    },
+    "ags206": {
+      "engine_functions": 303,
+      "strict_exact": 303,
+      "require_all_strict_exact": true,
+      "required_exact_functions": [
+        "vga256"
+      ]
+    },
+    "ags207": {
+      "engine_functions": 332,
+      "strict_exact": null,
+      "require_all_strict_exact": false,
+      "required_exact_functions": [
+        "vga256"
+      ]
+    }
+  }
+}

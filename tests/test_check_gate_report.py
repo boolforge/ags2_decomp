@@ -13,7 +13,7 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
         ]
         return {
             "total": 2, "engine_functions": 2, "functions_matched": 2,
-            "bitmatch_exact": 1,
+            "bitmatch_exact": 1, "bitmatch_checked": 2,
             "counts": {"match": 2, "mismatch": 0, "not_in_objects": 0, "error": 0},
             "results": rows,
         }
@@ -29,15 +29,38 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
         report = self.report()
         report["results"][0]["bitmatch_status"] = "mismatch"
         report["bitmatch_exact"] = 0
+        report["bitmatch_checked"] = 2
         problems, _ = validate(
             report, None, False, min_engine_functions=1,
             min_bitmatch_exact=1, required_exact_functions={"vga256"})
         self.assertTrue(any("strict bitmatches" in item for item in problems))
         self.assertTrue(any("vga256" in item for item in problems))
 
+    def test_all_engine_functions_must_have_strict_exact_verdicts(self):
+        report = self.report()
+        report["bitmatch_checked"] = 1
+        problems, _ = validate(
+            report, None, False, min_engine_functions=2,
+            require_all_strict_exact=True,
+        )
+        self.assertTrue(any("strict byte verdicts cover" in item for item in problems))
+        self.assertTrue(any("strict exact coverage is" in item for item in problems))
+
+    def test_expected_strict_exact_count_is_enforced(self):
+        report = self.report()
+        problems, _ = validate(report, None, False, expected_bitmatch_exact=2)
+        self.assertTrue(any("expected 2 strict exact functions" in item for item in problems))
+
+    def test_declared_checked_count_must_match_per_function_verdicts(self):
+        report = self.report()
+        report["bitmatch_checked"] = 2
+        problems, _ = validate(report, None, False)
+        self.assertTrue(any("bitmatch_checked=2" in item for item in problems))
+
     def test_declared_exact_count_must_match_rows(self):
         report = self.report()
         report["bitmatch_exact"] = 2
+        report["bitmatch_checked"] = 2
         problems, _ = validate(report, None, False)
         self.assertTrue(any("results contain 1 strict exact" in item for item in problems))
 
@@ -53,6 +76,7 @@ class StrictBitmatchPositiveControlTests(unittest.TestCase):
         report["functions_matched"] = 3
         report["counts"]["match"] = 3
         report["bitmatch_exact"] = 2
+        report["bitmatch_checked"] = 3
         problems, summary = validate(
             report, None, False, min_engine_functions=1, min_bitmatch_exact=2)
         self.assertEqual(problems, [])

@@ -39,6 +39,8 @@ def validate(
     min_engine_functions: int | None = None,
     min_bitmatch_exact: int | None = None,
     required_exact_functions: set[str] | None = None,
+    expected_bitmatch_exact: int | None = None,
+    require_all_strict_exact: bool = False,
 ):
     problems = []
     if not isinstance(report, dict):
@@ -55,6 +57,7 @@ def validate(
     identities = set()
     exact_functions = set()
     exact_count = 0
+    checked_count = 0
     for index, row in enumerate(results):
         if not isinstance(row, dict):
             problems.append(f"results[{index}] must be a JSON object")
@@ -89,6 +92,8 @@ def validate(
                 )
             else:
                 identities.add(identity)
+        if "bitmatch_status" in row:
+            checked_count += 1
         if row.get("bitmatch_status") == "exact":
             exact_count += 1
             if isinstance(name, str) and name:
@@ -126,6 +131,25 @@ def validate(
             f"bitmatch_exact={declared_exact}, but results contain "
             f"{exact_count} strict exact rows"
         )
+    declared_checked = report.get("bitmatch_checked")
+    if declared_checked != checked_count:
+        problems.append(
+            f"bitmatch_checked={declared_checked!r}, but results contain "
+            f"{checked_count} rows with strict byte verdicts"
+        )
+    if expected_bitmatch_exact is not None and exact_count != expected_bitmatch_exact:
+        problems.append(
+            f"expected {expected_bitmatch_exact} strict exact functions, found {exact_count}"
+        )
+    if require_all_strict_exact:
+        if checked_count != engine_functions:
+            problems.append(
+                f"strict byte verdicts cover {checked_count}/{engine_functions} engine functions"
+            )
+        if exact_count != engine_functions:
+            problems.append(
+                f"strict exact coverage is {exact_count}/{engine_functions} engine functions"
+            )
     if min_bitmatch_exact is not None and exact_count < min_bitmatch_exact:
         problems.append(
             f"expected at least {min_bitmatch_exact} strict bitmatches, "
@@ -179,6 +203,7 @@ def validate(
         "engine_functions": engine_functions,
         "total": len(results),
         "bitmatch_exact": exact_count,
+        "bitmatch_checked": checked_count,
         "required_exact_missing": missing_exact,
     }
 
@@ -192,6 +217,8 @@ def main(argv=None):
     parser.add_argument("--expected-matches", type=int)
     parser.add_argument("--require-zero-mismatches", action="store_true")
     parser.add_argument("--min-bitmatch-exact", type=int)
+    parser.add_argument("--expected-bitmatch-exact", type=int)
+    parser.add_argument("--require-all-strict-exact", action="store_true")
     parser.add_argument(
         "--require-exact-functions",
         help="comma-separated function names that must have strict bitmatch_status=exact",
@@ -213,6 +240,8 @@ def main(argv=None):
         args.min_engine_functions,
         args.min_bitmatch_exact,
         {name.strip() for name in (args.require_exact_functions or "").split(",") if name.strip()},
+        args.expected_bitmatch_exact,
+        args.require_all_strict_exact,
     )
     if problems:
         for problem in problems:
