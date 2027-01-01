@@ -69,3 +69,40 @@ Read-only component matrix [51900146644](https://github.com/boolforge/ags2_decom
 | `ld` 2.8.1 with `as` 2.7 | 127/332 |
 
 Assembler-only exactly reproduces the full 2.8.1 result; linker-only exactly reproduces the 2.7 baseline. This independently confirms on 2.07 that the gain comes from the assembler, not the linker. Jobs: assembler-only 160461465374; linker-only 160461465093.
+
+
+## Cross-version exact-body recovery candidates (2027-01-01)
+
+Actions run [53119983274](https://github.com/boolforge/ags2_decomp/actions/runs/53119983274)
+computed a byte-exact cross-version fingerprint before the later dependency
+archive step failed. The original 2.07 image hash was
+`166e84ed5307bac63430cfe8b8f806cd39825c9e75ccffe8f9b50eecf76e6d66`.
+The analysis covered 625 unique target function bodies and found **20**
+whose complete extracted bytes are identical to at least one historical
+version. This is a source-recovery candidate set, not a 2.07 rebuild match
+and not evidence that the current 2.07 source compiles to those bytes.
+
+| Historical version | Shared names | Exact byte-identical bodies |
+|---|---:|---:|
+| 2.00 | 259 | 19 |
+| 2.01 | 259 | 19 |
+| 2.02 | 266 | 19 |
+| 2.03 | 267 | 20 |
+| 2.04 | 274 | 20 |
+| 2.05 | 277 | 20 |
+
+The 20 candidate names are `AnimationStruct`, `CD_DEVINFO`, `CD_IOCTL`,
+`FadeOut`, `FullAnimation`, `GameSetup`, `MouseCursor`, `PolyPoints`,
+`RoomStatus`, `add_to_eventblock`, `cd_getstatus`, `cd_ioctlinput`,
+`cd_ioctloutput`, `checkpassword`, `isposinbox`, `readheader`,
+`sprstruc`, `wcolrotate`, `wsetrgb` and `wtimer`. Each candidate is
+identified by complete body length and SHA-256 in the CI artifact; source
+transfer must still be verified against the exact target function range and
+then rebuilt with the 2.07 toolchain oracle.
+
+The same run did **not** produce a fresh 2.07 engine build/bit-match result.
+The later step `Build version-exact dependency archives and resolve 2.07
+externals` failed in `tools/build_external_archives.py` because DOSBox did
+not create the `jdone.txt` completion marker. Preserve this as a separate
+build-orchestration failure; do not treat the cross-version fingerprint as a
+replacement for the missing build measurement.

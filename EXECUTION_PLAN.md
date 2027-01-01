@@ -719,3 +719,16 @@ The two remaining platform-specific `binary_matching_win.txt` inventories
 for 2.03 and 2.04 were also converted to `binary_matching_win.md` and added
 to the central index as separate Windows reports. DOS and Windows function
 inventories remain distinct; no platform evidence was merged.
+
+
+## AGS 2.07 cross-version source-recovery evidence (2027-01-01)
+
+Run [53119983274](https://github.com/boolforge/ags2_decomp/actions/runs/53119983274)
+computed the exact-body cross-version fingerprint for the original 2.07
+image (`166e84ed5307bac63430cfe8b8f806cd39825c9e75ccffe9f8b50eecf76e6d66`):
+625 unique target function bodies, 20 byte-identical to at least one
+historical version. The 20 names are recorded in
+`ags207/binary_matching.md`. These are exact source-recovery candidates,
+not 2.07 rebuilt matches. The same run failed later during version-local
+dependency archive generation because DOSBox did not produce `jdone.txt`;
+the engine build and fresh 2.07 bit-match stage therefore did not complete.
