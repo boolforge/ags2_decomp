@@ -1,0 +1,14 @@
+program=input-eb1ebb1750d0d226.exe
+language=x86:LE:32:default
+compiler_spec=windows
+functions=1703
+functions_total=1703
+function_manager_total=1885
+pseudocode_nonempty=1703
+checkpoint_reused=0
+instructions=167976
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=0
+cancelled=false

@@ -1,0 +1,14 @@
+program=input-df3351294b5a85f3.exe
+language=x86:LE:16:Real Mode
+compiler_spec=default
+functions=165
+functions_total=165
+function_manager_total=165
+pseudocode_nonempty=165
+checkpoint_reused=0
+instructions=7651
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=0
+cancelled=false
