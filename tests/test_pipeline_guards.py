@@ -80,6 +80,24 @@ class GatePathTests(unittest.TestCase):
         ]
         self.assertFalse(gate_paths.requires_engine_gate(paths))
 
+    def test_native_coff_disassembly_and_alignment_changes_trigger_all_eligible_versions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            version = pathlib.Path(tmp) / "ags206"
+            (version / "src").mkdir(parents=True)
+            (version / "orig").mkdir()
+            (version / "orig" / "ac.coff").write_bytes(b"coff")
+            (version / "orig" / "ac_symbols.txt").write_text("_main;0;1\n")
+            for path in (
+                "tools/coff_parser.py",
+                "tools/x86_disasm.py",
+                "tools/golf_diff.py",
+                "tools/native_tools.py",
+                "tools/clang_matcher/ags_native_tools.cpp",
+                "tools/clang_matcher/CMakeLists.txt",
+            ):
+                with self.subTest(path=path):
+                    self.assertEqual(gate_paths.affected_versions([path], root=tmp), ["206"])
+
     def test_matching_oracle_and_toolchain_changes_still_trigger_all_eligible_versions(self):
         for path in (
             "tools/judge.py",

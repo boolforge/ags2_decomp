@@ -163,7 +163,10 @@ def _matcher_fingerprint():
                  os.path.join(_HERE, "bitmatch_cache.py"),
                  os.path.join(_HERE, "coff_parser.py"),
                  os.path.join(_HERE, "x86_disasm.py"),
-                 os.path.join(_HERE, "golf_diff.py")):
+                 os.path.join(_HERE, "golf_diff.py"),
+                 os.path.join(_HERE, "native_tools.py"),
+                 os.path.join(_HERE, "clang_matcher", "ags_native_tools.cpp"),
+                 os.path.join(_HERE, "clang_matcher", "CMakeLists.txt")):
         if path and os.path.isfile(path):
             digest.update(os.path.basename(path).encode("utf-8"))
             digest.update(bytes.fromhex(_file_sha256(path)))

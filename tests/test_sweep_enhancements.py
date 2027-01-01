@@ -4,7 +4,7 @@ import ast
 """Unit tests for sweep.py & matching-pipeline optimization roadmap.
 
 Covers:
-  1. Pure-Python GO32 i386 COFF parser (tools/coff_parser.py) & sweep._coff_cache_sha256
+  1. Native C++ GO32 i386 COFF parser (tools/coff_parser.py) & sweep._coff_cache_sha256
   2. Persistent linker context for --only + fixed-point multi-pass inference (tools/sweep.py)
   3. Weighted golf-score differ, GCC 2.8.1 cause hints, and --agent-packet (tools/golf_diff.py)
   4. Cross-version relocation-masked hash propagator (tools/propagate.py)
@@ -156,7 +156,7 @@ class TestSweepCandidateRanking(unittest.TestCase):
 
 
 class TestInProcessX86Disassembly(unittest.TestCase):
-    @unittest.skipUnless(XD.available(), "Capstone is not installed")
+    @unittest.skipUnless(XD.available(), "native C++ Capstone extension is not built")
     def test_disassembles_i386_and_attaches_coff_relocations(self):
         raw = _build_synthetic_coff(
             text_bytes=bytes.fromhex("55 89 e5 e8 00 00 00 00 5d c3"),
@@ -236,7 +236,7 @@ class TestCoffParser(unittest.TestCase):
         self.assertNotEqual(CP.coff_semantic_sha256(a), CP.coff_semantic_sha256(c))
         self.assertNotEqual(CP.coff_semantic_sha256(a), CP.coff_semantic_sha256(d))
 
-    def test_sweep_coff_cache_sha256_uses_pure_python_with_zero_objdump_spawns(self):
+    def test_sweep_coff_cache_sha256_uses_native_parser_with_zero_objdump_spawns(self):
         a = _build_synthetic_coff(timestamp=111)
         b = _build_synthetic_coff(timestamp=222, extra_padding=b"\x00\x00\x00\x00")
         with tempfile.TemporaryDirectory() as tmpdir:

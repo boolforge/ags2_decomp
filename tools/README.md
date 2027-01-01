@@ -37,3 +37,31 @@ Historical DJGPP reference: DJGPP 2.01 + GCC/G++ 2.8.1 + Binutils 2.7. Patched B
 ## Canonical storage
 
 Original binaries live under `agsNNN/orig/builds/<build>/`; 226 existing blobs and seven additional PR blobs retain their original Git SHA. All 4,658 decompiler evidence files now live under `agsNNN/decomp/`, with the hash-bound index at `DECOMPILATIONS.md` and `DECOMPILATIONS.json`. The build catalogue is rendered from `research/build_numbers.json`; measured status is generated from version-local evidence. Runtime scratch under `work/` is not committed.
+
+## Native C++ analysis core
+
+The shared hot paths for GO32 i386 COFF parsing, COFF semantic SHA-256,
+Capstone-backed x86-32 disassembly, and weighted instruction alignment are
+implemented in `tools/clang_matcher/ags_native_tools.cpp` (C++17). The legacy
+Python modules `coff_parser.py`, `x86_disasm.py`, and `golf_diff.py` are thin
+compatibility adapters loaded through the shared `native_tools.py` module; they retain the existing import names and return
+shapes while delegating binary parsing, instruction decoding, and alignment
+to the compiled extension, including GCC 2.8.1 cause attribution and aligned
+diff rendering. Python retains filesystem source-body extraction and final
+agent-packet assembly, which are orchestration rather than matching kernels.
+
+Build prerequisites are CMake, a C++17 compiler, Python development headers,
+pybind11, Capstone, OpenSSL, and the matching LLVM/Clang development packages
+already required by the AST matcher. On Debian/Ubuntu, install
+`pybind11-dev libcapstone-dev libssl-dev python3-dev` in addition to the
+existing LLVM/Clang packages, then build with:
+
+```sh
+cmake -S tools/clang_matcher -B tools/clang_matcher/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build tools/clang_matcher/build --parallel 2
+```
+
+The extension is emitted under `tools/clang_matcher/build/` and is required
+before importing the three compatibility modules. Both repository CI and the
+engine gate build it; the engine gate performs an early standalone extension
+build before its first sweep invocation.
