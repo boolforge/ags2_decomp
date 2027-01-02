@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "/home/runner/work/_temp/rizin/bin/rz-bin",
+    "-Sj",
+    "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/normalized/1.1-1999/ADVEN-b10fa9c84933.coff"
+  ],
+  "elapsed_seconds": 0.035,
+  "parsed_count": 1,
+  "parsed_type": "dict",
+  "returncode": 0,
+  "status": "ok",
+  "stderr": "",
+  "stdout": "{\"sections\":[{\"name\":\".text\",\"size\":385288,\"vsize\":385288,\"perm\":\"-r-x\",\"flags\":[\"CNT_CODE\",\"MEM_NO_READ\"],\"paddr\":2296,\"vaddr\":4344},{\"name\":\".bss\",\"size\":81920,\"vsize\":81920,\"perm\":\"-rw-\",\"flags\":[\"CNT_UNIN_DATA\",\"MEM_NO_READ\"],\"paddr\":0,\"vaddr\":586752}]}\n"
+}

@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 2.137,
+      "elapsed_seconds": 0.292,
       "exported": 2252,
       "input_immutable": true,
       "returncode": 0,
@@ -23,14 +23,14 @@
       "summary": {
         "binary_id": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
         "candidate_count": 2252,
-        "export_ms": 255,
+        "export_ms": 195,
         "exported": 2252,
         "prepare": {
           "binary_id": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
           "candidate_count": 2252,
-          "complete": 0,
-          "complete_under_assumptions": 0,
-          "complete_zero_assumptions": 0,
+          "complete": 1200,
+          "complete_under_assumptions": 1072,
+          "complete_zero_assumptions": 128,
           "decoded_bytes": 508494,
           "decoded_instructions": 164984,
           "discovery_limits": {
@@ -52,23 +52,23 @@
             "max_blocks": 2048,
             "max_instructions": 16384
           },
-          "partial": 0,
-          "pending": 2252,
+          "partial": 1052,
+          "pending": 0,
           "scanned_bytes": 271167,
-          "status": "pending",
+          "status": "partial",
           "sweep_id": "bef4c51872a6b184e07c615fe56a50587864bd61052c08900f608836ed3672c4",
           "unexplored_bytes": 193544,
           "unexplored_range_count": 1674,
           "unsupported": 0,
           "user_definitions": "5cb3629adcf51e9330d49b3bd18d430a93846037739048241dee3eff13ba05b8"
         },
-        "prepare_ms": 29,
-        "prepared_pending": 2252,
+        "prepare_ms": 6,
+        "prepared_pending": 0,
         "status": "partial",
         "sweep": {
           "abandoned_workers": 0,
           "deadline_expired": 0,
-          "elapsed_ms": 1692,
+          "elapsed_ms": 0,
           "panicked": 0,
           "progress": {
             "binary_id": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
@@ -97,7 +97,7 @@
             },
             "partial": 1052,
             "pending": 0,
-            "processed_this_call": 2252,
+            "processed_this_call": 0,
             "scanned_bytes": 271167,
             "status": "partial",
             "sweep_id": "bef4c51872a6b184e07c615fe56a50587864bd61052c08900f608836ed3672c4",
@@ -106,14 +106,14 @@
             "unsupported": 0,
             "user_definitions": "5cb3629adcf51e9330d49b3bd18d430a93846037739048241dee3eff13ba05b8"
           },
-          "published": 2252,
+          "published": 0,
           "retries_exhausted": 0,
           "stop_reason": "finished",
           "transient_retries": 0,
           "workers": 2
         },
         "sweep_id": "bef4c51872a6b184e07c615fe56a50587864bd61052c08900f608836ed3672c4",
-        "sweep_ms": 1692
+        "sweep_ms": 0
       }
     }
   },
@@ -165,8 +165,9 @@
     ],
     "schema": 2,
     "seed_sha256": "2df1da699e390150d1bfeb9b853d07cc75abcce483626d0c0aaa94dce5af2e7d",
-    "source_manifest": "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/f22967c7de9431aa/manifest.json",
+    "source_manifest": "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/610b69e281ba332f/manifest.json",
     "source_manifests": [
+      "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/610b69e281ba332f/manifest.json",
       "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/f22967c7de9431aa/manifest.json"
     ],
     "status": "applied"
@@ -219,8 +220,9 @@
     ],
     "schema": 2,
     "seed_sha256": "2df1da699e390150d1bfeb9b853d07cc75abcce483626d0c0aaa94dce5af2e7d",
-    "source_manifest": "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/f22967c7de9431aa/manifest.json",
+    "source_manifest": "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/610b69e281ba332f/manifest.json",
     "source_manifests": [
+      "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/610b69e281ba332f/manifest.json",
       "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/f22967c7de9431aa/manifest.json"
     ],
     "status": "applied"
@@ -282,8 +284,9 @@
     ],
     "schema": 2,
     "seed_sha256": "2df1da699e390150d1bfeb9b853d07cc75abcce483626d0c0aaa94dce5af2e7d",
-    "source_manifest": "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/f22967c7de9431aa/manifest.json",
+    "source_manifest": "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/610b69e281ba332f/manifest.json",
     "source_manifests": [
+      "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/610b69e281ba332f/manifest.json",
       "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/f22967c7de9431aa/manifest.json"
     ],
     "status": "applied"
