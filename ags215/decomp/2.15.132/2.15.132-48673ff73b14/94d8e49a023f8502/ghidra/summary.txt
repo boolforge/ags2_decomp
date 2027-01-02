@@ -1,0 +1,14 @@
+program=input-48673ff73b14bdde.coff
+language=x86:LE:32:default
+compiler_spec=gcc
+functions=1809
+functions_total=1809
+function_manager_total=1809
+pseudocode_nonempty=1809
+checkpoint_reused=0
+instructions=209226
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=0
+cancelled=false

@@ -1,0 +1,292 @@
+{
+  "analysis_identity": "cc4b4ffe9897e2b1c1dc4fb99155c2166e141b5455ed44a018f9c8e3ddaea94f",
+  "analysis_input_path": "raw/ags240/orig/builds/2.40.325/acwin.exe",
+  "analysis_wrapper": null,
+  "engines": {
+    "zword": {
+      "command": [
+        "zword",
+        "sweep-export",
+        "work/decompiler-inputs/raw/ags240/orig/builds/2.40.325/acwin.exe",
+        "--output",
+        "work/zword-artifacts/2.40.325-1fb452d2fe4b/zword/sweep.tsv",
+        "--store",
+        "work/zword-store/1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+        "--workers",
+        "2"
+      ],
+      "elapsed_seconds": 2.137,
+      "exported": 2252,
+      "input_immutable": true,
+      "returncode": 0,
+      "status": "partial",
+      "summary": {
+        "binary_id": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+        "candidate_count": 2252,
+        "export_ms": 255,
+        "exported": 2252,
+        "prepare": {
+          "binary_id": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+          "candidate_count": 2252,
+          "complete": 0,
+          "complete_under_assumptions": 0,
+          "complete_zero_assumptions": 0,
+          "decoded_bytes": 508494,
+          "decoded_instructions": 164984,
+          "discovery_limits": {
+            "max_candidates": 1048576,
+            "max_instructions": 134217728,
+            "max_scan_bytes": 536870912
+          },
+          "discovery_status": "partial",
+          "discovery_warnings": [
+            "control flow has unresolved successors",
+            "indirect calls have unresolved targets"
+          ],
+          "failed": 0,
+          "function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 8192
+          },
+          "large_pe_x64_function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 16384
+          },
+          "partial": 0,
+          "pending": 2252,
+          "scanned_bytes": 271167,
+          "status": "pending",
+          "sweep_id": "bef4c51872a6b184e07c615fe56a50587864bd61052c08900f608836ed3672c4",
+          "unexplored_bytes": 193544,
+          "unexplored_range_count": 1674,
+          "unsupported": 0,
+          "user_definitions": "5cb3629adcf51e9330d49b3bd18d430a93846037739048241dee3eff13ba05b8"
+        },
+        "prepare_ms": 29,
+        "prepared_pending": 2252,
+        "status": "partial",
+        "sweep": {
+          "abandoned_workers": 0,
+          "deadline_expired": 0,
+          "elapsed_ms": 1692,
+          "panicked": 0,
+          "progress": {
+            "binary_id": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+            "candidate_count": 2252,
+            "complete": 1200,
+            "decoded_bytes": 508494,
+            "decoded_instructions": 164984,
+            "discovery_limits": {
+              "max_candidates": 1048576,
+              "max_instructions": 134217728,
+              "max_scan_bytes": 536870912
+            },
+            "discovery_status": "partial",
+            "discovery_warnings": [
+              "control flow has unresolved successors",
+              "indirect calls have unresolved targets"
+            ],
+            "failed": 0,
+            "function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 8192
+            },
+            "large_pe_x64_function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 16384
+            },
+            "partial": 1052,
+            "pending": 0,
+            "processed_this_call": 2252,
+            "scanned_bytes": 271167,
+            "status": "partial",
+            "sweep_id": "bef4c51872a6b184e07c615fe56a50587864bd61052c08900f608836ed3672c4",
+            "unexplored_bytes": 193544,
+            "unexplored_range_count": 1674,
+            "unsupported": 0,
+            "user_definitions": "5cb3629adcf51e9330d49b3bd18d430a93846037739048241dee3eff13ba05b8"
+          },
+          "published": 2252,
+          "retries_exhausted": 0,
+          "stop_reason": "finished",
+          "transient_retries": 0,
+          "workers": 2
+        },
+        "sweep_id": "bef4c51872a6b184e07c615fe56a50587864bd61052c08900f608836ed3672c4",
+        "sweep_ms": 1692
+      }
+    }
+  },
+  "function_seeds": {
+    "address_map": {
+      "analysis_sha256": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+      "kind": "exact-analysis-input-hash"
+    },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags240/orig/builds/2.40.325/acwin.exe",
+      "--from",
+      "work/zword-artifacts/2.40.325-1fb452d2fe4b/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618"
+    ],
+    "function_count": 1852,
+    "ghidra_function_count": 0,
+    "input_sha256": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+    "returncode": 0,
+    "rizin_function_count": 1852,
+    "rizin_only_function_count": 1852,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4198400,
+        "virtual_size": 704512
+      },
+      {
+        "executable": false,
+        "name": ".rdata",
+        "virtual_address": 4902912,
+        "virtual_size": 28672
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 4931584,
+        "virtual_size": 696320
+      },
+      {
+        "executable": false,
+        "name": ".rsrc",
+        "virtual_address": 5627904,
+        "virtual_size": 4096
+      }
+    ],
+    "schema": 2,
+    "seed_sha256": "2df1da699e390150d1bfeb9b853d07cc75abcce483626d0c0aaa94dce5af2e7d",
+    "source_manifest": "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/f22967c7de9431aa/manifest.json",
+    "source_manifests": [
+      "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/f22967c7de9431aa/manifest.json"
+    ],
+    "status": "applied"
+  },
+  "ghidra_function_seeds": {
+    "address_map": {
+      "analysis_sha256": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+      "kind": "exact-analysis-input-hash"
+    },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags240/orig/builds/2.40.325/acwin.exe",
+      "--from",
+      "work/zword-artifacts/2.40.325-1fb452d2fe4b/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618"
+    ],
+    "function_count": 1852,
+    "ghidra_function_count": 0,
+    "input_sha256": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+    "returncode": 0,
+    "rizin_function_count": 1852,
+    "rizin_only_function_count": 1852,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4198400,
+        "virtual_size": 704512
+      },
+      {
+        "executable": false,
+        "name": ".rdata",
+        "virtual_address": 4902912,
+        "virtual_size": 28672
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 4931584,
+        "virtual_size": 696320
+      },
+      {
+        "executable": false,
+        "name": ".rsrc",
+        "virtual_address": 5627904,
+        "virtual_size": 4096
+      }
+    ],
+    "schema": 2,
+    "seed_sha256": "2df1da699e390150d1bfeb9b853d07cc75abcce483626d0c0aaa94dce5af2e7d",
+    "source_manifest": "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/f22967c7de9431aa/manifest.json",
+    "source_manifests": [
+      "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/f22967c7de9431aa/manifest.json"
+    ],
+    "status": "applied"
+  },
+  "input_immutable": true,
+  "input_key": "2.40.325-1fb452d2fe4b",
+  "input_sha256": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+  "input_sha256_after": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+  "input_size": 843833,
+  "schema": 1,
+  "source_analysis_sha256": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+  "source_path": "ags240/orig/builds/2.40.325/acwin.exe",
+  "source_sha256": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+  "verified_function_seeds": {
+    "address_map": {
+      "analysis_sha256": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+      "kind": "exact-analysis-input-hash"
+    },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags240/orig/builds/2.40.325/acwin.exe",
+      "--from",
+      "work/zword-artifacts/2.40.325-1fb452d2fe4b/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618"
+    ],
+    "function_count": 1852,
+    "ghidra_function_count": 0,
+    "input_sha256": "1fb452d2fe4b44abd26422060a503a43b86589a8fd13a6d3ab8b962cd07bb618",
+    "returncode": 0,
+    "rizin_function_count": 1852,
+    "rizin_only_function_count": 1852,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4198400,
+        "virtual_size": 704512
+      },
+      {
+        "executable": false,
+        "name": ".rdata",
+        "virtual_address": 4902912,
+        "virtual_size": 28672
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 4931584,
+        "virtual_size": 696320
+      },
+      {
+        "executable": false,
+        "name": ".rsrc",
+        "virtual_address": 5627904,
+        "virtual_size": 4096
+      }
+    ],
+    "schema": 2,
+    "seed_sha256": "2df1da699e390150d1bfeb9b853d07cc75abcce483626d0c0aaa94dce5af2e7d",
+    "source_manifest": "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/f22967c7de9431aa/manifest.json",
+    "source_manifests": [
+      "ags240/decomp/2.40.325/2.40.325-1fb452d2fe4b/f22967c7de9431aa/manifest.json"
+    ],
+    "status": "applied"
+  },
+  "version": "2.40.325"
+}
