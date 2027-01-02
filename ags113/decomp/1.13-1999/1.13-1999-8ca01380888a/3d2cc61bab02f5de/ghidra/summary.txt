@@ -1,0 +1,14 @@
+program=input-8ca01380888a8c59.coff
+language=x86:LE:32:default
+compiler_spec=gcc
+functions=803
+functions_total=803
+function_manager_total=803
+pseudocode_nonempty=803
+checkpoint_reused=0
+instructions=86079
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=0
+cancelled=false

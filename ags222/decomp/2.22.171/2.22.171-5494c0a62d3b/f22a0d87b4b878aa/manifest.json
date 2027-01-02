@@ -50,7 +50,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.411,
+      "elapsed_seconds": 0.306,
       "exported": 1724,
       "input_immutable": true,
       "returncode": 0,
@@ -58,7 +58,7 @@
       "summary": {
         "binary_id": "9324d8f823b5c02ffb997a9782f8153c5302195799452230f5bb6f12124ee72c",
         "candidate_count": 1724,
-        "export_ms": 239,
+        "export_ms": 212,
         "exported": 1724,
         "prepare": {
           "binary_id": "9324d8f823b5c02ffb997a9782f8153c5302195799452230f5bb6f12124ee72c",
@@ -98,7 +98,7 @@
           "unsupported": 0,
           "user_definitions": "77d347898e154bf5428f34ced45e32c61df3523dab34c5ba03006c68fbac7445"
         },
-        "prepare_ms": 9,
+        "prepare_ms": 7,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -197,7 +197,7 @@
           "virtual_size": 183808
         }
       ],
-      "verified_section_manifest": "decompilations/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json"
+      "verified_section_manifest": "ags222/decomp/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json"
     },
     "command": [
       "zword",
@@ -236,9 +236,9 @@
     ],
     "schema": 2,
     "seed_sha256": "3c8ad63b27ec8de82d2b846bd58c725eb9a823c32b154ffa1288ac4304473e53",
-    "source_manifest": "decompilations/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json",
+    "source_manifest": "ags222/decomp/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json",
     "source_manifests": [
-      "decompilations/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json"
+      "ags222/decomp/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json"
     ],
     "status": "applied"
   },
@@ -285,7 +285,7 @@
           "virtual_size": 183808
         }
       ],
-      "verified_section_manifest": "decompilations/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json"
+      "verified_section_manifest": "ags222/decomp/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json"
     },
     "command": [
       "zword",
@@ -324,9 +324,9 @@
     ],
     "schema": 2,
     "seed_sha256": "3c8ad63b27ec8de82d2b846bd58c725eb9a823c32b154ffa1288ac4304473e53",
-    "source_manifest": "decompilations/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json",
+    "source_manifest": "ags222/decomp/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json",
     "source_manifests": [
-      "decompilations/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json"
+      "ags222/decomp/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json"
     ],
     "status": "applied"
   },
@@ -337,7 +337,7 @@
   "input_size": 1154048,
   "schema": 1,
   "source_analysis_sha256": "5494c0a62d3bd4987ddad4d070c08ce35a44d8777749e4feb5aa59a5353ab9a3",
-  "source_path": "recovered/2.22.171/9e6edbae11f94135695c43229a44ce45bbf65144b650a3a4bc9fe6309c4197df.exe",
+  "source_path": "ags222/orig/builds/2.22.171/9e6edbae11f94135695c43229a44ce45bbf65144b650a3a4bc9fe6309c4197df.exe",
   "source_sha256": "9e6edbae11f94135695c43229a44ce45bbf65144b650a3a4bc9fe6309c4197df",
   "verified_function_seeds": {
     "address_map": {
@@ -382,7 +382,7 @@
           "virtual_size": 183808
         }
       ],
-      "verified_section_manifest": "decompilations/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json"
+      "verified_section_manifest": "ags222/decomp/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json"
     },
     "command": [
       "zword",
@@ -421,9 +421,9 @@
     ],
     "schema": 2,
     "seed_sha256": "3c8ad63b27ec8de82d2b846bd58c725eb9a823c32b154ffa1288ac4304473e53",
-    "source_manifest": "decompilations/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json",
+    "source_manifest": "ags222/decomp/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json",
     "source_manifests": [
-      "decompilations/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json"
+      "ags222/decomp/2.22.171/2.22.171-5494c0a62d3b/9c0d8fcd7166ae48/manifest.json"
     ],
     "status": "applied"
   },
