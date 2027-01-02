@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "/home/runner/work/_temp/rizin/bin/rz-bin",
+    "-Sj",
+    "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/ags114/orig/builds/1.14-1999/PROJMANW.EXE"
+  ],
+  "elapsed_seconds": 0.163,
+  "parsed_count": 1,
+  "parsed_type": "dict",
+  "returncode": 0,
+  "status": "ok",
+  "stderr": "",
+  "stdout": "{\"sections\":[{\"name\":\".text\",\"size\":37888,\"vsize\":40960,\"perm\":\"-r-x\",\"flags\":[\"CNT_CODE\"],\"paddr\":1024,\"vaddr\":4198400},{\"name\":\".data\",\"size\":512,\"vsize\":12288,\"perm\":\"-rw-\",\"flags\":[\"CNT_INITIALIZED_DATA\"],\"paddr\":38912,\"vaddr\":4239360},{\"name\":\".idata\",\"size\":2048,\"vsize\":4096,\"perm\":\"-r--\",\"flags\":[\"CNT_INITIALIZED_DATA\"],\"paddr\":39424,\"vaddr\":4251648},{\"name\":\".rsrc\",\"size\":2048,\"vsize\":4096,\"perm\":\"-r--\",\"flags\":[\"CNT_INITIALIZED_DATA\"],\"paddr\":41472,\"vaddr\":4255744},{\"name\":\".reloc\",\"size\":4096,\"vsize\":4096,\"perm\":\"-r--\",\"flags\":[\"CNT_INITIALIZED_DATA\",\"MEM_DISCARDABLE\"],\"paddr\":43520,\"vaddr\":4259840}]}\n"
+}

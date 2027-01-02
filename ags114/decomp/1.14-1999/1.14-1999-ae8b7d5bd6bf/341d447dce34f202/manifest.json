@@ -1,0 +1,314 @@
+{
+  "analysis_identity": "341d447dce34f202900c0a6ec0d62d0e71a5dc0418a9d0dae5fa5a994889527a",
+  "analysis_input_path": "raw/ags114/orig/builds/1.14-1999/PROJMANW.EXE",
+  "analysis_wrapper": null,
+  "engines": {
+    "zword": {
+      "command": [
+        "zword",
+        "sweep-export",
+        "work/decompiler-inputs/raw/ags114/orig/builds/1.14-1999/PROJMANW.EXE",
+        "--output",
+        "work/zword-artifacts/1.14-1999-ae8b7d5bd6bf/zword/sweep.tsv",
+        "--store",
+        "work/zword-store/ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25",
+        "--workers",
+        "2"
+      ],
+      "elapsed_seconds": 0.087,
+      "exported": 24,
+      "input_immutable": true,
+      "returncode": 0,
+      "status": "partial",
+      "summary": {
+        "binary_id": "ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25",
+        "candidate_count": 24,
+        "export_ms": 8,
+        "exported": 24,
+        "prepare": {
+          "binary_id": "ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25",
+          "candidate_count": 24,
+          "complete": 0,
+          "complete_under_assumptions": 0,
+          "complete_zero_assumptions": 0,
+          "decoded_bytes": 17564,
+          "decoded_instructions": 5801,
+          "discovery_limits": {
+            "max_candidates": 1048576,
+            "max_instructions": 134217728,
+            "max_scan_bytes": 536870912
+          },
+          "discovery_status": "partial",
+          "discovery_warnings": [
+            "control flow enters a previously decoded instruction",
+            "control flow has unresolved successors",
+            "indirect calls have unresolved targets",
+            "reachable instruction is invalid or truncated"
+          ],
+          "failed": 0,
+          "function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 8192
+          },
+          "large_pe_x64_function_limits": {
+            "max_blocks": 2048,
+            "max_instructions": 16384
+          },
+          "partial": 0,
+          "pending": 24,
+          "scanned_bytes": 37448,
+          "status": "pending",
+          "sweep_id": "80e87230750d7a2f9d1520258876b2f28bd9ded2cd040d266fcd803b9c55ae37",
+          "unexplored_bytes": 20232,
+          "unexplored_range_count": 42,
+          "unsupported": 0,
+          "user_definitions": "0dcec56773ae542d688f116800c86640d1b340f657c7c1e314318b5ca7c6dd1f"
+        },
+        "prepare_ms": 3,
+        "prepared_pending": 24,
+        "status": "partial",
+        "sweep": {
+          "abandoned_workers": 0,
+          "deadline_expired": 0,
+          "elapsed_ms": 49,
+          "panicked": 0,
+          "progress": {
+            "binary_id": "ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25",
+            "candidate_count": 24,
+            "complete": 0,
+            "decoded_bytes": 17564,
+            "decoded_instructions": 5801,
+            "discovery_limits": {
+              "max_candidates": 1048576,
+              "max_instructions": 134217728,
+              "max_scan_bytes": 536870912
+            },
+            "discovery_status": "partial",
+            "discovery_warnings": [
+              "control flow enters a previously decoded instruction",
+              "control flow has unresolved successors",
+              "indirect calls have unresolved targets",
+              "reachable instruction is invalid or truncated"
+            ],
+            "failed": 0,
+            "function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 8192
+            },
+            "large_pe_x64_function_limits": {
+              "max_blocks": 2048,
+              "max_instructions": 16384
+            },
+            "partial": 24,
+            "pending": 0,
+            "processed_this_call": 24,
+            "scanned_bytes": 37448,
+            "status": "partial",
+            "sweep_id": "80e87230750d7a2f9d1520258876b2f28bd9ded2cd040d266fcd803b9c55ae37",
+            "unexplored_bytes": 20232,
+            "unexplored_range_count": 42,
+            "unsupported": 0,
+            "user_definitions": "0dcec56773ae542d688f116800c86640d1b340f657c7c1e314318b5ca7c6dd1f"
+          },
+          "published": 24,
+          "retries_exhausted": 0,
+          "stop_reason": "finished",
+          "transient_retries": 0,
+          "workers": 2
+        },
+        "sweep_id": "80e87230750d7a2f9d1520258876b2f28bd9ded2cd040d266fcd803b9c55ae37",
+        "sweep_ms": 49
+      }
+    }
+  },
+  "function_seeds": {
+    "address_map": {
+      "analysis_sha256": "ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25",
+      "kind": "exact-analysis-input-hash"
+    },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags114/orig/builds/1.14-1999/PROJMANW.EXE",
+      "--from",
+      "work/zword-artifacts/1.14-1999-ae8b7d5bd6bf/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25"
+    ],
+    "function_count": 4,
+    "ghidra_function_count": 0,
+    "input_sha256": "ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25",
+    "returncode": 0,
+    "rizin_function_count": 4,
+    "rizin_only_function_count": 4,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4198400,
+        "virtual_size": 40960
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 4239360,
+        "virtual_size": 12288
+      },
+      {
+        "executable": false,
+        "name": ".idata",
+        "virtual_address": 4251648,
+        "virtual_size": 4096
+      },
+      {
+        "executable": false,
+        "name": ".rsrc",
+        "virtual_address": 4255744,
+        "virtual_size": 4096
+      },
+      {
+        "executable": false,
+        "name": ".reloc",
+        "virtual_address": 4259840,
+        "virtual_size": 4096
+      }
+    ],
+    "schema": 2,
+    "seed_sha256": "68aaee63916ea208c3d906260b330e5a3baf58b098a3e55583c37d1b91501f17",
+    "source_manifest": "ags114/decomp/1.14-1999/1.14-1999-ae8b7d5bd6bf/8c10ba6a2671882f/manifest.json",
+    "source_manifests": [
+      "ags114/decomp/1.14-1999/1.14-1999-ae8b7d5bd6bf/8c10ba6a2671882f/manifest.json"
+    ],
+    "status": "applied"
+  },
+  "ghidra_function_seeds": {
+    "address_map": {
+      "analysis_sha256": "ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25",
+      "kind": "exact-analysis-input-hash"
+    },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags114/orig/builds/1.14-1999/PROJMANW.EXE",
+      "--from",
+      "work/zword-artifacts/1.14-1999-ae8b7d5bd6bf/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25"
+    ],
+    "function_count": 4,
+    "ghidra_function_count": 0,
+    "input_sha256": "ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25",
+    "returncode": 0,
+    "rizin_function_count": 4,
+    "rizin_only_function_count": 4,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4198400,
+        "virtual_size": 40960
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 4239360,
+        "virtual_size": 12288
+      },
+      {
+        "executable": false,
+        "name": ".idata",
+        "virtual_address": 4251648,
+        "virtual_size": 4096
+      },
+      {
+        "executable": false,
+        "name": ".rsrc",
+        "virtual_address": 4255744,
+        "virtual_size": 4096
+      },
+      {
+        "executable": false,
+        "name": ".reloc",
+        "virtual_address": 4259840,
+        "virtual_size": 4096
+      }
+    ],
+    "schema": 2,
+    "seed_sha256": "68aaee63916ea208c3d906260b330e5a3baf58b098a3e55583c37d1b91501f17",
+    "source_manifest": "ags114/decomp/1.14-1999/1.14-1999-ae8b7d5bd6bf/8c10ba6a2671882f/manifest.json",
+    "source_manifests": [
+      "ags114/decomp/1.14-1999/1.14-1999-ae8b7d5bd6bf/8c10ba6a2671882f/manifest.json"
+    ],
+    "status": "applied"
+  },
+  "input_immutable": true,
+  "input_key": "1.14-1999-ae8b7d5bd6bf",
+  "input_sha256": "ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25",
+  "input_sha256_after": "ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25",
+  "input_size": 47616,
+  "schema": 1,
+  "source_analysis_sha256": "ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25",
+  "source_path": "ags114/orig/builds/1.14-1999/PROJMANW.EXE",
+  "source_sha256": "ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25",
+  "verified_function_seeds": {
+    "address_map": {
+      "analysis_sha256": "ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25",
+      "kind": "exact-analysis-input-hash"
+    },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags114/orig/builds/1.14-1999/PROJMANW.EXE",
+      "--from",
+      "work/zword-artifacts/1.14-1999-ae8b7d5bd6bf/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25"
+    ],
+    "function_count": 4,
+    "ghidra_function_count": 0,
+    "input_sha256": "ae8b7d5bd6bf72def1d0a144ae43d8d7d5f26649ac388ecfb94bb98916a90c25",
+    "returncode": 0,
+    "rizin_function_count": 4,
+    "rizin_only_function_count": 4,
+    "rizin_sections": [
+      {
+        "executable": true,
+        "name": ".text",
+        "virtual_address": 4198400,
+        "virtual_size": 40960
+      },
+      {
+        "executable": false,
+        "name": ".data",
+        "virtual_address": 4239360,
+        "virtual_size": 12288
+      },
+      {
+        "executable": false,
+        "name": ".idata",
+        "virtual_address": 4251648,
+        "virtual_size": 4096
+      },
+      {
+        "executable": false,
+        "name": ".rsrc",
+        "virtual_address": 4255744,
+        "virtual_size": 4096
+      },
+      {
+        "executable": false,
+        "name": ".reloc",
+        "virtual_address": 4259840,
+        "virtual_size": 4096
+      }
+    ],
+    "schema": 2,
+    "seed_sha256": "68aaee63916ea208c3d906260b330e5a3baf58b098a3e55583c37d1b91501f17",
+    "source_manifest": "ags114/decomp/1.14-1999/1.14-1999-ae8b7d5bd6bf/8c10ba6a2671882f/manifest.json",
+    "source_manifests": [
+      "ags114/decomp/1.14-1999/1.14-1999-ae8b7d5bd6bf/8c10ba6a2671882f/manifest.json"
+    ],
+    "status": "applied"
+  },
+  "version": "1.14-1999"
+}

@@ -1,0 +1,14 @@
+program=input-611e31c035a0f61d.dll
+language=x86:LE:16:Protected Mode
+compiler_spec=default
+functions=124
+functions_total=124
+function_manager_total=147
+pseudocode_nonempty=124
+checkpoint_reused=0
+instructions=4897
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=0
+cancelled=false

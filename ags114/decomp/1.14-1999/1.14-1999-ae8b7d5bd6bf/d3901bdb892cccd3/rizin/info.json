@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "/home/runner/work/_temp/rizin/bin/rz-bin",
+    "-Ij",
+    "/home/runner/work/ags2_decomp/ags2_decomp/work/decompiler-inputs/raw/ags114/orig/builds/1.14-1999/PROJMANW.EXE"
+  ],
+  "elapsed_seconds": 0.164,
+  "parsed_count": 1,
+  "parsed_type": "dict",
+  "returncode": 0,
+  "status": "ok",
+  "stderr": "",
+  "stdout": "{\"info\":{\"arch\":\"x86\",\"baddr\":4194304,\"binsz\":47616,\"bintype\":\"pe\",\"bits\":32,\"class\":\"PE32\",\"cmp.csum\":\"0x00010277\",\"compiled\":\"Sat Apr  3 17:39:23 1999 UTC\",\"compiler\":\"Linker 04.20\",\"endian\":\"LE\",\"hdr.csum\":\"0x00010277\",\"laddr\":0,\"lang\":\"c\",\"machine\":\"i386\",\"maxopsz\":16,\"minopsz\":1,\"os\":\"windows\",\"overlay\":false,\"cc\":\"cdecl\",\"pcalign\":1,\"subsys\":\"Windows GUI\",\"stripped\":false,\"havecode\":true,\"va\":true,\"static\":false,\"linenum\":true,\"lsyms\":true,\"canary\":true,\"pie\":false,\"relrocs\":false,\"nx\":false}}\n"
+}

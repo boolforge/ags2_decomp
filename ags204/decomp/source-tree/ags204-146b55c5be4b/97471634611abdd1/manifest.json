@@ -50,7 +50,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.431,
+      "elapsed_seconds": 0.28,
       "exported": 1601,
       "input_immutable": true,
       "returncode": 0,
@@ -58,7 +58,7 @@
       "summary": {
         "binary_id": "3caa9278bc64d75d9acea70315b29b1f39453f3852f636522ec1c65d826e9972",
         "candidate_count": 1601,
-        "export_ms": 246,
+        "export_ms": 183,
         "exported": 1601,
         "prepare": {
           "binary_id": "3caa9278bc64d75d9acea70315b29b1f39453f3852f636522ec1c65d826e9972",
@@ -99,7 +99,7 @@
           "unsupported": 0,
           "user_definitions": "4ad8ad015e38d05c78c111156bc3547f97abc8f88db9203aea00b252b00dbb95"
         },
-        "prepare_ms": 10,
+        "prepare_ms": 4,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -199,11 +199,21 @@
           "virtual_size": 202752
         }
       ],
-      "verified_section_manifest": "decompilations/ags204/ags204-146b55c5be4b/076833c7fae18823/manifest.json"
+      "verified_section_manifest": "ags204/decomp/source-tree/ags204-146b55c5be4b/076833c7fae18823/manifest.json"
     },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/normalized/ags204/ac-146b55c5be4b-zword-pe32.exe",
+      "--from",
+      "work/zword-artifacts/ags204-146b55c5be4b/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/3caa9278bc64d75d9acea70315b29b1f39453f3852f636522ec1c65d826e9972"
+    ],
     "function_count": 1589,
     "ghidra_function_count": 1566,
     "input_sha256": "3caa9278bc64d75d9acea70315b29b1f39453f3852f636522ec1c65d826e9972",
+    "returncode": 0,
     "rizin_function_count": 1302,
     "rizin_only_function_count": 23,
     "rizin_sections": [
@@ -228,14 +238,14 @@
     ],
     "schema": 2,
     "seed_sha256": "a10b0a3d67570f9247cc7a06027ebd8140c6ffc1db54fe526f9c109e6007ce44",
-    "source_manifest": "decompilations/ags204/ags204-146b55c5be4b/076833c7fae18823/manifest.json",
+    "source_manifest": "ags204/decomp/source-tree/ags204-146b55c5be4b/076833c7fae18823/manifest.json",
     "source_manifests": [
-      "decompilations/ags204/ags204-146b55c5be4b/076833c7fae18823/manifest.json",
-      "decompilations/ags204/ags204-146b55c5be4b/26dc284d817d6e80/manifest.json",
-      "decompilations/ags204/ags204-146b55c5be4b/77f3fbbf36cadc7c/manifest.json",
-      "decompilations/ags204/ags204-146b55c5be4b/78761ec921baf573/manifest.json"
+      "ags204/decomp/source-tree/ags204-146b55c5be4b/076833c7fae18823/manifest.json",
+      "ags204/decomp/source-tree/ags204-146b55c5be4b/26dc284d817d6e80/manifest.json",
+      "ags204/decomp/source-tree/ags204-146b55c5be4b/77f3fbbf36cadc7c/manifest.json",
+      "ags204/decomp/source-tree/ags204-146b55c5be4b/78761ec921baf573/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "ghidra_function_seeds": {
     "address_map": {
@@ -280,11 +290,21 @@
           "virtual_size": 202752
         }
       ],
-      "verified_section_manifest": "decompilations/ags204/ags204-146b55c5be4b/076833c7fae18823/manifest.json"
+      "verified_section_manifest": "ags204/decomp/source-tree/ags204-146b55c5be4b/076833c7fae18823/manifest.json"
     },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/normalized/ags204/ac-146b55c5be4b-zword-pe32.exe",
+      "--from",
+      "work/zword-artifacts/ags204-146b55c5be4b/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/3caa9278bc64d75d9acea70315b29b1f39453f3852f636522ec1c65d826e9972"
+    ],
     "function_count": 1589,
     "ghidra_function_count": 1566,
     "input_sha256": "3caa9278bc64d75d9acea70315b29b1f39453f3852f636522ec1c65d826e9972",
+    "returncode": 0,
     "rizin_function_count": 1302,
     "rizin_only_function_count": 23,
     "rizin_sections": [
@@ -309,14 +329,14 @@
     ],
     "schema": 2,
     "seed_sha256": "a10b0a3d67570f9247cc7a06027ebd8140c6ffc1db54fe526f9c109e6007ce44",
-    "source_manifest": "decompilations/ags204/ags204-146b55c5be4b/076833c7fae18823/manifest.json",
+    "source_manifest": "ags204/decomp/source-tree/ags204-146b55c5be4b/076833c7fae18823/manifest.json",
     "source_manifests": [
-      "decompilations/ags204/ags204-146b55c5be4b/076833c7fae18823/manifest.json",
-      "decompilations/ags204/ags204-146b55c5be4b/26dc284d817d6e80/manifest.json",
-      "decompilations/ags204/ags204-146b55c5be4b/77f3fbbf36cadc7c/manifest.json",
-      "decompilations/ags204/ags204-146b55c5be4b/78761ec921baf573/manifest.json"
+      "ags204/decomp/source-tree/ags204-146b55c5be4b/076833c7fae18823/manifest.json",
+      "ags204/decomp/source-tree/ags204-146b55c5be4b/26dc284d817d6e80/manifest.json",
+      "ags204/decomp/source-tree/ags204-146b55c5be4b/77f3fbbf36cadc7c/manifest.json",
+      "ags204/decomp/source-tree/ags204-146b55c5be4b/78761ec921baf573/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "input_immutable": true,
   "input_key": "ags204-146b55c5be4b",
@@ -370,11 +390,21 @@
           "virtual_size": 202752
         }
       ],
-      "verified_section_manifest": "decompilations/ags204/ags204-146b55c5be4b/076833c7fae18823/manifest.json"
+      "verified_section_manifest": "ags204/decomp/source-tree/ags204-146b55c5be4b/076833c7fae18823/manifest.json"
     },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/normalized/ags204/ac-146b55c5be4b-zword-pe32.exe",
+      "--from",
+      "work/zword-artifacts/ags204-146b55c5be4b/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/3caa9278bc64d75d9acea70315b29b1f39453f3852f636522ec1c65d826e9972"
+    ],
     "function_count": 1589,
     "ghidra_function_count": 1566,
     "input_sha256": "3caa9278bc64d75d9acea70315b29b1f39453f3852f636522ec1c65d826e9972",
+    "returncode": 0,
     "rizin_function_count": 1302,
     "rizin_only_function_count": 23,
     "rizin_sections": [
@@ -399,14 +429,14 @@
     ],
     "schema": 2,
     "seed_sha256": "a10b0a3d67570f9247cc7a06027ebd8140c6ffc1db54fe526f9c109e6007ce44",
-    "source_manifest": "decompilations/ags204/ags204-146b55c5be4b/076833c7fae18823/manifest.json",
+    "source_manifest": "ags204/decomp/source-tree/ags204-146b55c5be4b/076833c7fae18823/manifest.json",
     "source_manifests": [
-      "decompilations/ags204/ags204-146b55c5be4b/076833c7fae18823/manifest.json",
-      "decompilations/ags204/ags204-146b55c5be4b/26dc284d817d6e80/manifest.json",
-      "decompilations/ags204/ags204-146b55c5be4b/77f3fbbf36cadc7c/manifest.json",
-      "decompilations/ags204/ags204-146b55c5be4b/78761ec921baf573/manifest.json"
+      "ags204/decomp/source-tree/ags204-146b55c5be4b/076833c7fae18823/manifest.json",
+      "ags204/decomp/source-tree/ags204-146b55c5be4b/26dc284d817d6e80/manifest.json",
+      "ags204/decomp/source-tree/ags204-146b55c5be4b/77f3fbbf36cadc7c/manifest.json",
+      "ags204/decomp/source-tree/ags204-146b55c5be4b/78761ec921baf573/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "version": "ags204"
 }

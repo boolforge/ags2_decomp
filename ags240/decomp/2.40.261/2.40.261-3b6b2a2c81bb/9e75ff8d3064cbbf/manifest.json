@@ -1,13 +1,13 @@
 {
   "analysis_identity": "9e75ff8d3064cbbfad107a4e9930710bd3829cadd74778d0060025bac7f659e7",
-  "analysis_input_path": "raw/recovered/2.40.261/3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f.exe",
+  "analysis_input_path": "raw/ags240/orig/builds/2.40.261/Fart.exe",
   "analysis_wrapper": null,
   "engines": {
     "zword": {
       "command": [
         "zword",
         "sweep-export",
-        "work/decompiler-inputs/raw/recovered/2.40.261/3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f.exe",
+        "work/decompiler-inputs/raw/ags240/orig/builds/2.40.261/Fart.exe",
         "--output",
         "work/zword-artifacts/2.40.261-3b6b2a2c81bb/zword/sweep.tsv",
         "--store",
@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.444,
+      "elapsed_seconds": 0.326,
       "exported": 2271,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
         "candidate_count": 2271,
-        "export_ms": 314,
+        "export_ms": 202,
         "exported": 2271,
         "prepare": {
           "binary_id": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "c1f580ce96306fa50e7a573cf0dfd639ede7d65df4782fb6a7532cb4eab5735e"
         },
-        "prepare_ms": 13,
+        "prepare_ms": 6,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -122,9 +122,19 @@
       "analysis_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
       "kind": "exact-analysis-input-hash"
     },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags240/orig/builds/2.40.261/Fart.exe",
+      "--from",
+      "work/zword-artifacts/2.40.261-3b6b2a2c81bb/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f"
+    ],
     "function_count": 2210,
     "ghidra_function_count": 2133,
     "input_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
+    "returncode": 0,
     "rizin_function_count": 1779,
     "rizin_only_function_count": 77,
     "rizin_sections": [
@@ -155,22 +165,32 @@
     ],
     "schema": 2,
     "seed_sha256": "d65b7560f4a6655f22dcae3bf6c3818d6ec4127960111a54005ce9d3441cdace",
-    "source_manifest": "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/9cef0e2c3fcb09bc/manifest.json",
+    "source_manifest": "ags240/decomp/2.40.261/2.40.261-3b6b2a2c81bb/9cef0e2c3fcb09bc/manifest.json",
     "source_manifests": [
-      "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/9cef0e2c3fcb09bc/manifest.json",
-      "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/9e04c691e77217ed/manifest.json",
-      "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/d3def03119ffd81e/manifest.json"
+      "ags240/decomp/2.40.261/2.40.261-3b6b2a2c81bb/9cef0e2c3fcb09bc/manifest.json",
+      "ags240/decomp/2.40.261/2.40.261-3b6b2a2c81bb/9e04c691e77217ed/manifest.json",
+      "ags240/decomp/2.40.261/2.40.261-3b6b2a2c81bb/d3def03119ffd81e/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "ghidra_function_seeds": {
     "address_map": {
       "analysis_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
       "kind": "exact-analysis-input-hash"
     },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags240/orig/builds/2.40.261/Fart.exe",
+      "--from",
+      "work/zword-artifacts/2.40.261-3b6b2a2c81bb/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f"
+    ],
     "function_count": 2210,
     "ghidra_function_count": 2133,
     "input_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
+    "returncode": 0,
     "rizin_function_count": 1779,
     "rizin_only_function_count": 77,
     "rizin_sections": [
@@ -201,13 +221,13 @@
     ],
     "schema": 2,
     "seed_sha256": "d65b7560f4a6655f22dcae3bf6c3818d6ec4127960111a54005ce9d3441cdace",
-    "source_manifest": "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/9cef0e2c3fcb09bc/manifest.json",
+    "source_manifest": "ags240/decomp/2.40.261/2.40.261-3b6b2a2c81bb/9cef0e2c3fcb09bc/manifest.json",
     "source_manifests": [
-      "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/9cef0e2c3fcb09bc/manifest.json",
-      "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/9e04c691e77217ed/manifest.json",
-      "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/d3def03119ffd81e/manifest.json"
+      "ags240/decomp/2.40.261/2.40.261-3b6b2a2c81bb/9cef0e2c3fcb09bc/manifest.json",
+      "ags240/decomp/2.40.261/2.40.261-3b6b2a2c81bb/9e04c691e77217ed/manifest.json",
+      "ags240/decomp/2.40.261/2.40.261-3b6b2a2c81bb/d3def03119ffd81e/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "input_immutable": true,
   "input_key": "2.40.261-3b6b2a2c81bb",
@@ -216,16 +236,26 @@
   "input_size": 1138006,
   "schema": 1,
   "source_analysis_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
-  "source_path": "recovered/2.40.261/3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f.exe",
+  "source_path": "ags240/orig/builds/2.40.261/Fart.exe",
   "source_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
   "verified_function_seeds": {
     "address_map": {
       "analysis_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
       "kind": "exact-analysis-input-hash"
     },
+    "command": [
+      "zword",
+      "define-function",
+      "work/decompiler-inputs/raw/ags240/orig/builds/2.40.261/Fart.exe",
+      "--from",
+      "work/zword-artifacts/2.40.261-3b6b2a2c81bb/zword/ghidra-function-seeds.json",
+      "--store",
+      "work/zword-store/3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f"
+    ],
     "function_count": 2210,
     "ghidra_function_count": 2133,
     "input_sha256": "3b6b2a2c81bb91e39343efe7bd8bf6df9daacfa0f6875e5656dfe4bab79dab1f",
+    "returncode": 0,
     "rizin_function_count": 1779,
     "rizin_only_function_count": 77,
     "rizin_sections": [
@@ -256,13 +286,13 @@
     ],
     "schema": 2,
     "seed_sha256": "d65b7560f4a6655f22dcae3bf6c3818d6ec4127960111a54005ce9d3441cdace",
-    "source_manifest": "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/9cef0e2c3fcb09bc/manifest.json",
+    "source_manifest": "ags240/decomp/2.40.261/2.40.261-3b6b2a2c81bb/9cef0e2c3fcb09bc/manifest.json",
     "source_manifests": [
-      "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/9cef0e2c3fcb09bc/manifest.json",
-      "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/9e04c691e77217ed/manifest.json",
-      "decompilations/2.40.261/2.40.261-3b6b2a2c81bb/d3def03119ffd81e/manifest.json"
+      "ags240/decomp/2.40.261/2.40.261-3b6b2a2c81bb/9cef0e2c3fcb09bc/manifest.json",
+      "ags240/decomp/2.40.261/2.40.261-3b6b2a2c81bb/9e04c691e77217ed/manifest.json",
+      "ags240/decomp/2.40.261/2.40.261-3b6b2a2c81bb/d3def03119ffd81e/manifest.json"
     ],
-    "status": "cached"
+    "status": "applied"
   },
   "version": "2.40.261"
 }
