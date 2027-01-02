@@ -1,0 +1,14 @@
+program=input-78d410fc5751a4c8.exe
+language=x86:LE:16:Real Mode
+compiler_spec=default
+functions=127
+functions_total=127
+function_manager_total=127
+pseudocode_nonempty=127
+checkpoint_reused=0
+instructions=4252
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=0
+cancelled=false

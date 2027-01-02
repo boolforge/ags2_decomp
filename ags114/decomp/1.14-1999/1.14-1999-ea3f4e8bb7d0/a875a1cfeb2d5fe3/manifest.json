@@ -1,0 +1,82 @@
+{
+  "analysis_identity": "a875a1cfeb2d5fe3afaa297f10ba495e00d70b99458477fee721df73c6ecd7e6",
+  "analysis_lane": "native-dos-mz",
+  "binary_format": "dos-mz",
+  "cache_identity": "a875a1cfeb2d5fe3afaa297f10ba495e00d70b99458477fee721df73c6ecd7e6",
+  "engines": {
+    "angr": {
+      "reason": "legacy 16-bit format",
+      "status": "not_applicable"
+    },
+    "ghidra": {
+      "elapsed_seconds": 16.334,
+      "export_validation": {
+        "fallback_function_count": 0,
+        "fallback_functions": [],
+        "function_count": 149,
+        "incomplete_functions": [],
+        "instruction_count": 6288,
+        "pseudocode_nonempty": 149,
+        "status": "ok",
+        "xref_count": 2436
+      },
+      "exports_present": [
+        "checkpoint",
+        "functions.jsonl",
+        "listing.jsonl",
+        "pseudocode.c",
+        "runner.json",
+        "summary.txt",
+        "xrefs.jsonl"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "stderr_tail": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)\n"
+    },
+    "rizin": {
+      "reason": "legacy 16-bit format",
+      "status": "not_applicable"
+    }
+  },
+  "generated_utc": "2027-01-02T05:01:26Z",
+  "ghidra_input": {
+    "byte_identical": true,
+    "original_name": "MAKEDATA.EXE",
+    "sha256": "ea3f4e8bb7d050d6e3f8d36667fd5739042596fb1cacacb4372eae46a1e7285a",
+    "source_sha256": "ea3f4e8bb7d050d6e3f8d36667fd5739042596fb1cacacb4372eae46a1e7285a",
+    "staged_name": "input-ea3f4e8bb7d050d6.exe",
+    "status": "ok"
+  },
+  "input": "MAKEDATA.EXE",
+  "input_immutable": true,
+  "input_key": "1.14-1999-ea3f4e8bb7d0",
+  "input_sha256": "ea3f4e8bb7d050d6e3f8d36667fd5739042596fb1cacacb4372eae46a1e7285a",
+  "input_sha256_after": "ea3f4e8bb7d050d6e3f8d36667fd5739042596fb1cacacb4372eae46a1e7285a",
+  "input_size": 20360,
+  "optional_engines": [],
+  "required_engines": [
+    "ghidra"
+  ],
+  "schema": 1,
+  "source_path": "ags114/orig/builds/1.14-1999/MAKEDATA.EXE",
+  "source_sha256": "ea3f4e8bb7d050d6e3f8d36667fd5739042596fb1cacacb4372eae46a1e7285a",
+  "tools": {
+    "java": {
+      "path": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64/bin/java",
+      "version_output": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)\n"
+    },
+    "objdump": {
+      "path": "/usr/bin/objdump",
+      "version_output": "GNU objdump (GNU Binutils for Ubuntu) 2.46\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or (at your option) any later version.\nThis program has absolutely no warranty.\n"
+    },
+    "rizin": {
+      "path": "/home/runner/work/_temp/rizin/bin/rizin",
+      "version_output": "rizin 0.9.1 @ linux-x86-64\ncommit: c3a90e9226d977f58f4e9c75f78fa6b07afe13c7\n"
+    },
+    "rz-bin": {
+      "path": "/home/runner/work/_temp/rizin/bin/rz-bin",
+      "version_output": "rz-bin 0.9.1 @ linux-x86-64\ncommit: c3a90e9226d977f58f4e9c75f78fa6b07afe13c7\n"
+    }
+  },
+  "version": "1.14-1999"
+}

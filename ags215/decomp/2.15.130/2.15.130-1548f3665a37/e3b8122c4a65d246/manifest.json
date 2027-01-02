@@ -50,7 +50,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.486,
+      "elapsed_seconds": 0.328,
       "exported": 1849,
       "input_immutable": true,
       "returncode": 0,
@@ -58,7 +58,7 @@
       "summary": {
         "binary_id": "43501288e3675957de8c5797261871a30a2d10d8d3f177757b19d263867f0a7a",
         "candidate_count": 1849,
-        "export_ms": 290,
+        "export_ms": 190,
         "exported": 1849,
         "prepare": {
           "binary_id": "43501288e3675957de8c5797261871a30a2d10d8d3f177757b19d263867f0a7a",
@@ -99,7 +99,7 @@
           "unsupported": 0,
           "user_definitions": "b375783afc7e40ff948be75087ac18bf94ed4945a344435005a7fe4e802c20e7"
         },
-        "prepare_ms": 7,
+        "prepare_ms": 5,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -242,6 +242,7 @@
     "source_manifests": [
       "ags215/decomp/2.15.130/2.15.130-1548f3665a37/1f4d681922ce9588/manifest.json",
       "ags215/decomp/2.15.130/2.15.130-1548f3665a37/26d0a0342a413c16/manifest.json",
+      "ags215/decomp/2.15.130/2.15.130-1548f3665a37/9b1b482455dae1a1/manifest.json",
       "ags215/decomp/2.15.130/2.15.130-1548f3665a37/d3f39f05afdeb21f/manifest.json",
       "ags215/decomp/2.15.130/2.15.130-1548f3665a37/fe237673776ebc27/manifest.json"
     ],
@@ -333,6 +334,7 @@
     "source_manifests": [
       "ags215/decomp/2.15.130/2.15.130-1548f3665a37/1f4d681922ce9588/manifest.json",
       "ags215/decomp/2.15.130/2.15.130-1548f3665a37/26d0a0342a413c16/manifest.json",
+      "ags215/decomp/2.15.130/2.15.130-1548f3665a37/9b1b482455dae1a1/manifest.json",
       "ags215/decomp/2.15.130/2.15.130-1548f3665a37/d3f39f05afdeb21f/manifest.json",
       "ags215/decomp/2.15.130/2.15.130-1548f3665a37/fe237673776ebc27/manifest.json"
     ],
@@ -433,6 +435,7 @@
     "source_manifests": [
       "ags215/decomp/2.15.130/2.15.130-1548f3665a37/1f4d681922ce9588/manifest.json",
       "ags215/decomp/2.15.130/2.15.130-1548f3665a37/26d0a0342a413c16/manifest.json",
+      "ags215/decomp/2.15.130/2.15.130-1548f3665a37/9b1b482455dae1a1/manifest.json",
       "ags215/decomp/2.15.130/2.15.130-1548f3665a37/d3f39f05afdeb21f/manifest.json",
       "ags215/decomp/2.15.130/2.15.130-1548f3665a37/fe237673776ebc27/manifest.json"
     ],
