@@ -1,0 +1,14 @@
+program=input-9a34bdb46273140c.exe
+language=x86:LE:32:default
+compiler_spec=windows
+functions=1715
+functions_total=1715
+function_manager_total=1897
+pseudocode_nonempty=1715
+checkpoint_reused=0
+instructions=170160
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=0
+cancelled=false

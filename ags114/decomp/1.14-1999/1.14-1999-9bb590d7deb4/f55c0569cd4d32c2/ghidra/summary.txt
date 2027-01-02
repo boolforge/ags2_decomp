@@ -1,0 +1,14 @@
+program=input-9bb590d7deb4afac.coff
+language=x86:LE:32:default
+compiler_spec=gcc
+functions=814
+functions_total=814
+function_manager_total=814
+pseudocode_nonempty=814
+checkpoint_reused=0
+instructions=87043
+fallback_count=0
+fallback_no_formal_params=0
+fallback_no_params=0
+decompile_failed=0
+cancelled=false
