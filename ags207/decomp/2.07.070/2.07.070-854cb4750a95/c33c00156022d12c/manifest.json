@@ -50,7 +50,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.405,
+      "elapsed_seconds": 0.384,
       "exported": 1680,
       "input_immutable": true,
       "returncode": 0,
@@ -58,7 +58,7 @@
       "summary": {
         "binary_id": "d61fb0c7898a3ebc1435b1c3d22346e496d0be10e6aed8a681703b2c5d5663eb",
         "candidate_count": 1680,
-        "export_ms": 247,
+        "export_ms": 250,
         "exported": 1680,
         "prepare": {
           "binary_id": "d61fb0c7898a3ebc1435b1c3d22346e496d0be10e6aed8a681703b2c5d5663eb",
@@ -241,6 +241,7 @@
       "ags207/decomp/2.07.070/2.07.070-854cb4750a95/2dc9067d9778f215/manifest.json",
       "ags207/decomp/2.07.070/2.07.070-854cb4750a95/4df4d84517aac6f4/manifest.json",
       "ags207/decomp/2.07.070/2.07.070-854cb4750a95/9c3f50ded07bd181/manifest.json",
+      "ags207/decomp/2.07.070/2.07.070-854cb4750a95/eba4b9fd2d2d3b99/manifest.json",
       "ags207/decomp/2.07.070/2.07.070-854cb4750a95/fd42b5f4a61fa8c2/manifest.json"
     ],
     "status": "applied"
@@ -332,6 +333,7 @@
       "ags207/decomp/2.07.070/2.07.070-854cb4750a95/2dc9067d9778f215/manifest.json",
       "ags207/decomp/2.07.070/2.07.070-854cb4750a95/4df4d84517aac6f4/manifest.json",
       "ags207/decomp/2.07.070/2.07.070-854cb4750a95/9c3f50ded07bd181/manifest.json",
+      "ags207/decomp/2.07.070/2.07.070-854cb4750a95/eba4b9fd2d2d3b99/manifest.json",
       "ags207/decomp/2.07.070/2.07.070-854cb4750a95/fd42b5f4a61fa8c2/manifest.json"
     ],
     "status": "applied"
@@ -432,6 +434,7 @@
       "ags207/decomp/2.07.070/2.07.070-854cb4750a95/2dc9067d9778f215/manifest.json",
       "ags207/decomp/2.07.070/2.07.070-854cb4750a95/4df4d84517aac6f4/manifest.json",
       "ags207/decomp/2.07.070/2.07.070-854cb4750a95/9c3f50ded07bd181/manifest.json",
+      "ags207/decomp/2.07.070/2.07.070-854cb4750a95/eba4b9fd2d2d3b99/manifest.json",
       "ags207/decomp/2.07.070/2.07.070-854cb4750a95/fd42b5f4a61fa8c2/manifest.json"
     ],
     "status": "applied"

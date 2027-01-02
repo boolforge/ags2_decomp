@@ -1,0 +1,12 @@
+{
+  "compressed_size_bytes": 5424855,
+  "format": "jsonl.gz",
+  "function_count": 1343,
+  "invalid_files": [],
+  "record_count": 1343,
+  "schema": 1,
+  "sha256": "c74efa95e45d06e89e7a0b128ab175306d104930ec6ed9d918f34878050a905f",
+  "source_file_count": 1343,
+  "status": "partial",
+  "uncompressed_size_bytes": 77020208
+}
