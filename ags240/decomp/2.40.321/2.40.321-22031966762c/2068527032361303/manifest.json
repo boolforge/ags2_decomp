@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.297,
+      "elapsed_seconds": 0.285,
       "exported": 2364,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "22031966762ce4df58fae49d091178aa85869f80caf50dbb9c0f62b6d66400cd",
         "candidate_count": 2364,
-        "export_ms": 199,
+        "export_ms": 194,
         "exported": 2364,
         "prepare": {
           "binary_id": "22031966762ce4df58fae49d091178aa85869f80caf50dbb9c0f62b6d66400cd",
@@ -62,7 +62,7 @@
           "unsupported": 0,
           "user_definitions": "5432f48708b7527a06d9d33dda4416fb7fa4ef9fac4c03ae9a56d11be03262a0"
         },
-        "prepare_ms": 6,
+        "prepare_ms": 7,
         "prepared_pending": 0,
         "status": "partial",
         "sweep": {
@@ -170,6 +170,7 @@
       "ags240/decomp/2.40.321/2.40.321-22031966762c/177defaf0921f35f/manifest.json",
       "ags240/decomp/2.40.321/2.40.321-22031966762c/26711e1c1be3ea32/manifest.json",
       "ags240/decomp/2.40.321/2.40.321-22031966762c/87b4c2e36905f2b4/manifest.json",
+      "ags240/decomp/2.40.321/2.40.321-22031966762c/cd37f7284d1ec920/manifest.json",
       "ags240/decomp/2.40.321/2.40.321-22031966762c/d8398dddf30fa89e/manifest.json"
     ],
     "status": "applied"
@@ -227,6 +228,7 @@
       "ags240/decomp/2.40.321/2.40.321-22031966762c/177defaf0921f35f/manifest.json",
       "ags240/decomp/2.40.321/2.40.321-22031966762c/26711e1c1be3ea32/manifest.json",
       "ags240/decomp/2.40.321/2.40.321-22031966762c/87b4c2e36905f2b4/manifest.json",
+      "ags240/decomp/2.40.321/2.40.321-22031966762c/cd37f7284d1ec920/manifest.json",
       "ags240/decomp/2.40.321/2.40.321-22031966762c/d8398dddf30fa89e/manifest.json"
     ],
     "status": "applied"
@@ -293,6 +295,7 @@
       "ags240/decomp/2.40.321/2.40.321-22031966762c/177defaf0921f35f/manifest.json",
       "ags240/decomp/2.40.321/2.40.321-22031966762c/26711e1c1be3ea32/manifest.json",
       "ags240/decomp/2.40.321/2.40.321-22031966762c/87b4c2e36905f2b4/manifest.json",
+      "ags240/decomp/2.40.321/2.40.321-22031966762c/cd37f7284d1ec920/manifest.json",
       "ags240/decomp/2.40.321/2.40.321-22031966762c/d8398dddf30fa89e/manifest.json"
     ],
     "status": "applied"

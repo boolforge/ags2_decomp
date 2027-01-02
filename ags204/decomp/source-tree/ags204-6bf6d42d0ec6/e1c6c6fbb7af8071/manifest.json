@@ -15,7 +15,7 @@
         "--workers",
         "2"
       ],
-      "elapsed_seconds": 0.066,
+      "elapsed_seconds": 0.062,
       "exported": 430,
       "input_immutable": true,
       "returncode": 0,
@@ -23,7 +23,7 @@
       "summary": {
         "binary_id": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
         "candidate_count": 430,
-        "export_ms": 39,
+        "export_ms": 35,
         "exported": 430,
         "prepare": {
           "binary_id": "6bf6d42d0ec6181bce9ad68959bd43e58ba2a9fc7780eb5c78b99b508c4386d1",
@@ -165,8 +165,9 @@
     ],
     "schema": 2,
     "seed_sha256": "f9b1221472ed4afc236a34e132ad75699563f5de697a1e03841ae591d4b4952f",
-    "source_manifest": "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/562712388064ba38/manifest.json",
+    "source_manifest": "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/0c10a9f2c8a194d8/manifest.json",
     "source_manifests": [
+      "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/0c10a9f2c8a194d8/manifest.json",
       "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/562712388064ba38/manifest.json",
       "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/5a871e96da5ece37/manifest.json",
       "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/c5aa129e5e29261a/manifest.json",
@@ -223,8 +224,9 @@
     ],
     "schema": 2,
     "seed_sha256": "f9b1221472ed4afc236a34e132ad75699563f5de697a1e03841ae591d4b4952f",
-    "source_manifest": "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/562712388064ba38/manifest.json",
+    "source_manifest": "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/0c10a9f2c8a194d8/manifest.json",
     "source_manifests": [
+      "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/0c10a9f2c8a194d8/manifest.json",
       "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/562712388064ba38/manifest.json",
       "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/5a871e96da5ece37/manifest.json",
       "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/c5aa129e5e29261a/manifest.json",
@@ -290,8 +292,9 @@
     ],
     "schema": 2,
     "seed_sha256": "f9b1221472ed4afc236a34e132ad75699563f5de697a1e03841ae591d4b4952f",
-    "source_manifest": "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/562712388064ba38/manifest.json",
+    "source_manifest": "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/0c10a9f2c8a194d8/manifest.json",
     "source_manifests": [
+      "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/0c10a9f2c8a194d8/manifest.json",
       "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/562712388064ba38/manifest.json",
       "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/5a871e96da5ece37/manifest.json",
       "ags204/decomp/source-tree/ags204-6bf6d42d0ec6/c5aa129e5e29261a/manifest.json",
